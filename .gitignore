@@ -9,3 +9,4 @@ CLAUDE.local.md
 
 # video pipeline (private workflow, not part of the app)
 .claude/
+.idea/
