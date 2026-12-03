@@ -26,11 +26,11 @@
 
 - `packages/monetization`
   - **Remove the ads design.** `AdProvider` and `<AdSlot>` are dropped. Keep a test that asserts no ad SDK is bundled.
-  - `EntitlementService`: entitlements are a **set** per household: `supporter`, `pack:<id>`, `bundle:all-packs`. Core features never check entitlements.
+  - `EntitlementService`: entitlements are a **set** per family group: `supporter`, `pack:<id>`, `bundle:all-packs`. Core features never check entitlements.
   - `PaymentProvider` port with adapters: `KofiWebhookAdapter` (donations, supporter badge), `MerchantOfRecordAdapter` (packs, see §4), later `PlayBillingAdapter` if the app ships on Google Play.
   - `ParentalGate` stays: required before store, donation links and settings.
-- **Packs as content, not code:** `content/packs/<id>/manifest.json` (+ images, audio, i18n strings). The app loads a pack only if the household owns it. Adding a pack = adding data + a price.
-- **Webhooks** live in `apps/api` (Hono on Cloudflare Workers): verify signature → write entitlement to Supabase (RLS by household).
+- **Packs as content, not code:** `content/packs/<id>/manifest.json` (+ images, audio, i18n strings). The app loads a pack only if the family group owns it. Adding a pack = adding data + a price.
+- **Webhooks** live in `apps/api` (Hono on Cloudflare Workers): verify signature → write entitlement to Supabase (RLS by family group).
 - **Offline:** owned entitlements are cached in IndexedDB so packs keep working offline.
 
 ## 4. Low-ops payments and tax

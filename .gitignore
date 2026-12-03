@@ -4,3 +4,8 @@ dist/
 coverage/
 .env*
 !.env.example
+docs/private/
+CLAUDE.local.md
+
+# video pipeline (private workflow, not part of the app)
+.claude/

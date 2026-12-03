@@ -28,7 +28,7 @@ Operating principles:
 
 ### Phase 0 — Foundations (now)
 - Monorepo `avraverse` (pnpm + Turborepo), CI (lint, typecheck, unit, e2e), Cloudflare Pages deploy.
-- Contexts: `platform` (ui, i18n, audio), `family` (household, adult account, child profiles).
+- Contexts: `platform` (ui, i18n, audio), `family` (family group, adult account, child profiles).
 - Auth: **Google only first** (decided 2026-11-26: no email sending needed). Email magic link once `avraverse.app` + a custom SMTP sender exist (Supabase built-in email only reaches project team members). Microsoft next; Apple only when publishing to the App Store or when users ask.
 - **Error reporting with Sentry (free tier):** breadcrumbs (what the user did), state, release, automatic grouping, GitHub issue integration. PII scrubbing on, no child names. *This is the "one-click bug report" idea, bought instead of built.*
 - **Docs & changelog baseline:** Changesets wired into CI (`CHANGELOG.md` per app/package), a `README.md` per app/package, `docs/` index.
@@ -44,14 +44,15 @@ Operating principles:
 ### Phase 2 — Rewards and pantry
 - **Rewards:** completing tasks earns time for games/TV. Fully configurable per family (which tasks, how many minutes, daily caps). Parents approve. *Highest family value, low ops cost.*
 - **Pantry migration** from `mi-despensa-familiar` (domain first, then UI).
-- Shared household data across devices (Supabase + RLS by household).
+- Shared family group data across devices (Supabase + RLS by family group).
 - **Exit:** pantry parity reached, old Next.js app retired; rewards used daily at home.
 
 ### Phase 3 — Learning and progress
 - `learning`: Escaping Letters as a module; "Read the instructions" (instruction-reading practice) prototype.
+  - **Exam Practice** (1st grade, Spanish): paper-sheet exam with handwriting + highlighter, no hints/auto-correct, exams from JSON. Spec: `docs/private/ideas/exam-practice-prompt.md`. Open: own app vs. part of `learning` exercises/game.
 - **Progress system (inspiring, not competitive):**
   - Personal progress ("you beat your own record"), never public child rankings.
-  - **Family constellation:** every achievement adds a star to the household sky. Cooperative goals across all apps = the "global ranking", but for the family, not against others.
+  - **Family constellation:** every achievement adds a star to the family group sky. Cooperative goals across all apps = the "global ranking", but for the family, not against others.
   - **Powers by level** that *grow* the child: create your own routine, design a character, record your own voice for a task, teach a sibling. No pay-to-win, no punishments for broken streaks.
 - **Exit:** both kids play learning modules weekly; progress feels motivating (ask them).
 
@@ -65,7 +66,7 @@ Operating principles:
 
 ### Phase 5 — Family finance (adults only)
 - Port the family budget spreadsheet: income, expenses, card instalments, plan vs paid, monthly free cash.
-- **Security:** mandatory 2FA for adults, encryption at rest (Supabase) + column-level encryption for amounts/notes if needed, RLS by household, minimal PII (no address, no ID numbers), audit log.
+- **Security:** mandatory 2FA for adults, encryption at rest (Supabase) + column-level encryption for amounts/notes if needed, RLS by family group, minimal PII (no address, no ID numbers), audit log.
 - **Guidance = general financial education**, e.g. how fixed card instalments and revolving interest work, or how to read APR. **No personalized investment advice** (regulated activity). Clear disclaimers.
 - Kids never see finance data.
 - **Exit:** our own family runs the monthly budget in the app instead of Excel for 2 months.
@@ -76,6 +77,7 @@ Operating principles:
 - **Exit:** challenges run without any moderation work.
 
 ### Later / only if popular
+- **Parents' corner — workout timer** (adult-only): Fabio's morning kettlebell/mobility timer page, to become an app. Spec + pending change request (kettlebell finisher): `docs/private/ideas/workout-timer-spec.md`.
 - Custom feedback portal with votes and feature funding inside the app.
 - Free-text messaging between adults (needs moderation, reporting, DSA processes).
 - Crypto donations (MiCA, tax reporting, wallet security), Bizum for business (needs a business account).

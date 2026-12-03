@@ -40,7 +40,7 @@ avraverse/
 │   ├── shopping/        shared shopping list
 │   ├── routines/        daily routines, tasks, progress
 │   ├── learning/        word games, instruction reading, exams
-│   ├── family/          household, members, roles (parent/child)
+│   ├── family/          family group, members, roles (parent/child)
 │   ├── monetization/    ads, entitlements (free/premium), parental gate
 │   └── platform/        ui, i18n, audio, analytics (privacy-safe), config
 ├── supabase/            migrations, seed, RLS policies
@@ -71,13 +71,13 @@ packages/<context>/src/
 
 ### Ubiquitous language (keep names consistent)
 
-Household, Member (Parent | Child), Routine, Task, Recipe, Ingredient, MealSlot (Breakfast | Lunch | Snack | Dinner),
+FamilyGroup, Member (Parent | Child), Routine, Task, Recipe, Ingredient, MealSlot (Breakfast | Lunch | Snack | Dinner),
 PantryItem, CookedDish, Portion, ShoppingList, ShoppingItem, Entitlement, AdSlot.
 
 ## 4. Backend
 
 - **Supabase is the backend today**: Postgres + Auth + Row Level Security + Storage.
-  Every table is scoped by `household_id`; RLS ensures a household only sees its own data.
+  Every table is scoped by `family_group_id`; RLS ensures a family group only sees its own data.
 - **Edge Functions** only for logic that cannot live in the client.
 - Add **`apps/api` (Hono on Cloudflare Workers)** when we need server-side logic such as:
   payment webhooks, the AI assistant proxy (API keys must never ship to the client),
@@ -90,14 +90,14 @@ PantryItem, CookedDish, Portion, ShoppingList, ShoppingItem, Entitlement, AdSlot
 Lives in `packages/monetization`. Full model: `docs/monetization.md` ("Khan × Toca"). **The core is free forever; no ads, ever.**
 
 - **No ad code.** There is no `AdProvider` or `<AdSlot>`. A test asserts no ad or tracking SDK is bundled.
-- Port `EntitlementService`: entitlements are a **set per household** — `supporter`, `pack:<id>`, `bundle:all-packs`.
+- Port `EntitlementService`: entitlements are a **set per family group** — `supporter`, `pack:<id>`, `bundle:all-packs`.
   Core features never check entitlements.
 - Port `PaymentProvider` with adapters: `KofiWebhookAdapter` (donations, supporter badge),
   `MerchantOfRecordAdapter` (packs; e.g. Paddle or Lemon Squeezy, which handle EU VAT/OSS, invoices, refunds),
   later `PlayBillingAdapter` only if the app ships on Google Play.
 - **Packs are content, not code:** `content/packs/<id>/manifest.json` (+ images, audio, i18n strings), loaded only if the
-  household owns the pack. Owned entitlements are cached in IndexedDB for offline use.
-- Payment webhooks live in `apps/api`: verify signature → write the entitlement to Supabase (RLS by household).
+  family group owns the pack. Owned entitlements are cached in IndexedDB for offline use.
+- Payment webhooks live in `apps/api`: verify signature → write the entitlement to Supabase (RLS by family group).
 - **Child-safety rules (domain invariants, covered by tests):**
   - Child mode never renders prices, store entry points or donation links.
   - No purchase or external link opens without passing the **parental gate** (e.g. a simple math question).
@@ -139,7 +139,7 @@ Feature: Kitchen helper adds missing ingredients to the shopping list
   Scenario: A child marks an ingredient as missing
     Given the recipe "Grandma's pancakes" needs "Flour"
     When the child marks "Flour" as missing
-    Then "Flour" appears on the household shopping list
+    Then "Flour" appears on the family group shopping list
 ```
 
 - Coverage target for `domain` and `application`: 90%+. UI: meaningful tests, not a number.
@@ -181,7 +181,7 @@ pnpm build            # static output for Cloudflare Pages
 2. Migrate `pantry` domain out of `mi-despensa-familiar` (keep the Next.js app live until parity).
 3. `learning` module (Escaping Letters).
 4. Portal + Cloudflare Pages deploy.
-5. Backlog: cooked-food portions, shared household data, AI assistant, premium, ads.
+5. Backlog: cooked-food portions, shared family group data, AI assistant, premium, ads.
 
 ## 11. Working rhythm (applies to every Claude session)
 
