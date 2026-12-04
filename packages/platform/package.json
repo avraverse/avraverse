@@ -2,7 +2,10 @@
   "name": "@avraverse/platform",
   "private": true,
   "type": "module",
-  "exports": { "./brand": "./src/brand/index.ts" },
+  "exports": {
+    "./brand": "./src/brand/index.ts",
+    "./brand/logo.svg": "./src/brand/logo.svg"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p ."
