@@ -1,0 +1,18 @@
+{
+  "name": "@avraverse/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@avraverse/platform": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}
