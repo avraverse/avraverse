@@ -22,7 +22,7 @@ Operating principles:
 3. **No user-generated free text early.** Free text means moderation, DSA duties and risk for kids. Prefer predefined messages and reactions.
 4. **Each phase ships something the family uses**, plus one learning for the build-in-public channel.
 5. **Exit criteria** decide when a phase is done, not a date.
-6. Personal project rules apply: outside 09:00–17:00 only, own resources, nothing from the employer.
+6. Personal project rules apply: outside 09:00–17:00 only, own resources.
 
 ## 2. Phases
 

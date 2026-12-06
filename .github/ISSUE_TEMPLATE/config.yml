@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/avraverse/avraverse/security/advisories/new
+    about: >
+      Report vulnerabilities privately. Do not open a public issue.
+      Do not include real children's data (names, photos, voices,
+      schoolwork, or other personal information). If private reporting
+      is unavailable, email hello.avraverse@gmail.com.

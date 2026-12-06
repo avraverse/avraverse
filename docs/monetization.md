@@ -38,7 +38,7 @@
 - **Use a Merchant of Record** (e.g. Paddle or Lemon Squeezy) for packs: they handle EU VAT (OSS), invoices, refunds and chargebacks. Higher fee than raw Stripe, but almost no admin for a 1–2 person team.
 - **Donations** go through Ko-fi / GitHub Sponsors first (Phase 4).
 - **If the app ships on Google Play:** in-app digital goods must use Google Play Billing (15% fee for small developers). The web PWA can keep using the Merchant of Record.
-- **Before selling anything:** check with a gestor about tax (autónomo / pluriactividad, VAT, whether donations count as income). Selling stays within the employer's written authorization (own consumer digital products), outside working hours.
+- **Before selling anything:** check with a gestor about tax (autónomo / pluriactividad, VAT, whether donations count as income).
 - **EU consumer law:** digital content requires informing about the right of withdrawal and getting explicit consent to start delivery immediately. Draft lives in `legal/`.
 
 ## 5. Child-safety invariants (tests)

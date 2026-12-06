@@ -1,13 +1,56 @@
 # Avraverse
 
-A little universe of family apps — built in public. 🌙
+A family app, built in public by a dad and developer in Spain.
 
-- `packages/*` — bounded contexts (DDD); `platform` holds shared pieces like the brand.
-- `apps/*` — the PWA and the portal (coming soon).
+Avraverse is a small universe of apps for children and their parents. Daily routines, help in the kitchen, and little learning games are meant to live together in one installable app. The name comes from *avra* ("I create as I speak") and *verse* (universe).
+
+Kid-friendly, private by default, and no ads. Spanish is the reference language.
+
+## Status
+
+The roadmap calls the current phase **Phase 0 — Foundations**. See [ROADMAP.md](ROADMAP.md).
+
+What is in the repository today:
+
+- A pnpm and Turborepo monorepo.
+- `packages/routines` — the My Day routine domain, with tests.
+- `packages/platform` — the shared brand (the name and the logo).
+- `apps/web` — a minimal Vite app that shows the brand name and logo.
+- GitHub Actions that run `pnpm typecheck` and `pnpm test` on every push (`.github/workflows/ci.yml`).
+
+Cooking, the pantry, learning modules, and the public portal are later phases. They are described in the roadmap and are not in this tree yet.
+
+## Run it
+
+You need Node.js 26 or newer (`engines` in `package.json`) and pnpm 12.23.0 (`packageManager` in `package.json`).
+
+From the repository root:
 
 ```bash
 pnpm install
 pnpm test
+pnpm typecheck
 ```
 
-See `CLAUDE.md` for architecture and conventions, and `ROADMAP.md` for the plan.
+`pnpm test` and `pnpm typecheck` run the matching script in each package through Turborepo.
+
+To start the web app, use the `dev` script in `apps/web` (`vite`):
+
+```bash
+cd apps/web
+pnpm dev
+```
+
+In that same directory, `pnpm build` runs `vite build`. Continuous integration installs with `pnpm install --frozen-lockfile`, then runs `pnpm typecheck` and `pnpm test`.
+
+## Contributing
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before you open an issue or a pull request, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for how we treat each other.
+
+Report security vulnerabilities in private. See [SECURITY.md](SECURITY.md). Do not file them as public issues.
+
+## License and trademark
+
+The code is licensed under the [MIT License](LICENSE).
+
+The name **Avraverse** and the logo are not covered by that license. The logo is `packages/platform/src/brand/logo.svg` and anything derived from it, based on an original family drawing. All rights in the name and the logo are reserved. See [TRADEMARK.md](TRADEMARK.md).
