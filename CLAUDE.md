@@ -163,7 +163,7 @@ pnpm build            # static output for Cloudflare Pages
 - No secrets in the repo. Use `.env.local` (git-ignored) and Cloudflare/Supabase secrets.
 - Accessibility: large touch targets, readable fonts, `prefers-reduced-motion`, keyboard focus.
 - Images: own or commercially licensed only (ARASAAC is CC BY-NC-SA → not usable if monetized).
-- Personal project, built outside working hours with own resources; never include code, data or knowledge from any employer or its clients.
+- Personal project, built outside working hours with own resources; never include code, data or knowledge that you do not have the right to use.
 - **Changelog:** every user-visible change adds a Changeset (`pnpm changeset`) → `CHANGELOG.md` per app/package, generated in CI.
   The in-app **"What's new"** screen shows the same changes for families, written in each supported language (i18n locales).
 - **Docs:** every app and package has a `README.md` in English (what it is, how to run, how to test). User help lives in the
