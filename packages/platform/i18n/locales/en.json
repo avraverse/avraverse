@@ -1,0 +1,6 @@
+{
+  "myDay": {
+    "progress": "{completed} of {total}",
+    "done": "Done!"
+  }
+}
