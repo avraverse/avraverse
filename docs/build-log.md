@@ -1,0 +1,1 @@
+2026-12-10 · Achieved: the first My Day screen — a kid taps steps, sees "2 of 4" and "Done!", built test first and recorded as Ep 5 · Learned: the screen stays tiny when the rules live in the domain; it only asks and shows.
