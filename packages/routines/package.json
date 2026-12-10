@@ -2,7 +2,7 @@
   "name": "@avraverse/routines",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/domain/index.ts" },
+  "exports": { ".": "./src/index.ts" },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p ."
