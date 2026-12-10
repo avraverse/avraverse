@@ -1,0 +1,85 @@
+// @vitest-environment happy-dom
+import { Routine } from "@avraverse/routines";
+import { beforeEach, describe, expect, it } from "vitest";
+import { mountMyDay } from "./index";
+
+const morningRoutine = () =>
+  Routine.create({
+    name: "Morning",
+    steps: [
+      { id: "wake-up", word: "Wake up", emoji: "☀️" },
+      { id: "brush-teeth", word: "Brush teeth", emoji: "🪥" },
+      { id: "get-dressed", word: "Get dressed", emoji: "👕" },
+      { id: "breakfast", word: "Breakfast", emoji: "🥣" },
+    ],
+  });
+
+let screen: HTMLElement;
+
+const stepButtons = () => Array.from(screen.querySelectorAll("button"));
+
+const stepButton = (word: string): HTMLButtonElement => {
+  const button = stepButtons().find((b) => b.textContent?.includes(word));
+  if (!button) throw new Error(`No step button for "${word}"`);
+  return button;
+};
+
+const tap = (word: string) => stepButton(word).click();
+
+const progressText = () =>
+  screen.querySelector('[role="status"]')?.textContent?.trim();
+
+describe("My Day screen", () => {
+  beforeEach(() => {
+    screen = document.createElement("div");
+    mountMyDay(screen, morningRoutine());
+  });
+
+  it("shows each step of the routine in order, with its picture and word", () => {
+    const labels = stepButtons().map((b) => b.textContent?.replace(/\s+/g, " ").trim());
+
+    expect(labels).toEqual([
+      "☀️ Wake up",
+      "🪥 Brush teeth",
+      "👕 Get dressed",
+      "🥣 Breakfast",
+    ]);
+  });
+
+  it("starts with 0 of 4 and is not done", () => {
+    expect(progressText()).toBe("0 of 4");
+    expect(screen.textContent).not.toContain("Done!");
+  });
+
+  it("marks a step as completed when the kid taps it", () => {
+    tap("Brush teeth");
+
+    expect(stepButton("Brush teeth").getAttribute("aria-pressed")).toBe("true");
+    expect(stepButton("Wake up").getAttribute("aria-pressed")).toBe("false");
+    expect(progressText()).toBe("1 of 4");
+  });
+
+  it("shows 2 of 4 after two steps are tapped", () => {
+    tap("Wake up");
+    tap("Brush teeth");
+
+    expect(progressText()).toBe("2 of 4");
+  });
+
+  it("counts a step only once when it is tapped twice", () => {
+    tap("Wake up");
+    tap("Wake up");
+
+    expect(progressText()).toBe("1 of 4");
+  });
+
+  it("shows Done! when every step is completed", () => {
+    tap("Wake up");
+    tap("Brush teeth");
+    tap("Get dressed");
+    tap("Breakfast");
+
+    expect(progressText()).toBe("4 of 4");
+    expect(screen.textContent).toContain("Done!");
+  });
+});

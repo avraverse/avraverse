@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@avraverse/platform": "workspace:*"
+    "@avraverse/platform": "workspace:*",
+    "@avraverse/routines": "workspace:*"
   },
   "scripts": {
     "dev": "vite",
@@ -13,6 +14,7 @@
     "deploy": "vite build && wrangler pages deploy dist --project-name avraverse"
   },
   "devDependencies": {
+    "happy-dom": "^21.0.4",
     "vite": "^8.4.0",
     "wrangler": "^4.170.0"
   }
