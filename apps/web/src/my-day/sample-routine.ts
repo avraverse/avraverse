@@ -1,6 +1,6 @@
 import { Routine } from "@avraverse/routines";
 
-/** Sample data until routines come from parents (no storage yet). */
+/** Sample data until routines come from parents. */
 export const morningRoutine = Routine.create({
   name: "Morning",
   steps: [

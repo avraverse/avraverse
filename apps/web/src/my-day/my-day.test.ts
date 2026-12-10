@@ -1,5 +1,10 @@
 // @vitest-environment happy-dom
-import { Routine } from "@avraverse/routines";
+import {
+  completeStep,
+  LocalStorageRoutineProgressStore,
+  Routine,
+  restoreProgress,
+} from "@avraverse/routines";
 import { beforeEach, describe, expect, it } from "vitest";
 import { mountMyDay } from "./index";
 
@@ -81,5 +86,34 @@ describe("My Day screen", () => {
 
     expect(progressText()).toBe("4 of 4");
     expect(screen.textContent).toContain("Done!");
+  });
+});
+
+describe("My Day screen with saved progress", () => {
+  const TODAY = "2026-12-10";
+
+  /** Mounts the screen the way main.ts does: restore, then save on every tap. */
+  const openApp = (store: LocalStorageRoutineProgressStore) => {
+    screen = document.createElement("div");
+    mountMyDay(screen, restoreProgress(morningRoutine(), store, TODAY), (routine, stepId) =>
+      completeStep(routine, stepId, store, TODAY),
+    );
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("remembers the ticked steps after a reload", () => {
+    openApp(new LocalStorageRoutineProgressStore(localStorage));
+    tap("Wake up");
+    tap("Brush teeth");
+
+    openApp(new LocalStorageRoutineProgressStore(localStorage));
+
+    expect(progressText()).toBe("2 of 4");
+    expect(stepButton("Wake up").getAttribute("aria-pressed")).toBe("true");
+    expect(stepButton("Brush teeth").getAttribute("aria-pressed")).toBe("true");
+    expect(stepButton("Get dressed").getAttribute("aria-pressed")).toBe("false");
   });
 });

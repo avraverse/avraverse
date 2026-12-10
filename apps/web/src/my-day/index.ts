@@ -5,8 +5,14 @@ import "./my-day.css";
 /**
  * Shows a routine as big step buttons. A tap completes the step; the rules
  * (progress, done) come from the routines domain, not from this screen.
+ * `completeStep` lets the composition root decide what a tap does (e.g. save it).
  */
-export const mountMyDay = (container: HTMLElement, initial: Routine): void => {
+export const mountMyDay = (
+  container: HTMLElement,
+  initial: Routine,
+  completeStep: (routine: Routine, stepId: string) => Routine = (routine, stepId) =>
+    routine.complete(stepId),
+): void => {
   let routine = initial;
 
   const title = document.createElement("h2");
@@ -30,7 +36,7 @@ export const mountMyDay = (container: HTMLElement, initial: Routine): void => {
     button.className = "my-day__step";
     button.append(emoji, " ", word);
     button.addEventListener("click", () => {
-      routine = routine.complete(step.id);
+      routine = completeStep(routine, step.id);
       update();
     });
 
