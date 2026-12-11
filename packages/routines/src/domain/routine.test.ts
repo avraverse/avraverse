@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { Routine } from "./routine";
+import {
+  DuplicateStepError,
+  PositionOutOfRangeError,
+  UnknownStepError,
+} from "./routine-errors";
 
 const morningRoutine = () =>
   Routine.create({
@@ -72,5 +77,138 @@ describe("Routine", () => {
     expect(twice.progress).toEqual({ completed: 1, total: 4 });
     expect(twice.steps).toEqual(once.steps);
     expect(twice.isDone).toBe(false);
+  });
+});
+
+const kidA = () =>
+  Routine.create({
+    name: "Kid A — Morning",
+    steps: [
+      { id: "brush-teeth", word: "Brush teeth", emoji: "🪥" },
+      { id: "get-dressed", word: "Get dressed", emoji: "👕" },
+      { id: "breakfast", word: "Breakfast", emoji: "🥣" },
+    ],
+  });
+
+const kidB = () =>
+  Routine.create({
+    name: "Kid B — Morning",
+    steps: [
+      { id: "brush-teeth", word: "Brush teeth", emoji: "🪥" },
+      { id: "get-dressed", word: "Get dressed", emoji: "👕" },
+      { id: "breakfast", word: "Breakfast", emoji: "🥣" },
+      { id: "pack-bag", word: "Pack bag", emoji: "🎒" },
+    ],
+  });
+
+const packBag = { id: "pack-bag", word: "Pack bag", emoji: "🎒" };
+
+const words = (routine: Routine) => routine.steps.map((step) => step.word);
+
+describe("Routine — editing by a parent", () => {
+  describe("adding a step", () => {
+    it("adds the new step at the end", () => {
+      const routine = kidA().addStep(packBag);
+
+      expect(words(routine)).toEqual([
+        "Brush teeth",
+        "Get dressed",
+        "Breakfast",
+        "Pack bag",
+      ]);
+    });
+
+    it("adds the new step not completed, keeping the other ticks", () => {
+      const routine = kidA().complete("brush-teeth").addStep(packBag);
+
+      expect(routine.steps.at(-1)?.isCompleted).toBe(false);
+      expect(routine.steps[0]?.isCompleted).toBe(true);
+      expect(routine.progress).toEqual({ completed: 1, total: 4 });
+    });
+
+    it("rejects a step whose id is already in the routine", () => {
+      expect(() =>
+        kidA().addStep({ id: "breakfast", word: "Breakfast", emoji: "🥣" }),
+      ).toThrow(DuplicateStepError);
+    });
+  });
+
+  describe("removing a step", () => {
+    it("removes the step and keeps the others in order", () => {
+      const routine = kidB().removeStep("get-dressed");
+
+      expect(words(routine)).toEqual(["Brush teeth", "Breakfast", "Pack bag"]);
+    });
+
+    it("updates the progress to 2 of 3", () => {
+      const routine = kidB()
+        .complete("brush-teeth")
+        .complete("breakfast")
+        .removeStep("pack-bag");
+
+      expect(routine.progress).toEqual({ completed: 2, total: 3 });
+    });
+
+    it("rejects an unknown step", () => {
+      expect(() => kidB().removeStep("feed-the-dragon")).toThrow(
+        UnknownStepError,
+      );
+    });
+  });
+
+  describe("moving a step", () => {
+    it("moves a step up to a new position", () => {
+      const routine = kidB().moveStep("pack-bag", 0);
+
+      expect(words(routine)).toEqual([
+        "Pack bag",
+        "Brush teeth",
+        "Get dressed",
+        "Breakfast",
+      ]);
+    });
+
+    it("moves a step down to a new position", () => {
+      const routine = kidB().moveStep("brush-teeth", 2);
+
+      expect(words(routine)).toEqual([
+        "Get dressed",
+        "Breakfast",
+        "Brush teeth",
+        "Pack bag",
+      ]);
+    });
+
+    it("keeps the tick of the moved step", () => {
+      const routine = kidB().complete("breakfast").moveStep("breakfast", 0);
+
+      expect(routine.steps[0]).toMatchObject({
+        word: "Breakfast",
+        isCompleted: true,
+      });
+      expect(routine.progress).toEqual({ completed: 1, total: 4 });
+    });
+
+    it("rejects an unknown step", () => {
+      expect(() => kidB().moveStep("feed-the-dragon", 0)).toThrow(
+        UnknownStepError,
+      );
+    });
+
+    it.each([-1, 4, 1.5])("rejects position %s as out of range", (position) => {
+      expect(() => kidB().moveStep("pack-bag", position)).toThrow(
+        PositionOutOfRangeError,
+      );
+    });
+  });
+
+  it("leaves the original routine unchanged", () => {
+    const original = kidA();
+
+    original.addStep(packBag);
+    original.removeStep("get-dressed");
+    original.moveStep("breakfast", 0);
+
+    expect(words(original)).toEqual(["Brush teeth", "Get dressed", "Breakfast"]);
   });
 });

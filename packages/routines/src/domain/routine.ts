@@ -1,3 +1,9 @@
+import {
+  DuplicateStepError,
+  PositionOutOfRangeError,
+  UnknownStepError,
+} from "./routine-errors";
+
 export interface Step {
   readonly id: string;
   readonly word: string;
@@ -28,6 +34,45 @@ export class Routine {
         step.id === stepId ? { ...step, isCompleted: true } : step,
       ),
     );
+  }
+
+  addStep(step: { id: string; word: string; emoji: string }): Routine {
+    if (this.steps.some((existing) => existing.id === step.id)) {
+      throw new DuplicateStepError(step.id);
+    }
+    return new Routine(this.name, [
+      ...this.steps,
+      { ...step, isCompleted: false },
+    ]);
+  }
+
+  removeStep(stepId: string): Routine {
+    const index = this.indexOf(stepId);
+    return new Routine(
+      this.name,
+      this.steps.filter((_, i) => i !== index),
+    );
+  }
+
+  moveStep(stepId: string, toPosition: number): Routine {
+    const index = this.indexOf(stepId);
+    if (
+      !Number.isInteger(toPosition) ||
+      toPosition < 0 ||
+      toPosition >= this.steps.length
+    ) {
+      throw new PositionOutOfRangeError(toPosition, this.steps.length);
+    }
+    const steps = [...this.steps];
+    const [moved] = steps.splice(index, 1) as [Step];
+    steps.splice(toPosition, 0, moved);
+    return new Routine(this.name, steps);
+  }
+
+  private indexOf(stepId: string): number {
+    const index = this.steps.findIndex((step) => step.id === stepId);
+    if (index === -1) throw new UnknownStepError(stepId);
+    return index;
   }
 
   get progress(): { completed: number; total: number } {

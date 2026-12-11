@@ -1,4 +1,11 @@
-export { Routine, type Step } from "./domain";
+export {
+  DuplicateStepError,
+  PositionOutOfRangeError,
+  Routine,
+  RoutineError,
+  type Step,
+  UnknownStepError,
+} from "./domain";
 export {
   completeStep,
   localDate,
