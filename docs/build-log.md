@@ -1,3 +1,4 @@
 2026-12-10 · Achieved: the first My Day screen — a kid taps steps, sees "2 of 4" and "Done!", built test first and recorded as Ep 5 · Learned: the screen stays tiny when the rules live in the domain; it only asks and shows.
 2026-12-10 · Achieved: My Day remembers — ticked steps survive a reload and a new day starts at 0, through a small storage port and a browser adapter, recorded as Ep 6 · Learned: a port is a promise ("load and save"); browser storage is just one way to keep it.
 2026-12-10 · Merged by Fabio (avraverse-architect): PR #1 "docs: tidy the repo for public contributors" — merged 2026-12-06 as 9e3c0af; logged here on 10/12.
+2026-12-11 · Achieved: parents can edit a routine — add, remove and move steps, built test first (14 new tests, red then green) and recorded as Ep 7 · Learned: a wrong step should fail loudly; quietly ignoring it would leave a routine that slowly ends up wrong.
