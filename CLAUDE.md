@@ -188,7 +188,7 @@ pnpm build            # static output for Cloudflare Pages
 - **Hours:** project work only before 09:00 or after 17:00 (Spain), weekends and holidays. No commits, Drive edits or sessions in between.
 - **Shared to-do list:** `Drive → Avraverse → Todo.md` (the only valid name). Read it right before changing it, edit only what changed, never replace it from your own copy: two sessions (phone and laptop) write to it.
 - **End-of-session reflection:** when Fabio says he is finishing ("termino", "cierro", "hasta acá", "me voy") or after the last commit of the session:
-  1. Propose ONE line in Spanish: `YYYY-MM-DD · Logré: <concrete result> · Aprendí: <one learning, technical or personal>`, based on what actually happened.
-  2. If nothing clear comes up, ask only: "¿Qué lograste hoy y qué aprendiste?"
+  1. Propose ONE line in English: `YYYY-MM-DD · Achieved: <concrete result> · Learned: <one learning, technical or personal>`, based on what actually happened.
+  2. If nothing clear comes up, ask only: "What did you achieve today, and what did you learn?"
   3. Once confirmed or edited, append it to `docs/build-log.md` (create if missing) and commit `docs: build log YYYY-MM-DD`.
   4. Warm tone, focused on progress. Never rush him to finish more steps.

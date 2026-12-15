@@ -3,3 +3,4 @@
 2026-12-10 · Merged by Fabio (avraverse-architect): PR #1 "docs: tidy the repo for public contributors" — merged 2026-12-06 as 9e3c0af; logged here on 10/12.
 2026-12-11 · Achieved: parents can edit a routine — add, remove and move steps, built test first (14 new tests, red then green) and recorded as Ep 7 · Learned: a wrong step should fail loudly; quietly ignoring it would leave a routine that slowly ends up wrong.
 2026-12-15 · Achieved: parents can edit the routine on screen, and the kids' view now asks "What comes next?" instead of telling, built test first and recorded as Ep 8 · Learned: an app for kids can ask the question and leave the answer to them.
+2026-12-15 · Achieved: pnpm lint with Biome now enforces the layer rules, and it caught the import I planted in the domain · Learned: green lint doesn't mean right: it accepted Spanish as the language of an English page
