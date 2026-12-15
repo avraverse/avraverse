@@ -82,6 +82,15 @@ export class Routine {
     };
   }
 
+  /** The first step, in routine order, that is not completed yet; undefined when done. */
+  get nextStep(): Step | undefined {
+    return this.steps.find((step) => !step.isCompleted);
+  }
+
+  isNext(stepId: string): boolean {
+    return this.nextStep?.id === stepId;
+  }
+
   get isDone(): boolean {
     return this.steps.every((step) => step.isCompleted);
   }

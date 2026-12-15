@@ -212,3 +212,43 @@ describe("Routine — editing by a parent", () => {
     expect(words(original)).toEqual(["Brush teeth", "Get dressed", "Breakfast"]);
   });
 });
+
+describe("Routine — which step comes next", () => {
+  it("expects the first step at the start", () => {
+    expect(morningRoutine().nextStep?.word).toBe("Wake up");
+  });
+
+  it("expects the second step once the first is done", () => {
+    expect(morningRoutine().complete("wake-up").nextStep?.word).toBe("Brush teeth");
+  });
+
+  it("expects nothing when every step is done", () => {
+    const routine = morningRoutine()
+      .complete("wake-up")
+      .complete("brush-teeth")
+      .complete("get-dressed")
+      .complete("eat-breakfast");
+
+    expect(routine.nextStep).toBeUndefined();
+  });
+
+  it("follows the new order after a parent moves a step", () => {
+    expect(kidB().moveStep("breakfast", 0).nextStep?.word).toBe("Breakfast");
+  });
+
+  it("skips a done step that a parent moved further down", () => {
+    const routine = kidB().complete("brush-teeth").moveStep("brush-teeth", 2);
+
+    expect(words(routine)).toEqual(["Get dressed", "Breakfast", "Brush teeth", "Pack bag"]);
+    expect(routine.nextStep?.word).toBe("Get dressed");
+  });
+
+  it("says a step is next only when it is the next one", () => {
+    const routine = morningRoutine().complete("wake-up");
+
+    expect(routine.isNext("brush-teeth")).toBe(true);
+    expect(routine.isNext("wake-up")).toBe(false);
+    expect(routine.isNext("get-dressed")).toBe(false);
+    expect(routine.isNext("feed-the-dragon")).toBe(false);
+  });
+});
