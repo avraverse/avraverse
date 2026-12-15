@@ -30,7 +30,7 @@ Report vulnerabilities in private. See [SECURITY.md](SECURITY.md). A public issu
 - Start from `main`.
 - Keep the change small enough to review on its own.
 - Fill in the pull request template, including the children's-data notice.
-- The checks on every push are `pnpm typecheck` and `pnpm test`, defined in `.github/workflows/ci.yml`.
+- The checks on every push are `pnpm lint`, `pnpm typecheck` and `pnpm test`, defined in `.github/workflows/ci.yml`.
 
 ## Branches
 
@@ -60,6 +60,7 @@ From the repository root:
 
 ```bash
 pnpm install
+pnpm lint
 pnpm test
 pnpm typecheck
 ```

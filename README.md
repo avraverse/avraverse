@@ -16,7 +16,7 @@ What is in the repository today:
 - `packages/routines` — the My Day routine domain, with tests.
 - `packages/platform` — the shared brand (the name and the logo).
 - `apps/web` — a minimal Vite app that shows the brand name and logo.
-- GitHub Actions that run `pnpm typecheck` and `pnpm test` on every push (`.github/workflows/ci.yml`).
+- GitHub Actions that run `pnpm lint`, `pnpm typecheck` and `pnpm test` on every push (`.github/workflows/ci.yml`).
 
 Cooking, the pantry, learning modules, and the public portal are later phases. They are described in the roadmap and are not in this tree yet.
 
@@ -28,11 +28,13 @@ From the repository root:
 
 ```bash
 pnpm install
+pnpm lint
 pnpm test
 pnpm typecheck
 ```
 
 `pnpm test` and `pnpm typecheck` run the matching script in each package through Turborepo.
+`pnpm lint` runs Biome once from the root (`biome.jsonc`). It also checks the layer rules from `CLAUDE.md`: the domain imports nothing outside itself, and the application layer imports only its own domain.
 
 To start the web app, use the `dev` script in `apps/web` (`vite`):
 
@@ -41,7 +43,7 @@ cd apps/web
 pnpm dev
 ```
 
-In that same directory, `pnpm build` runs `vite build`. Continuous integration installs with `pnpm install --frozen-lockfile`, then runs `pnpm typecheck` and `pnpm test`.
+In that same directory, `pnpm build` runs `vite build`. Continuous integration installs with `pnpm install --frozen-lockfile`, then runs `pnpm lint`, `pnpm typecheck` and `pnpm test`.
 
 ## Contributing
 
