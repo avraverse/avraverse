@@ -7,10 +7,12 @@
     "node": ">=26"
   },
   "scripts": {
+    "lint": "biome lint",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
