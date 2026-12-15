@@ -63,9 +63,18 @@ const editedWords = () =>
     return remove ? accessibleName(remove).replace(/^Remove /, "") : "";
   });
 
-/** Labels of the kids' step buttons, in order. */
+/** Labels of the kids' answer choices, in order (the shuffle keeps routine order here). */
 const kidsSteps = () =>
-  Array.from(screen.querySelectorAll("button[aria-pressed]")).map((b) => normalize(b.textContent));
+  Array.from(screen.querySelectorAll('[role="group"] button')).map((b) => normalize(b.textContent));
+
+/** Labels of the steps the kids' view shows as done so far. */
+const doneSteps = () =>
+  Array.from(screen.querySelectorAll('ul[aria-label="Done so far"] li')).map((li) =>
+    normalize(li.textContent),
+  );
+
+/** Keeps the routine order, so the kids' choices never depend on luck. */
+const keepOrder = <T>(items: readonly T[]): T[] => [...items];
 
 const alertText = () => normalize(screen.querySelector('[role="alert"]')?.textContent);
 
@@ -74,7 +83,7 @@ const progressText = () => normalize(screen.querySelector('[role="status"]')?.te
 describe("My Day: editing the routine as a parent", () => {
   beforeEach(() => {
     screen = document.createElement("div");
-    mountMyDay(screen, morningRoutine());
+    mountMyDay(screen, morningRoutine(), (routine, stepId) => routine.complete(stepId), keepOrder);
   });
 
   it("shows a For parents link and no edit controls in the kids' view", () => {
@@ -180,7 +189,20 @@ describe("My Day: editing the routine as a parent", () => {
     addStep("Wash hands", "🧼");
     press("Back to My Day");
 
-    expect(button("☀️ Wake up").getAttribute("aria-pressed")).toBe("true");
+    expect(doneSteps()).toEqual(["☀️ Wake up"]);
     expect(progressText()).toBe("1 of 5");
+  });
+
+  it("asks the kids for the step a parent moved to the top", () => {
+    press("For parents");
+    press("Move Breakfast up");
+    press("Move Breakfast up");
+    press("Move Breakfast up");
+    press("Back to My Day");
+
+    button("🥣 Breakfast").click();
+
+    expect(doneSteps()).toEqual(["🥣 Breakfast"]);
+    expect(progressText()).toBe("1 of 4");
   });
 });

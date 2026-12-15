@@ -46,16 +46,48 @@
   outline-offset: 3px;
 }
 
-.my-day__step[aria-pressed="true"] {
-  background: #dcfce7;
-  border-color: #15803d;
+.my-day__done-steps {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
 }
 
-.my-day__step[aria-pressed="true"]::after {
+.my-day__done-steps li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 1.25rem;
+  text-align: left;
+  background: #dcfce7;
+  border: 3px solid #15803d;
+  border-radius: 1rem;
+}
+
+.my-day__done-steps li::after {
   content: "✓";
   margin-left: auto;
   font-weight: 700;
   color: #15803d;
+}
+
+.my-day__question {
+  font-size: 1.75rem;
+  margin: 1rem 0;
+}
+
+.my-day__question:focus-visible {
+  outline: 4px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+.my-day__hint {
+  min-height: 2rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #9a3412;
 }
 
 .my-day__emoji {
