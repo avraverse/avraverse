@@ -1,6 +1,22 @@
 {
   "myDay": {
     "progress": "{completed} of {total}",
-    "done": "Done!"
+    "done": "Done!",
+    "forParents": "For parents"
+  },
+  "editRoutine": {
+    "title": "Edit routine",
+    "word": "Word",
+    "emoji": "Picture (emoji)",
+    "add": "Add step",
+    "back": "Back to My Day",
+    "moveUp": "Move {word} up",
+    "moveDown": "Move {word} down",
+    "remove": "Remove {word}",
+    "errors": {
+      "duplicateStep": "\"{word}\" is already in the routine.",
+      "unknownStep": "That step is no longer in the routine.",
+      "positionOutOfRange": "That step can't move there."
+    }
   }
 }

@@ -21,7 +21,7 @@ const morningRoutine = () =>
 
 let screen: HTMLElement;
 
-const stepButtons = () => Array.from(screen.querySelectorAll("button"));
+const stepButtons = () => Array.from(screen.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"));
 
 const stepButton = (word: string): HTMLButtonElement => {
   const button = stepButtons().find((b) => b.textContent?.includes(word));

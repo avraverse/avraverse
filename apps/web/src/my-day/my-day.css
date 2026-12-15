@@ -77,6 +77,88 @@
   min-height: 3rem;
 }
 
+.my-day__for-parents {
+  margin-top: 2rem;
+  padding: 0.5rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #52606d;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.edit-routine__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.edit-routine__step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.edit-routine__word {
+  flex: 1;
+  font-size: 1.25rem;
+  text-align: left;
+}
+
+.edit-routine__action,
+.edit-routine__add button,
+.edit-routine__back {
+  min-width: 3rem;
+  min-height: 3rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edit-routine__action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.edit-routine__message {
+  min-height: 1.5rem;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.edit-routine__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+  justify-content: center;
+}
+
+.edit-routine__field {
+  display: grid;
+  gap: 0.25rem;
+  text-align: left;
+}
+
+.edit-routine__field input {
+  min-height: 3rem;
+  font: inherit;
+}
+
+.edit-routine__back {
+  margin-top: 1.5rem;
+}
+
+.my-day__for-parents:focus-visible,
+.edit-routine button:focus-visible,
+.edit-routine input:focus-visible {
+  outline: 4px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .my-day__step {
     transition: none;
