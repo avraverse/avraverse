@@ -1,6 +1,9 @@
 export {
   DuplicateStepError,
+  type Hint,
+  HintLadder,
   PositionOutOfRangeError,
+  PurposeNamesStepError,
   Routine,
   RoutineError,
   type Step,

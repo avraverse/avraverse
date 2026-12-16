@@ -6,6 +6,8 @@
     "whatComesNext": "What comes next?",
     "notYet": "Not yet, think again",
     "justDid": "You just did: {word}. What comes after that?",
+    "whatFor": "It helps you {purpose}.",
+    "comesBefore": "After it comes: {word}.",
     "doneSoFar": "Done so far"
   },
   "editRoutine": {

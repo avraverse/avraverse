@@ -53,6 +53,23 @@ describe("LocalStorageRoutineStore", () => {
     ]);
   });
 
+  it("keeps what each step is for, and loads steps without one", () => {
+    const storage = memoryStorage();
+    const routine = Routine.create({
+      name: "Morning",
+      steps: [
+        { id: "brush-teeth", word: "Brush teeth", emoji: "🪥", purpose: "keep your smile clean" },
+        { id: "get-dressed", word: "Get dressed", emoji: "👕" },
+      ],
+    });
+    new LocalStorageRoutineStore(storage, KEY).save(routine);
+
+    const loaded = new LocalStorageRoutineStore(storage, KEY).load();
+
+    expect(loaded?.steps.map((step) => step.purpose)).toEqual(["keep your smile clean", undefined]);
+    expect(storage.getItem(KEY)).not.toContain('"purpose":null');
+  });
+
   it("returns nothing when nothing was saved", () => {
     expect(new LocalStorageRoutineStore(memoryStorage(), KEY).load()).toBeUndefined();
   });
@@ -80,6 +97,14 @@ describe("LocalStorageRoutineStore", () => {
     [
       "non-string fields",
       JSON.stringify({ name: "Morning", steps: [{ id: 1, word: "A", emoji: "⭐" }] }),
+    ],
+    [
+      "a non-string purpose",
+      JSON.stringify({ name: "Morning", steps: [{ ...step, purpose: 7 }] }),
+    ],
+    [
+      "a purpose that names its step",
+      JSON.stringify({ name: "Morning", steps: [{ ...step, purpose: "wake gently" }] }),
     ],
     ["duplicate step ids", JSON.stringify({ name: "Morning", steps: [step, step] })],
   ])("returns nothing when the stored value is broken (%s)", (_case, raw) => {

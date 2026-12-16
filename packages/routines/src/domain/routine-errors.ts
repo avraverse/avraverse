@@ -24,3 +24,9 @@ export class DuplicateStepError extends RoutineError {
     super(`Step "${stepId}" is already in this routine`);
   }
 }
+
+export class PurposeNamesStepError extends RoutineError {
+  constructor(stepId: string) {
+    super(`The purpose of step "${stepId}" names the step itself`);
+  }
+}

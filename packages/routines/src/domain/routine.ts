@@ -1,6 +1,7 @@
 import {
   DuplicateStepError,
   PositionOutOfRangeError,
+  PurposeNamesStepError,
   UnknownStepError,
 } from "./routine-errors";
 
@@ -8,8 +9,23 @@ export interface Step {
   readonly id: string;
   readonly word: string;
   readonly emoji: string;
+  /** What the step is for, used as a hint; it never names the step itself. */
+  readonly purpose?: string;
   readonly isCompleted: boolean;
 }
+
+type NewStep = { id: string; word: string; emoji: string; purpose?: string };
+
+const wordsOf = (text: string): string[] => text.toLowerCase().match(/\p{L}+/gu) ?? [];
+
+/** A purpose may not contain any word (3+ letters) of its step's own word. */
+const checkPurpose = (step: NewStep): void => {
+  if (step.purpose === undefined) return;
+  const purposeWords = new Set(wordsOf(step.purpose));
+  if (wordsOf(step.word).some((word) => word.length >= 3 && purposeWords.has(word))) {
+    throw new PurposeNamesStepError(step.id);
+  }
+};
 
 export class Routine {
   private constructor(
@@ -19,8 +35,9 @@ export class Routine {
 
   static create(props: {
     name: string;
-    steps: { id: string; word: string; emoji: string }[];
+    steps: NewStep[];
   }): Routine {
+    props.steps.forEach(checkPurpose);
     return new Routine(
       props.name,
       props.steps.map((step) => ({ ...step, isCompleted: false })),
@@ -44,7 +61,8 @@ export class Routine {
     );
   }
 
-  addStep(step: { id: string; word: string; emoji: string }): Routine {
+  addStep(step: NewStep): Routine {
+    checkPurpose(step);
     if (this.steps.some((existing) => existing.id === step.id)) {
       throw new DuplicateStepError(step.id);
     }

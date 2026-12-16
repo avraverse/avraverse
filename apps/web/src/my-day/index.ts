@@ -1,10 +1,21 @@
 import { t } from "@avraverse/platform/i18n";
-import { localDate, type Routine, type Step } from "@avraverse/routines";
+import { type Hint, HintLadder, localDate, type Routine, type Step } from "@avraverse/routines";
 import { type ApplyEdit, renderEditRoutine } from "./edit-routine";
 import { type Shuffle, shuffleRandomly } from "./shuffle";
 import "./my-day.css";
 
 let questionCount = 0;
+
+/** "Not yet, think again" plus whatever the hint holds, in order. */
+const hintText = (hint: Hint): string =>
+  [
+    t("myDay.notYet"),
+    hint.justDid && t("myDay.justDid", { word: hint.justDid.word }),
+    hint.purpose && t("myDay.whatFor", { purpose: hint.purpose }),
+    hint.comesBefore && t("myDay.comesBefore", { word: hint.comesBefore.word }),
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 /** "☀️ Wake up", with the emoji hidden from screen readers. */
 const stepLabel = (step: Step): (Node | string)[] => {
@@ -21,7 +32,8 @@ const stepLabel = (step: Step): (Node | string)[] => {
 /**
  * The kids' view: shows the steps done so far and asks "What comes next?" with the
  * steps left in mixed order. Which step is next comes from the routines domain
- * (`Routine.isNext`), not from this screen. `tap` completes a step and returns the routine.
+ * (`HintLadder`, which also builds the hint after a wrong pick), not from this screen.
+ * `tap` completes a step and returns the routine.
  * `startNewDayIfNeeded` runs before every tap; when it returns true the view was replaced
  * and the tap ticks nothing. No edit controls here, only a "For parents" link.
  */
@@ -33,6 +45,7 @@ const renderKidsView = (
   shuffle: Shuffle,
 ): HTMLElement => {
   let routine = initial;
+  let hints = HintLadder.start();
 
   const title = document.createElement("h2");
   title.className = "my-day__title";
@@ -75,11 +88,10 @@ const renderKidsView = (
 
   const choose = (step: Step) => {
     if (startNewDayIfNeeded()) return;
-    if (!routine.isNext(step.id)) {
-      const reminder = routine.reminderAfterGuess(step.id);
-      hint.textContent = reminder
-        ? `${t("myDay.notYet")} ${t("myDay.justDid", { word: reminder.word })}`
-        : t("myDay.notYet");
+    const guess = hints.afterGuess(routine, step.id);
+    hints = guess.ladder;
+    if (guess.hint) {
+      hint.textContent = hintText(guess.hint);
       return;
     }
     routine = tap(step.id);

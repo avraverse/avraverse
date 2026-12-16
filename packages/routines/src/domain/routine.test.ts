@@ -3,6 +3,7 @@ import { Routine } from "./routine";
 import {
   DuplicateStepError,
   PositionOutOfRangeError,
+  PurposeNamesStepError,
   UnknownStepError,
 } from "./routine-errors";
 
@@ -296,6 +297,50 @@ describe("Routine — a reminder after a guess", () => {
       .complete("eat-breakfast");
 
     expect(routine.reminderAfterGuess("wake-up")).toBeUndefined();
+  });
+});
+
+describe("Routine — what a step is for", () => {
+  it("keeps an optional purpose for a step", () => {
+    const routine = Routine.create({
+      name: "Morning",
+      steps: [
+        { id: "brush-teeth", word: "Brush teeth", emoji: "🪥", purpose: "keep your smile clean" },
+        { id: "get-dressed", word: "Get dressed", emoji: "👕" },
+      ],
+    });
+
+    expect(routine.steps.map((step) => step.purpose)).toEqual([
+      "keep your smile clean",
+      undefined,
+    ]);
+  });
+
+  it("keeps the purpose of a step a parent adds", () => {
+    const routine = morningRoutine().addStep({ ...packBag, purpose: "carry your books" });
+
+    expect(routine.steps.at(-1)?.purpose).toBe("carry your books");
+  });
+
+  it.each([
+    ["the whole word", "Brush teeth"],
+    ["one of its words", "keep your teeth clean"],
+    ["a word in another case", "keep your TEETH clean"],
+  ])("rejects a purpose that names its own step (%s)", (_case, purpose) => {
+    const brushTeeth = { id: "brush-teeth", word: "Brush teeth", emoji: "🪥", purpose };
+
+    expect(() => Routine.create({ name: "Morning", steps: [brushTeeth] })).toThrow(
+      PurposeNamesStepError,
+    );
+    expect(() => Routine.create({ name: "Morning", steps: [] }).addStep(brushTeeth)).toThrow(
+      PurposeNamesStepError,
+    );
+  });
+
+  it("allows short words such as 'up' to appear in a purpose", () => {
+    const wakeUp = { id: "wake-up", word: "Wake up", emoji: "⏰", purpose: "get up and open your eyes" };
+
+    expect(() => Routine.create({ name: "Morning", steps: [wakeUp] })).not.toThrow();
   });
 });
 

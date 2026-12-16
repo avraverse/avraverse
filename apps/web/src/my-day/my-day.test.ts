@@ -180,6 +180,87 @@ describe("My Day screen", () => {
   });
 });
 
+describe("My Day screen: hints grow with each wrong pick", () => {
+  const routineWithPurposes = () =>
+    Routine.create({
+      name: "Morning",
+      steps: [
+        { id: "wake-up", word: "Wake up", emoji: "☀️", purpose: "open your eyes and start the day" },
+        { id: "brush-teeth", word: "Brush teeth", emoji: "🪥", purpose: "keep your smile clean" },
+        { id: "get-dressed", word: "Get dressed", emoji: "👕", purpose: "be ready to go outside" },
+        { id: "breakfast", word: "Breakfast", emoji: "🥣", purpose: "have energy for school" },
+      ],
+    });
+
+  const hintText = () => normalize(screen.querySelector(".my-day__hint")?.textContent);
+  const justDid = "You just did: Wake up. What comes after that?";
+
+  beforeEach(() => {
+    screen = document.createElement("div");
+    mountMyDay(screen, routineWithPurposes(), tick, reverse);
+    pick("Wake up"); // the answer is now Brush teeth
+  });
+
+  it("first wrong pick: reminds the last step done", () => {
+    pick("Breakfast");
+
+    expect(hintText()).toBe(`${notYet} ${justDid}`);
+  });
+
+  it("second wrong pick: also says what the next step is for", () => {
+    pick("Breakfast");
+    pick("Get dressed");
+
+    expect(hintText()).toBe(`${notYet} ${justDid} It helps you keep your smile clean.`);
+  });
+
+  it("third wrong pick and after: names the step that comes after it", () => {
+    pick("Breakfast");
+    pick("Get dressed");
+    pick("Breakfast");
+
+    expect(hintText()).toBe(`${notYet} ${justDid} After it comes: Get dressed.`);
+
+    pick("Get dressed");
+    expect(hintText()).toBe(`${notYet} ${justDid} After it comes: Get dressed.`);
+  });
+
+  it("starts over after a right pick", () => {
+    pick("Breakfast");
+    pick("Get dressed");
+    pick("Breakfast");
+    pick("Brush teeth");
+
+    expect(hintText()).toBe("");
+
+    pick("Breakfast");
+    expect(hintText()).toBe(`${notYet} You just did: Brush teeth. What comes after that?`);
+  });
+
+  it("never names the next step or shows its emoji, at any level", () => {
+    for (const wrong of ["Breakfast", "Get dressed", "Breakfast", "Get dressed"]) {
+      pick(wrong);
+      expect(hintText()).not.toContain("Brush teeth");
+      expect(hintText()).not.toContain("🪥");
+    }
+  });
+
+  it("keeps every choice, all looking the same, at the strongest hint", () => {
+    pick("Breakfast");
+    pick("Get dressed");
+    pick("Breakfast");
+
+    expect(choices()).toEqual(["🥣 Breakfast", "👕 Get dressed", "🪥 Brush teeth"]);
+    const looks = choiceButtons().map((b) =>
+      Array.from(b.attributes)
+        .map((a) => `${a.name}=${a.value}`)
+        .sort()
+        .join(" "),
+    );
+    expect(new Set(looks).size).toBe(1);
+  });
+});
+
 describe("My Day screen: mixed order", () => {
   it("mixes exactly the steps left, for every new question", () => {
     const shuffle = vi.fn<Shuffle>(reverse);
