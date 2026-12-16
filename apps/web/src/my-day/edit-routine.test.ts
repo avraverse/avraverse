@@ -54,11 +54,21 @@ const field = (text: string): HTMLInputElement => {
   return input;
 };
 
-const addStep = (word: string, emoji: string) => {
+const addStep = (word: string, emoji: string, purpose?: string) => {
   field("Word").value = word;
   field("Picture").value = emoji;
+  if (purpose !== undefined) field("What is it for?").value = purpose;
   press("Add step");
 };
+
+/** Types a new purpose into a listed step's field and leaves it, as a parent would. */
+const changePurposeOf = (word: string, purpose: string) => {
+  const input = field(`What ${word} is for`);
+  input.value = purpose;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+};
+
+const hintText = () => normalize(screen.querySelector(".my-day__hint")?.textContent);
 
 const heading = () => normalize(screen.querySelector("h2")?.textContent);
 
@@ -215,6 +225,104 @@ describe("My Day: editing the routine as a parent", () => {
   });
 });
 
+describe("My Day: a parent writes what a step is for", () => {
+  const namesStep = '"What is it for?" can\'t use the words of "Wash hands": it would give the answer away.';
+  const withPurpose = () =>
+    Routine.create({
+      name: "Morning",
+      steps: [
+        { id: "wake-up", word: "Wake up", emoji: "☀️" },
+        { id: "brush-teeth", word: "Brush teeth", emoji: "🪥", purpose: "keep your smile clean" },
+        { id: "get-dressed", word: "Get dressed", emoji: "👕" },
+      ],
+    });
+
+  beforeEach(() => {
+    screen = document.createElement("div");
+    mountMyDay(screen, withPurpose(), (routine, stepId) => routine.complete(stepId), keepOrder);
+    press("For parents");
+  });
+
+  /** Back to the kids' view, where Wake up comes next, then picks wrong twice. */
+  const secondWrongPickOnWakeUp = () => {
+    press("Back to My Day");
+    button("👕 Get dressed").click();
+    button("👕 Get dressed").click();
+  };
+
+  it("adds a step with a purpose, which the kids' hint then uses", () => {
+    addStep("Wash hands", "🧼", "get rid of germs before you eat");
+    press("Move Wash hands up");
+
+    expect(editedWords()).toEqual(["Wake up", "Brush teeth", "Wash hands", "Get dressed"]);
+    expect(field("What Wash hands is for").value).toBe("get rid of germs before you eat");
+    expect(field("What is it for?").value).toBe("");
+
+    press("Back to My Day");
+    button("☀️ Wake up").click();
+    button("🪥 Brush teeth").click();
+    button("👕 Get dressed").click();
+    button("👕 Get dressed").click();
+
+    expect(hintText()).toContain("It helps you get rid of germs before you eat.");
+  });
+
+  it("does not ask for a purpose: the field is optional", () => {
+    expect(field("What is it for?").required).toBe(false);
+  });
+
+  it("rejects an added purpose that names the step, with a clear message, and keeps what was typed", () => {
+    addStep("Wash hands", "🧼", "wash away the germs");
+
+    expect(alertText()).toBe(namesStep);
+    expect(editedWords()).toEqual(["Wake up", "Brush teeth", "Get dressed"]);
+    expect(field("Word").value).toBe("Wash hands");
+    expect(field("What is it for?").value).toBe("wash away the germs");
+  });
+
+  it("shows each step's purpose in its own field", () => {
+    expect(field("What Wake up is for").value).toBe("");
+    expect(field("What Brush teeth is for").value).toBe("keep your smile clean");
+    expect(field("What Get dressed is for").value).toBe("");
+    expect(field("What Get dressed is for").required).toBe(false);
+  });
+
+  it("changes the purpose of a step, and the kids' hint uses it", () => {
+    changePurposeOf("Wake up", "open your eyes and start the day");
+
+    expect(alertText()).toBe("");
+    expect(field("What Wake up is for").value).toBe("open your eyes and start the day");
+
+    secondWrongPickOnWakeUp();
+    expect(hintText()).toContain("It helps you open your eyes and start the day.");
+  });
+
+  it("removes the purpose when the field is emptied, and the hint skips it", () => {
+    changePurposeOf("Brush teeth", "");
+    press("Back to My Day");
+    button("☀️ Wake up").click();
+    button("👕 Get dressed").click();
+    button("👕 Get dressed").click();
+
+    expect(hintText()).not.toContain("It helps you");
+    expect(hintText()).toContain("After it comes: Get dressed.");
+  });
+
+  it("rejects a changed purpose that names the step and keeps the old one", () => {
+    changePurposeOf("Brush teeth", "clean your teeth");
+
+    expect(alertText()).toBe(
+      '"What is it for?" can\'t use the words of "Brush teeth": it would give the answer away.',
+    );
+
+    press("Back to My Day");
+    button("☀️ Wake up").click();
+    button("👕 Get dressed").click();
+    button("👕 Get dressed").click();
+    expect(hintText()).toContain("It helps you keep your smile clean.");
+  });
+});
+
 describe("My Day: saving a parent's edits", () => {
   const TODAY = "2026-12-16";
   const ROUTINE_KEY = "avraverse.routines.my-day.routine";
@@ -276,5 +384,30 @@ describe("My Day: saving a parent's edits", () => {
     expect(doneSteps()).toEqual(["☀️ Wake up"]);
     expect(progressText()).toBe("1 of 5");
     expect(kidsSteps()).toEqual(["🪥 Brush teeth", "👕 Get dressed", "🥣 Breakfast", "🧼 Wash hands"]);
+  });
+
+  it("keeps added and changed purposes after a reload", () => {
+    openApp();
+    press("For parents");
+    addStep("Wash hands", "🧼", "get rid of germs before you eat");
+    changePurposeOf("Brush teeth", "keep your smile clean");
+
+    openApp();
+    press("For parents");
+
+    expect(field("What Wash hands is for").value).toBe("get rid of germs before you eat");
+    expect(field("What Brush teeth is for").value).toBe("keep your smile clean");
+  });
+
+  it("saves nothing when a purpose is rejected", () => {
+    openApp();
+    press("For parents");
+    changePurposeOf("Brush teeth", "keep your smile clean");
+    const before = localStorage.getItem(ROUTINE_KEY);
+
+    changePurposeOf("Brush teeth", "clean your teeth");
+    addStep("Wash hands", "🧼", "wash away the germs");
+
+    expect(localStorage.getItem(ROUTINE_KEY)).toBe(before);
   });
 });

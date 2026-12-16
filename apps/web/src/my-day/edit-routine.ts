@@ -2,6 +2,7 @@ import { t } from "@avraverse/platform/i18n";
 import {
   DuplicateStepError,
   PositionOutOfRangeError,
+  PurposeNamesStepError,
   type Routine,
   UnknownStepError,
 } from "@avraverse/routines";
@@ -19,6 +20,7 @@ const rejectionMessage = (error: unknown, word: string): string => {
   if (error instanceof DuplicateStepError) return t("editRoutine.errors.duplicateStep", { word });
   if (error instanceof UnknownStepError) return t("editRoutine.errors.unknownStep");
   if (error instanceof PositionOutOfRangeError) return t("editRoutine.errors.positionOutOfRange");
+  if (error instanceof PurposeNamesStepError) return t("editRoutine.errors.purposeNamesStep", { word });
   throw error;
 };
 
@@ -32,9 +34,12 @@ const iconButton = (text: string, name: string, onClick: () => void): HTMLButton
   return button;
 };
 
-const labelledInput = (text: string): { label: HTMLLabelElement; input: HTMLInputElement } => {
+const labelledInput = (
+  text: string,
+  required = true,
+): { label: HTMLLabelElement; input: HTMLInputElement } => {
   const input = document.createElement("input");
-  input.required = true;
+  input.required = required;
   const label = document.createElement("label");
   label.className = "edit-routine__field";
   label.append(text, input);
@@ -45,7 +50,7 @@ const labelledInput = (text: string): { label: HTMLLabelElement; input: HTMLInpu
 export type ApplyEdit = (routine: Routine, change: (current: Routine) => Routine) => Routine;
 
 /**
- * The parent view: add, remove and move steps. Every rule comes from `Routine`;
+ * The parent view: add, remove and move steps, and write what each step is for. Every rule comes from `Routine`;
  * this view only calls it and shows what it says. `onBack` gets the edited routine.
  * Every edit goes through `applyEdit`; a rejected edit throws and changes nothing.
  */
@@ -101,9 +106,16 @@ export const renderEditRoutine = (
           edit((r) => r.removeStep(step.id), step.word),
         );
 
+        const purpose = labelledInput(t("editRoutine.purposeOf", { word: step.word }), false);
+        purpose.label.classList.add("edit-routine__purpose");
+        purpose.input.value = step.purpose ?? "";
+        purpose.input.addEventListener("change", () =>
+          edit((r) => r.setPurpose(step.id, purpose.input.value), step.word),
+        );
+
         const item = document.createElement("li");
         item.className = "edit-routine__step";
-        item.append(label, up, down, remove);
+        item.append(label, up, down, remove, purpose.label);
         return item;
       }),
     );
@@ -111,6 +123,7 @@ export const renderEditRoutine = (
 
   const word = labelledInput(t("editRoutine.word"));
   const emoji = labelledInput(t("editRoutine.emoji"));
+  const purpose = labelledInput(t("editRoutine.purpose"), false);
 
   const add = document.createElement("button");
   add.type = "button";
@@ -118,12 +131,18 @@ export const renderEditRoutine = (
 
   const form = document.createElement("form");
   form.className = "edit-routine__add";
-  form.append(word.label, emoji.label, add);
+  form.append(word.label, emoji.label, purpose.label, add);
   add.addEventListener("click", () => {
     if (!form.reportValidity()) return;
     const text = word.input.value.trim();
     const added = edit(
-      (r) => r.addStep({ id: stepId(text), word: text, emoji: emoji.input.value.trim() }),
+      (r) =>
+        r.addStep({
+          id: stepId(text),
+          word: text,
+          emoji: emoji.input.value.trim(),
+          purpose: purpose.input.value,
+        }),
       text,
     );
     if (added) form.reset();

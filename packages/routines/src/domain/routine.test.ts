@@ -394,3 +394,85 @@ describe("Routine — a new day", () => {
     expect(original.progress).toEqual({ completed: 1, total: 4 });
   });
 });
+
+describe("Routine — a parent sets what a step is for", () => {
+  it("gives an existing step a purpose", () => {
+    const routine = morningRoutine().setPurpose("brush-teeth", "keep your smile clean");
+
+    expect(routine.steps[1]?.purpose).toBe("keep your smile clean");
+  });
+
+  it("replaces a purpose the step already had", () => {
+    const routine = morningRoutine()
+      .setPurpose("brush-teeth", "keep your smile clean")
+      .setPurpose("brush-teeth", "have fresh breath");
+
+    expect(routine.steps[1]?.purpose).toBe("have fresh breath");
+  });
+
+  it.each([
+    ["undefined", undefined],
+    ["an empty text", ""],
+    ["only spaces", "   "],
+  ])("removes the purpose when given %s", (_case, purpose) => {
+    const routine = morningRoutine()
+      .setPurpose("brush-teeth", "keep your smile clean")
+      .setPurpose("brush-teeth", purpose);
+
+    expect(routine.steps[1]?.purpose).toBeUndefined();
+  });
+
+  it("rejects a purpose that names its own step and changes nothing", () => {
+    const routine = morningRoutine().setPurpose("brush-teeth", "keep your smile clean");
+
+    expect(() => routine.setPurpose("brush-teeth", "clean your teeth")).toThrow(
+      PurposeNamesStepError,
+    );
+    expect(routine.steps[1]?.purpose).toBe("keep your smile clean");
+  });
+
+  it("rejects a step that is not in the routine", () => {
+    expect(() => morningRoutine().setPurpose("feed-the-cat", "the cat is hungry")).toThrow(
+      UnknownStepError,
+    );
+  });
+
+  it("keeps the ticks and the order of the steps", () => {
+    const routine = morningRoutine()
+      .complete("wake-up")
+      .setPurpose("brush-teeth", "keep your smile clean");
+
+    expect(routine.steps.map((step) => [step.id, step.isCompleted])).toEqual([
+      ["wake-up", true],
+      ["brush-teeth", false],
+      ["get-dressed", false],
+      ["eat-breakfast", false],
+    ]);
+  });
+});
+
+describe("Routine — a purpose is tidied up", () => {
+  it("trims the spaces around a purpose", () => {
+    const created = Routine.create({
+      name: "Morning",
+      steps: [{ ...packBag, purpose: "  carry your books  " }],
+    });
+    const added = morningRoutine().addStep({ ...packBag, purpose: "  carry your books  " });
+    const set = morningRoutine().setPurpose("brush-teeth", "  keep your smile clean ");
+
+    expect(created.steps[0]?.purpose).toBe("carry your books");
+    expect(added.steps.at(-1)?.purpose).toBe("carry your books");
+    expect(set.steps[1]?.purpose).toBe("keep your smile clean");
+  });
+
+  it.each([
+    ["an empty text", ""],
+    ["only spaces", "   "],
+  ])("treats %s as no purpose", (_case, purpose) => {
+    const created = Routine.create({ name: "Morning", steps: [{ ...packBag, purpose }] });
+    const added = morningRoutine().addStep({ ...packBag, purpose });
+
+    expect(created.steps[0]?.purpose).toBeUndefined();
+    expect(added.steps.at(-1)?.purpose).toBeUndefined();
+  });
+});

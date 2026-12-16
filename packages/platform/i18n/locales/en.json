@@ -19,10 +19,13 @@
     "moveUp": "Move {word} up",
     "moveDown": "Move {word} down",
     "remove": "Remove {word}",
+    "purpose": "What is it for? (optional)",
+    "purposeOf": "What {word} is for",
     "errors": {
       "duplicateStep": "\"{word}\" is already in the routine.",
       "unknownStep": "That step is no longer in the routine.",
-      "positionOutOfRange": "That step can't move there."
+      "positionOutOfRange": "That step can't move there.",
+      "purposeNamesStep": "\"What is it for?\" can't use the words of \"{word}\": it would give the answer away."
     }
   }
 }

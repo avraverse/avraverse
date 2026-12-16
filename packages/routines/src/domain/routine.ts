@@ -18,13 +18,23 @@ type NewStep = { id: string; word: string; emoji: string; purpose?: string };
 
 const wordsOf = (text: string): string[] => text.toLowerCase().match(/\p{L}+/gu) ?? [];
 
-/** A purpose may not contain any word (3+ letters) of its step's own word. */
-const checkPurpose = (step: NewStep): void => {
-  if (step.purpose === undefined) return;
-  const purposeWords = new Set(wordsOf(step.purpose));
+/** A purpose is trimmed; a blank one means no purpose. */
+const tidyPurpose = (purpose: string | undefined): string | undefined =>
+  purpose?.trim() || undefined;
+
+/**
+ * Returns the step with its purpose tidied up. A purpose may not contain any word
+ * (3+ letters) of its step's own word.
+ */
+const withCheckedPurpose = <S extends NewStep>(step: S): S => {
+  const purpose = tidyPurpose(step.purpose);
+  const { purpose: _, ...rest } = step;
+  if (purpose === undefined) return rest as S;
+  const purposeWords = new Set(wordsOf(purpose));
   if (wordsOf(step.word).some((word) => word.length >= 3 && purposeWords.has(word))) {
     throw new PurposeNamesStepError(step.id);
   }
+  return { ...rest, purpose } as S;
 };
 
 export class Routine {
@@ -37,10 +47,10 @@ export class Routine {
     name: string;
     steps: NewStep[];
   }): Routine {
-    props.steps.forEach(checkPurpose);
+    const steps = props.steps.map(withCheckedPurpose);
     return new Routine(
       props.name,
-      props.steps.map((step) => ({ ...step, isCompleted: false })),
+      steps.map((step) => ({ ...step, isCompleted: false })),
     );
   }
 
@@ -61,8 +71,8 @@ export class Routine {
     );
   }
 
-  addStep(step: NewStep): Routine {
-    checkPurpose(step);
+  addStep(newStep: NewStep): Routine {
+    const step = withCheckedPurpose(newStep);
     if (this.steps.some((existing) => existing.id === step.id)) {
       throw new DuplicateStepError(step.id);
     }
@@ -70,6 +80,16 @@ export class Routine {
       ...this.steps,
       { ...step, isCompleted: false },
     ]);
+  }
+
+  /** Sets what a step is for; a blank or missing purpose removes it. Ticks and order stay. */
+  setPurpose(stepId: string, purpose: string | undefined): Routine {
+    const index = this.indexOf(stepId);
+    const changed = withCheckedPurpose({ ...(this.steps[index] as Step), purpose });
+    return new Routine(
+      this.name,
+      this.steps.map((step, i) => (i === index ? changed : step)),
+    );
   }
 
   removeStep(stepId: string): Routine {

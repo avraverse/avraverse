@@ -169,3 +169,29 @@ describe("HintLadder — never gives the answer away", () => {
     }
   });
 });
+
+describe("HintLadder — purposes a parent writes", () => {
+  it("says what the next step is for when a parent set its purpose", () => {
+    // Answer: Get dressed, which had no purpose until the parent wrote one.
+    const routine = morningRoutine()
+      .setPurpose("get-dressed", "be ready to go outside")
+      .complete("wake-up")
+      .complete("brush-teeth");
+
+    const hints = hintsFor(routine, ["eat-breakfast", "eat-breakfast"]);
+
+    expect(hints.map((hint) => hint?.level)).toEqual([1, 2]);
+    expect(hints[1]?.purpose).toBe("be ready to go outside");
+  });
+
+  it("skips to the strongest hint when a parent left the purpose blank", () => {
+    const routine = morningRoutine()
+      .addStep({ id: "pack-bag", word: "Pack bag", emoji: "🎒", purpose: "   " })
+      .moveStep("pack-bag", 0);
+
+    const hints = hintsFor(routine, ["wake-up", "wake-up"]);
+
+    expect(hints.map((hint) => hint?.level)).toEqual([1, 3]);
+    expect(hints[1]?.purpose).toBeUndefined();
+  });
+});
