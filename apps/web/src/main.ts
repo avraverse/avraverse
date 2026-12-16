@@ -25,8 +25,9 @@ const app = document.querySelector<HTMLElement>("#app");
 if (app) {
   app.append(logo, name);
   const progressStore = new LocalStorageRoutineProgressStore(window.localStorage);
-  const today = () => localDate(new Date());
-  mountMyDay(app, restoreProgress(morningRoutine, progressStore, today()), (routine, stepId) =>
-    completeStep(routine, stepId, progressStore, today()),
+  mountMyDay(
+    app,
+    restoreProgress(morningRoutine, progressStore, localDate(new Date())),
+    (routine, stepId, date) => completeStep(routine, stepId, progressStore, date),
   );
 }

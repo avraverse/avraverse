@@ -36,6 +36,14 @@ export class Routine {
     );
   }
 
+  /** A new day starts with nothing ticked; the steps and their order stay. */
+  startNewDay(): Routine {
+    return new Routine(
+      this.name,
+      this.steps.map((step) => ({ ...step, isCompleted: false })),
+    );
+  }
+
   addStep(step: { id: string; word: string; emoji: string }): Routine {
     if (this.steps.some((existing) => existing.id === step.id)) {
       throw new DuplicateStepError(step.id);

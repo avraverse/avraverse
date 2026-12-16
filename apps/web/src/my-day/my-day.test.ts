@@ -215,3 +215,132 @@ describe("My Day screen with saved progress", () => {
     expect(doneSteps()).toEqual(["☀️ Wake up", "🪥 Brush teeth", "👕 Get dressed"]);
   });
 });
+
+describe("My Day screen: a new day", () => {
+  const DAY_ONE = "2026-12-10";
+  const DAY_TWO = "2026-12-11";
+
+  /** The date the screen sees; tests move it forward instead of waiting for midnight. */
+  let day: string;
+  let visibility: DocumentVisibilityState;
+
+  const pageBecomesVisible = () => {
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  const press = (name: string) => {
+    const button = Array.from(screen.querySelectorAll("button")).find(
+      (b) => normalize(b.getAttribute("aria-label") ?? b.textContent) === name,
+    );
+    if (!button) throw new Error(`No button named "${name}"`);
+    button.click();
+  };
+
+  /** Words of the steps listed in the edit view, in order. */
+  const editedWords = () =>
+    Array.from(screen.querySelectorAll<HTMLButtonElement>("li button[aria-label^='Remove ']")).map(
+      (b) => (b.getAttribute("aria-label") ?? "").replace(/^Remove /, ""),
+    );
+
+  const heading = () => normalize(screen.querySelector("h2")?.textContent);
+
+  const openApp = (
+    complete: (routine: Routine, stepId: string, date: string) => Routine = tick,
+  ) => {
+    screen = document.createElement("div");
+    mountMyDay(screen, morningRoutine(), complete, reverse, () => day);
+  };
+
+  beforeEach(() => {
+    day = DAY_ONE;
+    visibility = "hidden";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("clears the ticks when the page becomes visible on a new day", () => {
+    openApp();
+    pick("Wake up");
+    pick("Brush teeth");
+
+    day = DAY_TWO;
+    pageBecomesVisible();
+
+    expect(progressText()).toBe("0 of 4");
+    expect(doneSteps()).toEqual([]);
+    expect(choices()).toEqual(["🥣 Breakfast", "👕 Get dressed", "🪥 Brush teeth", "☀️ Wake up"]);
+  });
+
+  it("keeps the ticks when the page becomes visible on the same day", () => {
+    openApp();
+    pick("Wake up");
+
+    pageBecomesVisible();
+
+    expect(progressText()).toBe("1 of 4");
+    expect(doneSteps()).toEqual(["☀️ Wake up"]);
+  });
+
+  it("ticks and saves nothing on the first tap of a new day, then saves the next tap under the new date", () => {
+    const store = new LocalStorageRoutineProgressStore(localStorage);
+    openApp((routine, stepId, date) => completeStep(routine, stepId, store, date));
+    pick("Wake up");
+
+    day = DAY_TWO;
+    pick("Brush teeth");
+
+    expect(progressText()).toBe("0 of 4");
+    expect(doneSteps()).toEqual([]);
+    expect(screen.textContent).not.toContain(notYet);
+    expect(store.load(DAY_TWO)).toEqual([]);
+
+    pick("Wake up");
+
+    expect(doneSteps()).toEqual(["☀️ Wake up"]);
+    expect(store.load(DAY_TWO)).toEqual(["wake-up"]);
+  });
+
+  it("keeps a parent's edits on a new day and clears only the ticks", () => {
+    openApp();
+    pick("Wake up");
+    press("For parents");
+    press("Remove Get dressed");
+    press("Move Breakfast up");
+    press("Back to My Day");
+
+    day = DAY_TWO;
+    pageBecomesVisible();
+
+    expect(progressText()).toBe("0 of 3");
+    expect(doneSteps()).toEqual([]);
+    expect(choices()).toEqual(["🪥 Brush teeth", "🥣 Breakfast", "☀️ Wake up"]);
+
+    pick("Wake up");
+    pick("Breakfast");
+    expect(doneSteps()).toEqual(["☀️ Wake up", "🥣 Breakfast"]);
+  });
+
+  it("does not throw a parent out of the editor, and clears the ticks when they go back", () => {
+    openApp();
+    pick("Wake up");
+    press("For parents");
+    press("Remove Get dressed");
+
+    day = DAY_TWO;
+    pageBecomesVisible();
+
+    expect(heading()).toBe("Edit routine");
+    expect(editedWords()).toEqual(["Wake up", "Brush teeth", "Breakfast"]);
+
+    press("Back to My Day");
+
+    expect(progressText()).toBe("0 of 3");
+    expect(doneSteps()).toEqual([]);
+    expect(choices()).toEqual(["🥣 Breakfast", "🪥 Brush teeth", "☀️ Wake up"]);
+  });
+});

@@ -1,5 +1,5 @@
 import { t } from "@avraverse/platform/i18n";
-import type { Routine, Step } from "@avraverse/routines";
+import { localDate, type Routine, type Step } from "@avraverse/routines";
 import { renderEditRoutine } from "./edit-routine";
 import { type Shuffle, shuffleRandomly } from "./shuffle";
 import "./my-day.css";
@@ -22,11 +22,13 @@ const stepLabel = (step: Step): (Node | string)[] => {
  * The kids' view: shows the steps done so far and asks "What comes next?" with the
  * steps left in mixed order. Which step is next comes from the routines domain
  * (`Routine.isNext`), not from this screen. `tap` completes a step and returns the routine.
- * No edit controls here, only a "For parents" link.
+ * `startNewDayIfNeeded` runs before every tap; when it returns true the view was replaced
+ * and the tap ticks nothing. No edit controls here, only a "For parents" link.
  */
 const renderKidsView = (
   initial: Routine,
   tap: (stepId: string) => Routine,
+  startNewDayIfNeeded: () => boolean,
   openEditor: () => void,
   shuffle: Shuffle,
 ): HTMLElement => {
@@ -72,6 +74,7 @@ const renderKidsView = (
   forParents.addEventListener("click", openEditor);
 
   const choose = (step: Step) => {
+    if (startNewDayIfNeeded()) return;
     if (!routine.isNext(step.id)) {
       hint.textContent = t("myDay.notYet");
       return;
@@ -118,42 +121,70 @@ const renderKidsView = (
 
 /**
  * My Day: the kids' view, and the parents' "Edit routine" view behind a link.
- * `completeStep` lets the composition root decide what a right pick does (e.g. save it).
+ * `completeStep` lets the composition root decide what a right pick does (e.g. save it for `date`).
  * `shuffle` mixes the choices; tests pass a fixed order.
+ * `today` gives the local day ("YYYY-MM-DD"); tests pass a fixed one. When the day changes
+ * (checked when the page becomes visible and before every tap), the ticks are cleared.
  */
 export const mountMyDay = (
   container: HTMLElement,
   initial: Routine,
-  completeStep: (routine: Routine, stepId: string) => Routine = (routine, stepId) =>
+  completeStep: (routine: Routine, stepId: string, date: string) => Routine = (routine, stepId) =>
     routine.complete(stepId),
   shuffle: Shuffle = shuffleRandomly,
+  today: () => string = () => localDate(new Date()),
 ): void => {
   let routine = initial;
+  let shownDay = today();
+  let editing = false;
+
+  /** Clears the ticks when the day has changed since they were shown. */
+  const startNewDayIfNeeded = (): boolean => {
+    const day = today();
+    if (day === shownDay) return false;
+    shownDay = day;
+    routine = routine.startNewDay();
+    return true;
+  };
 
   const screen = document.createElement("section");
   screen.className = "my-day";
   container.append(screen);
 
-  const showKids = () =>
+  const showKids = () => {
+    editing = false;
     screen.replaceChildren(
       renderKidsView(
         routine,
         (stepId) => {
-          routine = completeStep(routine, stepId);
+          routine = completeStep(routine, stepId, shownDay);
           return routine;
+        },
+        () => {
+          if (!startNewDayIfNeeded()) return false;
+          showKids();
+          return true;
         },
         showEditor,
         shuffle,
       ),
     );
+  };
 
-  const showEditor = () =>
+  const showEditor = () => {
+    editing = true;
     screen.replaceChildren(
       renderEditRoutine(routine, (edited) => {
         routine = edited;
+        startNewDayIfNeeded();
         showKids();
       }),
     );
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !editing && startNewDayIfNeeded()) showKids();
+  });
 
   showKids();
 };

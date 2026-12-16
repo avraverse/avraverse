@@ -252,3 +252,54 @@ describe("Routine — which step comes next", () => {
     expect(routine.isNext("feed-the-dragon")).toBe(false);
   });
 });
+
+describe("Routine — a new day", () => {
+  const stepsInOrder = (routine: Routine) =>
+    routine.steps.map((step) => `${step.emoji} ${step.word}`);
+
+  it("clears every tick", () => {
+    const routine = morningRoutine()
+      .complete("wake-up")
+      .complete("brush-teeth")
+      .complete("get-dressed")
+      .complete("eat-breakfast")
+      .startNewDay();
+
+    expect(routine.progress).toEqual({ completed: 0, total: 4 });
+    expect(routine.isDone).toBe(false);
+    expect(routine.nextStep?.word).toBe("Wake up");
+  });
+
+  it("keeps the name, the steps and their order, including a parent's edits", () => {
+    const edited = morningRoutine()
+      .complete("wake-up")
+      .addStep({ id: "pack-bag", word: "Pack bag", emoji: "🎒" })
+      .removeStep("get-dressed")
+      .moveStep("eat-breakfast", 0);
+
+    const routine = edited.startNewDay();
+
+    expect(routine.name).toBe("Morning");
+    expect(stepsInOrder(routine)).toEqual([
+      "🥣 Eat breakfast",
+      "⏰ Wake up",
+      "🪥 Brush teeth",
+      "🎒 Pack bag",
+    ]);
+    expect(routine.steps.map((step) => step.id)).toEqual([
+      "eat-breakfast",
+      "wake-up",
+      "brush-teeth",
+      "pack-bag",
+    ]);
+    expect(routine.steps.some((step) => step.isCompleted)).toBe(false);
+  });
+
+  it("leaves the original routine unchanged", () => {
+    const original = morningRoutine().complete("wake-up");
+
+    original.startNewDay();
+
+    expect(original.progress).toEqual({ completed: 1, total: 4 });
+  });
+});
