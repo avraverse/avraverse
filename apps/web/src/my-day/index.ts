@@ -76,7 +76,10 @@ const renderKidsView = (
   const choose = (step: Step) => {
     if (startNewDayIfNeeded()) return;
     if (!routine.isNext(step.id)) {
-      hint.textContent = t("myDay.notYet");
+      const reminder = routine.reminderAfterGuess(step.id);
+      hint.textContent = reminder
+        ? `${t("myDay.notYet")} ${t("myDay.justDid", { word: reminder.word })}`
+        : t("myDay.notYet");
       return;
     }
     routine = tap(step.id);

@@ -99,6 +99,16 @@ export class Routine {
     return this.nextStep?.id === stepId;
   }
 
+  /**
+   * After a wrong guess, the last step done (the one just before the next step), as memory
+   * help. Nothing after a right guess, before any step is done, or once the routine is done.
+   */
+  reminderAfterGuess(stepId: string): Step | undefined {
+    const next = this.nextStep;
+    if (!next || next.id === stepId) return undefined;
+    return this.steps[this.steps.indexOf(next) - 1];
+  }
+
   get isDone(): boolean {
     return this.steps.every((step) => step.isCompleted);
   }

@@ -253,6 +253,52 @@ describe("Routine — which step comes next", () => {
   });
 });
 
+describe("Routine — a reminder after a guess", () => {
+  it("gives no reminder for a right guess", () => {
+    const routine = morningRoutine().complete("wake-up");
+
+    expect(routine.reminderAfterGuess("brush-teeth")).toBeUndefined();
+  });
+
+  it("gives no reminder for a wrong guess when no step is done yet", () => {
+    expect(morningRoutine().reminderAfterGuess("get-dressed")).toBeUndefined();
+  });
+
+  it("reminds the last step done after a wrong guess", () => {
+    const routine = morningRoutine().complete("wake-up").complete("brush-teeth");
+
+    expect(routine.reminderAfterGuess("eat-breakfast")?.word).toBe("Brush teeth");
+  });
+
+  it("never reminds the step that comes next", () => {
+    const routine = morningRoutine().complete("wake-up");
+
+    for (const guess of ["wake-up", "get-dressed", "eat-breakfast", "feed-the-dragon"]) {
+      expect(routine.reminderAfterGuess(guess)?.id).not.toBe(routine.nextStep?.id);
+    }
+  });
+
+  it("follows a parent's new order", () => {
+    const routine = morningRoutine()
+      .complete("wake-up")
+      .complete("brush-teeth")
+      .moveStep("wake-up", 1);
+
+    expect(words(routine)).toEqual(["Brush teeth", "Wake up", "Get dressed", "Eat breakfast"]);
+    expect(routine.reminderAfterGuess("eat-breakfast")?.word).toBe("Wake up");
+  });
+
+  it("gives no reminder when the routine is done", () => {
+    const routine = morningRoutine()
+      .complete("wake-up")
+      .complete("brush-teeth")
+      .complete("get-dressed")
+      .complete("eat-breakfast");
+
+    expect(routine.reminderAfterGuess("wake-up")).toBeUndefined();
+  });
+});
+
 describe("Routine — a new day", () => {
   const stepsInOrder = (routine: Routine) =>
     routine.steps.map((step) => `${step.emoji} ${step.word}`);

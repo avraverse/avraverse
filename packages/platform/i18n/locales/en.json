@@ -5,6 +5,7 @@
     "forParents": "For parents",
     "whatComesNext": "What comes next?",
     "notYet": "Not yet, think again",
+    "justDid": "You just did: {word}. What comes after that?",
     "doneSoFar": "Done so far"
   },
   "editRoutine": {

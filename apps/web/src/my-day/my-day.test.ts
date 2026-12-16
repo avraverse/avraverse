@@ -119,6 +119,48 @@ describe("My Day screen", () => {
     expect(screen.textContent).not.toContain(notYet);
   });
 
+  it("shows no reminder before any guess", () => {
+    expect(screen.textContent).not.toContain("You just did");
+  });
+
+  it("reminds the last step done after a wrong pick", () => {
+    pick("Wake up");
+    pick("Breakfast");
+
+    expect(screen.textContent).toContain(notYet);
+    expect(screen.textContent).toContain("You just did: Wake up. What comes after that?");
+  });
+
+  it("only says Not yet after a wrong first pick, as nothing is done yet", () => {
+    pick("Brush teeth");
+
+    expect(screen.textContent).toContain(notYet);
+    expect(screen.textContent).not.toContain("You just did");
+  });
+
+  it("hides the reminder again after a right pick", () => {
+    pick("Wake up");
+    pick("Breakfast");
+    pick("Brush teeth");
+
+    expect(screen.textContent).not.toContain("You just did");
+    expect(screen.textContent).not.toContain(notYet);
+  });
+
+  it("keeps every choice, all looking the same, while the reminder shows", () => {
+    pick("Wake up");
+    pick("Breakfast");
+
+    expect(choices()).toEqual(["🥣 Breakfast", "👕 Get dressed", "🪥 Brush teeth"]);
+    const looks = choiceButtons().map((b) =>
+      Array.from(b.attributes)
+        .map((a) => `${a.name}=${a.value}`)
+        .sort()
+        .join(" "),
+    );
+    expect(new Set(looks).size).toBe(1);
+  });
+
   it("no longer offers a step that is done", () => {
     pick("Wake up");
 
