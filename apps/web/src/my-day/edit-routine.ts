@@ -41,13 +41,18 @@ const labelledInput = (text: string): { label: HTMLLabelElement; input: HTMLInpu
   return { label, input };
 };
 
+/** Runs an edit on the routine; the composition root decides what else happens (e.g. saving it). */
+export type ApplyEdit = (routine: Routine, change: (current: Routine) => Routine) => Routine;
+
 /**
  * The parent view: add, remove and move steps. Every rule comes from `Routine`;
  * this view only calls it and shows what it says. `onBack` gets the edited routine.
+ * Every edit goes through `applyEdit`; a rejected edit throws and changes nothing.
  */
 export const renderEditRoutine = (
   initial: Routine,
   onBack: (routine: Routine) => void,
+  applyEdit: ApplyEdit = (routine, change) => change(routine),
 ): HTMLElement => {
   let routine = initial;
 
@@ -64,7 +69,7 @@ export const renderEditRoutine = (
 
   const edit = (change: (current: Routine) => Routine, word: string): boolean => {
     try {
-      routine = change(routine);
+      routine = applyEdit(routine, change);
     } catch (error) {
       message.textContent = rejectionMessage(error, word);
       return false;

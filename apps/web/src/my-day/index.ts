@@ -1,6 +1,6 @@
 import { t } from "@avraverse/platform/i18n";
 import { localDate, type Routine, type Step } from "@avraverse/routines";
-import { renderEditRoutine } from "./edit-routine";
+import { type ApplyEdit, renderEditRoutine } from "./edit-routine";
 import { type Shuffle, shuffleRandomly } from "./shuffle";
 import "./my-day.css";
 
@@ -125,6 +125,7 @@ const renderKidsView = (
  * `shuffle` mixes the choices; tests pass a fixed order.
  * `today` gives the local day ("YYYY-MM-DD"); tests pass a fixed one. When the day changes
  * (checked when the page becomes visible and before every tap), the ticks are cleared.
+ * `applyEdit` runs every parent's edit, so the composition root can save it.
  */
 export const mountMyDay = (
   container: HTMLElement,
@@ -133,6 +134,7 @@ export const mountMyDay = (
     routine.complete(stepId),
   shuffle: Shuffle = shuffleRandomly,
   today: () => string = () => localDate(new Date()),
+  applyEdit: ApplyEdit = (routine, change) => change(routine),
 ): void => {
   let routine = initial;
   let shownDay = today();
@@ -178,7 +180,7 @@ export const mountMyDay = (
         routine = edited;
         startNewDayIfNeeded();
         showKids();
-      }),
+      }, applyEdit),
     );
   };
 

@@ -2,9 +2,12 @@ import { brand } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import {
   completeStep,
+  editRoutine,
   LocalStorageRoutineProgressStore,
+  LocalStorageRoutineStore,
   localDate,
   restoreProgress,
+  restoreRoutine,
 } from "@avraverse/routines";
 import { mountMyDay } from "./my-day";
 import { morningRoutine } from "./my-day/sample-routine";
@@ -24,10 +27,18 @@ name.textContent = brand.name;
 const app = document.querySelector<HTMLElement>("#app");
 if (app) {
   app.append(logo, name);
+  const routineStore = new LocalStorageRoutineStore(window.localStorage);
   const progressStore = new LocalStorageRoutineProgressStore(window.localStorage);
   mountMyDay(
     app,
-    restoreProgress(morningRoutine, progressStore, localDate(new Date())),
+    restoreProgress(
+      restoreRoutine(routineStore, morningRoutine),
+      progressStore,
+      localDate(new Date()),
+    ),
     (routine, stepId, date) => completeStep(routine, stepId, progressStore, date),
+    undefined,
+    undefined,
+    (routine, change) => editRoutine(routine, change, routineStore),
   );
 }

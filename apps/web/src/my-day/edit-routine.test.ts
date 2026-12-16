@@ -1,5 +1,13 @@
 // @vitest-environment happy-dom
-import { Routine } from "@avraverse/routines";
+import {
+  completeStep,
+  editRoutine,
+  LocalStorageRoutineProgressStore,
+  LocalStorageRoutineStore,
+  Routine,
+  restoreProgress,
+  restoreRoutine,
+} from "@avraverse/routines";
 import { beforeEach, describe, expect, it } from "vitest";
 import { mountMyDay } from "./index";
 
@@ -204,5 +212,69 @@ describe("My Day: editing the routine as a parent", () => {
 
     expect(doneSteps()).toEqual(["🥣 Breakfast"]);
     expect(progressText()).toBe("1 of 4");
+  });
+});
+
+describe("My Day: saving a parent's edits", () => {
+  const TODAY = "2026-12-16";
+  const ROUTINE_KEY = "avraverse.routines.my-day.routine";
+
+  /** Mounts the screen the way main.ts does; calling it again acts as a reload. */
+  const openApp = () => {
+    screen = document.createElement("div");
+    const routineStore = new LocalStorageRoutineStore(localStorage);
+    const progressStore = new LocalStorageRoutineProgressStore(localStorage);
+    mountMyDay(
+      screen,
+      restoreProgress(restoreRoutine(routineStore, morningRoutine()), progressStore, TODAY),
+      (routine, stepId) => completeStep(routine, stepId, progressStore, TODAY),
+      keepOrder,
+      () => TODAY,
+      (routine, change) => editRoutine(routine, change, routineStore),
+    );
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("keeps the added, removed and moved steps after a reload, without pressing Back", () => {
+    openApp();
+    press("For parents");
+    addStep("Wash hands", "🧼");
+    press("Remove Get dressed");
+    press("Move Breakfast up");
+
+    openApp();
+
+    expect(kidsSteps()).toEqual(["☀️ Wake up", "🥣 Breakfast", "🪥 Brush teeth", "🧼 Wash hands"]);
+    press("For parents");
+    expect(editedWords()).toEqual(["Wake up", "Breakfast", "Brush teeth", "Wash hands"]);
+  });
+
+  it("saves nothing when an edit is rejected", () => {
+    openApp();
+    press("For parents");
+    press("Remove Get dressed");
+    const before = localStorage.getItem(ROUTINE_KEY);
+
+    addStep("Brush teeth", "🪥");
+
+    expect(alertText()).toBe('"Brush teeth" is already in the routine.');
+    expect(localStorage.getItem(ROUTINE_KEY)).toBe(before);
+  });
+
+  it("keeps both today's ticks and the edited steps after a reload", () => {
+    openApp();
+    button("☀️ Wake up").click();
+    press("For parents");
+    addStep("Wash hands", "🧼");
+    press("Back to My Day");
+
+    openApp();
+
+    expect(doneSteps()).toEqual(["☀️ Wake up"]);
+    expect(progressText()).toBe("1 of 5");
+    expect(kidsSteps()).toEqual(["🪥 Brush teeth", "👕 Get dressed", "🥣 Breakfast", "🧼 Wash hands"]);
   });
 });
