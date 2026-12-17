@@ -8,7 +8,11 @@
     "justDid": "You just did: {word}. What comes after that?",
     "whatFor": "It helps you {purpose}.",
     "comesBefore": "After it comes: {word}.",
-    "doneSoFar": "Done so far"
+    "doneSoFar": "Done so far",
+    "tookOneSecond": "1 second",
+    "tookSeconds": "{amount} seconds",
+    "tookOneMinute": "1 minute",
+    "tookMinutes": "{amount} minutes"
   },
   "editRoutine": {
     "title": "Edit routine",

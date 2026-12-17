@@ -7,6 +7,9 @@ export {
   Routine,
   RoutineError,
   type Step,
+  StepTimer,
+  type TimeTaken,
+  timeTaken,
   UnknownStepError,
 } from "./domain";
 export {

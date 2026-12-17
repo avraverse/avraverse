@@ -1,5 +1,13 @@
 import { t } from "@avraverse/platform/i18n";
-import { type Hint, HintLadder, localDate, type Routine, type Step } from "@avraverse/routines";
+import {
+  type Hint,
+  HintLadder,
+  localDate,
+  type Routine,
+  type Step,
+  StepTimer,
+  type TimeTaken,
+} from "@avraverse/routines";
 import { type ApplyEdit, renderEditRoutine } from "./edit-routine";
 import { type Shuffle, shuffleRandomly } from "./shuffle";
 import "./my-day.css";
@@ -17,6 +25,12 @@ const hintText = (hint: Hint): string =>
     .filter(Boolean)
     .join(" ");
 
+/** "20 seconds", "1 minute": information only, never a race. */
+const tookText = ({ amount, unit }: TimeTaken): string => {
+  if (unit === "second") return amount === 1 ? t("myDay.tookOneSecond") : t("myDay.tookSeconds", { amount });
+  return amount === 1 ? t("myDay.tookOneMinute") : t("myDay.tookMinutes", { amount });
+};
+
 /** "☀️ Wake up", with the emoji hidden from screen readers. */
 const stepLabel = (step: Step): (Node | string)[] => {
   const emoji = document.createElement("span");
@@ -33,7 +47,9 @@ const stepLabel = (step: Step): (Node | string)[] => {
  * The kids' view: shows the steps done so far and asks "What comes next?" with the
  * steps left in mixed order. Which step is next comes from the routines domain
  * (`HintLadder`, which also builds the hint after a wrong pick), not from this screen.
- * `tap` completes a step and returns the routine.
+ * `tap` completes a step and returns the routine. `StepTimer` (also from the domain) says how
+ * long each step took; a new view never knows when its first question appeared, so that step
+ * shows no time. `now` is the clock, in ms.
  * `startNewDayIfNeeded` runs before every tap; when it returns true the view was replaced
  * and the tap ticks nothing. No edit controls here, only a "For parents" link.
  */
@@ -43,9 +59,12 @@ const renderKidsView = (
   startNewDayIfNeeded: () => boolean,
   openEditor: () => void,
   shuffle: Shuffle,
+  now: () => number,
 ): HTMLElement => {
   let routine = initial;
   let hints = HintLadder.start();
+  let timer = StepTimer.unknownStart();
+  const took = new Map<string, TimeTaken>();
 
   const title = document.createElement("h2");
   title.className = "my-day__title";
@@ -88,6 +107,9 @@ const renderKidsView = (
 
   const choose = (step: Step) => {
     if (startNewDayIfNeeded()) return;
+    const timed = timer.afterGuess(routine, step.id, now());
+    timer = timed.timer;
+    if (timed.took) took.set(step.id, timed.took);
     const guess = hints.afterGuess(routine, step.id);
     hints = guess.ladder;
     if (guess.hint) {
@@ -107,6 +129,13 @@ const renderKidsView = (
         .map((step) => {
           const item = document.createElement("li");
           item.append(...stepLabel(step));
+          const time = took.get(step.id);
+          if (time) {
+            const span = document.createElement("span");
+            span.className = "my-day__took";
+            span.textContent = tookText(time);
+            item.append(" ", span);
+          }
           return item;
         }),
     );
@@ -141,6 +170,7 @@ const renderKidsView = (
  * `today` gives the local day ("YYYY-MM-DD"); tests pass a fixed one. When the day changes
  * (checked when the page becomes visible and before every tap), the ticks are cleared.
  * `applyEdit` runs every parent's edit, so the composition root can save it.
+ * `now` is the clock in ms, used to say how long each step took; tests pass a fake one.
  */
 export const mountMyDay = (
   container: HTMLElement,
@@ -150,6 +180,7 @@ export const mountMyDay = (
   shuffle: Shuffle = shuffleRandomly,
   today: () => string = () => localDate(new Date()),
   applyEdit: ApplyEdit = (routine, change) => change(routine),
+  now: () => number = Date.now,
 ): void => {
   let routine = initial;
   let shownDay = today();
@@ -184,6 +215,7 @@ export const mountMyDay = (
         },
         showEditor,
         shuffle,
+        now,
       ),
     );
   };

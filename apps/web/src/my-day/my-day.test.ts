@@ -47,11 +47,19 @@ const pick = (word: string) => {
   button.click();
 };
 
-/** Words of the steps shown as done so far, in order. */
+const doneItems = () =>
+  Array.from(screen.querySelectorAll<HTMLElement>('ul[aria-label="Done so far"] li'));
+
+/** Words of the steps shown as done so far, in order, without how long they took. */
 const doneSteps = () =>
-  Array.from(screen.querySelectorAll('ul[aria-label="Done so far"] li')).map((li) =>
-    normalize(li.textContent),
-  );
+  doneItems().map((li) => {
+    const copy = li.cloneNode(true) as HTMLElement;
+    for (const took of copy.querySelectorAll(".my-day__took")) took.remove();
+    return normalize(copy.textContent);
+  });
+
+/** Each done row as read aloud: the step, then how long it took when known. */
+const doneRows = () => doneItems().map((li) => normalize(li.textContent));
 
 const progressText = () => normalize(screen.querySelector('[role="status"]')?.textContent);
 
@@ -465,5 +473,100 @@ describe("My Day screen: a new day", () => {
     expect(progressText()).toBe("0 of 3");
     expect(doneSteps()).toEqual([]);
     expect(choices()).toEqual(["🥣 Breakfast", "🪥 Brush teeth", "☀️ Wake up"]);
+  });
+});
+
+describe("My Day screen: how long each step took", () => {
+  /** The time the screen sees, in ms; tests move it instead of waiting. */
+  let now: number;
+  const wait = (seconds: number) => {
+    now += seconds * 1000;
+  };
+
+  const press = (name: string) => {
+    const button = Array.from(screen.querySelectorAll("button")).find(
+      (b) => normalize(b.textContent) === name,
+    );
+    if (!button) throw new Error(`No button named "${name}"`);
+    button.click();
+  };
+
+  const timeTexts = () =>
+    Array.from(screen.querySelectorAll(".my-day__took")).map((el) => normalize(el.textContent));
+
+  beforeEach(() => {
+    now = 1_000_000;
+    screen = document.createElement("div");
+    mountMyDay(screen, morningRoutine(), tick, reverse, undefined, undefined, () => now);
+  });
+
+  it("shows no time for the first step after the page loads", () => {
+    wait(20);
+    pick("Wake up");
+
+    expect(doneRows()).toEqual(["☀️ Wake up"]);
+  });
+
+  it("shows how long the next step took, from its question to the right pick", () => {
+    pick("Wake up");
+    wait(20);
+    pick("Brush teeth");
+
+    expect(doneRows()).toEqual(["☀️ Wake up", "🪥 Brush teeth 20 seconds"]);
+  });
+
+  it("does not restart the time on a wrong pick", () => {
+    pick("Wake up");
+    wait(10);
+    pick("Breakfast");
+    wait(15);
+    pick("Brush teeth");
+
+    expect(timeTexts()).toEqual(["25 seconds"]);
+  });
+
+  it("says minutes from one minute on, and 1 second in the singular", () => {
+    pick("Wake up");
+    wait(3 * 60 + 40);
+    pick("Brush teeth");
+    wait(1);
+    pick("Get dressed");
+
+    expect(timeTexts()).toEqual(["3 minutes", "1 second"]);
+  });
+
+  it("shows no time while the child is thinking, even as time passes", () => {
+    pick("Wake up");
+    wait(45);
+
+    expect(timeTexts()).toEqual([]);
+    expect(screen.textContent).not.toMatch(/second|minute/);
+  });
+
+  it("shows no time for the step on screen after a parent goes back from the editor", () => {
+    pick("Wake up");
+    wait(5);
+    press("For parents");
+    wait(60);
+    press("Back to My Day");
+    wait(10);
+    pick("Brush teeth");
+
+    expect(timeTexts()).toEqual([]);
+
+    wait(8);
+    pick("Get dressed");
+    expect(timeTexts()).toEqual(["8 seconds"]);
+  });
+
+  it("never turns time into a race: no fast, slow, record or total, even when done", () => {
+    for (const word of ["Wake up", "Brush teeth", "Get dressed", "Breakfast"]) {
+      wait(30);
+      pick(word);
+    }
+
+    expect(screen.textContent).toContain("Done!");
+    expect(timeTexts()).toEqual(["30 seconds", "30 seconds", "30 seconds"]);
+    expect(screen.textContent?.toLowerCase()).not.toMatch(/\b(fast|slow|record|total|best)\b/);
   });
 });
