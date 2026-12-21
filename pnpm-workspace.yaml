@@ -2,7 +2,6 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# Dependency build scripts are denied by default; these come with wrangler and aren't needed to deploy.
+# Dependency build scripts are denied by default; esbuild comes with Vite and is not needed to build.
 allowBuilds:
   esbuild: false
-  workerd: false

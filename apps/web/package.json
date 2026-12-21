@@ -10,12 +10,10 @@
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
-    "typecheck": "tsc -p .",
-    "deploy": "vite build && wrangler pages deploy dist --project-name avraverse"
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
-    "vite": "^8.4.0",
-    "wrangler": "^4.170.0"
+    "vite": "^8.4.0"
   }
 }
