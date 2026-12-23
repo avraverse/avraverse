@@ -42,7 +42,7 @@ The install files in this folder are:
 - `index.html` — workout timer UI
 - `workout-audio.js` — speech, Media Session, silent keep-alive audio, and wake lock
 - `swing-3d-test.html` — standalone Three.js kettlebell-swing form test (`/swing-3d-test.html`)
-- `3d-test/` — Quaternius CC0 character (`character.glb`, `LICENSE.txt`), vendored Three.js, and the swing scene
+- `3d-test/` — Quaternius CC0 character (`character.glb`, `LICENSE.txt`), vendored Three.js, the swing scene, and `outfit.js` (T-shirt, shorts, socks, shoes, and hair, built in code from the character mesh)
 - `manifest.webmanifest` — WebAPK / home-screen metadata
 - `sw.js` — network-first service worker with an offline app-shell fallback
 - `_headers` — Cloudflare Pages headers for the worker and manifest
