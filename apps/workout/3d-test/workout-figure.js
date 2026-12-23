@@ -25,7 +25,7 @@ const TOE_REACH = 0.235; // from the ankle to the tip of the shoe
 const BODY_FORWARD = 0.05;
 const PALM_REACH = 0.09; // from the wrist to the middle of the palm
 
-const CAMERA = { pitch: 0.16, distance: 3.4, targetY: 1.02, fov: 39.7, shiftY: 0.06 };
+const CAMERA = { pitch: 0.16, distance: 3.8, targetY: 1.06, fov: 39.7, shiftY: 0.06 };
 
 const SIDES = [
   { key: "r", suffix: "_l", sign: 1 },
