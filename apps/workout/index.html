@@ -420,7 +420,7 @@ const MOB = [
   ['Jumping Twists', 'Light hops with opposite twist: arms at chest height swing one way, hips and feet the other.'],
   ['Arm Circles', 'Full straight-arm circles: forward for the first half, then switch backward on the double beep.'],
   ['Arm Swings', 'Loose alternating arms: one drives high and back opening the chest, the other sweeps forward with torso rotation. Switch on the double beep.'],
-  ['Chiropractors', 'Arms parallel to the floor: lead with one elbow as it pulls back while the other arm extends, then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
+  ['Chiropractors', 'Arms parallel to the floor: lead one elbow forward with that hand near your chest, turn your shoulder and torso with it, and extend the other arm behind you. Then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
   ['Ragdoll Twists', 'Relaxed ragdoll turns: keep arms completely loose and let your torso carry them around your ribs.'],
   ['Body Waves', 'Reach tall overhead, open chest and look up, then dive into a deep fold and ripple back up vertebra by vertebra.'],
   ['Side Bends', 'Pass through a wide T-pose between sides, then bend deeply laterally with the top arm reaching overhead.'],
@@ -1000,26 +1000,34 @@ const ANIM = {
     }
   },
 
-  /* 9. Chiropractors — one elbow leads back while the other arm extends, arms parallel to the floor.
+  /* 9. Chiropractors — one elbow leads forward and the shoulder and torso turn with it, while the other
+     arm extends behind, arms parallel to the floor.
      1st half standing, 2nd half with bent knees and the torso tipped 45°, looking at the feet */
   Chiropractors: {
     p: 1.4,
     labels: ['Standing', '45° Hinge'],
     defaultCam: 'threeq',
     eval(u, cyc, rev){
-      const w = Math.sin(u * PI * 2); /* +1 = left elbow back, right arm long; -1 = the other way */
-      const extended = aimArm(1, [0.5, 0, 1]);
-      const hand = pull => V.lerp(extended, [18, SHOULDER[1], 12], (1 + pull) / 2);
-      const left = hand(w), right = hand(-w);
+      const w = Math.sin(u * PI * 2); /* +1 = left elbow and shoulder forward, right arm long; -1 = the other way */
+      /* Right arm at shoulder height: lead 1 = elbow ahead and hand by the chest, -1 = long behind the body.
+         The hand opens in an arc in front of the chest, so the elbow only bends the way a real one does */
+      const arm = lead => {
+        const open = (1 - lead) / 2;
+        const a = -0.5 + open * 2.5; /* direction of the hand from the shoulder: 0 = ahead, PI/2 = to the side */
+        const dir = [Math.sin(a), 0, Math.cos(a)];
+        return { hand: aimArm(1, dir, 15 + open * (ARM_REACH - 15)), elbow: [dir[2], 0, -dir[0]] };
+      };
+      const mirror = v => [-v[0], v[1], v[2]];
+      const left = arm(w), right = arm(-w);
       const bounce = w * w * 2;
       return P({
         pelvis: rev ? [0, 82 - bounce, -18] : [0, 89 - bounce, 0],
         spinePitch: rev ? PI / 4 : 0,
         headPitch: rev ? 0.4 : 0,
-        twist: -w * 0.6, /* the chest opens towards the elbow that pulls; hips stay square */
+        twist: w * 0.95, /* the leading shoulder comes forward with its elbow; hips stay square */
         lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
-        lHand: [-left[0], left[1], left[2]], rHand: right,
-        lElbowPole: [-1, 0, -0.8], rElbowPole: [1, 0, -0.8]
+        lHand: mirror(left.hand), rHand: right.hand,
+        lElbowPole: mirror(left.elbow), rElbowPole: right.elbow
       });
     }
   },
