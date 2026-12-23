@@ -29,6 +29,8 @@ A **Voice** button on the workout screen mutes or unmutes spoken cues without op
 
 While a workout is running, the timer uses wall-clock time, keeps a silent audio loop for background playback, publishes a Media Session card (exercise, routine progress, and app icons), and requests a screen wake lock. Pause, skip, stop, and finish cancel speech and release those session resources.
 
+Daily Mobility shows a credit to Trevor Shan, whose routine it is based on, with links to Trevor's channels.
+
 The footer of the main screen has the contact email, the social links, the version and the time of the last deployment in Spain time. The links repeat `packages/platform/src/brand/contact.ts`; a test there keeps both the same.
 
 ## Privacy

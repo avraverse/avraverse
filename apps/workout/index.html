@@ -172,6 +172,9 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .figrow{display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--muted);flex-wrap:wrap}
 .figrow button{padding:7px 12px;font-size:.85rem}
 
+.credit a{display:inline-block;padding:12px 2px;color:var(--ink);font-weight:600}
+.credit a:focus-visible{outline:3px solid var(--ember);outline-offset:2px;border-radius:8px}
+
 /* Contact and version */
 .foot{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px;padding:16px 0 20px;border-top:1px solid var(--line);
   text-align:center;font-size:.88rem;line-height:1.5;color:var(--muted)}
@@ -239,6 +242,9 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 
   <div id="seq"></div>
   <p class="tips" id="tips"></p>
+  <p class="tips credit" id="mobCredit" hidden>This routine is based on Trevor Shan's. Follow Trevor on
+    <a href="https://www.youtube.com/@trevorsinstinct" target="_blank" rel="noopener noreferrer">YouTube</a> and
+    <a href="https://www.instagram.com/trevorsinstinct/" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
 
   <footer class="foot">
     <p>Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!</p>
@@ -1735,6 +1741,7 @@ function buildSeq(){
       ? totalReps() + ' swings · ~' + mins + ' min' + (hasCircuit() ? ' + circuit' : '') + wTxt
       : CFG.mobEx.length + (CFG.mobEx.length === 1 ? ' move · ' : ' moves · ') + mins + ' min';
   $('tips').textContent = R.tips;
+  $('mobCredit').hidden = key !== 'mob';
   $('pageTitle').textContent = R.title;
   document.title = R.title;
 }
