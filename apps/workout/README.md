@@ -1,6 +1,6 @@
 # Workout
 
-A standalone kettlebell and mobility timer. The workout UI lives in one HTML file, so it still opens from a phone file manager. On static hosting such as Cloudflare Pages it is also an installable PWA: Android Chrome can mint a WebAPK, and iOS can add it to the home screen.
+A standalone kettlebell and mobility timer. The workout UI lives in static files with no build step, so it still opens from a phone file manager. On static hosting such as Cloudflare Pages it is also an installable PWA: Android Chrome can mint a WebAPK, and iOS can add it to the home screen.
 
 Routines included:
 
@@ -11,6 +11,10 @@ Routines included:
 
 You can change kettlebell weight, timers, rounds, and rest from **Customize**. During a session you can pause, skip rest, and jump to another step.
 
+**Customize** also holds two Swings EMOM voice options (announce the target swing count at the start of each minute, and count each swing out loud) plus History and Export / Import. A **Voice** button on the workout screen mutes or unmutes spoken cues without opening settings.
+
+While a workout is running, the timer uses wall-clock time, keeps a silent audio loop for background playback, publishes a Media Session card (exercise, routine progress, and app icons), and requests a screen wake lock. Pause, skip, stop, and finish cancel speech and release those session resources.
+
 ## Privacy
 
 Workout history stays in the browser on this device (`localStorage`). Nothing is sent to a server. Use **Export** to download a JSON backup, and **Import** to restore it on the same or another device.
@@ -19,7 +23,7 @@ The file in this repository has no personal workout logs, names, or secrets.
 
 ## Use it locally
 
-Open `apps/workout/index.html` in a browser. No install or build step is required.
+Open `apps/workout/index.html` in a browser. Keep `workout-audio.js` in the same folder. No install or build step is required.
 
 You can also serve the folder:
 
@@ -35,6 +39,8 @@ Publish the whole `apps/workout` directory. On Cloudflare Pages, set the build o
 
 The install files in this folder are:
 
+- `index.html` — workout timer UI
+- `workout-audio.js` — speech, Media Session, silent keep-alive audio, and wake lock
 - `manifest.webmanifest` — WebAPK / home-screen metadata
 - `sw.js` — network-first service worker with an offline app-shell fallback
 - `_headers` — Cloudflare Pages headers for the worker and manifest
