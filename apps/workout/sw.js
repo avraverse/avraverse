@@ -1,4 +1,4 @@
-const CACHE_NAME = "avraverse-workout-v2";
+const CACHE_NAME = "avraverse-workout-v3";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -34,13 +34,22 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(networkFirst(request));
 });
 
+function isWorkoutShellPath(pathname) {
+  return pathname === "/" || pathname === "/index.html";
+}
+
+function isSwing3dPath(pathname) {
+  return pathname === "/swing-3d-test.html" || pathname.startsWith("/3d-test/");
+}
+
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
+  const url = new URL(request.url);
   try {
     const response = await fetch(request);
     if (response && response.ok) {
       cache.put(request, response.clone());
-      if (request.mode === "navigate") {
+      if (request.mode === "navigate" && isWorkoutShellPath(url.pathname)) {
         cache.put("/index.html", response.clone());
         cache.put("/", response.clone());
       }
@@ -50,8 +59,14 @@ async function networkFirst(request) {
     const cached = await cache.match(request);
     if (cached) return cached;
     if (request.mode === "navigate") {
-      const shell = (await cache.match("/index.html")) || (await cache.match("/"));
-      if (shell) return shell;
+      if (isSwing3dPath(url.pathname)) {
+        const swingPage = await cache.match("/swing-3d-test.html");
+        if (swingPage) return swingPage;
+      }
+      if (isWorkoutShellPath(url.pathname)) {
+        const shell = (await cache.match("/index.html")) || (await cache.match("/"));
+        if (shell) return shell;
+      }
     }
     throw new Error("Offline and no cached response");
   }
