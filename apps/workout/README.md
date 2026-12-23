@@ -6,18 +6,17 @@ Routines included:
 
 - Daily Mobility
 - Swings EMOM
-- Short Swings
 - Arms & Core
 
 During a session you can pause, skip rest, and jump to another step.
 
 **Customize** opens its own screen, where you choose a routine and change:
 
-- **Breaks:** rest between moves, and between rounds for the kettlebell circuits
+- **Breaks:** rest between moves, and between rounds for the kettlebell exercises
 - **Time, rounds and reps**
 - **Exercises:** which of the loaded exercises are in the routine, and in what order
 
-Swings and Short Swings share the same circuit values and exercises.
+Swings is swings only by default: choose the number of intervals, how long each one lasts, and how many swings the first one has (the later ones build up from there). For a short session, use 15 intervals. You can also add kettlebell exercises after the swings. Arms & Core is the separate kettlebell routine.
 
 **Settings** opens a menu, and each section is its own screen:
 
