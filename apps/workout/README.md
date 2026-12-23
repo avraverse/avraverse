@@ -21,7 +21,7 @@ Swings is swings only by default: choose the number of intervals, how long each 
 **Settings** opens a menu, and each section is its own screen:
 
 - **General:** kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud)
-- **Figure:** Athlete 3D or Stick 3D
+- **Figure:** Athlete (the dressed 3D character, whose clothes and hair colours you can change) or Stick figure. The stick figure also stands in when the device cannot run the character
 - **History:** totals and past workouts
 - **Export & import:** JSON backup
 
@@ -60,7 +60,13 @@ The install files in this folder are:
 - `index.html` — workout timer UI
 - `workout-audio.js` — speech, Media Session, silent keep-alive audio, and wake lock
 - `swing-3d-test.html` — standalone Three.js kettlebell-swing form test (`/swing-3d-test.html`)
-- `3d-test/` — Quaternius CC0 character (`character.glb`, `LICENSE.txt`), vendored Three.js, the swing scene, and `outfit.js` (T-shirt, shorts, socks, shoes, and hair, built in code from the character mesh)
+- `3d-test/` — the 3D character shared by the timer and the test page:
+  - `character.glb`, `LICENSE.txt` — Quaternius CC0 character; `vendor/` — Three.js
+  - `workout-figure.js` — puts the character in the pose of each exercise (the poses are `ANIM` in `index.html`)
+  - `rig.js` — bone and two-bone IK helpers
+  - `outfit.js` — T-shirt, shorts, socks, shoes, and hair, built in code from the character mesh
+  - `look-panel.js`, `look-panel.css` — the **Change look** controls
+  - `swing-scene.js` — the test page's swing
 - `version.js` — version and deployment time, filled in by the build command
 - `manifest.webmanifest` — WebAPK / home-screen metadata
 - `sw.js` — network-first service worker with an offline app-shell fallback
@@ -68,10 +74,10 @@ The install files in this folder are:
 - `icon.svg`, `icon-maskable.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`
 - `robots.txt`
 
-The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. **Change look** sets the shirt, shorts, shoe, and hair colours and takes the shirt off or puts it back on. The choice stays on the device under its own key, `avraverse.workout.figure-look`, and is not part of the workout backup. The service worker caches the test page and `/3d-test/*` on first visit; those files are not part of the workout app install precache.
+The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. **Change look**, here and in the timer's Settings → Figure, sets the shirt, shorts, shoe, and hair colours and takes the shirt off or puts it back on. The timer and the test page share the choice, which stays on the device under its own key, `avraverse.workout.figure-look`, and is not part of the workout backup. The service worker precaches the files the timer's character needs (about 1.6 MB), so every exercise works offline after the first visit. The test page and its swing scene are cached when you first open them.
 
 ## Test
 
-This app has no package scripts. After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer after going offline.
+This app has no package scripts. After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer, with the 3D character, after going offline.
 
 For the 3D swing test, open `http://localhost:8080/swing-3d-test.html`. Confirm the character and kettlebell load with no console errors, Play / Pause and the phase scrubber work, and a second visit still opens the page after going offline.

@@ -25,7 +25,8 @@ const TOE_REACH = 0.235; // from the ankle to the tip of the shoe
 const BODY_FORWARD = 0.05;
 const PALM_REACH = 0.09; // from the wrist to the middle of the palm
 
-const CAMERA = { pitch: 0.16, distance: 3.8, targetY: 1.06, fov: 39.7, shiftY: 0.06 };
+const CAMERA = { pitch: 0.16, fov: 39.7, shiftY: 0.06 };
+const FRAMING = { full: { distance: 3.8, targetY: 1.06 }, close: { distance: 3.05, targetY: 0.86 } };
 
 const SIDES = [
   { key: "r", suffix: "_l", sign: 1 },
@@ -326,8 +327,8 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
 
   return {
     setLook: outfit.setLook,
-    /** Draws one frame. `yaw` is the camera angle and `lineColor` the colour of the floor ring. */
-    render({ pose, sk, yaw, lineColor }) {
+    /** Draws one frame. `yaw` is the camera angle, `lineColor` the colour of the floor ring, `close` the tighter framing. */
+    render({ pose, sk, yaw, lineColor, close }) {
       if (!resize()) return;
       for (const { bone, position, quaternion } of rest) {
         bone.position.copy(position);
@@ -338,9 +339,10 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
       for (const side of SIDES) poseLeg(pose, sk, side);
       poseArms(pose, sk, chest);
 
-      const flat = Math.cos(CAMERA.pitch) * CAMERA.distance;
-      camera.position.set(Math.sin(yaw) * flat, CAMERA.targetY + Math.sin(CAMERA.pitch) * CAMERA.distance, Math.cos(yaw) * flat);
-      camera.lookAt(0, CAMERA.targetY, 0);
+      const { distance, targetY } = close ? FRAMING.close : FRAMING.full;
+      const flat = Math.cos(CAMERA.pitch) * distance;
+      camera.position.set(Math.sin(yaw) * flat, targetY + Math.sin(CAMERA.pitch) * distance, Math.cos(yaw) * flat);
+      camera.lookAt(0, targetY, 0);
       aimLights(yaw);
       floorLines.color.set(lineColor);
       renderer.render(scene, camera);

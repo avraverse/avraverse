@@ -30,9 +30,10 @@
      exercises and in what order) and full-screen Settings (General, Figure,
      History, Export & import). Everything is persisted in localStorage
      `avraverse.workout`.
-  5. Rotating 3D Trevor Instincts-style animation engine (pure Canvas 2D
-     perspective projection, 3D 2-bone IK, depth-sorted shaded limbs & KB,
-     Auto 3D orbit + drag-to-orbit + Side / 3/4 / Front presets + Stick 3D).
+  5. Rotating 3D Trevor Instincts-style animations. ANIM holds the poses; the
+     dressed character (3d-test/workout-figure.js, Three.js) or the Canvas 2D
+     stick figure draws them. Auto 3D orbit + drag-to-orbit + Side / 3/4 /
+     Front presets.
   6. Spoken Swings EMOM guidance, one-tap Voice mute, wall-clock timer,
      Media Session notification card, silent keep-alive audio, and screen
      wake lock. Audio helpers live in workout-audio.js.
@@ -901,9 +902,11 @@ function loopCurve(times, values, u){
 /* =====================================================================
    TREVOR INSTINCTS 3D EXERCISE ANIMATIONS (all 14 exercises!)
    ===================================================================== */
+/* close: nothing goes overhead or far out, so the 3D camera can stand closer */
 const ANIM = {
   /* 1. Kettlebell Swing (Trevor Instincts: crisp hip hinge, vertical shins, high hike, glute snap, chest-height float) */
   swing: {
+    close: true,
     p: 1.5,
     defaultCam: 'threeq',
     eval(u){
@@ -960,6 +963,7 @@ const ANIM = {
 
   /* 3. Goblet / Horn Curl — elbows pinned to ribs, smooth curl to chest */
   Curl: {
+    close: true,
     p: 1.8,
     defaultCam: 'threeq',
     eval(u){
@@ -1022,6 +1026,7 @@ const ANIM = {
 
   /* 6. Jumping Twists — light hop + counter-rotating hips & chest-height arms */
   'Jumping Twists': {
+    close: true,
     p: 0.95,
     defaultCam: 'front',
     eval(u){
@@ -1114,6 +1119,7 @@ const ANIM = {
   /* 10. Ragdoll Twists — torso turns left and right; the loose arms follow: one palm lands on the chest
      while the back of the other hand touches the back */
   'Ragdoll Twists': {
+    close: true,
     p: 1.5,
     defaultCam: 'front',
     eval(u){
@@ -1208,6 +1214,7 @@ const ANIM = {
 
   /* 14. Monk Squats — deep narrow squat on balls of feet, hands at chest, short pulses */
   'Monk Squats': {
+    close: true,
     p: 0.9,
     defaultCam: 'threeq',
     eval(u){
@@ -1455,7 +1462,7 @@ function drawFig(tOverride){
   $('fig').hidden = !stick;
   $('fig3d').hidden = stick;
   if(stick) drawStick(sk, yaw);
-  else if(figure3d) figure3d.render({ pose, sk, yaw, lineColor: getComputedStyle(document.documentElement).getPropertyValue('--line').trim() });
+  else if(figure3d) figure3d.render({ close: anim.close, pose, sk, yaw, lineColor: getComputedStyle(document.documentElement).getPropertyValue('--line').trim() });
 }
 
 function drawStick(sk, yaw){
