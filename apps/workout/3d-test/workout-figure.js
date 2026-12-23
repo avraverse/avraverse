@@ -23,6 +23,7 @@ const ANKLE_Z = -0.07;
 const TOE_REACH = 0.235; // from the ankle to the tip of the shoe
 // The character's shoulders sit further back than the timer's, compared with the chest and head.
 const BODY_FORWARD = 0.05;
+const HORN_HEIGHT = 0.045; // from the sides of the kettlebell handle to its top bar
 const PALM_REACH = 0.09; // from the wrist to the middle of the palm
 
 const CAMERA = { pitch: 0.16, fov: 39.7, shiftY: 0.06 };
@@ -296,8 +297,11 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
     });
 
     const across = vec(sk.rHand).sub(vec(sk.lHand)).normalize();
+    const bellUp = sk.kb ? vec(sk.kbDirW).negate() : Y.clone();
+    bellUp.addScaledVector(across, -bellUp.dot(across)).normalize();
     SIDES.forEach((side) => {
-      if (sk.kb) rollHand(side, THUMB_AT_REST, across.clone().multiplyScalar(-side.sign));
+      // Around the top bar the thumbs point to each other; around the sides of the handle they point to its top.
+      if (sk.kb) rollHand(side, THUMB_AT_REST, pose.horns ? bellUp : across.clone().multiplyScalar(-side.sign));
       const palm = pose[`${side.key}Palm`];
       if (palm) rollHand(side, PALM_AT_REST, vec(palm).applyQuaternion(chest), Math.min(1, vec(palm).length()));
       curlFingers(side, sk.kb ? GRIP : RELAXED);
@@ -306,10 +310,9 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
     bell.visible = Boolean(sk.kb);
     if (sk.kb) {
       bell.position.copy(palms[0]).add(palms[1]).multiplyScalar(0.5);
-      const up = vec(sk.kbDirW).negate();
-      up.addScaledVector(across, -up.dot(across)).normalize();
-      const front = new THREE.Vector3().crossVectors(across, up);
-      bell.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, front));
+      if (pose.horns) bell.position.addScaledVector(bellUp, HORN_HEIGHT);
+      const front = new THREE.Vector3().crossVectors(across, bellUp);
+      bell.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, bellUp, front));
     }
   }
 

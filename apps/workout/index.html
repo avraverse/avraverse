@@ -516,13 +516,13 @@ function swingReps(m){
 function swingTarget(m){ return swingReps(m) + CFG.swingStart - swingReps(1); }
 
 const KB_EX = [
-  ['Halo', 'H', 'Hold the bell upside down by the horns tight around your head — half each direction, core and glutes braced.'],
+  ['Halo', 'H', 'Hold the sides of the handle, handle up at your chest. On the way up, turn the bell over so the handle points down, circle it close around your head and turn it back. Half each direction, core and glutes braced.'],
   ['Press', 'P', 'Rack the bell at your chest and press straight overhead to full lockout. Keep ribs down and abs tight.'],
   ['Triceps', 'T', 'Hold the bell overhead by the horns, lower behind your head with elbows pointing up, then lock out cleanly.']
 ];
 
 const ARMS_EX = [
-  ['Halo', 'H', 'Half each direction: kettlebell upside down by the horns, tight orbit around the head, core and glutes braced.'],
+  ['Halo', 'H', 'Hold the sides of the handle, handle up at your chest. On the way up, turn the bell over so the handle points down, circle it close around your head and turn it back. Half each direction, core and glutes braced.'],
   ['Curl', 'C', 'Grip the horns with elbows pinned to your ribs; curl smoothly to chest height and lower under control.'],
   ['Triceps', 'T', 'Overhead triceps extension: lower the bell behind your head with elbows pointing up and extend to lockout.']
 ];
@@ -857,6 +857,7 @@ const BASE_POSE = {
   lKneePole: [-0.2, 0.1, 1.0],
   rKneePole: [0.2, 0.1, 1.0],
   /* Which way the palms face in chest space (for the 3D character); null = as the arm falls naturally */
+  horns: false,     /* two hands hold the sides of the kettlebell handle instead of its top bar */
   lPalm: null,
   rPalm: null,
   kb: 0,
@@ -929,9 +930,10 @@ const ANIM = {
     }
   },
 
-  /* 2. Kettlebell Halo — true 3D tight orbit around head, bottoms-up, alternates every 5 reps */
+  /* 2. Kettlebell Halo — tight orbit around the head, alternates every 5 reps. Handle up at the chest; on the
+     way up the bell turns over, so it goes around the head handle down */
   Halo: {
-    p: 2.2,
+    p: 2.6,
     defaultCam: 'threeq',
     eval(u, cyc){
       const dir = (Math.floor(cyc / 5) % 2 === 0) ? 1 : -1;
@@ -939,24 +941,31 @@ const ANIM = {
       /* Tight orbit in chest space: chin (a=0) -> right ear (a=PI/2) -> behind the head (a=PI) -> left ear.
          The bell rises as it leaves the chin so the crossing forearm passes over the crown, not through the head. */
       const sin = Math.sin(a), cos = Math.cos(a);
-      const grip = [sin * 19, 24 + (1 - cos) * 10 + sin * sin * 12, cos * 19.8 + 4];
+      const flip = smooth((1 - cos) / 0.85); /* 0 = at the chest, handle up; 1 = turned over, handle down */
+      const grip = [sin * 19, 24 + (1 - cos) * 10 + sin * sin * 12 - (1 - flip) * 20, cos * 19.8 + 4 + (1 - flip) * 3];
       /* The handle turns with the orbit: next to an ear, one hand is in front and the other behind */
       const turn = 0.76 * sin;
-      const half = [7 * Math.cos(turn), 0, -7 * Math.sin(turn)];
+      const half = [10.5 * Math.cos(turn), 0, -10.5 * Math.sin(turn)];
       /* Elbow direction of the right arm; the left arm is its mirror image half an orbit away */
-      const elbow = b => [
+      const orbitElbow = b => [
         0.69 - 0.25 * Math.cos(b) + 0.37 * Math.sin(b) + 0.23 * Math.cos(2 * b),
         0.45 + 0.17 * Math.cos(b) + 0.05 * Math.sin(b) + 0.37 * Math.cos(2 * b),
         0.12 + 0.14 * Math.cos(b) + 0.10 * Math.sin(b) - 0.19 * Math.cos(2 * b)
       ];
+      /* With the bell low at the chest the elbows point down instead */
+      const elbow = b => V.add(V.mul(orbitElbow(b), flip), V.mul([0.7, -0.75, -0.1], 1 - flip));
       const left = elbow(-a);
+      /* The bell turns over outwards, away from the face, around the line between the hands */
+      const tip = flip * PI;
+      const out = Math.sin(tip);
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
         lHand: V.sub(grip, half), rHand: V.add(grip, half),
         lElbowPole: [-left[0], left[1], left[2]], rElbowPole: elbow(a),
         kb: 1,
-        kbDir: [sin * 0.2, 0.95, cos * 0.15]
+        horns: true,
+        kbDir: [out * Math.sin(turn), -Math.cos(tip), out * Math.cos(turn)]
       });
     }
   },
