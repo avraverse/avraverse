@@ -1,6 +1,6 @@
 # Workout
 
-A standalone kettlebell and mobility timer. It lives in one HTML file, so it works offline from a phone file manager and on static hosting such as Cloudflare Pages.
+A standalone kettlebell and mobility timer. The workout UI lives in one HTML file, so it still opens from a phone file manager. On static hosting such as Cloudflare Pages it is also an installable PWA: Android Chrome can mint a WebAPK, and iOS can add it to the home screen.
 
 Routines included:
 
@@ -27,12 +27,20 @@ You can also serve the folder:
 python3 -m http.server --directory apps/workout 8080
 ```
 
-Then open `http://localhost:8080`.
+Then open `http://localhost:8080`. Service worker install and Add to Home Screen need HTTP(S); opening the HTML file directly still runs the timer.
 
 ## Deploy
 
-Copy `apps/workout/index.html` to any static host. On Cloudflare Pages, set the output directory to `apps/workout` (or publish that single file). There are no environment variables and no backend.
+Publish the whole `apps/workout` directory. On Cloudflare Pages, set the build output directory to `apps/workout` and leave the build command empty. There is no compile step, no environment variables, and no backend.
+
+The install files in this folder are:
+
+- `manifest.webmanifest` — WebAPK / home-screen metadata
+- `sw.js` — network-first service worker with an offline app-shell fallback
+- `_headers` — Cloudflare Pages headers for the worker and manifest
+- `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `favicon.ico`
+- `robots.txt`
 
 ## Test
 
-This app has no package scripts. After changing the file, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work.
+This app has no package scripts. After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer after going offline.
