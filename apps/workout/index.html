@@ -493,8 +493,8 @@ function normCustom(raw){
 const MOB = [
   ['Jumping Twists', 'Light hops with opposite twist: arms at chest height swing one way, hips and feet the other.'],
   ['Arm Circles', 'Full straight-arm circles: forward for the first half, then switch backward on the double beep.'],
-  ['Arm Swings', 'Loose alternating arms: one drives high and back opening the chest, the other sweeps forward with torso rotation. Switch on the double beep.'],
-  ['Chiropractors', 'Arms parallel to the floor: lead one elbow forward with that hand near your chest, turn your shoulder and torso with it, and extend the other arm behind you. Then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
+  ['Arm Swings', 'Loose, straight arms swing like a pendulum: one hand goes forward while the other goes back, then they swap. Both hands pass near your hips in the middle.'],
+  ['Chiropractors', 'Arms parallel to the floor: bring one elbow forward until it reaches the middle of your chest, with that hand near your chest, turn your shoulder and torso with it, and extend the other arm behind you. Then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
   ['Ragdoll Twists', 'Stand tall and turn your torso left and right with loose arms. When your right shoulder goes back, your left palm lands on your chest and the back of your right hand touches your back. Then the other way.'],
   ['Body Waves', 'Reach tall overhead, open chest and look up, then dive into a deep fold and ripple back up vertebra by vertebra.'],
   ['Side Bends', 'Pass through a wide T-pose between sides, then bend deeply laterally with the top arm reaching overhead.'],
@@ -563,7 +563,7 @@ function makeCircuit(rounds, reps, restEx, restRound, EX){
 let CFG = Object.assign({}, DEFAULT_CUSTOM);
 let ROUTINES = {};
 
-const HALF_MOVES = ['Arm Circles', 'Arm Swings', 'Chiropractors'];
+const HALF_MOVES = ['Arm Circles', 'Chiropractors'];
 function listNames(a){
   return a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
 }
@@ -1066,20 +1066,20 @@ const ANIM = {
     }
   },
 
-  /* 8. Arm Swings — long alternating arms: one high & back, one low & front, with torso twist */
+  /* 8. Arm Swings — a loose pendulum: one arm forward while the other goes back, hands passing the hips */
   'Arm Swings': {
-    p: 1.15,
-    dir: true,
+    close: true,
+    p: 1.4,
     defaultCam: 'threeq',
-    eval(u, cyc, rev){
-      const a = u * PI * 2 * (rev ? 1 : -1);
-      const dir = side => [side * 0.2, -side * Math.sin(a), -side * Math.cos(a)];
+    eval(u){
+      const s = Math.sin(u * PI * 2); /* +1 = right hand in front, left hand behind; -1 = the other way */
+      const angle = w => 0.12 + w; /* shoulders reach further forward than back */
       return P({
-        pelvis: [0, 90 - Math.abs(Math.cos(a)) * 4, 0],
-        torsoYaw: Math.cos(a) * 0.42, /* the shoulder of the arm that is behind turns back */
+        pelvis: [0, 88 + s * s * 2, 0],
+        twist: -s * 0.22, /* the shoulder of the arm in front comes along */
         lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
-        lHand: aimArm(-1, dir(-1), 55), rHand: aimArm(1, dir(1), 55),
-        lElbowPole: [-1, -0.3, 0], rElbowPole: [1, -0.3, 0]
+        lHand: swingArm(-1, angle(-s), 27), rHand: swingArm(1, angle(s), 27),
+        lElbowPole: [-0.4, -0.3, -1], rElbowPole: [0.4, -0.3, -1]
       });
     }
   },
@@ -1093,13 +1093,14 @@ const ANIM = {
     defaultCam: 'threeq',
     eval(u, cyc, rev){
       const w = Math.sin(u * PI * 2); /* +1 = left elbow and shoulder forward, right arm long; -1 = the other way */
-      /* Right arm at shoulder height: lead 1 = elbow ahead and hand by the chest, -1 = long behind the body.
-         The hand opens in an arc in front of the chest, so the elbow only bends the way a real one does */
+      /* Right arm at shoulder height: lead 1 = elbow in front of the middle of the chest with the hand by the
+         other side of it, -1 = long behind the body. The hand opens in an arc in front of the chest, so the
+         elbow only bends the way a real one does */
       const arm = lead => {
         const open = (1 - lead) / 2;
-        const a = -0.5 + open * 2.5; /* direction of the hand from the shoulder: 0 = ahead, PI/2 = to the side */
+        const a = -1.2 + open * 3.2; /* direction of the hand from the shoulder: 0 = ahead, PI/2 = to the side */
         const dir = [Math.sin(a), 0, Math.cos(a)];
-        return { hand: aimArm(1, dir, 15 + open * (ARM_REACH - 15)), elbow: [dir[2], 0, -dir[0]] };
+        return { hand: aimArm(1, dir, 38 + open * (ARM_REACH - 38) - Math.sin(open * PI) * 10), elbow: [dir[2], 0, -dir[0]] };
       };
       const mirror = v => [-v[0], v[1], v[2]];
       const left = arm(w), right = arm(-w);
@@ -1108,7 +1109,7 @@ const ANIM = {
         pelvis: rev ? [0, 82 - bounce, -18] : [0, 89 - bounce, 0],
         spinePitch: rev ? PI / 4 : 0,
         headPitch: rev ? 0.4 : 0,
-        twist: w * 0.95, /* the leading shoulder comes forward with its elbow; hips stay square */
+        twist: w * 0.8, /* the leading shoulder comes forward with its elbow; hips stay square */
         lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
         lHand: mirror(left.hand), rHand: right.hand,
         lElbowPole: mirror(left.elbow), rElbowPole: right.elbow
