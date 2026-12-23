@@ -12,20 +12,24 @@
 <title>Swings EMOM</title>
 <!--
 =====================================================================
-  SWINGS EMOM — v2 Avraverse (2026-12-23)
-  100% self-contained single HTML file · zero external CDNs or fonts.
+  SWINGS EMOM — v3 Avraverse (2026-12-23)
+  Zero-build static PWA · zero external CDNs or fonts.
   Built for Android file manager (content://) & desktop browsers.
 
-  v2 upgrades:
+  v3 upgrades:
   1. Full English UI + backward-compatible migration from v0/v1 Spanish data.
   2. Completion rule: reaching the end of a routine ALWAYS marks it Complete
      (even if rests were skipped); only stopping early marks Partial.
   3. Skip rest button (active during rest blocks and EMOM wait intervals).
   4. Collapsible Customize drawer (KB weight, prep, EMOM interval, mobility
-     hold, rounds, reps, and rest durations — persisted in localStorage).
+     hold, rounds, reps, rest durations, Swings EMOM voice, History, Export /
+     Import — persisted in localStorage `avraverse.workout`).
   5. Rotating 3D Trevor Instincts-style animation engine (pure Canvas 2D
      perspective projection, 3D 2-bone IK, depth-sorted shaded limbs & KB,
      Auto 3D orbit + drag-to-orbit + Side / 3/4 / Front presets + Stick 3D).
+  6. Spoken Swings EMOM guidance, one-tap Voice mute, wall-clock timer,
+     Media Session notification card, silent keep-alive audio, and screen
+     wake lock. Audio helpers live in workout-audio.js.
 =====================================================================
 -->
 <style>
@@ -50,11 +54,14 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);margin:0;
   padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
 .wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .head-left{display:flex;flex-direction:column;gap:2px;min-width:0}
 h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1.05}
 .total{font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.head-actions{display:flex;gap:6px;flex-shrink:0;align-items:flex-start}
 .gear-btn{padding:8px 12px;font-size:.85rem;border-radius:10px;white-space:nowrap;flex-shrink:0}
+.voice-btn{min-width:92px}
+.voice-btn[aria-pressed="false"]{color:var(--muted)}
 
 /* Routine selector */
 .plan{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -74,6 +81,11 @@ h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.
 .custom-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line)}
 .custom-foot span{font-size:.78rem;color:var(--muted)}
 .custom-foot button{padding:8px 12px;font-size:.84rem}
+.ctoggle{display:flex;align-items:flex-start;gap:8px;font-size:.9rem;color:var(--ink);line-height:1.35}
+.ctoggle input{width:1.15rem;height:1.15rem;margin-top:2px;accent-color:var(--ember);flex-shrink:0}
+.custom .hist-embed{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.custom .hist-embed h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 3px;font-weight:600}
+#c-hlist{max-height:280px;overflow:auto}
 
 /* Main stage */
 .stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 14px 16px;
@@ -158,7 +170,10 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
       <h1 id="pageTitle">Swings EMOM</h1>
       <div class="total" id="total"></div>
     </div>
-    <button id="customBtn" class="gear-btn" type="button" aria-expanded="false" aria-controls="customPanel">⚙ Customize</button>
+    <div class="head-actions">
+      <button id="voiceBtn" class="gear-btn voice-btn" type="button" aria-pressed="true">Voice on</button>
+      <button id="customBtn" class="gear-btn" type="button" aria-expanded="false" aria-controls="customPanel">⚙ Customize</button>
+    </div>
   </header>
 
   <div class="plan" role="group" aria-label="Choose routine">
@@ -193,6 +208,19 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
       <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
       <label class="cfield">Rest between moves (s)<input id="c-armsRestEx" type="number" min="0" max="180" step="5"></label>
       <label class="cfield">Rest between rounds (s)<input id="c-armsRestRound" type="number" min="0" max="240" step="5"></label>
+    </div>
+    <div class="custom-sec">Swings EMOM voice</div>
+    <label class="ctoggle"><input id="c-voiceAnnounce" type="checkbox"> Announce target swings at minute start</label>
+    <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
+    <div class="custom-sec">History</div>
+    <div class="hist-embed">
+      <div class="hstats" id="c-hstats"></div>
+      <div id="c-hlist"></div>
+      <div class="hbtns">
+        <button id="c-hexport" type="button">Export</button>
+        <label>Import<input id="c-himport" type="file" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="hmsg" id="c-hmsg" role="status"></p>
     </div>
     <div class="custom-foot">
       <span id="customNote">Saved automatically to this device.</span>
@@ -246,6 +274,8 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   </section>
 </div>
 
+<audio id="keepAliveAudio" loop playsinline webkit-playsinline preload="auto" hidden></audio>
+<script src="workout-audio.js"></script>
 <script>
 /* =====================================================================
    A. CONFIGURABLE ROUTINE DATA & PARAMETERS
@@ -403,7 +433,140 @@ let key = 'full', R = null;
 let starts = [], totalMs = 0;
 let phase = 'idle', startIdx = 0;
 let t0 = 0, pausedAt = 0, lastSeg = -1, lastBeep = -1, lastHalf = -1;
-let raf = 0, ac = null, lock = null;
+let raf = 0, tickTimer = 0, ticking = false, ac = null;
+let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '';
+
+const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true };
+const SWING_CADENCE_MS = 1500;
+
+function clockNow(){ return Date.now(); }
+function audioApi(){ return window.WorkoutAudio || null; }
+function voicePrefs(){
+  const s = (STORE && STORE.data && STORE.data.settings) ? STORE.data.settings : {};
+  return {
+    voiceOn: s.voiceOn !== false,
+    voiceAnnounce: s.voiceAnnounce !== false,
+    voiceCount: s.voiceCount !== false
+  };
+}
+function stopSpeech(){
+  const api = audioApi();
+  if(api) api.cancelSpeech();
+  else {
+    try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  }
+}
+function speakVoice(text){
+  const api = audioApi();
+  if(api) return api.speak(text, {lang:'en-US', rate:1.18});
+  try{
+    if(!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return false;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text));
+    u.lang = 'en-US'; u.rate = 1.18;
+    window.speechSynthesis.speak(u);
+    return true;
+  }catch(e){ return false; }
+}
+function isSwingMinute(seg){
+  return !!(R && R.kind === 'reps' && !R.noSwings && seg && !seg.k);
+}
+function resetVoiceCue(){
+  lastVoiceSeg = -1;
+  lastSpokenRep = 0;
+}
+function syncVoiceBtn(){
+  const btn = $('voiceBtn');
+  if(!btn) return;
+  const on = voicePrefs().voiceOn;
+  btn.setAttribute('aria-pressed', String(on));
+  btn.textContent = on ? 'Voice on' : 'Voice off';
+  btn.classList.toggle('sel', on);
+}
+function syncVoiceInputs(){
+  const p = voicePrefs();
+  const a = $('c-voiceAnnounce'), c = $('c-voiceCount');
+  if(a) a.checked = p.voiceAnnounce;
+  if(c) c.checked = p.voiceCount;
+  syncVoiceBtn();
+}
+function setVoicePref(k, v){
+  setSetting(k, !!v);
+  if(k === 'voiceOn' && !v) stopSpeech();
+  syncVoiceInputs();
+}
+function maybeSpeakSwingCues(seg, i, intoMs){
+  if(!isSwingMinute(seg) || phase !== 'run') return;
+  const prefs = voicePrefs();
+  if(!prefs.voiceOn){ lastVoiceSeg = i; return; }
+  const target = Math.max(0, Math.round(Number(seg.big) || 0));
+  if(i !== lastVoiceSeg){
+    lastVoiceSeg = i;
+    lastSpokenRep = 0;
+    if(prefs.voiceAnnounce && target > 0) speakVoice(target + ' swings');
+  }
+  if(!prefs.voiceCount || target <= 0) return;
+  const cadence = (ANIM.swing && ANIM.swing.p) ? Math.round(ANIM.swing.p * 1000) : SWING_CADENCE_MS;
+  const delay = prefs.voiceAnnounce ? cadence : 0;
+  if(intoMs < delay) return;
+  const elapsed = intoMs - delay;
+  const rep = Math.min(target, Math.floor(elapsed / cadence) + 1);
+  if(rep > lastSpokenRep && rep <= target){
+    lastSpokenRep = rep;
+    speakVoice(String(rep));
+  }
+}
+function mediaTitle(){
+  if(phase === 'prep' || phase === 'paused-prep') return 'Get ready';
+  if(phase === 'done') return 'Complete';
+  if(phase === 'idle') return R ? R.title : 'Workout';
+  const i = curSeg();
+  const seg = R && R.segs[i];
+  if(!seg) return R ? R.title : 'Workout';
+  if(phase.startsWith('paused')) return 'Paused · ' + nameOf(seg);
+  return nameOf(seg);
+}
+function mediaAlbum(){
+  if(!R) return 'Avraverse Workout';
+  if(phase === 'idle' || phase === 'done') return R.title;
+  const i = Math.min(curSeg() + 1, R.segs.length);
+  return R.title + ' · ' + i + ' / ' + R.segs.length;
+}
+function syncMediaSession(){
+  const api = audioApi();
+  if(!api) return;
+  const playing = phase === 'run' || phase === 'prep';
+  const keyNow = phase + '|' + mediaTitle() + '|' + mediaAlbum();
+  if(keyNow !== lastMediaKey){
+    lastMediaKey = keyNow;
+    if(phase === 'idle') api.stopKeepAlive();
+    else api.updateMetadata({ title: mediaTitle(), album: mediaAlbum() });
+  }
+  if(playing) api.setPlaybackState('playing');
+  else if(phase === 'idle' || phase === 'done') api.setPlaybackState('none');
+  else api.setPlaybackState('paused');
+}
+function startTicker(){
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(tick);
+  if(!tickTimer) tickTimer = setInterval(tick, 200);
+}
+function stopTicker(){
+  cancelAnimationFrame(raf);
+  raf = 0;
+  if(tickTimer){ clearInterval(tickTimer); tickTimer = 0; }
+}
+async function wake(){
+  const api = audioApi();
+  if(api) await api.acquireWakeLock();
+  else {
+    try{ if('wakeLock' in navigator) await navigator.wakeLock.request('screen'); }catch(e){}
+  }
+}
+async function releaseWake(){
+  const api = audioApi();
+  if(api) await api.releaseWakeLock();
+}
 
 function totalReps(){ return R.segs.reduce((a,s)=> a + (R.kind==='reps' && !s.k ? s.big : 0), 0); }
 function unitWord(){ return R.kind==='reps' ? (R.noSwings ? 'Block ' : 'Minute ') : 'Move '; }
@@ -413,6 +576,7 @@ function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) 
 
 function beep(freq, dur, vol){
   if(!ac) return;
+  if(ac.state === 'suspended') ac.resume();
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
   o.frequency.value = freq;
   g.gain.setValueAtTime(vol || 0.18, t);
@@ -421,8 +585,15 @@ function beep(freq, dur, vol){
   o.start(t); o.stop(t + dur);
 }
 function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
-async function wake(){ try{ if('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); }catch(e){} }
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && (phase==='run'||phase==='prep')) wake(); });
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible' && (phase === 'run' || phase === 'prep')){
+    wake();
+    const api = audioApi();
+    if(api) api.resumeKeepAliveIfNeeded();
+    if(ac && ac.state === 'suspended') ac.resume();
+    tick();
+  }
+});
 
 /* =====================================================================
    C. ROTATING 3D TREVOR-STYLE ANIMATION ENGINE (PURE CANVAS 2D)
@@ -1440,53 +1611,68 @@ function segAt(e){
 }
 
 function tick(){
-  const now = performance.now();
-  if(phase === 'prep'){
-    const left = CFG.prep - (now - t0) / 1000;
-    if(left <= 0){
-      phase = 'run'; t0 = now - starts[startIdx]; lastSeg = -1; lastBeep = -1; lastHalf = -1;
-    } else {
-      $('label').textContent = 'Get ready';
-      setFig(figOf(R.segs[startIdx]));
-      const b = $('big'); b.textContent = Math.ceil(left); b.classList.remove('word', 'go');
-      $('unit').hidden = true;
-      $('cue').textContent = 'Up first: ' + nameOf(R.segs[startIdx]); $('cue').hidden = false;
-      $('clock').textContent = 'Starts in ' + Math.ceil(left);
-      $('bar').style.width = '0%';
-      $('skipRest').hidden = true;
+  if(ticking) return;
+  ticking = true;
+  try{
+    const now = clockNow();
+    if(phase === 'prep'){
+      const left = CFG.prep - (now - t0) / 1000;
+      if(left <= 0){
+        phase = 'run'; t0 = now - starts[startIdx]; lastSeg = -1; lastBeep = -1; lastHalf = -1;
+        resetVoiceCue();
+      } else {
+        $('label').textContent = 'Get ready';
+        setFig(figOf(R.segs[startIdx]));
+        const b = $('big'); b.textContent = Math.ceil(left); b.classList.remove('word', 'go');
+        $('unit').hidden = true;
+        $('cue').textContent = 'Up first: ' + nameOf(R.segs[startIdx]); $('cue').hidden = false;
+        $('clock').textContent = 'Starts in ' + Math.ceil(left);
+        $('bar').style.width = '0%';
+        $('skipRest').hidden = true;
+        const s = Math.ceil(left);
+        if(s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); }
+      }
+    }
+    if(phase === 'run'){
+      const e = now - t0;
+      if(e >= totalMs){ finish(); return; }
+      const i = segAt(e), seg = R.segs[i];
+      if(seg.manual){ t0 = now - starts[i]; }
+      const into = seg.manual ? 0 : e - starts[i], dur = seg.secs * 1000, left = (dur - into) / 1000;
+      $('done').hidden = !seg.manual;
+      updateSkipRestBtn(seg);
+      if(i !== lastSeg){
+        lastSeg = i; lastBeep = -1; beep(880, 0.6, 0.25); buzz([300]); histSeg(i);
+        if(!isSwingMinute(seg)) stopSpeech();
+      }
       const s = Math.ceil(left);
-      if(s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); }
+      if(!seg.manual && s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); buzz(80); }
+      figRev = !!(seg.half && into >= dur / 2);
+      if(seg.half && into >= dur / 2 && lastHalf !== i){
+        lastHalf = i; beep(990, 0.15); setTimeout(()=>beep(990, 0.15), 220); buzz([100, 80, 100]);
+      }
+      maybeSpeakSwingCues(seg, i, into);
+      $('label').textContent = seg.k ? ('Kettlebell · ' + seg.lab) : (unitWord() + (i + 1) + ' of ' + R.segs.length);
+      setBig(seg, true);
+      $('clock').textContent = seg.manual ? 'Your pace' : fmt(left);
+      $('bar').style.width = seg.manual ? '0%' : (into / dur * 100) + '%';
+      if(R.kind === 'reps'){
+        let done = 0; for(let k=0; k<i; k++) if(!R.segs[k].k) done += R.segs[k].big;
+        $('next').textContent = (i + 1 < R.segs.length ? 'Next: ' + nameOf(R.segs[i + 1]) : 'Final block') +
+          (R.noSwings ? '' : (seg.k ? ' · swings done: ' + totalReps() : ' · ' + done + ' of ' + totalReps() + ' done'));
+      } else {
+        $('next').textContent = i + 1 < R.segs.length ? 'Next: ' + R.segs[i + 1].big : 'Final move';
+      }
+      paint(i);
     }
+    syncMediaSession();
+  } finally {
+    ticking = false;
   }
-  if(phase === 'run'){
-    const e = now - t0;
-    if(e >= totalMs){ finish(); return; }
-    const i = segAt(e), seg = R.segs[i];
-    if(seg.manual){ t0 = now - starts[i]; }
-    const into = seg.manual ? 0 : e - starts[i], dur = seg.secs * 1000, left = (dur - into) / 1000;
-    $('done').hidden = !seg.manual;
-    updateSkipRestBtn(seg);
-    if(i !== lastSeg){ lastSeg = i; lastBeep = -1; beep(880, 0.6, 0.25); buzz([300]); histSeg(i); }
-    const s = Math.ceil(left);
-    if(!seg.manual && s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); buzz(80); }
-    figRev = !!(seg.half && into >= dur / 2);
-    if(seg.half && into >= dur / 2 && lastHalf !== i){
-      lastHalf = i; beep(990, 0.15); setTimeout(()=>beep(990, 0.15), 220); buzz([100, 80, 100]);
-    }
-    $('label').textContent = seg.k ? ('Kettlebell · ' + seg.lab) : (unitWord() + (i + 1) + ' of ' + R.segs.length);
-    setBig(seg, true);
-    $('clock').textContent = seg.manual ? 'Your pace' : fmt(left);
-    $('bar').style.width = seg.manual ? '0%' : (into / dur * 100) + '%';
-    if(R.kind === 'reps'){
-      let done = 0; for(let k=0; k<i; k++) if(!R.segs[k].k) done += R.segs[k].big;
-      $('next').textContent = (i + 1 < R.segs.length ? 'Next: ' + nameOf(R.segs[i + 1]) : 'Final block') +
-        (R.noSwings ? '' : (seg.k ? ' · swings done: ' + totalReps() : ' · ' + done + ' of ' + totalReps() + ' done'));
-    } else {
-      $('next').textContent = i + 1 < R.segs.length ? 'Next: ' + R.segs[i + 1].big : 'Final move';
-    }
-    paint(i);
+  if(phase === 'prep' || phase === 'run'){
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
   }
-  raf = requestAnimationFrame(tick);
 }
 
 /* =====================================================================
@@ -1495,31 +1681,45 @@ function tick(){
 function start(){
   if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
   if(ac && ac.state === 'suspended') ac.resume();
-  wake();
+  const api = audioApi();
   if(phase === 'idle' || phase === 'done'){
+    if(api) api.startKeepAlive();
+    wake();
     phase = CFG.prep > 0 ? 'prep' : 'run';
-    t0 = performance.now() - (CFG.prep > 0 ? 0 : starts[startIdx]);
+    t0 = clockNow() - (CFG.prep > 0 ? 0 : starts[startIdx]);
     lastSeg = -1; lastBeep = -1; lastHalf = -1;
+    resetVoiceCue();
     setBtn('Pause'); lockPlan(true);
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     histBegin();
+    startTicker();
+    syncMediaSession();
     return;
   }
   if(phase === 'run' || phase === 'prep'){
-    histPause(); pausedAt = performance.now(); phase = 'paused-' + phase;
-    cancelAnimationFrame(raf); setBtn('Resume');
+    histPause(); pausedAt = clockNow(); phase = 'paused-' + phase;
+    stopTicker(); setBtn('Resume');
+    stopSpeech();
+    if(api) api.pauseKeepAlive();
+    releaseWake();
     $('next').textContent = 'Paused. Tap Resume when ready.';
+    syncMediaSession();
     return;
   }
   if(phase.startsWith('paused')){
-    t0 += performance.now() - pausedAt; phase = phase.slice(7);
-    setBtn('Pause'); raf = requestAnimationFrame(tick);
+    if(api) api.startKeepAlive();
+    wake();
+    t0 += clockNow() - pausedAt; phase = phase.slice(7);
+    setBtn('Pause'); startTicker();
     if(phase === 'run') histRun();
+    syncMediaSession();
   }
 }
 
 function finish(){
-  phase = 'done'; cancelAnimationFrame(raf);
+  phase = 'done'; stopTicker();
+  stopSpeech();
+  const api = audioApi();
+  if(api) api.stopKeepAlive();
   histFinish();
   $('done').hidden = true;
   $('skipRest').hidden = true;
@@ -1545,16 +1745,19 @@ function finish(){
   paint(R.segs.length);
   setBtn('Start again');
   lockPlan(false);
-  try{ lock && lock.release(); }catch(e){}
+  releaseWake();
+  syncMediaSession();
 }
 
 function jumpTo(i){
   if(phase === 'idle' || phase === 'done' || phase.endsWith('prep')) return;
   if(i >= R.segs.length){ finish(); return; }
-  const now = performance.now();
+  const now = clockNow();
   t0 = now - starts[i];
   if(phase.startsWith('paused')) pausedAt = now;
   lastSeg = -1; lastBeep = -1; lastHalf = -1; figRev = false;
+  resetVoiceCue();
+  stopSpeech();
   if(phase.startsWith('paused')){
     const seg = R.segs[i];
     $('label').textContent = seg.k ? ('Kettlebell · ' + seg.lab) : (unitWord() + (i + 1) + ' of ' + R.segs.length);
@@ -1574,25 +1777,36 @@ function skipRest(){
   if(phase === 'paused-run'){
     /* Resume straight into next block */
     phase = 'run'; setBtn('Pause'); histRun();
-    t0 = performance.now() - starts[i + 1];
+    t0 = clockNow() - starts[i + 1];
     lastSeg = -1; lastBeep = -1; lastHalf = -1; figRev = false;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    resetVoiceCue();
+    stopSpeech();
+    const api = audioApi();
+    if(api) api.startKeepAlive();
+    wake();
+    startTicker();
   } else {
     jumpTo(i + 1);
   }
 }
 
 function curSeg(){
-  const e = (phase.startsWith('paused') ? pausedAt : performance.now()) - t0;
+  const e = (phase.startsWith('paused') ? pausedAt : clockNow()) - t0;
   return segAt(Math.max(0, e));
 }
 
 function reset(){
   histAbort(); startIdx = 0; phase = 'idle';
   $('done').hidden = true; $('skipRest').hidden = true;
-  cancelAnimationFrame(raf); setBtn('Start'); lockPlan(false);
+  stopTicker(); setBtn('Start'); lockPlan(false);
+  stopSpeech();
+  resetVoiceCue();
+  const api = audioApi();
+  if(api) api.stopKeepAlive();
   idleView();
-  try{ lock && lock.release(); }catch(e){}
+  releaseWake();
+  lastMediaKey = '';
+  syncMediaSession();
 }
 
 function setBtn(t){
@@ -1764,8 +1978,8 @@ function histBegin(){
   if(CFG.kbWeight > 0 && R.kind === 'reps') cur.kbWeight = CFG.kbWeight;
   curDone = new Set(); actMs = 0; actFrom = 0;
 }
-function histRun(){ if(cur && !actFrom) actFrom = performance.now(); }
-function histPause(){ if(cur && actFrom){ actMs += performance.now() - actFrom; actFrom = 0; } }
+function histRun(){ if(cur && !actFrom) actFrom = clockNow(); }
+function histPause(){ if(cur && actFrom){ actMs += clockNow() - actFrom; actFrom = 0; } }
 function histMark(i){
   if(!cur || i < 0 || i >= R.segs.length || curDone.has(i)) return;
   curDone.add(i);
@@ -1778,7 +1992,7 @@ function histFill(){
   cur.swingsDone = its.reduce((a,x)=> a + (x.kind === 'swing' ? x.reps : 0), 0);
   cur.kbDone = its.filter(x=> x.kind === 'kb').length;
   cur.kbReps = its.reduce((a,x)=> a + (x.kind === 'kb' ? x.reps : 0), 0);
-  cur.activeSec = Math.round((actMs + (actFrom ? performance.now() - actFrom : 0)) / 1000);
+  cur.activeSec = Math.round((actMs + (actFrom ? clockNow() - actFrom : 0)) / 1000);
   cur.endedAt = new Date().toISOString();
 }
 function histSeg(i){
@@ -1827,13 +2041,13 @@ function fmtDur(s){
   const m = Math.floor(s / 60);
   return m ? m + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '') : s + ' s';
 }
-function renderHist(){
-  const box = $('hlist'); if(!box) return;
-  const L = STORE.data.sessions;
+function fillHistStats(statsEl, sessions){
+  if(!statsEl) return;
+  const L = sessions;
   const wk = new Date(); wk.setHours(0,0,0,0); wk.setDate(wk.getDate() - ((wk.getDay() + 6) % 7));
   const week = L.filter(s=> new Date(s.startedAt) >= wk);
   const sw = L.reduce((a,s)=> a + (s.swingsDone || 0), 0);
-  $('hstats').innerHTML = '';
+  statsEl.innerHTML = '';
   [
     [L.filter(s=> s.status === 'completed').length, 'complete'],
     [streak(), 'day streak'],
@@ -1843,8 +2057,12 @@ function renderHist(){
     const e = document.createElement('div');
     e.innerHTML = '<b></b><span></span>';
     e.firstChild.textContent = n; e.lastChild.textContent = l;
-    $('hstats').appendChild(e);
+    statsEl.appendChild(e);
   });
+}
+function fillHistList(box, sessions){
+  if(!box) return;
+  const L = sessions;
   box.innerHTML = '';
   if(!L.length){
     const p = document.createElement('p');
@@ -1878,6 +2096,13 @@ function renderHist(){
     e.querySelector('.badge').textContent = s.status === 'completed' ? 'Complete' : 'Partial';
     box.appendChild(e);
   });
+}
+function renderHist(){
+  const L = STORE.data.sessions;
+  fillHistStats($('hstats'), L);
+  fillHistList($('hlist'), L);
+  fillHistStats($('c-hstats'), L);
+  fillHistList($('c-hlist'), L);
 }
 
 function exportData(){
@@ -1931,12 +2156,18 @@ function importFile(file){
       if(r.updated) parts.push(r.updated + ' updated');
       if(r.kept) parts.push(r.kept + ' unchanged');
       hmsg('Imported: ' + parts.join(', ') + '.');
+      syncVoiceInputs();
     } catch(e){ hmsg('Could not read that file (' + e.message + '). Nothing was changed.', 1); }
   };
   rd.onerror = ()=> hmsg('Could not open that file. Nothing was changed.', 1);
   rd.readAsText(file);
 }
-function hmsg(t, bad){ const m = $('hmsg'); if(!m) return; m.textContent = t; m.classList.toggle('bad', !!bad); }
+function hmsg(t, bad){
+  ['hmsg', 'c-hmsg'].forEach(id=>{
+    const m = $(id); if(!m) return;
+    m.textContent = t; m.classList.toggle('bad', !!bad);
+  });
+}
 
 /* =====================================================================
    G. CUSTOMIZE PANEL & EVENTS
@@ -1979,11 +2210,21 @@ $('customReset').addEventListener('click', ()=>{
   if(phase !== 'idle' && phase !== 'done') return;
   CFG = Object.assign({}, DEFAULT_CUSTOM);
   setSetting('custom', Object.assign({}, CFG));
+  setSetting('voiceOn', DEFAULT_VOICE.voiceOn);
+  setSetting('voiceAnnounce', DEFAULT_VOICE.voiceAnnounce);
+  setSetting('voiceCount', DEFAULT_VOICE.voiceCount);
   syncCustomInputs();
+  syncVoiceInputs();
   buildRoutines();
   R = ROUTINES[key];
   buildSeq();
   idleView();
+});
+$('c-voiceAnnounce').addEventListener('change', ev=> setVoicePref('voiceAnnounce', ev.target.checked));
+$('c-voiceCount').addEventListener('change', ev=> setVoicePref('voiceCount', ev.target.checked));
+$('voiceBtn').addEventListener('click', ()=>{
+  const next = !voicePrefs().voiceOn;
+  setVoicePref('voiceOn', next);
 });
 
 $('start').addEventListener('click', start);
@@ -2010,6 +2251,8 @@ $('r-arms').addEventListener('click', ()=> setRoutine('arms'));
 
 $('hexport').addEventListener('click', exportData);
 $('himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });
+$('c-hexport').addEventListener('click', exportData);
+$('c-himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });
 
 function setFigStyle(s){
   figStyle = s === 'stick' ? 'stick' : 'athlete';
@@ -2027,8 +2270,27 @@ addEventListener('pagehide', ()=>{
   if(cur && cur.items.length){ histFill(); upsertSession(Object.assign({}, cur)); }
 });
 
+function mediaPlay(){
+  if(phase === 'idle' || phase === 'done' || phase.startsWith('paused')) start();
+}
+function mediaPause(){
+  if(phase === 'run' || phase === 'prep') start();
+}
+function mediaNext(){
+  if(phase !== 'run' && phase !== 'paused-run') return;
+  const i = curSeg();
+  const seg = R.segs[i];
+  if(seg && (seg.k === 'rest' || (R.kind === 'reps' && !seg.k))) skipRest();
+  else if(i + 1 < R.segs.length) jumpTo(i + 1);
+  else finish();
+}
+function mediaStop(){
+  if(phase !== 'idle') reset();
+}
+
 /* Initial boot */
 syncCustomInputs();
+syncVoiceInputs();
 let saved = 'full';
 try{
   const v = localStorage.getItem('emomRoutine') || STORE.data.settings.routine || (localStorage.getItem('emomPlan')==='15' ? 'short' : null);
@@ -2038,6 +2300,12 @@ setFigStyle(STORE.data.settings.figStyle || 'athlete');
 setCamMode(STORE.data.settings.camMode || 'auto');
 setRoutine(saved);
 renderHist();
+const bootAudio = audioApi();
+if(bootAudio){
+  const keep = $('keepAliveAudio');
+  if(keep) keep.src = bootAudio.makeSilentWavUri();
+  bootAudio.bindSession({ onPlay: mediaPlay, onPause: mediaPause, onNext: mediaNext, onStop: mediaStop });
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>
