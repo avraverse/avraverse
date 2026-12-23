@@ -1,3 +1,5 @@
+export { contactEmail, type SocialLink, socialLinks } from "./contact";
+
 export const brand = {
   name: "Avraverse",
   domain: "avraverse.app",

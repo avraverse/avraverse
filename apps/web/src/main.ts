@@ -9,6 +9,7 @@ import {
   restoreProgress,
   restoreRoutine,
 } from "@avraverse/routines";
+import { renderBuildInfo } from "./build-info";
 import { mountMyDay } from "./my-day";
 import { morningRoutine } from "./my-day/sample-routine";
 import { pageTitle } from "./page-title";
@@ -41,6 +42,7 @@ if (app) {
     undefined,
     (routine, change) => editRoutine(routine, change, routineStore),
   );
+  app.append(renderBuildInfo(__BUILD_INFO__));
 }
 
 if ("serviceWorker" in navigator) {

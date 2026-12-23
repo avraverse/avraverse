@@ -4,6 +4,8 @@ The daily-routine app for kids and parents. It is a Vite + TypeScript PWA: the p
 
 Routine progress stays in the browser on this device. Nothing is sent to a server.
 
+The bottom of the page shows the version (commit) and the time of the last deployment, in Spain time. The contact email and social links are in the **For parents** screen, behind a parental gate (a multiplication), because they leave the app.
+
 ## Use it locally
 
 From the repository root:

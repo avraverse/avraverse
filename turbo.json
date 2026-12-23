@@ -3,6 +3,6 @@
   "tasks": {
     "test": { "outputs": [] },
     "typecheck": { "outputs": [] },
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] }
+    "build": { "dependsOn": ["^build"], "env": ["CF_PAGES_COMMIT_SHA"], "outputs": ["dist/**"] }
   }
 }
