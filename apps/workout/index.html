@@ -493,7 +493,7 @@ function normCustom(raw){
 const MOB = [
   ['Jumping Twists', 'Light hops with opposite twist: arms at chest height swing one way, hips and feet the other.'],
   ['Arm Circles', 'Full straight-arm circles: forward for the first half, then switch backward on the double beep.'],
-  ['Arm Swings', 'Loose, straight arms swing like a pendulum: one hand goes forward while the other goes back, then they swap. Both hands pass near your hips in the middle.'],
+  ['Arm Swings', 'Start with your hands at your sides. Swing one arm up in front and the other up behind, turning your torso toward the arm behind, until your hands meet above your head. Swing back down past your hips and up on the other side.'],
   ['Chiropractors', 'Arms parallel to the floor: bring one elbow forward until it reaches the middle of your chest, with that hand near your chest, turn your shoulder and torso with it, and extend the other arm behind you. Then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
   ['Ragdoll Twists', 'Stand tall and turn your torso left and right with loose arms. When your right shoulder goes back, your left palm lands on your chest and the back of your right hand touches your back. Then the other way.'],
   ['Body Waves', 'Reach tall overhead, open chest and look up, then dive into a deep fold and ripple back up vertebra by vertebra.'],
@@ -1066,20 +1066,25 @@ const ANIM = {
     }
   },
 
-  /* 8. Arm Swings — a loose pendulum: one arm forward while the other goes back, hands passing the hips */
+  /* 8. Arm Swings — from the sides, one arm swings up in front and the other up behind until the hands meet
+     overhead; the torso turns with the arm behind. Then back down past the hips and up on the other side */
   'Arm Swings': {
-    close: true,
-    p: 1.4,
+    p: 2.6,
     defaultCam: 'threeq',
     eval(u){
-      const s = Math.sin(u * PI * 2); /* +1 = right hand in front, left hand behind; -1 = the other way */
-      const angle = w => 0.12 + w; /* shoulders reach further forward than back */
+      const s = -Math.sin(u * PI * 2); /* 0 = hands at the hips, -1 and +1 = overhead, one side and then the other */
+      const up = (1 - Math.cos(s * PI)) / 2; /* height of the hands: 0 = down, 1 = overhead */
+      const twist = -Math.sin(s * PI) * 0.95 - s * up * 0.15; /* the shoulder of the arm behind turns back */
+      /* Each arm swings straight ahead and behind as seen from outside, whichever way the chest is turned */
+      const hand = side => aimArm(side, V.rotY([side * (0.1 - up * 0.38), -Math.cos(s * PI), side * Math.sin(s * PI)], -twist), 55);
+      const facing = up ** 4; /* the palms turn to each other as they meet */
       return P({
-        pelvis: [0, 88 + s * s * 2, 0],
-        twist: -s * 0.22, /* the shoulder of the arm in front comes along */
+        pelvis: [0, 89 + up * 2, 0],
+        twist,
         lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
-        lHand: swingArm(-1, angle(-s), 27), rHand: swingArm(1, angle(s), 27),
-        lElbowPole: [-0.4, -0.3, -1], rElbowPole: [0.4, -0.3, -1]
+        lHand: hand(-1), rHand: hand(1),
+        lPalm: [facing, 0, 0], rPalm: [-facing, 0, 0],
+        lElbowPole: [-1, -0.2, 0], rElbowPole: [1, -0.2, 0]
       });
     }
   },
