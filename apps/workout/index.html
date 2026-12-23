@@ -421,7 +421,7 @@ const MOB = [
   ['Arm Circles', 'Full straight-arm circles: forward for the first half, then switch backward on the double beep.'],
   ['Arm Swings', 'Loose alternating arms: one drives high and back opening the chest, the other sweeps forward with torso rotation. Switch on the double beep.'],
   ['Chiropractors', 'Arms parallel to the floor: lead one elbow forward with that hand near your chest, turn your shoulder and torso with it, and extend the other arm behind you. Then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
-  ['Ragdoll Twists', 'Relaxed ragdoll turns: keep arms completely loose and let your torso carry them around your ribs.'],
+  ['Ragdoll Twists', 'Stand tall and turn your torso left and right with loose arms. When your right shoulder goes back, your left palm lands on your chest and the back of your right hand touches your back. Then the other way.'],
   ['Body Waves', 'Reach tall overhead, open chest and look up, then dive into a deep fold and ripple back up vertebra by vertebra.'],
   ['Side Bends', 'Pass through a wide T-pose between sides, then bend deeply laterally with the top arm reaching overhead.'],
   ['Lunge Reaches', 'Step back into a deep reverse lunge; reach the same-side arm straight overhead. Slow, alternating sides.'],
@@ -1032,26 +1032,30 @@ const ANIM = {
     }
   },
 
-  /* 10. Ragdoll Twists — brisk torso turns; loose arms trail behind and wrap around the body */
+  /* 10. Ragdoll Twists — torso turns left and right; the loose arms follow: one palm lands on the chest
+     while the back of the other hand touches the back */
   'Ragdoll Twists': {
-    p: 1.25,
+    p: 1.5,
     defaultCam: 'front',
     eval(u){
-      const w = Math.sin(u * PI * 2);
-      const lag = Math.sin(u * PI * 2 - 0.55);
-      /* Right arm: k = 1 across the belly, 0 flung out to the side, -1 behind the back */
-      const hand = (side, k)=>{
-        const f = k * (k + 1) / 2, m = 1 - k * k, b = k * (k - 1) / 2;
-        return [side * (-2*f + 38*m + 14*b), -26*f - 34*m - 36*b, 30*f + 2*m - 24*b];
-      };
+      const w = Math.sin(u * PI * 2); /* +1 = turned right (right shoulder back) */
+      /* The arms arrive just after the torso and rest there for a moment */
+      const follow = Math.max(-1, Math.min(1, 1.12 * Math.sin(u * PI * 2 - 0.4)));
+      const CHEST = [-6, 3, 17.5], SIDE = [38, -33, 2], BACK = [5, -19, -16];
+      /* Right arm: k = 1 palm on the chest, 0 hanging out to the side, -1 back of the hand on the back */
+      const arm = k => ({
+        hand: V.add(V.add(V.mul(CHEST, k * (k + 1) / 2), V.mul(SIDE, 1 - k * k)), V.mul(BACK, k * (k - 1) / 2)),
+        elbow: [1, -0.5 * Math.max(0, k), k > 0 ? k * 0.5 : k * 0.7]
+      });
+      const mirror = v => [-v[0], v[1], v[2]];
+      const left = arm(follow), right = arm(-follow);
       return P({
-        pelvis: [0, 89, 0],
+        pelvis: [0, 90, 0],
         pelvisYaw: w * 0.22,
         torsoYaw: w * 0.78,
         lFoot: [-17, 5, 0], rFoot: [17, 5, 0],
-        lHand: hand(-1, lag), rHand: hand(1, -lag),
-        lElbowPole: [-1, -0.2, lag * 0.6],
-        rElbowPole: [1, -0.2, -lag * 0.6]
+        lHand: mirror(left.hand), rHand: right.hand,
+        lElbowPole: mirror(left.elbow), rElbowPole: right.elbow
       });
     }
   },
