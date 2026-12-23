@@ -9,11 +9,19 @@ Routines included:
 - Short Swings
 - Arms & Core
 
-You can change kettlebell weight, timers, rounds, and rest from **Settings → Customize**. During a session you can pause, skip rest, and jump to another step.
+During a session you can pause, skip rest, and jump to another step.
 
-**Settings** has four sections:
+**Customize** opens its own screen, where you choose a routine and change:
 
-- **Customize:** weight, timers, rounds, rest, and two Swings EMOM voice options (announce the target swing count at the start of each minute, and count each swing out loud)
+- **Breaks:** rest between moves, and between rounds for the kettlebell circuits
+- **Time, rounds and reps**
+- **Exercises:** which of the loaded exercises are in the routine, and in what order
+
+Swings and Short Swings share the same circuit values and exercises.
+
+**Settings** opens a menu, and each section is its own screen:
+
+- **General:** kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud)
 - **Figure:** Athlete 3D or Stick 3D
 - **History:** totals and past workouts
 - **Export & import:** JSON backup

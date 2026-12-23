@@ -22,10 +22,10 @@
   2. Completion rule: reaching the end of a routine ALWAYS marks it Complete
      (even if rests were skipped); only stopping early marks Partial.
   3. Skip rest button (active during rest blocks and EMOM wait intervals).
-  4. Settings panel with four sections: Customize (KB weight, prep, EMOM
-     interval, mobility hold, rounds, reps, rest durations, Swings EMOM
-     voice), Figure, History, and Export & import. Everything is persisted
-     in localStorage `avraverse.workout`.
+  4. Full-screen Customize (per routine: breaks, times, rounds, reps, which
+     exercises and in what order) and full-screen Settings (General, Figure,
+     History, Export & import). Everything is persisted in localStorage
+     `avraverse.workout`.
   5. Rotating 3D Trevor Instincts-style animation engine (pure Canvas 2D
      perspective projection, 3D 2-bone IK, depth-sorted shaded limbs & KB,
      Auto 3D orbit + drag-to-orbit + Side / 3/4 / Front presets + Stick 3D).
@@ -60,7 +60,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 .head-left{display:flex;flex-direction:column;gap:2px;min-width:0}
 h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1.05}
 .total{font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.head-actions{display:flex;gap:6px;flex-shrink:0;align-items:flex-start}
+.head-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
 .gear-btn{padding:8px 12px;font-size:.85rem;border-radius:10px;white-space:nowrap;flex-shrink:0}
 .voice-btn{min-width:92px}
 .voice-btn[aria-pressed="false"]{color:var(--muted)}
@@ -70,19 +70,27 @@ h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.
 .plan button{padding:11px 8px;font-size:.92rem;line-height:1.25}
 .plan button small{display:block;font-weight:500;color:var(--muted);font-size:.76rem;margin-top:2px}
 
-/* Settings panel */
-.settings{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.settings-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.settings-head h2{font-family:var(--display);font-weight:800;font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em;margin:0}
-.settings-head button{padding:6px 10px;font-size:.82rem}
-.set-group{border:1px solid var(--line);border-radius:10px}
-.set-group summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:10px 12px;
-  font-weight:600;cursor:pointer;list-style:none;border-radius:10px}
-.set-group summary::-webkit-details-marker{display:none}
-.set-group summary::after{content:"";width:8px;height:8px;margin-right:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
-.set-group[open] summary::after{transform:rotate(-135deg)}
-.set-group summary:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
-.set-body{display:flex;flex-direction:column;gap:12px;padding:2px 12px 12px}
+/* Full-screen views: exactly one .wrap is visible at a time */
+.view{min-height:100%}
+.view-head{display:flex;align-items:center;gap:12px}
+.view-head h1{font-size:1.5rem}
+.view-head h1:focus{outline:none}
+.back-btn{min-width:48px;min-height:48px;padding:8px 12px;font-size:1.2rem;line-height:1}
+.menu{display:flex;flex-direction:column;gap:8px}
+.menu button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;padding:12px 16px;text-align:left}
+.menu button small{display:block;font-weight:500;color:var(--muted);font-size:.8rem;margin-top:2px}
+.menu button::after{content:"";flex-shrink:0;width:8px;height:8px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+
+.cgroup{display:flex;flex-direction:column;gap:12px}
+
+/* Exercise picker */
+.exlist{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.exlist li{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.exlist li b{font-family:var(--display);min-width:1.5em;color:var(--muted)}
+.exlist li span{flex:1;min-width:0;font-size:.94rem;font-weight:600}
+.exlist li.off span{color:var(--muted);font-weight:500}
+.exlist button{min-width:44px;min-height:44px;padding:6px 10px;font-size:.95rem}
 .custom-sec{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:4px}
 .custom-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 10px}
 .cfield{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
@@ -162,15 +170,15 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .hmsg.bad{color:var(--ember)}
 .figrow{display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--muted);flex-wrap:wrap}
 .figrow button{padding:7px 12px;font-size:.85rem}
-#hlist{max-height:420px;overflow:auto}
 
 @media (max-width:380px){.plan,.custom-grid{grid-template-columns:1fr}}
+@media (max-width:380px){#view-customize .plan{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
 </style>
 </head>
 <body>
 
-<div class="wrap">
+<div class="wrap" id="view-main">
   <header>
     <div class="head-left">
       <h1 id="pageTitle">Swings EMOM</h1>
@@ -178,7 +186,8 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     </div>
     <div class="head-actions">
       <button id="voiceBtn" class="gear-btn voice-btn" type="button" aria-pressed="true">Voice on</button>
-      <button id="settingsBtn" class="gear-btn" type="button" aria-expanded="false" aria-controls="settingsPanel">⚙ Settings</button>
+      <button id="customBtn" class="gear-btn" type="button">Customize</button>
+      <button id="settingsBtn" class="gear-btn" type="button">⚙ Settings</button>
     </div>
   </header>
 
@@ -188,73 +197,6 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     <button id="r-short" type="button">Short Swings<small id="sub-short">15 min · 130 + kettlebell</small></button>
     <button id="r-arms" type="button">Arms &amp; Core<small id="sub-arms">10 rounds · 300 reps · KB</small></button>
   </div>
-
-  <section class="settings" id="settingsPanel" hidden aria-labelledby="settingsTitle">
-    <div class="settings-head">
-      <h2 id="settingsTitle">Settings</h2>
-      <button id="settingsClose" type="button">Close</button>
-    </div>
-    <details class="set-group" id="set-customize">
-      <summary>Customize</summary>
-      <div class="set-body">
-        <div class="custom-sec">General</div>
-        <div class="custom-grid">
-          <label class="cfield">Kettlebell weight (kg)<input id="c-kbWeight" type="number" min="0" max="60" step="2"></label>
-          <label class="cfield">Prep countdown (s)<input id="c-prep" type="number" min="0" max="30" step="1"></label>
-          <label class="cfield">EMOM interval (s)<input id="c-emomSec" type="number" min="20" max="120" step="5"></label>
-          <label class="cfield">Mobility hold (s)<input id="c-mobSec" type="number" min="10" max="90" step="5"></label>
-        </div>
-        <div class="custom-sec">Swings Finisher Circuit</div>
-        <div class="custom-grid">
-          <label class="cfield">Rounds<input id="c-kbRounds" type="number" min="0" max="20" step="1"></label>
-          <label class="cfield">Reps per move<input id="c-kbReps" type="number" min="1" max="30" step="1"></label>
-          <label class="cfield">Rest between moves (s)<input id="c-kbRestEx" type="number" min="0" max="180" step="5"></label>
-          <label class="cfield">Rest between rounds (s)<input id="c-kbRestRound" type="number" min="0" max="240" step="5"></label>
-        </div>
-        <div class="custom-sec">Arms &amp; Core</div>
-        <div class="custom-grid">
-          <label class="cfield">Rounds<input id="c-armsRounds" type="number" min="1" max="20" step="1"></label>
-          <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
-          <label class="cfield">Rest between moves (s)<input id="c-armsRestEx" type="number" min="0" max="180" step="5"></label>
-          <label class="cfield">Rest between rounds (s)<input id="c-armsRestRound" type="number" min="0" max="240" step="5"></label>
-        </div>
-        <div class="custom-sec">Swings EMOM voice</div>
-        <label class="ctoggle"><input id="c-voiceAnnounce" type="checkbox"> Announce target swings at minute start</label>
-        <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
-        <div class="custom-foot">
-          <span id="customNote">Saved automatically to this device.</span>
-          <button id="customReset" type="button">Reset defaults</button>
-        </div>
-      </div>
-    </details>
-    <details class="set-group" id="set-figure">
-      <summary>Figure</summary>
-      <div class="set-body">
-        <div class="figrow" role="group" aria-label="Figure style">
-          <button id="fs-athlete" type="button">Athlete 3D</button>
-          <button id="fs-stick" type="button">Stick 3D</button>
-        </div>
-      </div>
-    </details>
-    <details class="set-group" id="set-history">
-      <summary>History</summary>
-      <div class="set-body">
-        <div class="hstats" id="hstats"></div>
-        <div id="hlist"></div>
-      </div>
-    </details>
-    <details class="set-group" id="set-backup">
-      <summary>Export &amp; import</summary>
-      <div class="set-body">
-        <p class="tips">Export saves your workouts and settings as a file. Import adds the workouts from that file to this device.</p>
-        <div class="hbtns">
-          <button id="hexport" type="button">Export</button>
-          <label>Import<input id="himport" type="file" accept="application/json,.json" hidden></label>
-        </div>
-        <p class="hmsg" id="hmsg" role="status"></p>
-      </div>
-    </details>
-  </section>
 
   <section class="stage" aria-live="polite">
     <div class="eyebrow" id="label"></div>
@@ -287,6 +229,134 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   <p class="tips" id="tips"></p>
 </div>
 
+<div class="wrap view" id="view-customize" hidden>
+  <div class="view-head">
+    <button class="back-btn" type="button" data-back aria-label="Back">←</button>
+    <h1 tabindex="-1">Customize</h1>
+  </div>
+  <div class="plan" role="group" aria-label="Choose the routine to customize">
+    <button id="cr-mob" type="button">Mobility</button>
+    <button id="cr-full" type="button">Swings</button>
+    <button id="cr-short" type="button">Short Swings</button>
+    <button id="cr-arms" type="button">Arms &amp; Core</button>
+  </div>
+  <p class="tips" id="customNote" role="status"></p>
+  <div class="panel">
+    <div class="cgroup" data-for="mob">
+      <div class="custom-sec">Breaks</div>
+      <div class="custom-grid">
+        <label class="cfield">Rest between moves (s)<input id="c-mobRest" type="number" min="0" max="120" step="5"></label>
+      </div>
+      <div class="custom-sec">Time</div>
+      <div class="custom-grid">
+        <label class="cfield">Hold each move (s)<input id="c-mobSec" type="number" min="10" max="90" step="5"></label>
+      </div>
+    </div>
+    <div class="cgroup" data-for="full short">
+      <div class="custom-sec">Breaks in the kettlebell circuit</div>
+      <div class="custom-grid">
+        <label class="cfield">Rest between moves (s)<input id="c-kbRestEx" type="number" min="0" max="180" step="5"></label>
+        <label class="cfield">Rest between rounds (s)<input id="c-kbRestRound" type="number" min="0" max="240" step="5"></label>
+      </div>
+      <div class="custom-sec">Time, rounds and reps</div>
+      <div class="custom-grid">
+        <label class="cfield">EMOM interval (s)<input id="c-emomSec" type="number" min="20" max="120" step="5"></label>
+        <label class="cfield">Circuit rounds<input id="c-kbRounds" type="number" min="0" max="20" step="1"></label>
+        <label class="cfield">Reps per move<input id="c-kbReps" type="number" min="1" max="30" step="1"></label>
+      </div>
+      <p class="tips">Swings and Short Swings share these values.</p>
+    </div>
+    <div class="cgroup" data-for="arms">
+      <div class="custom-sec">Breaks</div>
+      <div class="custom-grid">
+        <label class="cfield">Rest between moves (s)<input id="c-armsRestEx" type="number" min="0" max="180" step="5"></label>
+        <label class="cfield">Rest between rounds (s)<input id="c-armsRestRound" type="number" min="0" max="240" step="5"></label>
+      </div>
+      <div class="custom-sec">Rounds and reps</div>
+      <div class="custom-grid">
+        <label class="cfield">Rounds<input id="c-armsRounds" type="number" min="1" max="20" step="1"></label>
+        <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="custom-sec" id="exTitle">Exercises</div>
+    <ol class="exlist" id="exOn" aria-labelledby="exTitle"></ol>
+    <div class="custom-sec" id="exOffTitle">Not in this routine</div>
+    <ul class="exlist" id="exOff" aria-labelledby="exOffTitle"></ul>
+  </div>
+  <button id="customReset" type="button">Reset this routine</button>
+</div>
+
+<div class="wrap view" id="view-settings" hidden>
+  <div class="view-head">
+    <button class="back-btn" type="button" data-back aria-label="Back">←</button>
+    <h1 tabindex="-1">Settings</h1>
+  </div>
+  <nav class="menu" aria-label="Settings sections">
+    <button type="button" data-open="general"><span>General<small>Kettlebell weight, countdown, voice cues</small></span></button>
+    <button type="button" data-open="figure"><span>Figure<small>Athlete 3D or Stick 3D</small></span></button>
+    <button type="button" data-open="history"><span>History<small>Your totals and past workouts</small></span></button>
+    <button type="button" data-open="backup"><span>Export &amp; import<small>Save or restore your workouts</small></span></button>
+  </nav>
+</div>
+
+<div class="wrap view" id="view-general" hidden>
+  <div class="view-head">
+    <button class="back-btn" type="button" data-back aria-label="Back">←</button>
+    <h1 tabindex="-1">General</h1>
+  </div>
+  <p class="tips" id="generalNote" role="status"></p>
+  <div class="panel">
+    <div class="custom-sec">Workout</div>
+    <div class="custom-grid">
+      <label class="cfield">Kettlebell weight (kg)<input id="c-kbWeight" type="number" min="0" max="60" step="2"></label>
+      <label class="cfield">Prep countdown (s)<input id="c-prep" type="number" min="0" max="30" step="1"></label>
+    </div>
+    <div class="custom-sec">Swings voice cues</div>
+    <label class="ctoggle"><input id="c-voiceAnnounce" type="checkbox"> Announce target swings at minute start</label>
+    <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
+  </div>
+  <button id="generalReset" type="button">Reset general settings</button>
+</div>
+
+<div class="wrap view" id="view-figure" hidden>
+  <div class="view-head">
+    <button class="back-btn" type="button" data-back aria-label="Back">←</button>
+    <h1 tabindex="-1">Figure</h1>
+  </div>
+  <div class="panel">
+    <div class="figrow" role="group" aria-label="Figure style">
+      <button id="fs-athlete" type="button">Athlete 3D</button>
+      <button id="fs-stick" type="button">Stick 3D</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap view" id="view-history" hidden>
+  <div class="view-head">
+    <button class="back-btn" type="button" data-back aria-label="Back">←</button>
+    <h1 tabindex="-1">History</h1>
+  </div>
+  <div class="hstats" id="hstats"></div>
+  <div id="hlist"></div>
+</div>
+
+<div class="wrap view" id="view-backup" hidden>
+  <div class="view-head">
+    <button class="back-btn" type="button" data-back aria-label="Back">←</button>
+    <h1 tabindex="-1">Export &amp; import</h1>
+  </div>
+  <div class="panel">
+    <p class="tips">Export saves your workouts and settings as a file. Import adds the workouts from that file to this device.</p>
+    <div class="hbtns">
+      <button id="hexport" type="button">Export</button>
+      <label>Import<input id="himport" type="file" accept="application/json,.json" hidden></label>
+    </div>
+    <p class="hmsg" id="hmsg" role="status"></p>
+  </div>
+</div>
+
 <audio id="keepAliveAudio" loop playsinline webkit-playsinline preload="auto" hidden></audio>
 <script src="workout-audio.js"></script>
 <script>
@@ -298,6 +368,7 @@ const DEFAULT_CUSTOM = {
   prep: 10,
   emomSec: 60,
   mobSec: 30,
+  mobRest: 0,
   kbRounds: 10,
   kbReps: 10,
   kbRestEx: 30,
@@ -305,13 +376,24 @@ const DEFAULT_CUSTOM = {
   armsRounds: 10,
   armsReps: 10,
   armsRestEx: 0,
-  armsRestRound: 60
+  armsRestRound: 60,
+  /* Exercises in the routine, in order */
+  mobEx: ['Jumping Twists', 'Arm Circles', 'Arm Swings', 'Chiropractors', 'Ragdoll Twists', 'Body Waves', 'Side Bends', 'Lunge Reaches', 'Monk Squats', 'Cossack Squats'],
+  kbEx: ['Halo', 'Press', 'Triceps'],
+  armsEx: ['Halo', 'Curl', 'Triceps']
 };
 
 function clampInt(v, min, max, fallback){
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
 }
+/* Keep known exercises once each, in the saved order; never return an empty routine. */
+function normNames(list, pool, fallback){
+  const known = new Set(pool.map(x=> x[0]));
+  const out = Array.isArray(list) ? [...new Set(list)].filter(n=> known.has(n)) : [];
+  return out.length ? out : fallback.slice();
+}
+function pick(names, pool){ return names.map(n=> pool.find(x=> x[0] === n)); }
 function normCustom(raw){
   const r = raw && typeof raw === 'object' ? raw : {};
   return {
@@ -319,6 +401,7 @@ function normCustom(raw){
     prep: clampInt(r.prep, 0, 30, DEFAULT_CUSTOM.prep),
     emomSec: clampInt(r.emomSec, 20, 120, DEFAULT_CUSTOM.emomSec),
     mobSec: clampInt(r.mobSec, 10, 90, DEFAULT_CUSTOM.mobSec),
+    mobRest: clampInt(r.mobRest, 0, 120, DEFAULT_CUSTOM.mobRest),
     kbRounds: clampInt(r.kbRounds, 0, 20, DEFAULT_CUSTOM.kbRounds),
     kbReps: clampInt(r.kbReps, 1, 30, DEFAULT_CUSTOM.kbReps),
     kbRestEx: clampInt(r.kbRestEx, 0, 180, DEFAULT_CUSTOM.kbRestEx),
@@ -326,7 +409,10 @@ function normCustom(raw){
     armsRounds: clampInt(r.armsRounds, 1, 20, DEFAULT_CUSTOM.armsRounds),
     armsReps: clampInt(r.armsReps, 1, 30, DEFAULT_CUSTOM.armsReps),
     armsRestEx: clampInt(r.armsRestEx, 0, 180, DEFAULT_CUSTOM.armsRestEx),
-    armsRestRound: clampInt(r.armsRestRound, 0, 240, DEFAULT_CUSTOM.armsRestRound)
+    armsRestRound: clampInt(r.armsRestRound, 0, 240, DEFAULT_CUSTOM.armsRestRound),
+    mobEx: normNames(r.mobEx, MOB, DEFAULT_CUSTOM.mobEx),
+    kbEx: normNames(r.kbEx, KB_POOL, DEFAULT_CUSTOM.kbEx),
+    armsEx: normNames(r.armsEx, ARMS_POOL, DEFAULT_CUSTOM.armsEx)
   };
 }
 
@@ -363,6 +449,10 @@ const ARMS_EX = [
   ['Triceps', 'T', 'Overhead triceps extension: lower the bell behind your head with elbows pointing up and extend to lockout.']
 ];
 
+/* Every loaded kettlebell exercise can be used in either circuit. */
+const KB_POOL = KB_EX.concat(ARMS_EX.filter(x=> x[0] === 'Curl'));
+const ARMS_POOL = ARMS_EX.concat(KB_EX.filter(x=> x[0] === 'Press'));
+
 function makeCircuit(rounds, reps, restEx, restRound, EX){
   const out = [];
   for(let r=1; r<=rounds; r++){
@@ -395,18 +485,35 @@ function makeCircuit(rounds, reps, restEx, restRound, EX){
 let CFG = Object.assign({}, DEFAULT_CUSTOM);
 let ROUTINES = {};
 
+const HALF_MOVES = ['Arm Circles', 'Arm Swings', 'Chiropractors'];
+function listNames(a){
+  return a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+}
+function makeMobility(){
+  const out = [];
+  pick(CFG.mobEx, MOB).forEach(([n, c], j)=>{
+    if(j && CFG.mobRest > 0) out.push({secs: CFG.mobRest, k: 'rest', big: 'Rest', cue: CFG.mobRest + ' s rest. Breathe — or tap Skip rest.'});
+    out.push({secs: CFG.mobSec, big: n, cue: c, half: HALF_MOVES.includes(n)});
+  });
+  return out;
+}
+function armsTotalReps(){ return CFG.armsRounds * CFG.armsEx.length * CFG.armsReps; }
+
 function buildRoutines(){
-  const push = makeCircuit(CFG.kbRounds, CFG.kbReps, CFG.kbRestEx, CFG.kbRestRound, KB_EX);
-  const arms = makeCircuit(CFG.armsRounds, CFG.armsReps, CFG.armsRestEx, CFG.armsRestRound, ARMS_EX);
+  const halves = CFG.mobEx.filter(n=> HALF_MOVES.includes(n));
+  const push = makeCircuit(CFG.kbRounds, CFG.kbReps, CFG.kbRestEx, CFG.kbRestRound, pick(CFG.kbEx, KB_POOL));
+  const arms = makeCircuit(CFG.armsRounds, CFG.armsReps, CFG.armsRestEx, CFG.armsRestRound, pick(CFG.armsEx, ARMS_POOL));
   const swingCue = 'Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.';
   const makeSwings = (n)=> Array.from({length:n}, (_,i)=>({secs:CFG.emomSec, big:swingReps(i+1), cue:swingCue})).concat(push);
-  const kbDesc = CFG.kbRounds > 0 ? ' + ' + CFG.kbRounds + ' rounds of kettlebell circuit (Halo, Press, Triceps · ' + CFG.kbReps + ' reps each).' : '.';
+  const kbDesc = CFG.kbRounds > 0 ? ' + ' + CFG.kbRounds + ' rounds of kettlebell circuit (' + CFG.kbEx.join(', ') + ' · ' + CFG.kbReps + ' reps each).' : '.';
 
   ROUTINES = {
     mob: {
       title: 'Daily Mobility', kind: 'move',
-      segs: MOB.map(([n,c])=>({secs:CFG.mobSec, big:n, cue:c, half:n==='Arm Circles'||n==='Arm Swings'||n==='Chiropractors'})),
-      tips: 'Every morning · ' + MOB.length + ' moves × ' + CFG.mobSec + ' s, no rest. Double beep at halfway on Arm Circles, Arm Swings, and Chiropractors.'
+      segs: makeMobility(),
+      tips: 'Every morning · ' + CFG.mobEx.length + (CFG.mobEx.length === 1 ? ' move' : ' moves') + ' × ' + CFG.mobSec + ' s, ' +
+        (CFG.mobRest ? CFG.mobRest + ' s rest between moves.' : 'no rest.') +
+        (halves.length ? ' Double beep at halfway on ' + listNames(halves) + '.' : '')
     },
     full: {
       title: 'Swings EMOM', kind: 'reps', segs: makeSwings(30),
@@ -418,7 +525,7 @@ function buildRoutines(){
     },
     arms: {
       title: 'Arms & Core', kind: 'reps', noSwings: true, segs: arms,
-      tips: 'Arms & Core: ' + CFG.armsRounds + ' rounds of Halo → Curl → Triceps (' + CFG.armsReps + ' reps each) at your own pace, ' +
+      tips: 'Arms & Core: ' + CFG.armsRounds + ' rounds of ' + CFG.armsEx.join(' → ') + ' (' + CFG.armsReps + ' reps each) at your own pace, ' +
         (CFG.armsRestEx ? CFG.armsRestEx + ' s between moves, ' : 'straight through each round, ') +
         (CFG.armsRestRound ? (CFG.armsRestRound===60 ? '1 min' : CFG.armsRestRound + ' s') + ' between rounds.' : 'no rest between rounds.')
     }
@@ -427,10 +534,10 @@ function buildRoutines(){
 }
 
 function updatePlanSubtitles(){
-  const mobMin = Math.round((MOB.length * CFG.mobSec) / 60 * 10) / 10;
+  const mobMin = Math.round((CFG.mobEx.length * CFG.mobSec + (CFG.mobEx.length - 1) * CFG.mobRest) / 60 * 10) / 10;
   const fullMin = Math.round((30 * CFG.emomSec) / 60);
   const shortMin = Math.round((15 * CFG.emomSec) / 60);
-  const armsTot = CFG.armsRounds * ARMS_EX.length * CFG.armsReps;
+  const armsTot = armsTotalReps();
   const sm = $('sub-mob'), sf = $('sub-full'), ss = $('sub-short'), sa = $('sub-arms');
   if(sm) sm.textContent = mobMin + ' min · morning';
   if(sf) sf.textContent = fullMin + ' min · 315' + (CFG.kbRounds ? ' + kettlebell' : '');
@@ -583,6 +690,13 @@ async function releaseWake(){
 
 function totalReps(){ return R.segs.reduce((a,s)=> a + (R.kind==='reps' && !s.k ? s.big : 0), 0); }
 function unitWord(){ return R.kind==='reps' ? (R.noSwings ? 'Block ' : 'Minute ') : 'Move '; }
+function segLabel(i){
+  const seg = R.segs[i];
+  if(R.kind !== 'move') return seg.k ? 'Kettlebell · ' + seg.lab : unitWord() + (i + 1) + ' of ' + R.segs.length;
+  if(seg.k === 'rest') return 'Rest';
+  const isMove = s=> s.k !== 'rest';
+  return unitWord() + R.segs.slice(0, i + 1).filter(isMove).length + ' of ' + R.segs.filter(isMove).length;
+}
 function nameOf(s){ return s.k==='rest' ? 'Rest' : s.k==='kb' ? s.big + ' (' + s.reps + ')' : (R.kind==='reps' ? s.big + ' swings' : s.big); }
 function figOf(s){ return s.k==='rest' ? null : (R.kind==='reps' && !s.k ? 'swing' : s.big); }
 function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
@@ -1546,10 +1660,12 @@ function buildSeq(){
     box.appendChild(l);
   } else {
     const l = document.createElement('ol'); l.className = 'list'; l.id = 'items';
-    R.segs.forEach((s, i)=>{
+    let n = 0;
+    R.segs.forEach(s=>{
       const e = document.createElement('li');
-      e.innerHTML = '<b>' + (i + 1) + '</b><span></span>';
-      e.lastChild.textContent = s.big;
+      const rest = s.k === 'rest';
+      e.innerHTML = '<b>' + (rest ? '·' : ++n) + '</b><span></span>';
+      e.lastChild.textContent = rest ? 'Rest ' + s.secs + ' s' : s.big;
       l.appendChild(e);
     });
     box.appendChild(l);
@@ -1559,10 +1675,10 @@ function buildSeq(){
   const mins = Math.round(totalMs / 60000);
   const wTxt = CFG.kbWeight > 0 ? ' · ' + CFG.kbWeight + ' kg' : '';
   $('total').textContent = R.noSwings
-    ? CFG.armsRounds + ' rounds · ' + (CFG.armsRounds * ARMS_EX.length * CFG.armsReps) + ' reps · your pace' + wTxt
+    ? CFG.armsRounds + ' rounds · ' + armsTotalReps() + ' reps · your pace' + wTxt
     : R.kind === 'reps'
       ? totalReps() + ' swings · ~' + mins + ' min' + (CFG.kbRounds ? ' + circuit' : '') + wTxt
-      : R.segs.length + ' moves · ' + mins + ' min';
+      : CFG.mobEx.length + (CFG.mobEx.length === 1 ? ' move · ' : ' moves · ') + mins + ' min';
   $('tips').textContent = R.tips;
   $('pageTitle').textContent = R.title;
   document.title = R.title;
@@ -1601,7 +1717,7 @@ function idleView(){
   figRev = false;
   const i = Math.min(startIdx, R.segs.length - 1);
   startIdx = Math.max(0, i);
-  $('label').textContent = unitWord() + (startIdx + 1) + ' of ' + R.segs.length;
+  $('label').textContent = R.kind === 'move' ? segLabel(startIdx) : unitWord() + (startIdx + 1) + ' of ' + R.segs.length;
   setBig(R.segs[startIdx], false);
   $('clock').textContent = R.segs[startIdx].manual ? 'Your pace' : fmt(R.segs[startIdx].secs);
   $('bar').style.width = '0%';
@@ -1665,7 +1781,7 @@ function tick(){
         lastHalf = i; beep(990, 0.15); setTimeout(()=>beep(990, 0.15), 220); buzz([100, 80, 100]);
       }
       maybeSpeakSwingCues(seg, i, into);
-      $('label').textContent = seg.k ? ('Kettlebell · ' + seg.lab) : (unitWord() + (i + 1) + ' of ' + R.segs.length);
+      $('label').textContent = segLabel(i);
       setBig(seg, true);
       $('clock').textContent = seg.manual ? 'Your pace' : fmt(left);
       $('bar').style.width = seg.manual ? '0%' : (into / dur * 100) + '%';
@@ -1740,7 +1856,7 @@ function finish(){
   $('label').textContent = 'Finished';
   const b = $('big');
   if(R.noSwings){
-    b.textContent = CFG.armsRounds * ARMS_EX.length * CFG.armsReps;
+    b.textContent = armsTotalReps();
     b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = 'reps';
   } else if(R.kind === 'reps'){
     b.textContent = totalReps();
@@ -1751,7 +1867,7 @@ function finish(){
   b.classList.remove('go'); $('cue').hidden = true;
   $('clock').textContent = 'Complete!'; $('bar').style.width = '100%';
   $('next').textContent = R.noSwings
-    ? CFG.armsRounds + ' rounds of Halo, Curl, and Triceps done. Grab some water.'
+    ? CFG.armsRounds + ' rounds of ' + listNames(CFG.armsEx) + ' done. Grab some water.'
     : R.kind === 'reps'
       ? totalReps() + ' swings' + (CFG.kbRounds ? ' and ' + CFG.kbRounds + ' kettlebell rounds' : '') + ' complete. Stretch and hydrate.'
       : 'Body awake. Great start to the day.';
@@ -1773,7 +1889,7 @@ function jumpTo(i){
   stopSpeech();
   if(phase.startsWith('paused')){
     const seg = R.segs[i];
-    $('label').textContent = seg.k ? ('Kettlebell · ' + seg.lab) : (unitWord() + (i + 1) + ' of ' + R.segs.length);
+    $('label').textContent = segLabel(i);
     setBig(seg, false);
     $('clock').textContent = seg.manual ? 'Your pace' : fmt(seg.secs);
     $('bar').style.width = '0%';
@@ -1828,19 +1944,24 @@ function setBtn(t){
   if(a) a.disabled = !(t === 'Pause' || t === 'Resume');
 }
 
+let planLocked = false;
 function lockPlan(b){
-  ['r-mob','r-full','r-short','r-arms'].forEach(id=> $(id).disabled = b);
-  ['c-kbWeight','c-prep','c-emomSec','c-mobSec','c-kbRounds','c-kbReps','c-kbRestEx','c-kbRestRound','c-armsRounds','c-armsReps','c-armsRestEx','c-armsRestRound','customReset'].forEach(id=>{
-    const el = $(id); if(el) el.disabled = b;
-  });
-  const note = $('customNote');
-  if(note) note.textContent = b ? 'Reset workout to edit these values.' : 'Saved automatically to this device.';
+  planLocked = b;
+  ['mob','full','short','arms'].forEach(id=>{ $('r-' + id).disabled = b; $('cr-' + id).disabled = b; });
+  CUSTOM_FIELDS.forEach(([id])=> $(id).disabled = b);
+  $('customReset').disabled = b;
+  $('generalReset').disabled = b;
+  const saved = 'Saved automatically to this device.';
+  $('customNote').textContent = b ? 'A workout is in progress. Tap Reset all on the main screen to change it.' : saved;
+  $('generalNote').textContent = b ? 'A workout is in progress. You can change the voice cues now, and the rest after it ends.' : saved;
+  renderExercises();
 }
 
 function setRoutine(k){
   if(!ROUTINES[k]) k = 'full';
   key = k; R = ROUTINES[k];
-  ['mob','full','short','arms'].forEach(id=> $('r-' + id).classList.toggle('sel', k === id));
+  ['mob','full','short','arms'].forEach(id=>{ $('r-' + id).classList.toggle('sel', k === id); $('cr-' + id).classList.toggle('sel', k === id); });
+  document.querySelectorAll('.cgroup').forEach(g=>{ g.hidden = !g.dataset.for.split(' ').includes(k); });
   try{ localStorage.setItem('emomRoutine', k); }catch(e){}
   if(STORE.data.settings.routine !== k) setSetting('routine', k);
   buildSeq(); reset();
@@ -2179,10 +2300,10 @@ function hmsg(t, bad){
 }
 
 /* =====================================================================
-   G. SETTINGS PANEL & EVENTS
+   G. CUSTOMIZE, SETTINGS & EVENTS
    ===================================================================== */
 const CUSTOM_FIELDS = [
-  ['c-kbWeight','kbWeight'], ['c-prep','prep'], ['c-emomSec','emomSec'], ['c-mobSec','mobSec'],
+  ['c-kbWeight','kbWeight'], ['c-prep','prep'], ['c-emomSec','emomSec'], ['c-mobSec','mobSec'], ['c-mobRest','mobRest'],
   ['c-kbRounds','kbRounds'], ['c-kbReps','kbReps'], ['c-kbRestEx','kbRestEx'], ['c-kbRestRound','kbRestRound'],
   ['c-armsRounds','armsRounds'], ['c-armsReps','armsReps'], ['c-armsRestEx','armsRestEx'], ['c-armsRestRound','armsRestRound']
 ];
@@ -2191,43 +2312,104 @@ function syncCustomInputs(){
   CUSTOM_FIELDS.forEach(([id, k])=>{ const el = $(id); if(el) el.value = CFG[k]; });
 }
 
-function applyCustomFromInputs(){
-  if(phase !== 'idle' && phase !== 'done') return;
-  const next = {};
-  CUSTOM_FIELDS.forEach(([id, k])=>{ const el = $(id); if(el) next[k] = el.value; });
-  CFG = normCustom(next);
+function applyCustom(patch){
+  if(planLocked) return;
+  CFG = normCustom(Object.assign({}, CFG, patch));
   setSetting('custom', Object.assign({}, CFG));
   syncCustomInputs();
   buildRoutines();
   R = ROUTINES[key];
   buildSeq();
+  renderExercises();
   idleView();
 }
 
-function toggleSettings(force){
-  const panel = $('settingsPanel'), btn = $('settingsBtn');
-  const open = typeof force === 'boolean' ? force : panel.hidden;
-  panel.hidden = !open;
-  btn.setAttribute('aria-expanded', String(open));
-  btn.classList.toggle('sel', open);
+/* Which exercises are in the current routine, and in what order */
+const EX_SOURCE = {
+  mob: ['mobEx', MOB], full: ['kbEx', KB_POOL], short: ['kbEx', KB_POOL], arms: ['armsEx', ARMS_POOL]
+};
+function exButton(text, label, disabled, onClick){
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = text; b.disabled = disabled || planLocked;
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', onClick);
+  return b;
+}
+function renderExercises(){
+  const [field, pool] = EX_SOURCE[key];
+  const on = CFG[field], off = pool.map(x=> x[0]).filter(n=> !on.includes(n));
+  const save = list=> applyCustom({[field]: list});
+  const move = (i, d)=>{
+    const list = on.slice();
+    [list[i], list[i + d]] = [list[i + d], list[i]];
+    save(list);
+    /* The list was rebuilt: keep keyboard focus on the exercise that moved */
+    const btns = $('exOn').children[i + d].querySelectorAll('button');
+    const target = btns[d < 0 ? 0 : 1];
+    (target.disabled ? btns[d < 0 ? 1 : 0] : target).focus();
+  };
+  $('exTitle').textContent = field === 'kbEx' ? 'Exercises in the kettlebell circuit' : 'Exercises';
+  $('exOn').replaceChildren(...on.map((n, i)=>{
+    const li = document.createElement('li');
+    const num = document.createElement('b'), name = document.createElement('span');
+    num.textContent = i + 1; name.textContent = n;
+    li.append(num, name,
+      exButton('↑', 'Move ' + n + ' up', i === 0, ()=> move(i, -1)),
+      exButton('↓', 'Move ' + n + ' down', i === on.length - 1, ()=> move(i, 1)),
+      exButton('✕', 'Remove ' + n, on.length === 1, ()=> save(on.filter(x=> x !== n))));
+    return li;
+  }));
+  $('exOff').replaceChildren(...off.map(n=>{
+    const li = document.createElement('li'); li.className = 'off';
+    const name = document.createElement('span'); name.textContent = n;
+    li.append(name, exButton('+ Add', 'Add ' + n, false, ()=> save(on.concat(n))));
+    return li;
+  }));
+  $('exOffTitle').hidden = $('exOff').hidden = !off.length;
 }
 
-$('settingsBtn').addEventListener('click', ()=> toggleSettings());
-$('settingsClose').addEventListener('click', ()=> toggleSettings(false));
-CUSTOM_FIELDS.forEach(([id])=> $(id).addEventListener('change', applyCustomFromInputs));
-$('customReset').addEventListener('click', ()=>{
-  if(phase !== 'idle' && phase !== 'done') return;
-  CFG = Object.assign({}, DEFAULT_CUSTOM);
-  setSetting('custom', Object.assign({}, CFG));
-  setSetting('voiceOn', DEFAULT_VOICE.voiceOn);
-  setSetting('voiceAnnounce', DEFAULT_VOICE.voiceAnnounce);
-  setSetting('voiceCount', DEFAULT_VOICE.voiceCount);
-  syncCustomInputs();
+/* Full-screen views. The phone's Back button works through the History API. */
+const VIEW_PARENT = {customize:'main', settings:'main', general:'settings', figure:'settings', history:'settings', backup:'settings'};
+let view = 'main', navPending = false;
+function showView(v){
+  view = VIEW_PARENT[v] ? v : 'main';
+  navPending = false;
+  ['main', ...Object.keys(VIEW_PARENT)].forEach(id=>{ $('view-' + id).hidden = id !== view; });
+  scrollTo(0, 0);
+  if(view !== 'main') $('view-' + view).querySelector('h1').focus({preventScroll: true});
+}
+function openView(v){
+  try{ history.pushState({view: v}, ''); }catch(e){}
+  showView(v);
+}
+function goBack(){
+  if(navPending) return;
+  if(history.state && history.state.view === view){ navPending = true; history.back(); }
+  else showView(VIEW_PARENT[view]);
+}
+addEventListener('popstate', ev=> showView(ev.state && ev.state.view));
+try{ history.replaceState({view: 'main'}, ''); }catch(e){}
+
+$('customBtn').addEventListener('click', ()=> openView('customize'));
+$('settingsBtn').addEventListener('click', ()=> openView('settings'));
+document.querySelectorAll('[data-open]').forEach(b=> b.addEventListener('click', ()=> openView(b.dataset.open)));
+document.querySelectorAll('[data-back]').forEach(b=> b.addEventListener('click', goBack));
+
+['mob','full','short','arms'].forEach(k=> $('cr-' + k).addEventListener('click', ()=> setRoutine(k)));
+CUSTOM_FIELDS.forEach(([id, k])=> $(id).addEventListener('change', ev=> applyCustom({[k]: ev.target.value})));
+
+const defaultsOf = keys=> Object.fromEntries(keys.map(k=> [k, DEFAULT_CUSTOM[k]]));
+const KB_KEYS = ['emomSec','kbRounds','kbReps','kbRestEx','kbRestRound','kbEx'];
+const ROUTINE_KEYS = {
+  mob: ['mobSec','mobRest','mobEx'], full: KB_KEYS, short: KB_KEYS,
+  arms: ['armsRounds','armsReps','armsRestEx','armsRestRound','armsEx']
+};
+$('customReset').addEventListener('click', ()=> applyCustom(defaultsOf(ROUTINE_KEYS[key])));
+$('generalReset').addEventListener('click', ()=>{
+  if(planLocked) return;
+  Object.keys(DEFAULT_VOICE).forEach(k=> setSetting(k, DEFAULT_VOICE[k]));
   syncVoiceInputs();
-  buildRoutines();
-  R = ROUTINES[key];
-  buildSeq();
-  idleView();
+  applyCustom(defaultsOf(['kbWeight','prep']));
 });
 $('c-voiceAnnounce').addEventListener('change', ev=> setVoicePref('voiceAnnounce', ev.target.checked));
 $('c-voiceCount').addEventListener('change', ev=> setVoicePref('voiceCount', ev.target.checked));
