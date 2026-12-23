@@ -14,7 +14,7 @@
     </clipPath>
   </defs>
   <rect width="512" height="512" fill="#0a1432"/>
-  <g transform="translate(22 34) scale(0.76) translate(30 16)">
+  <g transform="translate(28 40) scale(0.74) translate(28 14)">
     <g fill="#071022">
       <path d="
         M142 268
@@ -28,36 +28,34 @@
         Z"/>
       <circle cx="248" cy="338" r="142"/>
     </g>
-    <g fill="url(#bell)">
-      <path d="
-        M154 262
-        C154 90 342 90 342 262
-        L342 286
-        L300 286
-        L300 262
-        C300 154 196 154 196 262
-        L196 286
-        L154 286
-        Z"/>
-      <circle cx="248" cy="338" r="130"/>
-    </g>
+    <path fill="url(#bell)" d="
+      M154 262
+      C154 90 342 90 342 262
+      L342 286
+      L300 286
+      L300 262
+      C300 154 196 154 196 262
+      L196 286
+      L154 286
+      Z"/>
     <path fill="#0a1432" d="
       M196 262
       C196 154 300 154 300 262
-      L300 236
-      L196 236
+      L300 252
+      L196 252
       Z"/>
+    <circle cx="248" cy="338" r="130" fill="url(#bell)"/>
     <g clip-path="url(#bellClip)">
       <ellipse cx="248" cy="448" rx="150" ry="62" fill="#8f2f12" opacity="0.42"/>
       <ellipse cx="204" cy="300" rx="50" ry="66" fill="url(#shine)"/>
     </g>
   </g>
-  <g transform="translate(350 134)">
-    <circle cx="0" cy="0" r="44" fill="#ffd97a"/>
-    <circle cx="0" cy="0" r="36" fill="#f6f1e3"/>
-    <circle cx="-13" cy="-9" r="5" fill="#d9d2ee"/>
-    <circle cx="15" cy="12" r="5.5" fill="#d9d2ee"/>
-    <path d="M0,-21 L18,23 L9,23 L0,-3 L-9,23 L-18,23 Z" fill="#0b0d2b"/>
-    <path d="M0,7 L2.3,15 L10,16.6 L2.3,18.2 L0,26 L-2.3,18.2 L-10,16.6 L-2.3,15 Z" fill="#0b0d2b"/>
+  <g transform="translate(348 136)">
+    <circle cx="0" cy="0" r="42" fill="#ffd97a"/>
+    <circle cx="0" cy="0" r="34" fill="#f6f1e3"/>
+    <circle cx="-12" cy="-9" r="4.5" fill="#d9d2ee"/>
+    <circle cx="14" cy="11" r="5" fill="#d9d2ee"/>
+    <path d="M0,-20 L17,22 L9,22 L0,-3 L-9,22 L-17,22 Z" fill="#0b0d2b"/>
+    <path d="M0,7 L2.2,14.5 L9.5,16 L2.2,17.5 L0,25 L-2.2,17.5 L-9.5,16 L-2.2,14.5 Z" fill="#0b0d2b"/>
   </g>
 </svg>
