@@ -420,7 +420,7 @@ const MOB = [
   ['Jumping Twists', 'Light hops with opposite twist: arms at chest height swing one way, hips and feet the other.'],
   ['Arm Circles', 'Full straight-arm circles: forward for the first half, then switch backward on the double beep.'],
   ['Arm Swings', 'Loose alternating arms: one drives high and back opening the chest, the other sweeps forward with torso rotation. Switch on the double beep.'],
-  ['Chiropractors', 'First half standing, second half hinged at 45°: whip elbows back with a soft knee bounce, hips steady. Double beep marks the switch.'],
+  ['Chiropractors', 'Arms parallel to the floor: lead with one elbow as it pulls back while the other arm extends, then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
   ['Ragdoll Twists', 'Relaxed ragdoll turns: keep arms completely loose and let your torso carry them around your ribs.'],
   ['Body Waves', 'Reach tall overhead, open chest and look up, then dive into a deep fold and ripple back up vertebra by vertebra.'],
   ['Side Bends', 'Pass through a wide T-pose between sides, then bend deeply laterally with the top arm reaching overhead.'],
@@ -766,6 +766,7 @@ const BASE_POSE = {
   spinePitch: 0,    /* + leans forward toward +z */
   spineRoll: 0,     /* + leans right toward +x */
   torsoYaw: 0,      /* + twists torso right */
+  twist: 0,         /* + turns the chest right around the spine itself, also when leaning */
   headPitch: 0,
   lFoot: [-14, 5, 0],
   rFoot: [14, 5, 0],
@@ -999,22 +1000,26 @@ const ANIM = {
     }
   },
 
-  /* 9. Chiropractors — elbow whips with a soft knee bounce: 1st half standing, 2nd half hinged at 45° */
+  /* 9. Chiropractors — one elbow leads back while the other arm extends, arms parallel to the floor.
+     1st half standing, 2nd half with bent knees and the torso tipped 45°, looking at the feet */
   Chiropractors: {
-    p: 1.0,
+    p: 1.4,
     labels: ['Standing', '45° Hinge'],
     defaultCam: 'threeq',
     eval(u, cyc, rev){
-      const s = 0.5 - 0.5 * Math.cos(u * PI * 2);
+      const w = Math.sin(u * PI * 2); /* +1 = left elbow back, right arm long; -1 = the other way */
+      const extended = aimArm(1, [0.5, 0, 1]);
+      const hand = pull => V.lerp(extended, [18, SHOULDER[1], 12], (1 + pull) / 2);
+      const left = hand(w), right = hand(-w);
+      const bounce = w * w * 2;
       return P({
-        pelvis: rev ? [0, 83 - s * 3, -18] : [0, 91 - s * 7, 0],
-        spinePitch: rev ? 0.8 : -0.08 + s * 0.14,
-        headPitch: rev ? -0.3 : 0,
+        pelvis: rev ? [0, 82 - bounce, -18] : [0, 89 - bounce, 0],
+        spinePitch: rev ? PI / 4 : 0,
+        headPitch: rev ? 0.4 : 0,
+        twist: -w * 0.6, /* the chest opens towards the elbow that pulls; hips stay square */
         lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
-        lHand: [-18 - s * 14, -4, 18 - s * 28],
-        rHand: [18 + s * 14, -4, 18 - s * 28],
-        lElbowPole: [-0.8, 0.1, -0.9],
-        rElbowPole: [0.8, 0.1, -0.9]
+        lHand: [-left[0], left[1], left[2]], rHand: right,
+        lElbowPole: [-1, 0, -0.8], rElbowPole: [1, 0, -0.8]
       });
     }
   },
@@ -1154,8 +1159,9 @@ function buildSkeleton(pose){
   const rHip = V.add(pel, V.mul(pR,  11));
 
   /* Torso transform: pelvisYaw + torsoYaw, spinePitch, spineRoll */
-  const rotTorso = (v, frac)=>{
-    let q = V.rotZ(v, -pose.spineRoll * frac);
+  const rotTorso = (v, frac, twist = pose.twist)=>{
+    let q = V.rotY(v, twist * frac);
+    q = V.rotZ(q, -pose.spineRoll * frac);
     q = V.rotX(q, pose.spinePitch * frac);
     q = V.rotY(q, pose.pelvisYaw + pose.torsoYaw * frac);
     return q;
@@ -1163,9 +1169,11 @@ function buildSkeleton(pose){
   const waist = V.add(pel, rotTorso([0, 14, 0], 0.35));
   const chest = V.add(waist, rotTorso([0, 22, 0], 0.72));
   const neck  = V.add(chest, rotTorso([0, 17, 0], 1.0));
-  const headFwd = rotTorso([0, 0, 1], 1.0);
-  const headUp  = V.rotX(rotTorso([0, 1, 0], 1.0), pose.headPitch);
-  const head  = V.add(neck, V.mul(V.norm(headUp), 16));
+  /* The head keeps facing ahead when the chest twists, and nods with headPitch */
+  const headFwd = V.rotX(rotTorso([0, 0, 1], 1.0, 0), pose.headPitch);
+  const headR = rotTorso([1, 0, 0], 1.0, 0);
+  const headU = V.rotX(rotTorso([0, 1, 0], 1.0), pose.headPitch);
+  const head  = V.add(neck, V.mul(headU, 16));
 
   const shR = rotTorso([1, 0, 0], 1.0);
   const shF = rotTorso([0, 0, 1], 1.0);
@@ -1196,7 +1204,7 @@ function buildSkeleton(pose){
   const kbBell = V.add(kbGrip, V.mul(kbDirW, 13.5));
 
   return {
-    pel, waist, chest, neck, head, headFwd, shR, shU, shF, pR,
+    pel, waist, chest, neck, head, headFwd, headR, headU, shR, shU, shF, pR,
     lHip, rHip, lKnee, rKnee, lAnkle, rAnkle, lToe, rToe,
     lShoulder, rShoulder, lElbow, rElbow, lHand, rHand,
     kb: pose.kb, kbGrip, kbBell, kbDirW
@@ -1500,11 +1508,11 @@ function drawFig(tOverride){
 
     /* 3D Head with Trevor hair & full beard oriented to headFwd */
     const ph = proj(sk.head);
-    const pTop = proj(V.add(sk.head, V.mul(sk.shU, 10.5)));
-    const pJaw = proj(V.add(sk.head, V.add(V.mul(sk.shU, -6.5), V.mul(sk.headFwd, 6.5))));
-    const pBack = proj(V.add(sk.head, V.add(V.mul(sk.shU, 2), V.mul(sk.headFwd, -7.5))));
-    const pEyeL = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.shR, -4.0)), V.mul(sk.shU, 1.5))));
-    const pEyeR = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.shR,  4.0)), V.mul(sk.shU, 1.5))));
+    const pTop = proj(V.add(sk.head, V.mul(sk.headU, 10.5)));
+    const pJaw = proj(V.add(sk.head, V.add(V.mul(sk.headU, -6.5), V.mul(sk.headFwd, 6.5))));
+    const pBack = proj(V.add(sk.head, V.add(V.mul(sk.headU, 2), V.mul(sk.headFwd, -7.5))));
+    const pEyeL = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.headR, -4.0)), V.mul(sk.headU, 1.5))));
+    const pEyeR = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.headR,  4.0)), V.mul(sk.headU, 1.5))));
     const headFacing = V.dot(sk.headFwd, camDir);
 
     items.push({
