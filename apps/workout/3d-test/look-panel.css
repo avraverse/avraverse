@@ -1,0 +1,27 @@
+/* Used by the timer and the swing test page. Colours come from whichever page shows it. */
+.look-panel { display: flex; flex-direction: column; gap: 6px; }
+.look-toggle { display: flex; gap: 8px; }
+.look-toggle button { min-height: 44px; padding: 8px 14px; font-size: 0.86rem; }
+.look-toggle button[aria-pressed="true"] {
+  background: var(--accent, var(--ember));
+  border-color: var(--accent, var(--ember));
+  color: var(--accent-ink, #fff);
+  font-weight: 700;
+}
+.look-row { display: flex; align-items: center; gap: 8px; }
+.look-name { flex: 0 0 48px; font-size: 0.82rem; color: var(--muted); }
+.swatches { display: flex; flex-wrap: wrap; }
+.swatches[data-off="true"] { opacity: 0.35; }
+.swatches button.swatch { width: 40px; height: 44px; min-height: 44px; padding: 6px 4px; border: 0; background: none; }
+button.swatch::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 1px solid #8494b8;
+}
+button.swatch[aria-pressed="true"]::before { outline: 3px solid var(--accent, var(--ember)); outline-offset: 1px; }
+.look-panel button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+button.look-reset { align-self: flex-start; min-height: 44px; padding: 8px 14px; font-size: 0.86rem; }
