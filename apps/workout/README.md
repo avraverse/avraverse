@@ -46,7 +46,7 @@ The install files in this folder are:
 - `manifest.webmanifest` — WebAPK / home-screen metadata
 - `sw.js` — network-first service worker with an offline app-shell fallback
 - `_headers` — Cloudflare Pages headers for the worker and manifest
-- `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `favicon.ico`
+- `icon.svg`, `icon-maskable.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `favicon.ico`
 - `robots.txt`
 
 The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. The service worker caches the test page and `/3d-test/*` on first visit; those files are not part of the workout app install precache.
