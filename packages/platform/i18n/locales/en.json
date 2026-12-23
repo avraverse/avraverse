@@ -31,5 +31,17 @@
       "positionOutOfRange": "That step can't move there.",
       "purposeNamesStep": "\"What is it for?\" can't use the words of \"{word}\": it would give the answer away."
     }
+  },
+  "contact": {
+    "title": "Contact and feedback",
+    "gateQuestion": "For grown-ups: how much is {a} × {b}?",
+    "gateSubmit": "Show contact links",
+    "gateWrong": "That's not it. Here is another one.",
+    "invite": "Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!",
+    "emailSubject": "{app} feedback",
+    "social": "{brandName} on social media"
+  },
+  "buildInfo": {
+    "version": "Version {version} · Last updated {when} (Spain time)"
   }
 }

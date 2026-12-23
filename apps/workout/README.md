@@ -29,6 +29,10 @@ A **Voice** button on the workout screen mutes or unmutes spoken cues without op
 
 While a workout is running, the timer uses wall-clock time, keeps a silent audio loop for background playback, publishes a Media Session card (exercise, routine progress, and app icons), and requests a screen wake lock. Pause, skip, stop, and finish cancel speech and release those session resources.
 
+Daily Mobility shows a credit to Trevor Shan, whose routine it is based on, with links to Trevor's channels.
+
+The footer of the main screen has the contact email, the social links, the version and the time of the last deployment in Spain time. The links repeat `packages/platform/src/brand/contact.ts`; a test there keeps both the same.
+
 ## Privacy
 
 Workout history stays in the browser on this device (`localStorage`). Nothing is sent to a server. Use **Settings → Export & import** to download a JSON backup, or to restore it on the same or another device.
@@ -49,7 +53,7 @@ Then open `http://localhost:8080`. Service worker install and Add to Home Screen
 
 ## Deploy
 
-Publish the whole `apps/workout` directory. On Cloudflare Pages, set the build output directory to `apps/workout` and leave the build command empty. There is no compile step, no environment variables, and no backend.
+Publish the whole `apps/workout` directory. On Cloudflare Pages, set the build output directory to `apps/workout` and the build command to `node scripts/stamp-workout.mjs`. That command only writes the version (commit) and build time into `version.js`, for the footer. Without it the app works the same and the footer shows no version. There is no compile step, no environment variables to set, and no backend.
 
 The install files in this folder are:
 
@@ -57,6 +61,7 @@ The install files in this folder are:
 - `workout-audio.js` — speech, Media Session, silent keep-alive audio, and wake lock
 - `swing-3d-test.html` — standalone Three.js kettlebell-swing form test (`/swing-3d-test.html`)
 - `3d-test/` — Quaternius CC0 character (`character.glb`, `LICENSE.txt`), vendored Three.js, the swing scene, and `outfit.js` (T-shirt, shorts, socks, shoes, and hair, built in code from the character mesh)
+- `version.js` — version and deployment time, filled in by the build command
 - `manifest.webmanifest` — WebAPK / home-screen metadata
 - `sw.js` — network-first service worker with an offline app-shell fallback
 - `_headers` — Cloudflare Pages headers for the worker and manifest

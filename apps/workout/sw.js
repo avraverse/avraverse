@@ -3,6 +3,7 @@ const PRECACHE = [
   "/",
   "/index.html",
   "/workout-audio.js",
+  "/version.js",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
