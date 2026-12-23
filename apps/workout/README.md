@@ -9,15 +9,22 @@ Routines included:
 - Short Swings
 - Arms & Core
 
-You can change kettlebell weight, timers, rounds, and rest from **Customize**. During a session you can pause, skip rest, and jump to another step.
+You can change kettlebell weight, timers, rounds, and rest from **Settings → Customize**. During a session you can pause, skip rest, and jump to another step.
 
-**Customize** also holds two Swings EMOM voice options (announce the target swing count at the start of each minute, and count each swing out loud) plus History and Export / Import. A **Voice** button on the workout screen mutes or unmutes spoken cues without opening settings.
+**Settings** has four sections:
+
+- **Customize:** weight, timers, rounds, rest, and two Swings EMOM voice options (announce the target swing count at the start of each minute, and count each swing out loud)
+- **Figure:** Athlete 3D or Stick 3D
+- **History:** totals and past workouts
+- **Export & import:** JSON backup
+
+A **Voice** button on the workout screen mutes or unmutes spoken cues without opening settings.
 
 While a workout is running, the timer uses wall-clock time, keeps a silent audio loop for background playback, publishes a Media Session card (exercise, routine progress, and app icons), and requests a screen wake lock. Pause, skip, stop, and finish cancel speech and release those session resources.
 
 ## Privacy
 
-Workout history stays in the browser on this device (`localStorage`). Nothing is sent to a server. Use **Export** to download a JSON backup, and **Import** to restore it on the same or another device.
+Workout history stays in the browser on this device (`localStorage`). Nothing is sent to a server. Use **Settings → Export & import** to download a JSON backup, or to restore it on the same or another device.
 
 The file in this repository has no personal workout logs, names, or secrets.
 

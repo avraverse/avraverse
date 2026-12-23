@@ -22,9 +22,10 @@
   2. Completion rule: reaching the end of a routine ALWAYS marks it Complete
      (even if rests were skipped); only stopping early marks Partial.
   3. Skip rest button (active during rest blocks and EMOM wait intervals).
-  4. Collapsible Customize drawer (KB weight, prep, EMOM interval, mobility
-     hold, rounds, reps, rest durations, Swings EMOM voice, History, Export /
-     Import — persisted in localStorage `avraverse.workout`).
+  4. Settings panel with four sections: Customize (KB weight, prep, EMOM
+     interval, mobility hold, rounds, reps, rest durations, Swings EMOM
+     voice), Figure, History, and Export & import. Everything is persisted
+     in localStorage `avraverse.workout`.
   5. Rotating 3D Trevor Instincts-style animation engine (pure Canvas 2D
      perspective projection, 3D 2-bone IK, depth-sorted shaded limbs & KB,
      Auto 3D orbit + drag-to-orbit + Side / 3/4 / Front presets + Stick 3D).
@@ -69,10 +70,19 @@ h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.
 .plan button{padding:11px 8px;font-size:.92rem;line-height:1.25}
 .plan button small{display:block;font-weight:500;color:var(--muted);font-size:.76rem;margin-top:2px}
 
-/* Customize drawer */
-.custom{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
-.custom-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.custom-head h2{font-family:var(--display);font-weight:800;font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em;margin:0}
+/* Settings panel */
+.settings{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.settings-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.settings-head h2{font-family:var(--display);font-weight:800;font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em;margin:0}
+.settings-head button{padding:6px 10px;font-size:.82rem}
+.set-group{border:1px solid var(--line);border-radius:10px}
+.set-group summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:10px 12px;
+  font-weight:600;cursor:pointer;list-style:none;border-radius:10px}
+.set-group summary::-webkit-details-marker{display:none}
+.set-group summary::after{content:"";width:8px;height:8px;margin-right:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.set-group[open] summary::after{transform:rotate(-135deg)}
+.set-group summary:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.set-body{display:flex;flex-direction:column;gap:12px;padding:2px 12px 12px}
 .custom-sec{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:4px}
 .custom-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 10px}
 .cfield{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
@@ -84,9 +94,6 @@ h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.
 .custom-foot button{padding:8px 12px;font-size:.84rem}
 .ctoggle{display:flex;align-items:flex-start;gap:8px;font-size:.9rem;color:var(--ink);line-height:1.35}
 .ctoggle input{width:1.15rem;height:1.15rem;margin-top:2px;accent-color:var(--ember);flex-shrink:0}
-.custom .hist-embed{display:flex;flex-direction:column;gap:10px;padding-top:4px}
-.custom .hist-embed h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 3px;font-weight:600}
-#c-hlist{max-height:280px;overflow:auto}
 
 /* Main stage */
 .stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 14px 16px;
@@ -137,9 +144,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .tips{font-size:.84rem;color:var(--muted);line-height:1.5;margin:0}
 
 /* History */
-.hist{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.hist h2{font-family:var(--display);font-weight:800;font-size:1.4rem;text-transform:uppercase;letter-spacing:.03em;margin:0}
-.hist h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 3px;font-weight:600}
+#hlist h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 3px;font-weight:600}
 .hstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
 .hstats div{border:1px solid var(--line);border-radius:10px;padding:8px 4px}
 .hstats b{display:block;font-family:var(--display);font-size:1.6rem;font-weight:800;color:var(--ember);font-variant-numeric:tabular-nums}
@@ -173,7 +178,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     </div>
     <div class="head-actions">
       <button id="voiceBtn" class="gear-btn voice-btn" type="button" aria-pressed="true">Voice on</button>
-      <button id="customBtn" class="gear-btn" type="button" aria-expanded="false" aria-controls="customPanel">⚙ Customize</button>
+      <button id="settingsBtn" class="gear-btn" type="button" aria-expanded="false" aria-controls="settingsPanel">⚙ Settings</button>
     </div>
   </header>
 
@@ -184,49 +189,71 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     <button id="r-arms" type="button">Arms &amp; Core<small id="sub-arms">10 rounds · 300 reps · KB</small></button>
   </div>
 
-  <section class="custom" id="customPanel" hidden aria-label="Customize workout settings">
-    <div class="custom-head">
-      <h2>Customize</h2>
-      <button id="customClose" type="button" style="padding:6px 10px;font-size:.82rem">Close</button>
+  <section class="settings" id="settingsPanel" hidden aria-labelledby="settingsTitle">
+    <div class="settings-head">
+      <h2 id="settingsTitle">Settings</h2>
+      <button id="settingsClose" type="button">Close</button>
     </div>
-    <div class="custom-sec">General</div>
-    <div class="custom-grid">
-      <label class="cfield">Kettlebell weight (kg)<input id="c-kbWeight" type="number" min="0" max="60" step="2"></label>
-      <label class="cfield">Prep countdown (s)<input id="c-prep" type="number" min="0" max="30" step="1"></label>
-      <label class="cfield">EMOM interval (s)<input id="c-emomSec" type="number" min="20" max="120" step="5"></label>
-      <label class="cfield">Mobility hold (s)<input id="c-mobSec" type="number" min="10" max="90" step="5"></label>
-    </div>
-    <div class="custom-sec">Swings Finisher Circuit</div>
-    <div class="custom-grid">
-      <label class="cfield">Rounds<input id="c-kbRounds" type="number" min="0" max="20" step="1"></label>
-      <label class="cfield">Reps per move<input id="c-kbReps" type="number" min="1" max="30" step="1"></label>
-      <label class="cfield">Rest between moves (s)<input id="c-kbRestEx" type="number" min="0" max="180" step="5"></label>
-      <label class="cfield">Rest between rounds (s)<input id="c-kbRestRound" type="number" min="0" max="240" step="5"></label>
-    </div>
-    <div class="custom-sec">Arms &amp; Core</div>
-    <div class="custom-grid">
-      <label class="cfield">Rounds<input id="c-armsRounds" type="number" min="1" max="20" step="1"></label>
-      <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
-      <label class="cfield">Rest between moves (s)<input id="c-armsRestEx" type="number" min="0" max="180" step="5"></label>
-      <label class="cfield">Rest between rounds (s)<input id="c-armsRestRound" type="number" min="0" max="240" step="5"></label>
-    </div>
-    <div class="custom-sec">Swings EMOM voice</div>
-    <label class="ctoggle"><input id="c-voiceAnnounce" type="checkbox"> Announce target swings at minute start</label>
-    <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
-    <div class="custom-sec">History</div>
-    <div class="hist-embed">
-      <div class="hstats" id="c-hstats"></div>
-      <div id="c-hlist"></div>
-      <div class="hbtns">
-        <button id="c-hexport" type="button">Export</button>
-        <label>Import<input id="c-himport" type="file" accept="application/json,.json" hidden></label>
+    <details class="set-group" id="set-customize">
+      <summary>Customize</summary>
+      <div class="set-body">
+        <div class="custom-sec">General</div>
+        <div class="custom-grid">
+          <label class="cfield">Kettlebell weight (kg)<input id="c-kbWeight" type="number" min="0" max="60" step="2"></label>
+          <label class="cfield">Prep countdown (s)<input id="c-prep" type="number" min="0" max="30" step="1"></label>
+          <label class="cfield">EMOM interval (s)<input id="c-emomSec" type="number" min="20" max="120" step="5"></label>
+          <label class="cfield">Mobility hold (s)<input id="c-mobSec" type="number" min="10" max="90" step="5"></label>
+        </div>
+        <div class="custom-sec">Swings Finisher Circuit</div>
+        <div class="custom-grid">
+          <label class="cfield">Rounds<input id="c-kbRounds" type="number" min="0" max="20" step="1"></label>
+          <label class="cfield">Reps per move<input id="c-kbReps" type="number" min="1" max="30" step="1"></label>
+          <label class="cfield">Rest between moves (s)<input id="c-kbRestEx" type="number" min="0" max="180" step="5"></label>
+          <label class="cfield">Rest between rounds (s)<input id="c-kbRestRound" type="number" min="0" max="240" step="5"></label>
+        </div>
+        <div class="custom-sec">Arms &amp; Core</div>
+        <div class="custom-grid">
+          <label class="cfield">Rounds<input id="c-armsRounds" type="number" min="1" max="20" step="1"></label>
+          <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
+          <label class="cfield">Rest between moves (s)<input id="c-armsRestEx" type="number" min="0" max="180" step="5"></label>
+          <label class="cfield">Rest between rounds (s)<input id="c-armsRestRound" type="number" min="0" max="240" step="5"></label>
+        </div>
+        <div class="custom-sec">Swings EMOM voice</div>
+        <label class="ctoggle"><input id="c-voiceAnnounce" type="checkbox"> Announce target swings at minute start</label>
+        <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
+        <div class="custom-foot">
+          <span id="customNote">Saved automatically to this device.</span>
+          <button id="customReset" type="button">Reset defaults</button>
+        </div>
       </div>
-      <p class="hmsg" id="c-hmsg" role="status"></p>
-    </div>
-    <div class="custom-foot">
-      <span id="customNote">Saved automatically to this device.</span>
-      <button id="customReset" type="button">Reset defaults</button>
-    </div>
+    </details>
+    <details class="set-group" id="set-figure">
+      <summary>Figure</summary>
+      <div class="set-body">
+        <div class="figrow" role="group" aria-label="Figure style">
+          <button id="fs-athlete" type="button">Athlete 3D</button>
+          <button id="fs-stick" type="button">Stick 3D</button>
+        </div>
+      </div>
+    </details>
+    <details class="set-group" id="set-history">
+      <summary>History</summary>
+      <div class="set-body">
+        <div class="hstats" id="hstats"></div>
+        <div id="hlist"></div>
+      </div>
+    </details>
+    <details class="set-group" id="set-backup">
+      <summary>Export &amp; import</summary>
+      <div class="set-body">
+        <p class="tips">Export saves your workouts and settings as a file. Import adds the workouts from that file to this device.</p>
+        <div class="hbtns">
+          <button id="hexport" type="button">Export</button>
+          <label>Import<input id="himport" type="file" accept="application/json,.json" hidden></label>
+        </div>
+        <p class="hmsg" id="hmsg" role="status"></p>
+      </div>
+    </details>
   </section>
 
   <section class="stage" aria-live="polite">
@@ -258,21 +285,6 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 
   <div id="seq"></div>
   <p class="tips" id="tips"></p>
-
-  <section class="hist" id="hist" aria-labelledby="htitle">
-    <h2 id="htitle">History</h2>
-    <div class="hstats" id="hstats"></div>
-    <div id="hlist"></div>
-    <div class="hbtns">
-      <button id="hexport" type="button">Export</button>
-      <label>Import<input id="himport" type="file" accept="application/json,.json" hidden></label>
-    </div>
-    <p class="hmsg" id="hmsg" role="status"></p>
-    <div class="figrow">Figure:
-      <button id="fs-athlete" type="button">Athlete 3D</button>
-      <button id="fs-stick" type="button">Stick 3D</button>
-    </div>
-  </section>
 </div>
 
 <audio id="keepAliveAudio" loop playsinline webkit-playsinline preload="auto" hidden></audio>
@@ -1822,7 +1834,7 @@ function lockPlan(b){
     const el = $(id); if(el) el.disabled = b;
   });
   const note = $('customNote');
-  if(note) note.textContent = b ? 'Reset workout to edit settings.' : 'Saved automatically to this device.';
+  if(note) note.textContent = b ? 'Reset workout to edit these values.' : 'Saved automatically to this device.';
 }
 
 function setRoutine(k){
@@ -2102,8 +2114,6 @@ function renderHist(){
   const L = STORE.data.sessions;
   fillHistStats($('hstats'), L);
   fillHistList($('hlist'), L);
-  fillHistStats($('c-hstats'), L);
-  fillHistList($('c-hlist'), L);
 }
 
 function exportData(){
@@ -2164,14 +2174,12 @@ function importFile(file){
   rd.readAsText(file);
 }
 function hmsg(t, bad){
-  ['hmsg', 'c-hmsg'].forEach(id=>{
-    const m = $(id); if(!m) return;
-    m.textContent = t; m.classList.toggle('bad', !!bad);
-  });
+  const m = $('hmsg'); if(!m) return;
+  m.textContent = t; m.classList.toggle('bad', !!bad);
 }
 
 /* =====================================================================
-   G. CUSTOMIZE PANEL & EVENTS
+   G. SETTINGS PANEL & EVENTS
    ===================================================================== */
 const CUSTOM_FIELDS = [
   ['c-kbWeight','kbWeight'], ['c-prep','prep'], ['c-emomSec','emomSec'], ['c-mobSec','mobSec'],
@@ -2196,16 +2204,16 @@ function applyCustomFromInputs(){
   idleView();
 }
 
-function toggleCustom(force){
-  const panel = $('customPanel'), btn = $('customBtn');
+function toggleSettings(force){
+  const panel = $('settingsPanel'), btn = $('settingsBtn');
   const open = typeof force === 'boolean' ? force : panel.hidden;
   panel.hidden = !open;
   btn.setAttribute('aria-expanded', String(open));
   btn.classList.toggle('sel', open);
 }
 
-$('customBtn').addEventListener('click', ()=> toggleCustom());
-$('customClose').addEventListener('click', ()=> toggleCustom(false));
+$('settingsBtn').addEventListener('click', ()=> toggleSettings());
+$('settingsClose').addEventListener('click', ()=> toggleSettings(false));
 CUSTOM_FIELDS.forEach(([id])=> $(id).addEventListener('change', applyCustomFromInputs));
 $('customReset').addEventListener('click', ()=>{
   if(phase !== 'idle' && phase !== 'done') return;
@@ -2252,8 +2260,6 @@ $('r-arms').addEventListener('click', ()=> setRoutine('arms'));
 
 $('hexport').addEventListener('click', exportData);
 $('himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });
-$('c-hexport').addEventListener('click', exportData);
-$('c-himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });
 
 function setFigStyle(s){
   figStyle = s === 'stick' ? 'stick' : 'athlete';
