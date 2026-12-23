@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { dressCharacter } from "./outfit.js";
 
 const CYCLE_SECONDS = 1.5;
 const PHASES = [
@@ -188,6 +189,8 @@ function applyAthleticMaterials(root) {
     if (!node.isMesh) return;
     node.castShadow = true;
     node.receiveShadow = true;
+    // Bones move the mesh away from its stored bounds, which made the eyes and eyebrows vanish in close-ups.
+    node.frustumCulled = false;
     const name = node.material?.name || node.name;
     if (name === "MI_Hair_1" || node.name === "Eyebrows") node.material = hairMat;
     else if (name === "MI_Eyes" || node.name === "Eyes") node.material = eyeMat;
@@ -338,6 +341,7 @@ export async function createSwingScene(canvas, hooks = {}) {
   key.shadow.camera.top = 2.6;
   key.shadow.camera.bottom = -1.2;
   key.shadow.bias = -0.0008;
+  key.shadow.normalBias = 0.012;
   key.shadow.radius = 3.5;
   scene.add(key);
 
@@ -387,6 +391,8 @@ export async function createSwingScene(canvas, hooks = {}) {
   if (missing.length) {
     throw new Error(`Missing bones: ${missing.join(", ")}`);
   }
+
+  dressCharacter({ character, bodyMesh: character.getObjectByName("SuperHero_Male"), bones });
 
   const rest = storeRestPose(bones);
   const restWorld = {};
