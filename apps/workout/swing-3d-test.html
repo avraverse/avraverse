@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Avra Workout — 3D Swing Test</title>
 <link rel="icon" href="/icon-192.png" type="image/png">
+<link rel="stylesheet" href="/3d-test/look-panel.css">
 <style>
 :root {
   --bg: #0a1432;
@@ -125,30 +126,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .panel[hidden] { display: none; }
 .look-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .look-head h2 { margin: 0; font-size: 0.95rem; }
-.look-row { display: flex; align-items: center; gap: 8px; }
-.look-name { flex: 0 0 48px; font-size: 0.82rem; color: var(--muted); }
-.swatches { display: flex; flex-wrap: wrap; margin: 0 -6px; }
-button.swatch {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 6px;
-  border: 0;
-  background: none;
-  border-radius: 50%;
-}
-button.swatch::before {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: var(--swatch);
-  border: 1px solid #8494b8;
-}
-button.swatch[aria-pressed="true"]::before { outline: 3px solid var(--accent); outline-offset: 2px; }
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.swatches[data-off="true"] { opacity: 0.35; }
 .phase-name { color: var(--ink); font-weight: 650; }
 .error {
   display: none;
@@ -229,21 +206,12 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
     <h2>Change look</h2>
     <button type="button" id="closeLook" class="primary">Done</button>
   </div>
-  <div class="row" id="lookToggle">
-    <button type="button" data-shirt="on">Shirt on</button>
-    <button type="button" data-shirt="off">Shirt off</button>
-  </div>
-  <div id="lookRows"></div>
-  <div class="row"><button type="button" id="resetLook">Reset look</button></div>
 </div>
 <div class="error" id="error"></div>
 
 <script type="module">
 import { createSwingScene } from "/3d-test/swing-scene.js";
-import { LOOK_COLORS, normalizeLook } from "/3d-test/outfit.js";
-
-// Kept apart from "avraverse.workout", so workout history and backups are never touched.
-const LOOK_KEY = "avraverse.workout.figure-look";
+import { createLookPanel, loadLook } from "/3d-test/look-panel.js";
 
 const canvas = document.getElementById("view");
 const loading = document.getElementById("loading");
@@ -294,99 +262,21 @@ function applyStatus(status) {
   playBtn.classList.toggle("primary", !status.playing);
 }
 
-function loadLook() {
-  try {
-    return normalizeLook(JSON.parse(localStorage.getItem(LOOK_KEY)));
-  } catch {
-    return normalizeLook(null);
-  }
-}
-
-function saveLook(look) {
-  try {
-    localStorage.setItem(LOOK_KEY, JSON.stringify(look));
-  } catch {
-    // Storage can be full or blocked. The look still applies until the page closes.
-  }
-}
-
-function setUpLookPanel(scene, startLook) {
-  const controls = document.getElementById("controls");
+function setUpLookPanel(scene, look) {
   const panel = document.getElementById("lookPanel");
-  const rows = document.getElementById("lookRows");
-  const toggle = document.getElementById("lookToggle");
-  const partNames = { shirt: "Shirt", shorts: "Shorts", shoes: "Shoes", hair: "Hair" };
-  let look = startLook;
-
-  for (const [part, colors] of Object.entries(LOOK_COLORS)) {
-    const row = document.createElement("div");
-    row.className = "look-row";
-    const name = document.createElement("span");
-    name.className = "look-name";
-    name.textContent = partNames[part];
-    const swatches = document.createElement("div");
-    swatches.className = "swatches";
-    swatches.dataset.part = part;
-    swatches.setAttribute("role", "group");
-    swatches.setAttribute("aria-label", `${partNames[part]} colour`);
-    for (const color of colors) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "swatch";
-      button.dataset.color = color.id;
-      button.style.setProperty("--swatch", color.hex);
-      button.setAttribute("aria-label", color.name);
-      button.title = color.name;
-      swatches.append(button);
-    }
-    row.append(name, swatches);
-    rows.append(row);
-  }
-
-  function show() {
-    for (const button of rows.querySelectorAll("button")) {
-      const part = button.parentElement.dataset.part;
-      button.setAttribute("aria-pressed", String(look[part] === button.dataset.color));
-    }
-    rows.querySelector('[data-part="shirt"]').dataset.off = String(!look.shirtOn);
-    for (const button of toggle.querySelectorAll("button")) {
-      const active = (button.dataset.shirt === "on") === look.shirtOn;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-pressed", String(active));
-    }
-  }
-
-  function change(next) {
-    look = normalizeLook({ ...look, ...next });
-    scene.setLook(look);
-    saveLook(look);
-    show();
-  }
+  panel.append(createLookPanel(look, (next) => scene.setLook(next)));
 
   function open(isOpen) {
     panel.hidden = !isOpen;
-    controls.hidden = isOpen;
+    document.getElementById("controls").hidden = isOpen;
     // The chips would cover the hair while someone picks its colour.
     document.getElementById("status").hidden = isOpen;
     scene.resize();
     document.getElementById(isOpen ? "closeLook" : "openLook").focus();
   }
 
-  rows.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-color]");
-    if (!button) return;
-    const part = button.parentElement.dataset.part;
-    // Picking a shirt colour also puts the shirt back on.
-    change({ [part]: button.dataset.color, ...(part === "shirt" && { shirtOn: true }) });
-  });
-  toggle.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-shirt]");
-    if (button) change({ shirtOn: button.dataset.shirt === "on" });
-  });
-  document.getElementById("resetLook").addEventListener("click", () => change({ ...normalizeLook(null) }));
   document.getElementById("openLook").addEventListener("click", () => open(true));
   document.getElementById("closeLook").addEventListener("click", () => open(false));
-  show();
 }
 
 const params = new URLSearchParams(location.search);

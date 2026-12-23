@@ -1,10 +1,21 @@
-const CACHE_NAME = "avraverse-workout-v8";
+const CACHE_NAME = "avraverse-workout-v9";
 const PRECACHE = [
   "/",
   "/index.html",
   "/workout-audio.js",
   "/version.js",
   "/manifest.webmanifest",
+  "/3d-test/character.glb",
+  "/3d-test/look-panel.css",
+  "/3d-test/look-panel.js",
+  "/3d-test/outfit.js",
+  "/3d-test/rig.js",
+  "/3d-test/workout-figure.js",
+  "/3d-test/vendor/loaders/GLTFLoader.js",
+  "/3d-test/vendor/three.core.min.js",
+  "/3d-test/vendor/three.module.min.js",
+  "/3d-test/vendor/utils/BufferGeometryUtils.js",
+  "/3d-test/vendor/utils/SkeletonUtils.js",
   "/icon-192.png",
   "/icon-512.png",
   "/icon-maskable-192.png",

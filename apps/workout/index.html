@@ -11,6 +11,10 @@
 <link rel="icon" href="/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Avra Workout</title>
+<script type="importmap">
+{"imports": {"three": "/3d-test/vendor/three.module.min.js", "three/addons/": "/3d-test/vendor/"}}
+</script>
+<link rel="stylesheet" href="/3d-test/look-panel.css">
 <!--
 =====================================================================
   SWINGS EMOM — v3 Avraverse (2026-12-23)
@@ -111,7 +115,11 @@ h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.
 .fig-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
 .fig{width:min(248px,72vw);aspect-ratio:1/1;display:block;cursor:grab;touch-action:pan-y;border-radius:10px}
 .fig:active{cursor:grabbing}
-.fig.small{width:min(196px,56vw)}
+.fig[hidden]{display:none}
+.small .fig{width:min(196px,56vw)}
+.fig-hint{margin:0;color:var(--ember);font-size:.84rem;font-weight:700}
+.fig-hint[hidden]{display:none}
+#lookStage{display:flex;justify-content:center}
 .camrow{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
 .camrow button{padding:4px 9px;font-size:.74rem;border-radius:20px;font-weight:600;color:var(--muted);background:var(--bg)}
 .camrow button.sel{color:var(--ink);border-color:var(--ember);background:var(--ember-soft)}
@@ -216,7 +224,11 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   <section class="stage" aria-live="polite">
     <div class="eyebrow" id="label"></div>
     <div class="fig-wrap" id="figWrap">
-      <canvas class="fig" id="fig" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view"></canvas>
+      <p class="fig-hint" id="figHint" hidden></p>
+      <div class="fig-stage" id="figStage">
+        <canvas class="fig" id="fig" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view" hidden></canvas>
+        <canvas class="fig" id="fig3d" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view"></canvas>
+      </div>
       <div class="camrow" id="camRow" role="group" aria-label="3D camera angle">
         <button id="cam-auto" type="button">Auto 3D</button>
         <button id="cam-side" type="button">Side</button>
@@ -334,7 +346,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   </div>
   <nav class="menu" aria-label="Settings sections">
     <button type="button" data-open="general"><span>General<small>Kettlebell weight, countdown, voice cues</small></span></button>
-    <button type="button" data-open="figure"><span>Figure<small>Athlete 3D or Stick 3D</small></span></button>
+    <button type="button" data-open="figure"><span>Figure<small>Clothes, hair, or a stick figure</small></span></button>
     <button type="button" data-open="history"><span>History<small>Your totals and past workouts</small></span></button>
     <button type="button" data-open="backup"><span>Export &amp; import<small>Save or restore your workouts</small></span></button>
   </nav>
@@ -366,9 +378,12 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   </div>
   <div class="panel">
     <div class="figrow" role="group" aria-label="Figure style">
-      <button id="fs-athlete" type="button">Athlete 3D</button>
-      <button id="fs-stick" type="button">Stick 3D</button>
+      <button id="fs-athlete" type="button">Athlete</button>
+      <button id="fs-stick" type="button">Stick figure</button>
     </div>
+    <p class="tips" id="figNote" role="status" hidden>The athlete could not load on this device, so you see the stick figure.</p>
+    <div id="lookStage"></div>
+    <div id="lookPanel" hidden></div>
   </div>
 </div>
 
@@ -840,6 +855,9 @@ const BASE_POSE = {
   rElbowPole: [0.6, -0.2, -0.8],
   lKneePole: [-0.2, 0.1, 1.0],
   rKneePole: [0.2, 0.1, 1.0],
+  /* Which way the palms face in chest space (for the 3D character); null = as the arm falls naturally */
+  lPalm: null,
+  rPalm: null,
   kb: 0,
   kbDir: [0, -1, 0], /* unit direction from grip to spherical bell */
   handWorld: 0
@@ -1102,7 +1120,7 @@ const ANIM = {
       const w = Math.sin(u * PI * 2); /* +1 = turned right (right shoulder back) */
       /* The arms arrive just after the torso and rest there for a moment */
       const follow = Math.max(-1, Math.min(1, 1.12 * Math.sin(u * PI * 2 - 0.4)));
-      const CHEST = [-6, 3, 17.5], SIDE = [38, -33, 2], BACK = [5, -19, -16];
+      const CHEST = [-6, 3, 18.5], SIDE = [38, -33, 2], BACK = [5, -19, -16];
       /* Right arm: k = 1 palm on the chest, 0 hanging out to the side, -1 back of the hand on the back */
       const arm = k => ({
         hand: V.add(V.add(V.mul(CHEST, k * (k + 1) / 2), V.mul(SIDE, 1 - k * k)), V.mul(BACK, k * (k - 1) / 2)),
@@ -1116,7 +1134,9 @@ const ANIM = {
         torsoYaw: w * 0.78,
         lFoot: [-17, 5, 0], rFoot: [17, 5, 0],
         lHand: mirror(left.hand), rHand: right.hand,
-        lElbowPole: mirror(left.elbow), rElbowPole: right.elbow
+        lElbowPole: mirror(left.elbow), rElbowPole: right.elbow,
+        /* Backwards in both places: palm onto the chest, back of the hand onto the back */
+        lPalm: [0, 0, -follow * follow], rPalm: [0, 0, -follow * follow]
       });
     }
   },
@@ -1286,11 +1306,37 @@ function buildSkeleton(pose){
 
 /* Camera & interactive orbit state */
 let figAnim = null, figT0 = 0, figRaf = 0, figRev = false;
-let figStyle = 'athlete'; /* 'athlete' | 'stick' */
+let figStyle = 'athlete'; /* 'athlete' = the dressed 3D character | 'stick' */
+let figure3d = null;          /* set once the character has loaded */
+let figure3dState = 'idle';   /* 'idle' | 'loading' | 'ready' | 'failed' */
 let camMode = 'auto';     /* 'auto' | 'side' | 'threeq' | 'front' | 'manual' */
 let camYaw = 0.55;
 const CAM_PITCH = 0.16;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* The stick figure also stands in when the character cannot run: no WebGL, or the page opened as a local file. */
+function showsStick(){ return figStyle === 'stick' || figure3dState === 'failed'; }
+
+async function loadFigure3d(){
+  if(figure3dState !== 'idle') return;
+  figure3dState = 'loading';
+  try{
+    const [{ createWorkoutFigure }, { loadLook, createLookPanel }] = await Promise.all([
+      import('/3d-test/workout-figure.js'), import('/3d-test/look-panel.js')
+    ]);
+    const look = loadLook();
+    const figure = await createWorkoutFigure($('fig3d'), { look });
+    $('lookPanel').append(createLookPanel(look, next=>{ figure.setLook(next); drawFig(); }));
+    $('fig3d').addEventListener('webglcontextlost', ()=>{ figure3dState = 'failed'; syncFigStyle(); drawFig(); });
+    figure3d = figure;
+    figure3dState = 'ready';
+  }catch(e){
+    console.warn('The 3D character could not load, showing the stick figure.', e);
+    figure3dState = 'failed';
+  }
+  syncFigStyle();
+  drawFig();
+}
 
 function setCamMode(mode){
   camMode = mode;
@@ -1309,7 +1355,7 @@ function setCamMode(mode){
 
 /* Pointer drag to rotate 3D camera manually */
 (function initOrbitDrag(){
-  const cv = $('fig');
+  const cv = $('figStage');
   let dragging = false, lastX = 0;
   cv.addEventListener('pointerdown', ev=>{
     dragging = true; lastX = ev.clientX;
@@ -1380,8 +1426,38 @@ function drawCapsule(g, p1, p2, r1, r2, fill, shade){
 }
 
 function drawFig(tOverride){
+  /* A rest has no exercise, but the Figure screen always needs one to show the look on */
+  const anim = figAnim || (view === 'figure' ? ANIM.swing : null);
+  if(!anim || !$('figStage').offsetParent) return;
+  const now = performance.now();
+  const t = typeof tOverride === 'number' ? tOverride : (reduceMotion ? 0 : (now - figT0) / 1000);
+  const cyc = t / (anim.p || 1.6);
+  const u = ((cyc % 1) + 1) % 1;
+
+  /* Camera yaw */
+  let yaw = camYaw;
+  if(camMode === 'auto'){
+    /* Smooth continuous 3D turntable rotation (1 full turn every ~11s) */
+    const base = anim.defaultCam === 'side' ? 0.9 : anim.defaultCam === 'front' ? 0.0 : 0.45;
+    yaw = reduceMotion ? base : (base + t * 0.56);
+    camYaw = yaw;
+  }
+
+  const hint = anim.labels ? anim.labels[figRev ? 1 : 0] : anim.dir ? (figRev ? '← Backward' : 'Forward →') : '';
+  if($('figHint').textContent !== hint) $('figHint').textContent = hint;
+  $('figHint').hidden = !hint;
+
+  const pose = anim.eval(u, cyc, figRev);
+  const sk = buildSkeleton(pose);
+  const stick = showsStick();
+  $('fig').hidden = !stick;
+  $('fig3d').hidden = stick;
+  if(stick) drawStick(sk, yaw);
+  else if(figure3d) figure3d.render({ pose, sk, yaw, lineColor: getComputedStyle(document.documentElement).getPropertyValue('--line').trim() });
+}
+
+function drawStick(sk, yaw){
   const cv = $('fig');
-  if(!cv || !figAnim) return;
   const g = cv.getContext('2d');
   const W = cv.width, H = cv.height;
   g.clearRect(0, 0, W, H);
@@ -1393,23 +1469,6 @@ function drawFig(tOverride){
   const darkTheme = (document.documentElement.dataset.theme === 'dark') ||
     (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 
-  const now = performance.now();
-  const t = typeof tOverride === 'number' ? tOverride : (reduceMotion ? 0 : (now - figT0) / 1000);
-  const p = figAnim.p || 1.6;
-  const cyc = t / p;
-  const u = ((cyc % 1) + 1) % 1;
-
-  /* Camera yaw */
-  let yaw = camYaw;
-  if(camMode === 'auto'){
-    /* Smooth continuous 3D turntable rotation (1 full turn every ~11s) */
-    const base = figAnim.defaultCam === 'side' ? 0.9 : figAnim.defaultCam === 'front' ? 0.0 : 0.45;
-    yaw = reduceMotion ? base : (base + t * 0.56);
-    camYaw = yaw;
-  }
-
-  const pose = figAnim.eval(u, cyc, figRev);
-  const sk = buildSkeleton(pose);
   const proj = makeProjector(W, H, yaw);
 
   /* --- 1. 3D Perspective Floor Ring & Shadow --- */
@@ -1450,182 +1509,47 @@ function drawFig(tOverride){
     });
   };
 
-  if(figStyle === 'stick'){
-    const boneC = ink;
-    const jointC = acc;
-    const sR = 4.2;
-    /* Torso spine & shoulders/hips bars */
-    pushLimb(sk.pel, sk.chest, 4.6, 5.2, boneC, null);
-    pushLimb(sk.chest, sk.neck, 4.6, 4.0, boneC, null);
-    pushLimb(sk.lHip, sk.rHip, 3.8, 3.8, boneC, null);
-    pushLimb(sk.lShoulder, sk.rShoulder, 4.2, 4.2, boneC, null);
-    /* Legs */
-    pushLimb(sk.lHip, sk.lKnee, sR, 3.6, boneC, null);
-    pushLimb(sk.lKnee, sk.lAnkle, 3.6, 3.0, boneC, null);
-    pushLimb(sk.lAnkle, sk.lToe, 3.0, 2.6, boneC, null);
-    pushLimb(sk.rHip, sk.rKnee, sR, 3.6, boneC, null);
-    pushLimb(sk.rKnee, sk.rAnkle, 3.6, 3.0, boneC, null);
-    pushLimb(sk.rAnkle, sk.rToe, 3.0, 2.6, boneC, null);
-    /* Arms */
-    pushLimb(sk.lShoulder, sk.lElbow, 3.6, 3.2, boneC, null);
-    pushLimb(sk.lElbow, sk.lHand, 3.2, 2.6, boneC, null);
-    pushLimb(sk.rShoulder, sk.rElbow, 3.6, 3.2, boneC, null);
-    pushLimb(sk.rElbow, sk.rHand, 3.2, 2.6, boneC, null);
-    /* Head */
-    const ph = proj(sk.head);
-    const pNose = proj(V.add(sk.head, V.mul(sk.headFwd, 12)));
+  const boneC = ink;
+  const jointC = acc;
+  const sR = 4.2;
+  /* Torso spine & shoulders/hips bars */
+  pushLimb(sk.pel, sk.chest, 4.6, 5.2, boneC, null);
+  pushLimb(sk.chest, sk.neck, 4.6, 4.0, boneC, null);
+  pushLimb(sk.lHip, sk.rHip, 3.8, 3.8, boneC, null);
+  pushLimb(sk.lShoulder, sk.rShoulder, 4.2, 4.2, boneC, null);
+  /* Legs */
+  pushLimb(sk.lHip, sk.lKnee, sR, 3.6, boneC, null);
+  pushLimb(sk.lKnee, sk.lAnkle, 3.6, 3.0, boneC, null);
+  pushLimb(sk.lAnkle, sk.lToe, 3.0, 2.6, boneC, null);
+  pushLimb(sk.rHip, sk.rKnee, sR, 3.6, boneC, null);
+  pushLimb(sk.rKnee, sk.rAnkle, 3.6, 3.0, boneC, null);
+  pushLimb(sk.rAnkle, sk.rToe, 3.0, 2.6, boneC, null);
+  /* Arms */
+  pushLimb(sk.lShoulder, sk.lElbow, 3.6, 3.2, boneC, null);
+  pushLimb(sk.lElbow, sk.lHand, 3.2, 2.6, boneC, null);
+  pushLimb(sk.rShoulder, sk.rElbow, 3.6, 3.2, boneC, null);
+  pushLimb(sk.rElbow, sk.rHand, 3.2, 2.6, boneC, null);
+  /* Head */
+  const ph = proj(sk.head);
+  const pNose = proj(V.add(sk.head, V.mul(sk.headFwd, 12)));
+  items.push({
+    z: ph.z,
+    draw(){
+      g.fillStyle = boneC;
+      g.beginPath(); g.arc(ph.x, ph.y, 11 * ph.s, 0, Math.PI*2); g.fill();
+      /* Facing indicator dot */
+      g.fillStyle = acc;
+      g.beginPath(); g.arc(pNose.x, pNose.y, 3.2 * pNose.s, 0, Math.PI*2); g.fill();
+    }
+  });
+  /* Accent joints */
+  [sk.lShoulder, sk.rShoulder, sk.lElbow, sk.rElbow, sk.lKnee, sk.rKnee].forEach(j=>{
+    const pj = proj(j);
     items.push({
-      z: ph.z,
-      draw(){
-        g.fillStyle = boneC;
-        g.beginPath(); g.arc(ph.x, ph.y, 11 * ph.s, 0, Math.PI*2); g.fill();
-        /* Facing indicator dot */
-        g.fillStyle = acc;
-        g.beginPath(); g.arc(pNose.x, pNose.y, 3.2 * pNose.s, 0, Math.PI*2); g.fill();
-      }
+      z: pj.z - 1,
+      draw(){ g.fillStyle = jointC; g.beginPath(); g.arc(pj.x, pj.y, 3.2 * pj.s, 0, Math.PI*2); g.fill(); }
     });
-    /* Accent joints */
-    [sk.lShoulder, sk.rShoulder, sk.lElbow, sk.rElbow, sk.lKnee, sk.rKnee].forEach(j=>{
-      const pj = proj(j);
-      items.push({
-        z: pj.z - 1,
-        draw(){ g.fillStyle = jointC; g.beginPath(); g.arc(pj.x, pj.y, 3.2 * pj.s, 0, Math.PI*2); g.fill(); }
-      });
-    });
-  } else {
-    /* ATHLETE 3D (Trevor Instincts: broad shoulders, athletic torso, forest-green shorts, voluminous dark hair & full beard) */
-    const skinLit = '#d79a70', skinMid = '#c6875e', skinEdge = 'rgba(92,50,28,0.28)';
-    const shortsLit = '#3e6b51', shortsEdge = 'rgba(24,48,34,0.35)';
-    const shoeC = '#252827';
-    const hairC = '#231915';
-
-    /* Helper: pick slightly darker shade if further from camera */
-    const pPel = proj(sk.pel);
-    const skinFor = (pt)=> proj(pt).z > pPel.z + 8 ? skinMid : skinLit;
-
-    /* Legs: upper thigh in green shorts + lower thigh & calf in skin + athletic shoe */
-    const lMidThigh = V.lerp(sk.lHip, sk.lKnee, 0.56);
-    const rMidThigh = V.lerp(sk.rHip, sk.rKnee, 0.56);
-    pushLimb(sk.lHip, lMidThigh, 9.5, 8.6, shortsLit, shortsEdge);
-    pushLimb(lMidThigh, sk.lKnee, 7.6, 6.2, skinFor(sk.lKnee), skinEdge);
-    pushLimb(sk.lKnee, sk.lAnkle, 6.2, 4.3, skinFor(sk.lAnkle), skinEdge);
-    pushLimb(sk.lAnkle, sk.lToe, 4.5, 4.2, shoeC, null);
-
-    pushLimb(sk.rHip, rMidThigh, 9.5, 8.6, shortsLit, shortsEdge);
-    pushLimb(rMidThigh, sk.rKnee, 7.6, 6.2, skinFor(sk.rKnee), skinEdge);
-    pushLimb(sk.rKnee, sk.rAnkle, 6.2, 4.3, skinFor(sk.rAnkle), skinEdge);
-    pushLimb(sk.rAnkle, sk.rToe, 4.5, 4.2, shoeC, null);
-
-    /* Pelvis shorts block + volumetric 3D torso core (solid from Side, 3/4, and Front!) */
-    pushLimb(sk.lHip, sk.rHip, 9.8, 9.8, shortsLit, shortsEdge, -1);
-    pushLimb(sk.pel, sk.waist, 11.8, 10.8, shortsLit, null, 0.5);
-    pushLimb(sk.waist, sk.chest, 11.2, 13.4, skinLit, null, 0.8);
-    pushLimb(sk.chest, sk.neck, 12.2, 7.6, skinLit, null, 1.0);
-
-    /* Athletic V-tapered 3D torso (pelvis -> waist -> chest -> shoulders) */
-    const wL = V.add(sk.waist, V.mul(sk.shR, -12.5));
-    const wR = V.add(sk.waist, V.mul(sk.shR,  12.5));
-    const cL = V.add(sk.chest, V.mul(sk.shR, -17.5));
-    const cR = V.add(sk.chest, V.mul(sk.shR,  17.5));
-    const pWL = proj(wL), pWR = proj(wR), pCL = proj(cL), pCR = proj(cR);
-    const pSL = proj(sk.lShoulder), pSR = proj(sk.rShoulder);
-    const pHL = proj(sk.lHip), pHR = proj(sk.rHip);
-    const torsoZ = (proj(sk.waist).z + proj(sk.chest).z) * 0.5;
-    /* Determine if viewer sees front or back of torso */
-    const camDir = [-Math.sin(yaw), 0, Math.cos(yaw)];
-    const facingFront = V.dot(sk.shF, camDir) >= 0;
-
-    items.push({
-      z: torsoZ,
-      draw(){
-        /* Shorts waistband */
-        g.fillStyle = shortsLit;
-        g.beginPath();
-        g.moveTo(pHL.x, pHL.y); g.lineTo(pHR.x, pHR.y);
-        g.lineTo(pWR.x, pWR.y); g.lineTo(pWL.x, pWL.y);
-        g.closePath(); g.fill();
-
-        /* Upper torso V-taper */
-        g.fillStyle = facingFront ? skinLit : skinMid;
-        g.beginPath();
-        g.moveTo(pWL.x, pWL.y); g.lineTo(pWR.x, pWR.y);
-        g.lineTo(pSR.x, pSR.y); g.lineTo(pSL.x, pSL.y);
-        g.closePath(); g.fill();
-        g.strokeStyle = skinEdge; g.lineWidth = 1.4; g.stroke();
-
-        /* Subtle chest/ab or spine definition line */
-        const pMidN = proj(sk.neck), pMidW = proj(sk.waist);
-        g.strokeStyle = facingFront ? 'rgba(92,50,28,0.28)' : 'rgba(72,38,20,0.24)';
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.moveTo(pMidN.x, pMidN.y + 8);
-        g.lineTo(pMidW.x, pMidW.y);
-        g.stroke();
-        if(facingFront && Math.abs(pSR.x - pSL.x) > 20){
-          g.beginPath();
-          g.moveTo((pSL.x+pCL.x)*0.5, (pSL.y+pCL.y)*0.5 + 4);
-          g.quadraticCurveTo((pCL.x+pCR.x)*0.5, (pCL.y+pCR.y)*0.5 + 7, (pSR.x+pCR.x)*0.5, (pSR.y+pCR.y)*0.5 + 4);
-          g.stroke();
-        }
-      }
-    });
-
-    /* Neck */
-    pushLimb(sk.neck, sk.head, 5.8, 5.2, skinLit, null, 2);
-
-    /* Arms (athletic deltoid -> bicep -> forearm -> fist) */
-    pushLimb(sk.lShoulder, sk.lElbow, 6.4, 5.1, skinFor(sk.lElbow), skinEdge);
-    pushLimb(sk.lElbow, sk.lHand, 5.0, 3.8, skinFor(sk.lHand), skinEdge);
-    pushLimb(sk.rShoulder, sk.rElbow, 6.4, 5.1, skinFor(sk.rElbow), skinEdge);
-    pushLimb(sk.rElbow, sk.rHand, 5.0, 3.8, skinFor(sk.rHand), skinEdge);
-
-    /* 3D Head with Trevor hair & full beard oriented to headFwd */
-    const ph = proj(sk.head);
-    const pTop = proj(V.add(sk.head, V.mul(sk.headU, 10.5)));
-    const pJaw = proj(V.add(sk.head, V.add(V.mul(sk.headU, -6.5), V.mul(sk.headFwd, 6.5))));
-    const pBack = proj(V.add(sk.head, V.add(V.mul(sk.headU, 2), V.mul(sk.headFwd, -7.5))));
-    const pEyeL = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.headR, -4.0)), V.mul(sk.headU, 1.5))));
-    const pEyeR = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.headR,  4.0)), V.mul(sk.headU, 1.5))));
-    const headFacing = V.dot(sk.headFwd, camDir);
-
-    items.push({
-      z: ph.z,
-      draw(){
-        const r = 11.8 * ph.s;
-        /* Base cranium */
-        g.fillStyle = skinLit;
-        g.beginPath(); g.arc(ph.x, ph.y, r, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = skinEdge; g.lineWidth = 1.2; g.stroke();
-
-        /* Back hair if turned away */
-        if(headFacing < 0.35){
-          g.fillStyle = hairC;
-          g.beginPath(); g.arc(pBack.x, pBack.y, r * 0.85, 0, Math.PI * 2); g.fill();
-        }
-        /* Voluminous top hair */
-        g.fillStyle = hairC;
-        g.beginPath();
-        g.ellipse(pTop.x, pTop.y, r * 0.92, r * 0.48, 0, 0, Math.PI * 2);
-        g.fill();
-
-        /* Full Trevor beard wrapping lower jaw */
-        if(headFacing > -0.45){
-          g.fillStyle = hairC;
-          g.beginPath();
-          g.ellipse(pJaw.x, pJaw.y, r * 0.72, r * 0.56, 0, 0, Math.PI * 2);
-          g.fill();
-        }
-        /* Eyes when facing camera */
-        if(headFacing > 0.12){
-          g.fillStyle = hairC;
-          g.beginPath();
-          g.arc(pEyeL.x, pEyeL.y, Math.max(1.3, 1.6 * ph.s), 0, Math.PI*2);
-          g.arc(pEyeR.x, pEyeR.y, Math.max(1.3, 1.6 * ph.s), 0, Math.PI*2);
-          g.fill();
-        }
-      }
-    });
-  }
+  });
 
   /* --- 3. 3D Kettlebell (always anchored at midpoint of hands!) --- */
   if(sk.kb > 0.5){
@@ -1668,20 +1592,6 @@ function drawFig(tOverride){
   /* Sort back-to-front (largest camZ drawn first) */
   items.sort((a,b)=> b.z - a.z);
   for(const it of items) it.draw();
-
-  /* --- 4. HUD Direction / Phase Label --- */
-  if(figAnim.labels){
-    g.fillStyle = acc;
-    g.font = '700 18px system-ui,sans-serif';
-    g.textAlign = 'center';
-    g.fillText(figAnim.labels[figRev ? 1 : 0], W * 0.5, 24);
-  }
-  if(figAnim.dir){
-    g.fillStyle = acc;
-    g.font = '700 18px system-ui,sans-serif';
-    g.textAlign = 'center';
-    g.fillText(figRev ? '← Backward' : 'Forward →', W * 0.5, 24);
-  }
 }
 
 function figLoop(){
@@ -1695,7 +1605,7 @@ function setFig(name){
   figAnim = a || null;
   figT0 = performance.now();
   $('figWrap').hidden = !a;
-  $('fig').classList.toggle('small', R && R.kind === 'reps');
+  $('figStage').classList.toggle('small', R && R.kind === 'reps');
   cancelAnimationFrame(figRaf);
   if(a) figLoop();
 }
@@ -2437,7 +2347,11 @@ function showView(v){
   view = VIEW_PARENT[v] ? v : 'main';
   navPending = false;
   ['main', ...Object.keys(VIEW_PARENT)].forEach(id=>{ $('view-' + id).hidden = id !== view; });
+  /* The Figure screen borrows the figure, so a new look shows at once */
+  if(view === 'figure') $('lookStage').append($('figStage'));
+  else $('figHint').after($('figStage'));
   scrollTo(0, 0);
+  drawFig();
   if(view !== 'main') $('view-' + view).querySelector('h1').focus({preventScroll: true});
 }
 function openView(v){
@@ -2504,10 +2418,16 @@ $('r-arms').addEventListener('click', ()=> setRoutine('arms'));
 $('hexport').addEventListener('click', exportData);
 $('himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });
 
-function setFigStyle(s){
-  figStyle = s === 'stick' ? 'stick' : 'athlete';
+function syncFigStyle(){
   $('fs-athlete').classList.toggle('sel', figStyle === 'athlete');
   $('fs-stick').classList.toggle('sel', figStyle === 'stick');
+  $('lookPanel').hidden = figStyle !== 'athlete' || figure3dState !== 'ready';
+  $('figNote').hidden = figStyle !== 'athlete' || figure3dState !== 'failed';
+}
+function setFigStyle(s){
+  figStyle = s === 'stick' ? 'stick' : 'athlete';
+  if(figStyle === 'athlete') loadFigure3d();
+  syncFigStyle();
   if(STORE.data.settings.figStyle !== figStyle) setSetting('figStyle', figStyle);
   drawFig();
 }
