@@ -392,7 +392,8 @@ export async function createSwingScene(canvas, hooks = {}) {
     throw new Error(`Missing bones: ${missing.join(", ")}`);
   }
 
-  dressCharacter({ character, bodyMesh: character.getObjectByName("SuperHero_Male"), bones });
+  const outfit = dressCharacter({ character, bodyMesh: character.getObjectByName("SuperHero_Male"), bones });
+  outfit.setLook(hooks.look);
 
   const rest = storeRestPose(bones);
   const restWorld = {};
@@ -625,6 +626,10 @@ export async function createSwingScene(canvas, hooks = {}) {
     },
     setSpeed(speed) {
       state.speed = speed;
+    },
+    setLook(look) {
+      outfit.setLook(look);
+      renderer.render(scene, camera);
     },
     setPhase(phase) {
       state.phase = ((phase % 1) + 1) % 1;

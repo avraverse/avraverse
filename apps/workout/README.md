@@ -64,7 +64,7 @@ The install files in this folder are:
 - `icon.svg`, `icon-maskable.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`
 - `robots.txt`
 
-The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. The service worker caches the test page and `/3d-test/*` on first visit; those files are not part of the workout app install precache.
+The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. **Change look** sets the shirt, shorts, shoe, and hair colours and takes the shirt off or puts it back on. The choice stays on the device under its own key, `avraverse.workout.figure-look`, and is not part of the workout backup. The service worker caches the test page and `/3d-test/*` on first visit; those files are not part of the workout app install precache.
 
 ## Test
 
