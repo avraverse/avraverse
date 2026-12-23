@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1432">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kettlebell swing 3D test</title>
+<link rel="icon" href="/icon-192.png" type="image/png">
+<style>
+:root {
+  --bg: #0a1432;
+  --panel: #121c3d;
+  --ink: #eef3ff;
+  --muted: #9aabc8;
+  --line: #2a3a66;
+  --accent: #f0b429;
+  --accent-ink: #1a1404;
+  --btn: #1b2a55;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+.sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+a.back {
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--line);
+  background: var(--btn);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 280px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #08102a;
+}
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.status {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+.chip {
+  background: rgba(10, 20, 50, 0.78);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.chip strong { color: var(--ink); font-weight: 650; }
+.panel {
+  margin-top: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+button, select {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--ink);
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.86rem;
+}
+button.active, button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: #d39b16;
+  font-weight: 700;
+}
+label.scrub {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.phase-name { color: var(--ink); font-weight: 650; }
+.error {
+  display: none;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #3a1520;
+  color: #ffd0d6;
+  font-size: 0.86rem;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 16, 42, 0.72);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.loading[hidden] { display: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/3d-test/vendor/three.module.min.js",
+    "three/addons/": "/3d-test/vendor/"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Kettlebell swing 3D test</h1>
+    <div class="sub">Hardstyle hip hinge · offline Three.js · Quaternius CC0 rig</div>
+  </div>
+  <a class="back" href="/">Back to Workout App</a>
+</header>
+
+<div class="stage" id="stage">
+  <canvas id="view"></canvas>
+  <div class="status">
+    <div class="chip">FPS <strong id="fps">—</strong></div>
+    <div class="chip">Load <strong id="load">—</strong></div>
+    <div class="chip">Assets <strong id="assets">—</strong></div>
+    <div class="chip"><strong id="phaseChip">Loading</strong></div>
+  </div>
+  <div class="loading" id="loading">Loading character…</div>
+</div>
+
+<div class="panel">
+  <div class="row" id="cams">
+    <button type="button" data-cam="threeq" class="active">3/4</button>
+    <button type="button" data-cam="side">Side</button>
+    <button type="button" data-cam="front">Front</button>
+    <button type="button" data-cam="orbit">Auto-Orbit</button>
+  </div>
+  <div class="row">
+    <button type="button" id="play" class="primary">Pause</button>
+    <label>
+      Speed
+      <select id="speed">
+        <option value="0.5">0.5x</option>
+        <option value="0.75">0.75x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.25">1.25x</option>
+      </select>
+    </label>
+  </div>
+  <label class="scrub">
+    Phase <span class="phase-name" id="phaseLabel">Backswing / Hinge</span>
+    <input id="scrub" type="range" min="0" max="100" value="0" step="0.1">
+  </label>
+</div>
+<div class="error" id="error"></div>
+
+<script type="module">
+import { createSwingScene } from "/3d-test/swing-scene.js";
+
+const canvas = document.getElementById("view");
+const loading = document.getElementById("loading");
+const errorBox = document.getElementById("error");
+const playBtn = document.getElementById("play");
+const speedSel = document.getElementById("speed");
+const scrub = document.getElementById("scrub");
+const phaseLabel = document.getElementById("phaseLabel");
+const phaseChip = document.getElementById("phaseChip");
+const fpsEl = document.getElementById("fps");
+const loadEl = document.getElementById("load");
+const assetsEl = document.getElementById("assets");
+
+const errors = [];
+window.addEventListener("error", (event) => {
+  errors.push(String(event.message || event.error || "error"));
+});
+window.addEventListener("unhandledrejection", (event) => {
+  errors.push(String(event.reason || "rejection"));
+});
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function assetBytes() {
+  const entries = performance.getEntriesByType("resource");
+  let total = 0;
+  for (const entry of entries) {
+    if (entry.name.includes("/3d-test/") || entry.name.includes("swing-3d-test.html")) {
+      total += entry.transferSize || entry.encodedBodySize || 0;
+    }
+  }
+  return total;
+}
+
+function applyStatus(status) {
+  fpsEl.textContent = status.fps ? status.fps.toFixed(0) : "…";
+  loadEl.textContent = `${Math.round(status.loadMs)} ms`;
+  const bytes = assetBytes();
+  assetsEl.textContent = bytes ? formatBytes(bytes) : "—";
+  phaseLabel.textContent = status.phaseLabel;
+  phaseChip.textContent = status.phaseLabel;
+  if (document.activeElement !== scrub) scrub.value = String(status.phase * 100);
+  playBtn.textContent = status.playing ? "Pause" : "Play";
+  playBtn.classList.toggle("primary", !status.playing);
+}
+
+const params = new URLSearchParams(location.search);
+
+try {
+  const scene = await createSwingScene(canvas, {
+    onReady: applyStatus,
+    onFrame: applyStatus,
+  });
+  loading.hidden = true;
+
+  if (params.has("phase")) scene.setPhase(Number(params.get("phase")));
+  if (params.get("paused") === "1") scene.setPlaying(false);
+  if (params.get("cam")) {
+    scene.setCamera(params.get("cam"));
+    for (const button of document.querySelectorAll("#cams button")) {
+      button.classList.toggle("active", button.dataset.cam === params.get("cam"));
+    }
+  }
+  if (params.has("phase") || params.get("paused") === "1") applyStatus(scene.getStatus());
+
+  playBtn.addEventListener("click", () => {
+    const next = !scene.getStatus().playing;
+    scene.setPlaying(next);
+    applyStatus(scene.getStatus());
+  });
+  speedSel.addEventListener("change", () => {
+    scene.setSpeed(Number(speedSel.value));
+  });
+  scrub.addEventListener("input", () => {
+    scene.setPlaying(false);
+    scene.setPhase(Number(scrub.value) / 100);
+    applyStatus(scene.getStatus());
+  });
+  document.getElementById("cams").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-cam]");
+    if (!button) return;
+    scene.setCamera(button.dataset.cam);
+    for (const other of document.querySelectorAll("#cams button")) {
+      other.classList.toggle("active", other === button);
+    }
+  });
+
+  const resize = () => scene.resize();
+  window.addEventListener("resize", resize);
+  resize();
+
+  window.__SWING_TEST__ = {
+    ready: true,
+    errors,
+    scene,
+    status: () => scene.getStatus(),
+    inspect: () => scene.inspect(),
+  };
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
+} catch (error) {
+  loading.hidden = true;
+  errorBox.style.display = "block";
+  errorBox.textContent = error?.message || String(error);
+  window.__SWING_TEST__ = { ready: false, errors: [...errors, String(error)] };
+  console.error(error);
+}
+</script>
+</body>
+</html>

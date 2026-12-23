@@ -41,12 +41,18 @@ The install files in this folder are:
 
 - `index.html` — workout timer UI
 - `workout-audio.js` — speech, Media Session, silent keep-alive audio, and wake lock
+- `swing-3d-test.html` — standalone Three.js kettlebell-swing form test (`/swing-3d-test.html`)
+- `3d-test/` — Quaternius CC0 character (`character.glb`, `LICENSE.txt`), vendored Three.js, and the swing scene
 - `manifest.webmanifest` — WebAPK / home-screen metadata
 - `sw.js` — network-first service worker with an offline app-shell fallback
 - `_headers` — Cloudflare Pages headers for the worker and manifest
 - `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `favicon.ico`
 - `robots.txt`
 
+The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. The service worker caches the test page and `/3d-test/*` on first visit; those files are not part of the workout app install precache.
+
 ## Test
 
 This app has no package scripts. After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer after going offline.
+
+For the 3D swing test, open `http://localhost:8080/swing-3d-test.html`. Confirm the character and kettlebell load with no console errors, Play / Pause and the phase scrubber work, and a second visit still opens the page after going offline.
