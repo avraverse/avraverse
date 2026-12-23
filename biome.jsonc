@@ -79,6 +79,14 @@
           }
         }
       }
+    },
+    {
+      // Standalone offline HTML app. Keep the single file unchanged so it still
+      // opens from a phone file manager with no build step.
+      "includes": ["apps/workout/**"],
+      "linter": {
+        "enabled": false
+      }
     }
   ]
 }

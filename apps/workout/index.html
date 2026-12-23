@@ -1,0 +1,2037 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swings EMOM</title>
+<!--
+=====================================================================
+  SWINGS EMOM — v2 Avraverse (2026-12-23)
+  100% self-contained single HTML file · zero external CDNs or fonts.
+  Built for Android file manager (content://) & desktop browsers.
+
+  v2 upgrades:
+  1. Full English UI + backward-compatible migration from v0/v1 Spanish data.
+  2. Completion rule: reaching the end of a routine ALWAYS marks it Complete
+     (even if rests were skipped); only stopping early marks Partial.
+  3. Skip rest button (active during rest blocks and EMOM wait intervals).
+  4. Collapsible Customize drawer (KB weight, prep, EMOM interval, mobility
+     hold, rounds, reps, and rest durations — persisted in localStorage).
+  5. Rotating 3D Trevor Instincts-style animation engine (pure Canvas 2D
+     perspective projection, 3D 2-bone IK, depth-sorted shaded limbs & KB,
+     Auto 3D orbit + drag-to-orbit + Side / 3/4 / Front presets + Stick 3D).
+=====================================================================
+-->
+<style>
+:root{
+  --bg:#ecebe6; --surface:#f8f7f3; --ink:#1d1f1e; --muted:#5d625f; --line:#d3d2cb;
+  --iron:#2b2f2e; --ember:#c4521d; --ember-soft:#f3dccf;
+  --display:"Arial Narrow","Roboto Condensed","Helvetica Neue Condensed",Impact,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151716; --surface:#1e2120; --ink:#ecebe6; --muted:#9ba19e; --line:#333836;
+  --iron:#ecebe6; --ember:#ee7a43; --ember-soft:#3a2418; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151716; --surface:#1e2120; --ink:#ecebe6; --muted:#9ba19e; --line:#333836;
+  --iron:#ecebe6; --ember:#ee7a43; --ember-soft:#3a2418; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.head-left{display:flex;flex-direction:column;gap:2px;min-width:0}
+h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1.05}
+.total{font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.gear-btn{padding:8px 12px;font-size:.85rem;border-radius:10px;white-space:nowrap;flex-shrink:0}
+
+/* Routine selector */
+.plan{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.plan button{padding:11px 8px;font-size:.92rem;line-height:1.25}
+.plan button small{display:block;font-weight:500;color:var(--muted);font-size:.76rem;margin-top:2px}
+
+/* Customize drawer */
+.custom{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.custom-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.custom-head h2{font-family:var(--display);font-weight:800;font-size:1.2rem;text-transform:uppercase;letter-spacing:.03em;margin:0}
+.custom-sec{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:4px}
+.custom-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 10px}
+.cfield{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
+.cfield input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  font-family:var(--body);font-size:.95rem;font-weight:600;font-variant-numeric:tabular-nums}
+.cfield input:focus{outline:2px solid var(--ember);outline-offset:1px}
+.custom-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line)}
+.custom-foot span{font-size:.78rem;color:var(--muted)}
+.custom-foot button{padding:8px 12px;font-size:.84rem}
+
+/* Main stage */
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 14px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:340px;justify-content:center}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.fig-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.fig{width:min(248px,72vw);aspect-ratio:1/1;display:block;cursor:grab;touch-action:pan-y;border-radius:10px}
+.fig:active{cursor:grabbing}
+.fig.small{width:min(196px,56vw)}
+.camrow{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.camrow button{padding:4px 9px;font-size:.74rem;border-radius:20px;font-weight:600;color:var(--muted);background:var(--bg)}
+.camrow button.sel{color:var(--ink);border-color:var(--ember);background:var(--ember-soft)}
+
+.big{font-family:var(--display);font-weight:800;font-size:clamp(6.4rem,34vw,9.8rem);line-height:.88;color:var(--iron);font-variant-numeric:tabular-nums}
+.big.word{font-size:clamp(2.4rem,11vw,3.6rem);line-height:1;text-transform:uppercase;text-wrap:balance}
+.big.go{color:var(--ember)}
+.unit{font-family:var(--display);font-weight:600;font-size:1.4rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:-2px}
+.cue{font-size:.95rem;color:var(--muted);max-width:36ch;line-height:1.4}
+.clock{font-family:var(--display);font-weight:700;font-size:2.9rem;font-variant-numeric:tabular-nums;margin-top:4px;line-height:1}
+.bar{width:100%;height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;width:0;background:var(--ember);transition:width .25s linear}
+.next{font-size:.92rem;color:var(--muted)}
+
+/* Controls */
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+button{font-family:var(--body);font-size:.98rem;font-weight:600;border-radius:10px;padding:13px 14px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+button.primary{background:var(--ember);border-color:var(--ember);color:#fff;flex:2}
+button.sel{border-color:var(--ember);background:var(--ember-soft)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.controls button{flex:1;min-width:96px}
+.controls button.skip-active{background:var(--ember);border-color:var(--ember);color:#fff;flex:2}
+[hidden]{display:none!important}
+
+/* Sequence */
+#items > *{cursor:pointer}
+.ladder{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.ladder span{font-family:var(--display);font-weight:600;font-size:1.05rem;text-align:center;padding:6px 0;border-radius:6px;
+  background:var(--surface);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.list li{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:.94rem}
+.list li b{font-family:var(--display);font-weight:600;min-width:1.6em;color:var(--muted)}
+.ladder span.done,.list li.done{opacity:.48}
+.ladder span.now,.list li.now{background:var(--ember);border-color:var(--ember);color:#fff}
+.list li.now b{color:#fff}
+
+.tips{font-size:.84rem;color:var(--muted);line-height:1.5;margin:0}
+
+/* History */
+.hist{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.hist h2{font-family:var(--display);font-weight:800;font-size:1.4rem;text-transform:uppercase;letter-spacing:.03em;margin:0}
+.hist h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 3px;font-weight:600}
+.hstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.hstats div{border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+.hstats b{display:block;font-family:var(--display);font-size:1.6rem;font-weight:800;color:var(--ember);font-variant-numeric:tabular-nums}
+.hstats span{font-size:.72rem;color:var(--muted)}
+.hrow{position:relative;border:1px solid var(--line);border-radius:8px;padding:8px 86px 8px 12px;font-size:.91rem;background:var(--bg);margin-bottom:5px}
+.hrow .htime{color:var(--muted);font-variant-numeric:tabular-nums}
+.hrow .hdet{color:var(--muted);font-size:.83rem;margin-top:2px}
+.hrow .badge{position:absolute;right:10px;top:10px;font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--ember);color:#fff}
+.hrow.partial .badge{background:var(--line);color:var(--ink)}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.hbtns button,.hbtns label{flex:1;padding:10px 12px;font-size:.92rem;text-align:center}
+.hbtns label{font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.hbtns label:focus-within{outline:3px solid var(--ember);outline-offset:2px}
+.hmsg{font-size:.84rem;color:var(--muted);margin:0;min-height:1.2em}
+.hmsg.bad{color:var(--ember)}
+.figrow{display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--muted);flex-wrap:wrap}
+.figrow button{padding:7px 12px;font-size:.85rem}
+#hlist{max-height:420px;overflow:auto}
+
+@media (max-width:380px){.plan,.custom-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="head-left">
+      <h1 id="pageTitle">Swings EMOM</h1>
+      <div class="total" id="total"></div>
+    </div>
+    <button id="customBtn" class="gear-btn" type="button" aria-expanded="false" aria-controls="customPanel">⚙ Customize</button>
+  </header>
+
+  <div class="plan" role="group" aria-label="Choose routine">
+    <button id="r-mob" type="button">Mobility<small id="sub-mob">5 min · morning</small></button>
+    <button id="r-full" type="button">Swings<small id="sub-full">30 min · 315 + kettlebell</small></button>
+    <button id="r-short" type="button">Short Swings<small id="sub-short">15 min · 130 + kettlebell</small></button>
+    <button id="r-arms" type="button">Arms &amp; Core<small id="sub-arms">10 rounds · 300 reps · KB</small></button>
+  </div>
+
+  <section class="custom" id="customPanel" hidden aria-label="Customize workout settings">
+    <div class="custom-head">
+      <h2>Customize</h2>
+      <button id="customClose" type="button" style="padding:6px 10px;font-size:.82rem">Close</button>
+    </div>
+    <div class="custom-sec">General</div>
+    <div class="custom-grid">
+      <label class="cfield">Kettlebell weight (kg)<input id="c-kbWeight" type="number" min="0" max="60" step="2"></label>
+      <label class="cfield">Prep countdown (s)<input id="c-prep" type="number" min="0" max="30" step="1"></label>
+      <label class="cfield">EMOM interval (s)<input id="c-emomSec" type="number" min="20" max="120" step="5"></label>
+      <label class="cfield">Mobility hold (s)<input id="c-mobSec" type="number" min="10" max="90" step="5"></label>
+    </div>
+    <div class="custom-sec">Swings Finisher Circuit</div>
+    <div class="custom-grid">
+      <label class="cfield">Rounds<input id="c-kbRounds" type="number" min="0" max="20" step="1"></label>
+      <label class="cfield">Reps per move<input id="c-kbReps" type="number" min="1" max="30" step="1"></label>
+      <label class="cfield">Rest between moves (s)<input id="c-kbRestEx" type="number" min="0" max="180" step="5"></label>
+      <label class="cfield">Rest between rounds (s)<input id="c-kbRestRound" type="number" min="0" max="240" step="5"></label>
+    </div>
+    <div class="custom-sec">Arms &amp; Core</div>
+    <div class="custom-grid">
+      <label class="cfield">Rounds<input id="c-armsRounds" type="number" min="1" max="20" step="1"></label>
+      <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
+      <label class="cfield">Rest between moves (s)<input id="c-armsRestEx" type="number" min="0" max="180" step="5"></label>
+      <label class="cfield">Rest between rounds (s)<input id="c-armsRestRound" type="number" min="0" max="240" step="5"></label>
+    </div>
+    <div class="custom-foot">
+      <span id="customNote">Saved automatically to this device.</span>
+      <button id="customReset" type="button">Reset defaults</button>
+    </div>
+  </section>
+
+  <section class="stage" aria-live="polite">
+    <div class="eyebrow" id="label"></div>
+    <div class="fig-wrap" id="figWrap">
+      <canvas class="fig" id="fig" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view"></canvas>
+      <div class="camrow" id="camRow" role="group" aria-label="3D camera angle">
+        <button id="cam-auto" type="button">Auto 3D</button>
+        <button id="cam-side" type="button">Side</button>
+        <button id="cam-threeq" type="button">3/4</button>
+        <button id="cam-front" type="button">Front</button>
+      </div>
+    </div>
+    <div class="big" id="big"></div>
+    <div class="unit" id="unit"></div>
+    <div class="cue" id="cue"></div>
+    <div class="clock" id="clock"></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="next" id="next"></div>
+  </section>
+
+  <div class="controls">
+    <button id="start" class="primary" type="button">Start</button>
+    <button id="done" type="button" class="primary" hidden>Done ✓</button>
+    <button id="skipRest" type="button" hidden>Skip rest ⏭</button>
+    <button id="again" type="button" disabled>↺ This exercise</button>
+    <button id="reset" type="button">Reset all</button>
+  </div>
+
+  <div id="seq"></div>
+  <p class="tips" id="tips"></p>
+
+  <section class="hist" id="hist" aria-labelledby="htitle">
+    <h2 id="htitle">History</h2>
+    <div class="hstats" id="hstats"></div>
+    <div id="hlist"></div>
+    <div class="hbtns">
+      <button id="hexport" type="button">Export</button>
+      <label>Import<input id="himport" type="file" accept="application/json,.json" hidden></label>
+    </div>
+    <p class="hmsg" id="hmsg" role="status"></p>
+    <div class="figrow">Figure:
+      <button id="fs-athlete" type="button">Athlete 3D</button>
+      <button id="fs-stick" type="button">Stick 3D</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* =====================================================================
+   A. CONFIGURABLE ROUTINE DATA & PARAMETERS
+   ===================================================================== */
+const DEFAULT_CUSTOM = {
+  kbWeight: 16,
+  prep: 10,
+  emomSec: 60,
+  mobSec: 30,
+  kbRounds: 10,
+  kbReps: 10,
+  kbRestEx: 30,
+  kbRestRound: 60,
+  armsRounds: 10,
+  armsReps: 10,
+  armsRestEx: 0,
+  armsRestRound: 60
+};
+
+function clampInt(v, min, max, fallback){
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+}
+function normCustom(raw){
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    kbWeight: clampInt(r.kbWeight, 0, 60, DEFAULT_CUSTOM.kbWeight),
+    prep: clampInt(r.prep, 0, 30, DEFAULT_CUSTOM.prep),
+    emomSec: clampInt(r.emomSec, 20, 120, DEFAULT_CUSTOM.emomSec),
+    mobSec: clampInt(r.mobSec, 10, 90, DEFAULT_CUSTOM.mobSec),
+    kbRounds: clampInt(r.kbRounds, 0, 20, DEFAULT_CUSTOM.kbRounds),
+    kbReps: clampInt(r.kbReps, 1, 30, DEFAULT_CUSTOM.kbReps),
+    kbRestEx: clampInt(r.kbRestEx, 0, 180, DEFAULT_CUSTOM.kbRestEx),
+    kbRestRound: clampInt(r.kbRestRound, 0, 240, DEFAULT_CUSTOM.kbRestRound),
+    armsRounds: clampInt(r.armsRounds, 1, 20, DEFAULT_CUSTOM.armsRounds),
+    armsReps: clampInt(r.armsReps, 1, 30, DEFAULT_CUSTOM.armsReps),
+    armsRestEx: clampInt(r.armsRestEx, 0, 180, DEFAULT_CUSTOM.armsRestEx),
+    armsRestRound: clampInt(r.armsRestRound, 0, 240, DEFAULT_CUSTOM.armsRestRound)
+  };
+}
+
+const MOB = [
+  ['Jumping Twists', 'Light hops with opposite twist: arms at chest height swing one way, hips and feet the other.'],
+  ['Arm Circles', 'Full straight-arm circles: forward for the first half, then switch backward on the double beep.'],
+  ['Arm Swings', 'Loose alternating arms: one drives high and back opening the chest, the other sweeps forward with torso rotation. Switch on the double beep.'],
+  ['Chiropractors', 'First half standing, second half hinged at 45°: whip elbows back with a soft knee bounce, hips steady. Double beep marks the switch.'],
+  ['Ragdoll Twists', 'Relaxed ragdoll turns: keep arms completely loose and let your torso carry them around your ribs.'],
+  ['Body Waves', 'Reach tall overhead, open chest and look up, then dive into a deep fold and ripple back up vertebra by vertebra.'],
+  ['Side Bends', 'Pass through a wide T-pose between sides, then bend deeply laterally with the top arm reaching overhead.'],
+  ['Lunge Reaches', 'Step back into a deep reverse lunge; reach the same-side arm straight overhead. Slow, alternating sides.'],
+  ['Monk Squats', 'Deep squat on the balls of your feet, hands together at your chest: short controlled pulses up and down.'],
+  ['Cossack Squats', 'Wide stance: sink deep into one hip with the opposite leg straight, then glide low to the other side.']
+];
+
+function swingReps(m){
+  if(m<=5) return 5;
+  if(m<=15) return m;
+  if(m<=20) return 15;
+  if(m<=25) return 35-m;
+  return 10;
+}
+
+const KB_EX = [
+  ['Halo', 'H', 'Hold the bell upside down by the horns tight around your head — half each direction, core and glutes braced.'],
+  ['Press', 'P', 'Rack the bell at your chest and press straight overhead to full lockout. Keep ribs down and abs tight.'],
+  ['Triceps', 'T', 'Hold the bell overhead by the horns, lower behind your head with elbows pointing up, then lock out cleanly.']
+];
+
+const ARMS_EX = [
+  ['Halo', 'H', 'Half each direction: kettlebell upside down by the horns, tight orbit around the head, core and glutes braced.'],
+  ['Curl', 'C', 'Grip the horns with elbows pinned to your ribs; curl smoothly to chest height and lower under control.'],
+  ['Triceps', 'T', 'Overhead triceps extension: lower the bell behind your head with elbows pointing up and extend to lockout.']
+];
+
+function makeCircuit(rounds, reps, restEx, restRound, EX){
+  const out = [];
+  for(let r=1; r<=rounds; r++){
+    EX.forEach(([n, ch, cue], j)=>{
+      out.push({
+        secs: 1, manual: true, k: 'kb', big: n, chip: ch, reps: reps,
+        lab: 'Round ' + r + ' of ' + rounds,
+        cue: reps + ' reps: ' + cue + ' Tap "Done ✓" when finished.'
+      });
+      if(j < EX.length - 1){
+        if(restEx > 0){
+          out.push({
+            secs: restEx, k: 'rest', big: 'Rest', chip: 'r',
+            lab: 'Round ' + r + ' · Rest',
+            cue: restEx + ' s rest. Shake out your arms and breathe — or tap Skip rest.'
+          });
+        }
+      } else if(r < rounds && restRound > 0){
+        out.push({
+          secs: restRound, k: 'rest', big: 'Rest', chip: 'R',
+          lab: 'Round rest',
+          cue: (restRound===60 ? '1 min' : restRound+' s') + ' rest between rounds. Breathe deep, grab water — or tap Skip rest.'
+        });
+      }
+    });
+  }
+  return out;
+}
+
+let CFG = Object.assign({}, DEFAULT_CUSTOM);
+let ROUTINES = {};
+
+function buildRoutines(){
+  const push = makeCircuit(CFG.kbRounds, CFG.kbReps, CFG.kbRestEx, CFG.kbRestRound, KB_EX);
+  const arms = makeCircuit(CFG.armsRounds, CFG.armsReps, CFG.armsRestEx, CFG.armsRestRound, ARMS_EX);
+  const swingCue = 'Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.';
+  const makeSwings = (n)=> Array.from({length:n}, (_,i)=>({secs:CFG.emomSec, big:swingReps(i+1), cue:swingCue})).concat(push);
+  const kbDesc = CFG.kbRounds > 0 ? ' + ' + CFG.kbRounds + ' rounds of kettlebell circuit (Halo, Press, Triceps · ' + CFG.kbReps + ' reps each).' : '.';
+
+  ROUTINES = {
+    mob: {
+      title: 'Daily Mobility', kind: 'move',
+      segs: MOB.map(([n,c])=>({secs:CFG.mobSec, big:n, cue:c, half:n==='Arm Circles'||n==='Arm Swings'||n==='Chiropractors'})),
+      tips: 'Every morning · ' + MOB.length + ' moves × ' + CFG.mobSec + ' s, no rest. Double beep at halfway on Arm Circles, Arm Swings, and Chiropractors.'
+    },
+    full: {
+      title: 'Swings EMOM', kind: 'reps', segs: makeSwings(30),
+      tips: 'EMOM: do the target swings at the start of each ' + CFG.emomSec + ' s interval, rest the remainder (or tap Skip rest)' + kbDesc
+    },
+    short: {
+      title: 'Short Swings', kind: 'reps', segs: makeSwings(15),
+      tips: 'Short 15-interval version (' + Array.from({length:15},(_,i)=>swingReps(i+1)).reduce((a,b)=>a+b,0) + ' swings)' + kbDesc
+    },
+    arms: {
+      title: 'Arms & Core', kind: 'reps', noSwings: true, segs: arms,
+      tips: 'Arms & Core: ' + CFG.armsRounds + ' rounds of Halo → Curl → Triceps (' + CFG.armsReps + ' reps each) at your own pace, ' +
+        (CFG.armsRestEx ? CFG.armsRestEx + ' s between moves, ' : 'straight through each round, ') +
+        (CFG.armsRestRound ? (CFG.armsRestRound===60 ? '1 min' : CFG.armsRestRound + ' s') + ' between rounds.' : 'no rest between rounds.')
+    }
+  };
+  updatePlanSubtitles();
+}
+
+function updatePlanSubtitles(){
+  const mobMin = Math.round((MOB.length * CFG.mobSec) / 60 * 10) / 10;
+  const fullMin = Math.round((30 * CFG.emomSec) / 60);
+  const shortMin = Math.round((15 * CFG.emomSec) / 60);
+  const armsTot = CFG.armsRounds * ARMS_EX.length * CFG.armsReps;
+  const sm = $('sub-mob'), sf = $('sub-full'), ss = $('sub-short'), sa = $('sub-arms');
+  if(sm) sm.textContent = mobMin + ' min · morning';
+  if(sf) sf.textContent = fullMin + ' min · 315' + (CFG.kbRounds ? ' + kettlebell' : '');
+  if(ss) ss.textContent = shortMin + ' min · 130' + (CFG.kbRounds ? ' + kettlebell' : '');
+  if(sa) sa.textContent = CFG.armsRounds + ' rounds · ' + armsTot + ' reps · KB';
+}
+
+/* =====================================================================
+   B. GLOBAL STATE & UTILITIES
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+let key = 'full', R = null;
+let starts = [], totalMs = 0;
+let phase = 'idle', startIdx = 0;
+let t0 = 0, pausedAt = 0, lastSeg = -1, lastBeep = -1, lastHalf = -1;
+let raf = 0, ac = null, lock = null;
+
+function totalReps(){ return R.segs.reduce((a,s)=> a + (R.kind==='reps' && !s.k ? s.big : 0), 0); }
+function unitWord(){ return R.kind==='reps' ? (R.noSwings ? 'Block ' : 'Minute ') : 'Move '; }
+function nameOf(s){ return s.k==='rest' ? 'Rest' : s.k==='kb' ? s.big + ' (' + s.reps + ')' : (R.kind==='reps' ? s.big + ' swings' : s.big); }
+function figOf(s){ return s.k==='rest' ? null : (R.kind==='reps' && !s.k ? 'swing' : s.big); }
+function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
+
+function beep(freq, dur, vol){
+  if(!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.18, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + dur);
+}
+function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+async function wake(){ try{ if('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && (phase==='run'||phase==='prep')) wake(); });
+
+/* =====================================================================
+   C. ROTATING 3D TREVOR-STYLE ANIMATION ENGINE (PURE CANVAS 2D)
+   Coordinate system: +x right, +y up (floor at y=0), +z forward.
+   All limbs are solved with 3D 2-bone analytical IK and depth-sorted.
+   ===================================================================== */
+const V = {
+  add: (a,b)=>[a[0]+b[0], a[1]+b[1], a[2]+b[2]],
+  sub: (a,b)=>[a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+  mul: (a,s)=>[a[0]*s, a[1]*s, a[2]*s],
+  dot: (a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  cross: (a,b)=>[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+  len: (a)=>Math.hypot(a[0],a[1],a[2]),
+  norm: (a)=>{ const l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; },
+  lerp: (a,b,t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t],
+  rotY: (v,a)=>{ const c=Math.cos(a), s=Math.sin(a); return [v[0]*c+v[2]*s, v[1], -v[0]*s+v[2]*c]; },
+  rotX: (v,a)=>{ const c=Math.cos(a), s=Math.sin(a); return [v[0], v[1]*c-v[2]*s, v[1]*s+v[2]*c]; },
+  rotZ: (v,a)=>{ const c=Math.cos(a), s=Math.sin(a); return [v[0]*c-v[1]*s, v[0]*s+v[1]*c, v[2]]; }
+};
+
+function solveIK3D(A, B, L1, L2, pole){
+  const diff = V.sub(B, A);
+  const rawD = V.len(diff);
+  const minD = Math.abs(L1 - L2) + 0.5;
+  const maxD = L1 + L2 - 0.5;
+  const d = Math.max(minD, Math.min(maxD, rawD));
+  const dir = V.norm(diff);
+  const cosA = Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2) / (2 * L1 * d)));
+  const sinA = Math.sqrt(Math.max(0, 1 - cosA*cosA));
+  let p = V.sub(pole, V.mul(dir, V.dot(pole, dir)));
+  if(V.len(p) < 1e-4) p = V.cross(dir, [0,1,0]);
+  if(V.len(p) < 1e-4) p = [0,0,1];
+  p = V.norm(p);
+  const mid = V.add(A, V.add(V.mul(dir, L1*cosA), V.mul(p, L1*sinA)));
+  const end = rawD > maxD ? V.add(A, V.mul(dir, maxD)) : B;
+  return [mid, end];
+}
+
+/* Base 3D pose structure (all coordinates in cm, floor y=0) */
+const BASE_POSE = {
+  pelvis: [0, 91, 0],
+  pelvisYaw: 0,
+  spinePitch: 0,    /* + leans forward toward +z */
+  spineRoll: 0,     /* + leans right toward +x */
+  torsoYaw: 0,      /* + twists torso right */
+  headPitch: 0,
+  lFoot: [-14, 5, 0],
+  rFoot: [14, 5, 0],
+  heel: 0,
+  /* Hands in torso-chest-relative coordinates (or world if handWorld=1) */
+  lHand: [-23, -38, 6],
+  rHand: [23, -38, 6],
+  lElbowPole: [-0.6, -0.2, -0.8],
+  rElbowPole: [0.6, -0.2, -0.8],
+  lKneePole: [-0.2, 0.1, 1.0],
+  rKneePole: [0.2, 0.1, 1.0],
+  kb: 0,
+  kbDir: [0, -1, 0], /* unit direction from grip to spherical bell */
+  handWorld: 0
+};
+
+function P(o){ return Object.assign({}, BASE_POSE, o); }
+
+/* Smooth keyframe pose interpolation */
+function lerpNum(a,b,t){ return a + (b - a) * t; }
+function lerpPose(a, b, t){
+  return {
+    pelvis: V.lerp(a.pelvis, b.pelvis, t),
+    pelvisYaw: lerpNum(a.pelvisYaw, b.pelvisYaw, t),
+    spinePitch: lerpNum(a.spinePitch, b.spinePitch, t),
+    spineRoll: lerpNum(a.spineRoll, b.spineRoll, t),
+    torsoYaw: lerpNum(a.torsoYaw, b.torsoYaw, t),
+    headPitch: lerpNum(a.headPitch, b.headPitch, t),
+    lFoot: V.lerp(a.lFoot, b.lFoot, t),
+    rFoot: V.lerp(a.rFoot, b.rFoot, t),
+    heel: lerpNum(a.heel, b.heel, t),
+    lHand: V.lerp(a.lHand, b.lHand, t),
+    rHand: V.lerp(a.rHand, b.rHand, t),
+    lElbowPole: V.lerp(a.lElbowPole, b.lElbowPole, t),
+    rElbowPole: V.lerp(a.rElbowPole, b.rElbowPole, t),
+    lKneePole: V.lerp(a.lKneePole, b.lKneePole, t),
+    rKneePole: V.lerp(a.rKneePole, b.rKneePole, t),
+    kb: lerpNum(a.kb, b.kb, t),
+    kbDir: V.norm(V.lerp(a.kbDir, b.kbDir, t)),
+    handWorld: a.handWorld || b.handWorld ? 1 : 0
+  };
+}
+
+function sampleKeyframes(keys, durs, u, linear){
+  const n = keys.length;
+  let i = 0, f = 0;
+  if(durs){
+    let acc = 0;
+    for(let j=0; j<n; j++){
+      if(u < acc + durs[j] || j === n-1){ i = j; f = Math.min(1, Math.max(0, (u - acc) / durs[j])); break; }
+      acc += durs[j];
+    }
+  } else {
+    const x = u * n;
+    i = Math.floor(x) % n;
+    f = x - Math.floor(x);
+  }
+  const s = linear ? f : (0.5 - 0.5 * Math.cos(f * Math.PI));
+  return lerpPose(keys[i], keys[(i+1) % n], s);
+}
+
+/* =====================================================================
+   TREVOR INSTINCTS 3D EXERCISE ANIMATIONS (all 14 exercises!)
+   ===================================================================== */
+const ANIM = {
+  /* 1. Kettlebell Swing (Trevor Instincts: crisp hip hinge, vertical shins, high hike, glute snap, chest-height float) */
+  swing: {
+    p: 1.5,
+    defaultCam: 'threeq',
+    eval(u){
+      const keys = [
+        /* 0: Top float — upright vertical plank, glutes tight, straight arms floating bell at chest height */
+        P({ pelvis:[0,91,3], spinePitch:-0.04, lFoot:[-17,5,0], rFoot:[17,5,0],
+            lHand:[-5, 1, 52], rHand:[5, 1, 52], lElbowPole:[-0.3,-1,0], rElbowPole:[0.3,-1,0],
+            kb:1, kbDir:[0, 0.08, 1] }),
+        /* 1: Patient drop — still mostly upright as bell falls toward hips */
+        P({ pelvis:[0,90,0], spinePitch:0.12, lFoot:[-17,5,0], rFoot:[17,5,0],
+            lHand:[-5, -28, 30], rHand:[5, -28, 30], lElbowPole:[-0.4,-0.5,-0.5], rElbowPole:[0.4,-0.5,-0.5],
+            kb:1, kbDir:[0, -0.78, 0.62] }),
+        /* 2: Deep hip hinge — hips shoot FAR back, shins vertical, flat back ~50°, bell hiked high between upper thighs */
+        P({ pelvis:[0,78,-26], spinePitch:0.96, headPitch:-0.35, lFoot:[-17,5,2], rFoot:[17,5,2],
+            lHand:[-5, -36, -12], rHand:[5, -36, -12], lElbowPole:[-0.3,-0.4,-0.8], rElbowPole:[0.3,-0.4,-0.8],
+            kb:1, kbDir:[0, -0.58, -0.82] }),
+        /* 3: Explosive hip snap — hips drive forward, bell accelerates up through mid-arc */
+        P({ pelvis:[0,89,-3], spinePitch:0.22, lFoot:[-17,5,0], rFoot:[17,5,0],
+            lHand:[-5, -22, 42], rHand:[5, -22, 42], lElbowPole:[-0.3,-0.8,-0.2], rElbowPole:[0.3,-0.8,-0.2],
+            kb:1, kbDir:[0, -0.45, 0.89] })
+      ];
+      return sampleKeyframes(keys, [0.22, 0.22, 0.22, 0.34], u, false);
+    }
+  },
+
+  /* 2. Kettlebell Halo — true 3D tight orbit around head, bottoms-up, alternates every 5 reps */
+  Halo: {
+    p: 2.2,
+    defaultCam: 'threeq',
+    eval(u, cyc){
+      const dir = (Math.floor(cyc / 5) % 2 === 0) ? 1 : -1;
+      const a = u * Math.PI * 2 * dir;
+      /* Orbit around head in chest-relative space: front (a=0) -> ear -> behind neck (a=PI) -> other ear -> front */
+      const rX = 18, rZ = 21;
+      const cx = Math.sin(a) * rX;
+      const cz = Math.cos(a) * rZ + 4;
+      /* Bell rises slightly as it clears the ears and dips slightly behind the neck */
+      const cy = 10 + Math.sin(a * 0.5) * 8 + (1 - Math.cos(a)) * 6;
+      const side = Math.sin(a);
+      const behind = Math.max(0, -Math.cos(a));
+      return P({
+        pelvis: [0, 91, 0],
+        lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
+        lHand: [cx - 7, cy, cz],
+        rHand: [cx + 7, cy, cz],
+        lElbowPole: [-0.85, 0.35 + behind*0.6, 0.45 - side*0.3],
+        rElbowPole: [0.85, 0.35 + behind*0.6, 0.45 + side*0.3],
+        kb: 1,
+        kbDir: [Math.sin(a)*0.35, 0.92 - behind*0.35, Math.cos(a)*0.25]
+      });
+    }
+  },
+
+  /* 3. Goblet / Horn Curl — elbows pinned to ribs, smooth curl to chest */
+  Curl: {
+    p: 1.8,
+    defaultCam: 'threeq',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+      return P({
+        pelvis: [0, 91, 0],
+        lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
+        lHand: [-7, -34 + s * 32, 11 + s * 10],
+        rHand: [7, -34 + s * 32, 11 + s * 10],
+        lElbowPole: [-0.35, -0.75, -0.55],
+        rElbowPole: [0.35, -0.75, -0.55],
+        kb: 1,
+        kbDir: [0, -0.85 + s * 1.15, 0.35]
+      });
+    }
+  },
+
+  /* 4. Overhead Triceps Extension — elbows high & narrow, bell lowers cleanly behind head */
+  Triceps: {
+    p: 1.9,
+    defaultCam: 'threeq',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2); /* 0 = overhead lockout, 1 = deep behind head */
+      return P({
+        pelvis: [0, 91, 0],
+        lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
+        lHand: [-7, 56 - s * 42, 4 - s * 22],
+        rHand: [7, 56 - s * 42, 4 - s * 22],
+        lElbowPole: [-0.35, 0.8, 0.6],
+        rElbowPole: [0.35, 0.8, 0.6],
+        kb: 1,
+        kbDir: [0, 0.9 - s * 1.55, -0.25 - s * 0.45]
+      });
+    }
+  },
+
+  /* 5. Two-Hand Overhead Press — rack at chest to straight overhead lockout */
+  Press: {
+    p: 1.8,
+    defaultCam: 'threeq',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+      return P({
+        pelvis: [0, 91, 0],
+        lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
+        lHand: [-7, -2 + s * 56, 16 - s * 12],
+        rHand: [7, -2 + s * 56, 16 - s * 12],
+        lElbowPole: [-0.7, -0.4 + s * 0.3, 0.55],
+        rElbowPole: [0.7, -0.4 + s * 0.3, 0.55],
+        kb: 1,
+        kbDir: [0, 0.95, 0.15 - s * 0.15]
+      });
+    }
+  },
+
+  /* 6. Jumping Twists — light hop + counter-rotating hips & chest-height arms */
+  'Jumping Twists': {
+    p: 0.95,
+    defaultCam: 'front',
+    eval(u){
+      const tw = Math.sin(u * Math.PI * 2);
+      const hop = Math.abs(Math.sin(u * Math.PI * 2)) * 9;
+      const fRot = tw * 0.58;
+      const lf = V.rotY([-11, 5 + hop, 0], fRot);
+      const rf = V.rotY([11, 5 + hop, 0], fRot);
+      return P({
+        pelvis: [0, 88 + hop - Math.abs(tw)*3, 0],
+        pelvisYaw: fRot,
+        torsoYaw: -tw * 0.85,
+        lFoot: lf, rFoot: rf,
+        lHand: [-10 + tw*10, -4, 24],
+        rHand: [10 + tw*10, -4, 24],
+        lElbowPole: [-0.9, -0.2, 0.1],
+        rElbowPole: [0.9, -0.2, 0.1]
+      });
+    }
+  },
+
+  /* 7. Arm Circles — full 360° straight-arm circles, reverses at halfway */
+  'Arm Circles': {
+    p: 1.0,
+    dir: true,
+    defaultCam: 'side',
+    eval(u, cyc, rev){
+      const a = u * Math.PI * 2 * (rev ? -1 : 1);
+      const r = 53;
+      const y = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      return P({
+        pelvis: [0, 91, 0],
+        lFoot: [-13, 5, 0], rFoot: [13, 5, 0],
+        lHand: [-22, y + 6, z],
+        rHand: [22, y + 6, z],
+        lElbowPole: [-0.4, -0.2, -0.5],
+        rElbowPole: [0.4, -0.2, -0.5]
+      });
+    }
+  },
+
+  /* 8. Arm Swings — alternating high back + low front sweep with torso twist */
+  'Arm Swings': {
+    p: 1.15,
+    dir: true,
+    defaultCam: 'threeq',
+    eval(u, cyc, rev){
+      const a = u * Math.PI * 2 * (rev ? -1 : 1);
+      const s = Math.sin(a);
+      const b = Math.abs(Math.cos(a)) * 4;
+      return P({
+        pelvis: [0, 90 - b, 0],
+        torsoYaw: s * 0.42,
+        lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
+        lHand: [-22, Math.sin(a) * 44, Math.cos(a) * 34],
+        rHand: [22, -Math.sin(a) * 44, -Math.cos(a) * 34],
+        lElbowPole: [-0.6, -0.4, -0.5],
+        rElbowPole: [0.6, -0.4, -0.5]
+      });
+    }
+  },
+
+  /* 9. Chiropractors — 1st half standing elbow whips, 2nd half 45° hinge thoracic reaches */
+  Chiropractors: {
+    p: 1.0,
+    labels: ['Standing', '45° Hinge'],
+    defaultCam: 'threeq',
+    eval(u, cyc, rev){
+      if(!rev){
+        /* Standing: whip elbows back opening chest, soft knee bounce */
+        const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+        return P({
+          pelvis: [0, 91 - s * 7, 0],
+          spinePitch: -0.08 + s * 0.14,
+          lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
+          lHand: [-18 - s * 14, -4, 18 - s * 28],
+          rHand: [18 + s * 14, -4, 18 - s * 28],
+          lElbowPole: [-0.8, 0.1, -0.9],
+          rElbowPole: [0.8, 0.1, -0.9]
+        });
+      } else {
+        /* 45° Hinge: alternating reach straight up/back toward sky */
+        const w = Math.sin(u * Math.PI * 2);
+        const lUp = Math.max(0, w), rUp = Math.max(0, -w);
+        return P({
+          pelvis: [0, 82, -16],
+          spinePitch: 0.78,
+          torsoYaw: w * 0.55,
+          lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
+          lHand: [-20 - lUp * 12, -32 + lUp * 80, 12 - lUp * 16],
+          rHand: [20 + rUp * 12, -32 + rUp * 80, 12 - rUp * 16],
+          lElbowPole: [-0.7, 0.2, -0.5],
+          rElbowPole: [0.7, 0.2, -0.5]
+        });
+      }
+    }
+  },
+
+  /* 10. Ragdoll Twists — brisk torso turns with loose wrapping arms */
+  'Ragdoll Twists': {
+    p: 1.25,
+    defaultCam: 'front',
+    eval(u){
+      const w = Math.sin(u * Math.PI * 2);
+      const lag = Math.sin(u * Math.PI * 2 - 0.55);
+      return P({
+        pelvis: [0, 89, 0],
+        pelvisYaw: w * 0.22,
+        torsoYaw: w * 0.78,
+        lFoot: [-17, 5, 0], rFoot: [17, 5, 0],
+        lHand: [-18 + lag * 24, -22, 8 + lag * 16],
+        rHand: [18 + lag * 24, -22, 8 - lag * 16],
+        lElbowPole: [-0.8, -0.5, -0.2],
+        rElbowPole: [0.8, -0.5, -0.2]
+      });
+    }
+  },
+
+  /* 11. Body Waves — tall reach back -> deep forward fold -> ripple up */
+  'Body Waves': {
+    p: 2.5,
+    defaultCam: 'side',
+    eval(u){
+      const keys = [
+        /* 0: Reach tall & open chest */
+        P({ pelvis:[0,91,4], spinePitch:-0.26, headPitch:-0.25, lFoot:[-14,5,0], rFoot:[14,5,0],
+            lHand:[-16, 54, -10], rHand:[16, 54, -10], lElbowPole:[-0.6,0,-0.4], rElbowPole:[0.6,0,-0.4] }),
+        /* 1: Dive forward arms leading */
+        P({ pelvis:[0,84,-14], spinePitch:0.82, headPitch:0.15, lFoot:[-14,5,0], rFoot:[14,5,0],
+            lHand:[-16, 22, 46], rHand:[16, 22, 46], lElbowPole:[-0.5,-0.5,0], rElbowPole:[0.5,-0.5,0] }),
+        /* 2: Deep forward fold */
+        P({ pelvis:[0,78,-18], spinePitch:1.72, headPitch:0.35, lFoot:[-14,5,0], rFoot:[14,5,0],
+            lHand:[-14, -44, 18], rHand:[14, -44, 18], lElbowPole:[-0.4,-0.3,-0.6], rElbowPole:[0.4,-0.3,-0.6] }),
+        /* 3: Ripple up through chest */
+        P({ pelvis:[0,86,6], spinePitch:0.25, headPitch:-0.2, lFoot:[-14,5,0], rFoot:[14,5,0],
+            lHand:[-18, -12, 32], rHand:[18, -12, 32], lElbowPole:[-0.6,-0.5,-0.4], rElbowPole:[0.6,-0.5,-0.4] })
+      ];
+      return sampleKeyframes(keys, [0.24, 0.24, 0.26, 0.26], u, false);
+    }
+  },
+
+  /* 12. Side Bends — T-pose pass-through between deep alternating lateral bends */
+  'Side Bends': {
+    p: 2.6,
+    defaultCam: 'front',
+    eval(u){
+      const keys = [
+        /* 0: T-pose center */
+        P({ pelvis:[0,91,0], spineRoll:0, lFoot:[-17,5,0], rFoot:[17,5,0],
+            lHand:[-54, 8, 0], rHand:[54, 8, 0], lElbowPole:[0,-1,-0.3], rElbowPole:[0,-1,-0.3] }),
+        /* 1: Deep bend right, left arm overhead */
+        P({ pelvis:[-6,90,0], spineRoll:0.52, lFoot:[-17,5,0], rFoot:[17,5,0],
+            lHand:[10, 52, 4], rHand:[24, -42, 4], lElbowPole:[-0.3,0.7,-0.4], rElbowPole:[0.7,-0.4,-0.4] }),
+        /* 2: T-pose center */
+        P({ pelvis:[0,91,0], spineRoll:0, lFoot:[-17,5,0], rFoot:[17,5,0],
+            lHand:[-54, 8, 0], rHand:[54, 8, 0], lElbowPole:[0,-1,-0.3], rElbowPole:[0,-1,-0.3] }),
+        /* 3: Deep bend left, right arm overhead */
+        P({ pelvis:[6,90,0], spineRoll:-0.52, lFoot:[-17,5,0], rFoot:[17,5,0],
+            lHand:[-24, -42, 4], rHand:[-10, 52, 4], lElbowPole:[-0.7,-0.4,-0.4], rElbowPole:[0.3,0.7,-0.4] })
+      ];
+      return sampleKeyframes(keys, [0.22, 0.28, 0.22, 0.28], u, false);
+    }
+  },
+
+  /* 13. Lunge Reaches — step BACK into reverse lunge, same-side arm reaches overhead */
+  'Lunge Reaches': {
+    p: 3.4,
+    defaultCam: 'threeq',
+    eval(u){
+      const keys = [
+        /* 0: Standing center */
+        P({ pelvis:[0,91,0], lFoot:[-12,5,0], rFoot:[12,5,0],
+            lHand:[-22,-36,4], rHand:[22,-36,4] }),
+        /* 1: Right leg steps BACK, right arm reaches straight overhead */
+        P({ pelvis:[0,56,-8], spinePitch:-0.08, spineRoll:-0.12, lFoot:[-12,5,32], rFoot:[12,8,-42], heel:0.5,
+            lHand:[-18,-26,18], rHand:[10,56,-2], lElbowPole:[-0.6,-0.5,-0.4], rElbowPole:[0.4,0.3,-0.6] }),
+        /* 2: Standing center */
+        P({ pelvis:[0,91,0], lFoot:[-12,5,0], rFoot:[12,5,0],
+            lHand:[-22,-36,4], rHand:[22,-36,4] }),
+        /* 3: Left leg steps BACK, left arm reaches straight overhead */
+        P({ pelvis:[0,56,-8], spinePitch:-0.08, spineRoll:0.12, lFoot:[-12,8,-42], rFoot:[12,5,32], heel:0.5,
+            lHand:[-10,56,-2], rHand:[18,-26,18], lElbowPole:[-0.4,0.3,-0.6], rElbowPole:[0.6,-0.5,-0.4] })
+      ];
+      return sampleKeyframes(keys, [0.2, 0.3, 0.2, 0.3], u, false);
+    }
+  },
+
+  /* 14. Monk Squats — deep narrow squat on balls of feet, hands at chest, short pulses */
+  'Monk Squats': {
+    p: 0.9,
+    defaultCam: 'threeq',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+      return P({
+        pelvis: [0, 38 + s * 16, -14 + s * 4],
+        spinePitch: 0.28 - s * 0.08,
+        lFoot: [-13, 10, 4], rFoot: [13, 10, 4], heel: 1,
+        lKneePole: [-0.35, 0.2, 1.0], rKneePole: [0.35, 0.2, 1.0],
+        lHand: [-6, -6, 20], rHand: [6, -6, 20],
+        lElbowPole: [-0.9, -0.4, 0.2], rElbowPole: [0.9, -0.4, 0.2]
+      });
+    }
+  },
+
+  /* 15. Cossack Squats — wide stance, staying low while gliding side to side */
+  'Cossack Squats': {
+    p: 2.8,
+    defaultCam: 'front',
+    eval(u){
+      const w = Math.sin(u * Math.PI * 2); /* -1 = deep left, +1 = deep right */
+      const low = 46 + (1 - Math.abs(w)) * 10;
+      return P({
+        pelvis: [w * 34, low, -12],
+        spinePitch: 0.34,
+        lFoot: [-46, 5, 0], rFoot: [46, 5, 0],
+        lKneePole: [-0.5, 0.2, 1.0], rKneePole: [0.5, 0.2, 1.0],
+        lHand: [-10, -8, 26], rHand: [10, -8, 26],
+        lElbowPole: [-0.8, -0.4, 0.2], rElbowPole: [0.8, -0.4, 0.2]
+      });
+    }
+  }
+};
+
+/* Build 3D skeleton joint positions from a Pose */
+function buildSkeleton(pose){
+  const pel = pose.pelvis;
+  /* Pelvis basis */
+  const pR = V.rotY([1,0,0], pose.pelvisYaw);
+  const pF = V.rotY([0,0,1], pose.pelvisYaw);
+  const lHip = V.add(pel, V.mul(pR, -11));
+  const rHip = V.add(pel, V.mul(pR,  11));
+
+  /* Torso transform: pelvisYaw + torsoYaw, spinePitch, spineRoll */
+  const rotTorso = (v, frac)=>{
+    let q = V.rotZ(v, -pose.spineRoll * frac);
+    q = V.rotX(q, pose.spinePitch * frac);
+    q = V.rotY(q, pose.pelvisYaw + pose.torsoYaw * frac);
+    return q;
+  };
+  const waist = V.add(pel, rotTorso([0, 14, 0], 0.35));
+  const chest = V.add(waist, rotTorso([0, 22, 0], 0.72));
+  const neck  = V.add(chest, rotTorso([0, 17, 0], 1.0));
+  const headFwd = rotTorso([0, 0, 1], 1.0);
+  const headUp  = V.rotX(rotTorso([0, 1, 0], 1.0), pose.headPitch);
+  const head  = V.add(neck, V.mul(V.norm(headUp), 16));
+
+  const shR = rotTorso([1, 0, 0], 1.0);
+  const shF = rotTorso([0, 0, 1], 1.0);
+  const shU = rotTorso([0, 1, 0], 1.0);
+
+  const lShoulder = V.add(neck, V.add(V.mul(shR, -21), V.mul(shU, -3)));
+  const rShoulder = V.add(neck, V.add(V.mul(shR,  21), V.mul(shU, -3)));
+
+  /* Transform hands from chest-local into world space */
+  const toWorldChest = (v)=> V.add(chest, V.add(V.add(V.mul(shR, v[0]), V.mul(shU, v[1])), V.mul(shF, v[2])));
+  const toWorldDir   = (v)=> V.norm(V.add(V.add(V.mul(shR, v[0]), V.mul(shU, v[1])), V.mul(shF, v[2])));
+
+  const lHandT = pose.handWorld ? pose.lHand : toWorldChest(pose.lHand);
+  const rHandT = pose.handWorld ? pose.rHand : toWorldChest(pose.rHand);
+
+  const [lElbow, lHand] = solveIK3D(lShoulder, lHandT, 30, 27, toWorldDir(pose.lElbowPole));
+  const [rElbow, rHand] = solveIK3D(rShoulder, rHandT, 30, 27, toWorldDir(pose.rElbowPole));
+
+  const [lKnee, lAnkle] = solveIK3D(lHip, pose.lFoot, 44, 42, V.rotY(pose.lKneePole, pose.pelvisYaw));
+  const [rKnee, rAnkle] = solveIK3D(rHip, pose.rFoot, 44, 42, V.rotY(pose.rKneePole, pose.pelvisYaw));
+
+  const footFwd = V.mul(pF, 12);
+  const lToe = [lAnkle[0] + footFwd[0], 3, lAnkle[2] + footFwd[2]];
+  const rToe = [rAnkle[0] + footFwd[0], 3, rAnkle[2] + footFwd[2]];
+
+  const kbGrip = V.mul(V.add(lHand, rHand), 0.5);
+  const kbDirW = toWorldDir(pose.kbDir);
+  const kbBell = V.add(kbGrip, V.mul(kbDirW, 13.5));
+
+  return {
+    pel, waist, chest, neck, head, headFwd, shR, shU, shF, pR,
+    lHip, rHip, lKnee, rKnee, lAnkle, rAnkle, lToe, rToe,
+    lShoulder, rShoulder, lElbow, rElbow, lHand, rHand,
+    kb: pose.kb, kbGrip, kbBell, kbDirW
+  };
+}
+
+/* Camera & interactive orbit state */
+let figAnim = null, figT0 = 0, figRaf = 0, figRev = false;
+let figStyle = 'athlete'; /* 'athlete' | 'stick' */
+let camMode = 'auto';     /* 'auto' | 'side' | 'threeq' | 'front' | 'manual' */
+let camYaw = 0.55;
+const CAM_PITCH = 0.16;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function setCamMode(mode){
+  camMode = mode;
+  ['auto','side','threeq','front'].forEach(m=>{
+    const b = $('cam-' + m);
+    if(b) b.classList.toggle('sel', camMode === m);
+  });
+  if(mode === 'side') camYaw = Math.PI * 0.48;
+  else if(mode === 'threeq') camYaw = 0.58;
+  else if(mode === 'front') camYaw = 0.0;
+  if(STORE && STORE.data && STORE.data.settings && STORE.data.settings.camMode !== mode && mode !== 'manual'){
+    setSetting('camMode', mode);
+  }
+  drawFig();
+}
+
+/* Pointer drag to rotate 3D camera manually */
+(function initOrbitDrag(){
+  const cv = $('fig');
+  let dragging = false, lastX = 0;
+  cv.addEventListener('pointerdown', ev=>{
+    dragging = true; lastX = ev.clientX;
+    cv.setPointerCapture && cv.setPointerCapture(ev.pointerId);
+  });
+  cv.addEventListener('pointermove', ev=>{
+    if(!dragging) return;
+    const dx = ev.clientX - lastX;
+    lastX = ev.clientX;
+    if(Math.abs(dx) > 0.5){
+      camMode = 'manual';
+      ['auto','side','threeq','front'].forEach(m=> $('cam-'+m).classList.remove('sel'));
+      camYaw += dx * 0.014;
+      drawFig();
+    }
+  });
+  const end = ()=>{ dragging = false; };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+})();
+
+/* Project 3D world point -> 2D canvas + depth */
+function makeProjector(W, H, yaw){
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(CAM_PITCH), sp = Math.sin(CAM_PITCH);
+  const centerY = 96; /* look at chest/pelvis midpoint */
+  const camDist = 355;
+  const fov = 720;
+  return function proj(pt){
+    const x0 = pt[0], y0 = pt[1] - centerY, z0 = pt[2];
+    /* Orbit yaw around Y */
+    const rx = x0 * cy - z0 * sy;
+    const rz = x0 * sy + z0 * cy;
+    /* Slight elevation pitch around X */
+    const ry = y0 * cp - rz * sp;
+    const cz = camDist - (y0 * sp + rz * cp);
+    const s = fov / Math.max(80, cz);
+    return { x: W * 0.5 + rx * s, y: H * 0.56 - ry * s, z: cz, s };
+  };
+}
+
+function drawCapsule(g, p1, p2, r1, r2, fill, shade){
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy);
+  g.fillStyle = fill;
+  if(len < 0.5){
+    g.beginPath(); g.arc(p1.x, p1.y, Math.max(r1, r2), 0, Math.PI*2); g.fill();
+    return;
+  }
+  const nx = -dy / len, ny = dx / len;
+  g.beginPath();
+  g.moveTo(p1.x + nx*r1, p1.y + ny*r1);
+  g.lineTo(p2.x + nx*r2, p2.y + ny*r2);
+  g.lineTo(p2.x - nx*r2, p2.y - ny*r2);
+  g.lineTo(p1.x - nx*r1, p1.y - ny*r1);
+  g.closePath();
+  g.fill();
+  g.beginPath(); g.arc(p1.x, p1.y, r1, 0, Math.PI*2); g.fill();
+  g.beginPath(); g.arc(p2.x, p2.y, r2, 0, Math.PI*2); g.fill();
+  if(shade){
+    g.strokeStyle = shade;
+    g.lineWidth = Math.max(1, r1 * 0.12);
+    g.beginPath();
+    g.moveTo(p1.x + nx*r1, p1.y + ny*r1); g.lineTo(p2.x + nx*r2, p2.y + ny*r2);
+    g.moveTo(p1.x - nx*r1, p1.y - ny*r1); g.lineTo(p2.x - nx*r2, p2.y - ny*r2);
+    g.stroke();
+  }
+}
+
+function drawFig(tOverride){
+  const cv = $('fig');
+  if(!cv || !figAnim) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+
+  const cs = getComputedStyle(document.documentElement);
+  const ink = cs.getPropertyValue('--iron').trim() || '#2b2f2e';
+  const acc = cs.getPropertyValue('--ember').trim() || '#c4521d';
+  const lineC = cs.getPropertyValue('--line').trim() || '#d3d2cb';
+  const darkTheme = (document.documentElement.dataset.theme === 'dark') ||
+    (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+  const now = performance.now();
+  const t = typeof tOverride === 'number' ? tOverride : (reduceMotion ? 0 : (now - figT0) / 1000);
+  const p = figAnim.p || 1.6;
+  const cyc = t / p;
+  const u = ((cyc % 1) + 1) % 1;
+
+  /* Camera yaw */
+  let yaw = camYaw;
+  if(camMode === 'auto'){
+    /* Smooth continuous 3D turntable rotation (1 full turn every ~11s) */
+    const base = figAnim.defaultCam === 'side' ? 0.9 : figAnim.defaultCam === 'front' ? 0.0 : 0.45;
+    yaw = reduceMotion ? base : (base + t * 0.56);
+    camYaw = yaw;
+  }
+
+  const pose = figAnim.eval(u, cyc, figRev);
+  const sk = buildSkeleton(pose);
+  const proj = makeProjector(W, H, yaw);
+
+  /* --- 1. 3D Perspective Floor Ring & Shadow --- */
+  g.save();
+  g.strokeStyle = lineC;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  for(let i=0; i<=48; i++){
+    const a = (i / 48) * Math.PI * 2;
+    const pt = proj([Math.cos(a) * 68, 0, Math.sin(a) * 68]);
+    if(i===0) g.moveTo(pt.x, pt.y); else g.lineTo(pt.x, pt.y);
+  }
+  g.stroke();
+  /* 4 cardinal floor ticks so 3D rotation is unmistakably clear */
+  for(let k=0; k<4; k++){
+    const a = k * Math.PI * 0.5;
+    const pA = proj([Math.cos(a)*62, 0, Math.sin(a)*62]);
+    const pB = proj([Math.cos(a)*74, 0, Math.sin(a)*74]);
+    g.beginPath(); g.moveTo(pA.x, pA.y); g.lineTo(pB.x, pB.y); g.stroke();
+  }
+  /* Soft floor shadow under athlete */
+  const shC = proj([sk.pel[0], 0, sk.pel[2]]);
+  const shR = proj([sk.pel[0] + 30, 0, sk.pel[2]]);
+  const rx = Math.max(22, Math.abs(shR.x - shC.x));
+  g.fillStyle = darkTheme ? 'rgba(0,0,0,0.42)' : 'rgba(29,31,30,0.12)';
+  g.beginPath();
+  g.ellipse(shC.x, shC.y, rx, rx * 0.3, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+
+  /* --- 2. Build depth-sorted 3D draw list --- */
+  const items = [];
+  const pushLimb = (A, B, r1, r2, fill, shade, zBias=0)=>{
+    const p1 = proj(A), p2 = proj(B);
+    items.push({
+      z: (p1.z + p2.z) * 0.5 + zBias,
+      draw(){ drawCapsule(g, p1, p2, r1 * p1.s, r2 * p2.s, fill, shade); }
+    });
+  };
+
+  if(figStyle === 'stick'){
+    const boneC = ink;
+    const jointC = acc;
+    const sR = 4.2;
+    /* Torso spine & shoulders/hips bars */
+    pushLimb(sk.pel, sk.chest, 4.6, 5.2, boneC, null);
+    pushLimb(sk.chest, sk.neck, 4.6, 4.0, boneC, null);
+    pushLimb(sk.lHip, sk.rHip, 3.8, 3.8, boneC, null);
+    pushLimb(sk.lShoulder, sk.rShoulder, 4.2, 4.2, boneC, null);
+    /* Legs */
+    pushLimb(sk.lHip, sk.lKnee, sR, 3.6, boneC, null);
+    pushLimb(sk.lKnee, sk.lAnkle, 3.6, 3.0, boneC, null);
+    pushLimb(sk.lAnkle, sk.lToe, 3.0, 2.6, boneC, null);
+    pushLimb(sk.rHip, sk.rKnee, sR, 3.6, boneC, null);
+    pushLimb(sk.rKnee, sk.rAnkle, 3.6, 3.0, boneC, null);
+    pushLimb(sk.rAnkle, sk.rToe, 3.0, 2.6, boneC, null);
+    /* Arms */
+    pushLimb(sk.lShoulder, sk.lElbow, 3.6, 3.2, boneC, null);
+    pushLimb(sk.lElbow, sk.lHand, 3.2, 2.6, boneC, null);
+    pushLimb(sk.rShoulder, sk.rElbow, 3.6, 3.2, boneC, null);
+    pushLimb(sk.rElbow, sk.rHand, 3.2, 2.6, boneC, null);
+    /* Head */
+    const ph = proj(sk.head);
+    const pNose = proj(V.add(sk.head, V.mul(sk.headFwd, 12)));
+    items.push({
+      z: ph.z,
+      draw(){
+        g.fillStyle = boneC;
+        g.beginPath(); g.arc(ph.x, ph.y, 11 * ph.s, 0, Math.PI*2); g.fill();
+        /* Facing indicator dot */
+        g.fillStyle = acc;
+        g.beginPath(); g.arc(pNose.x, pNose.y, 3.2 * pNose.s, 0, Math.PI*2); g.fill();
+      }
+    });
+    /* Accent joints */
+    [sk.lShoulder, sk.rShoulder, sk.lElbow, sk.rElbow, sk.lKnee, sk.rKnee].forEach(j=>{
+      const pj = proj(j);
+      items.push({
+        z: pj.z - 1,
+        draw(){ g.fillStyle = jointC; g.beginPath(); g.arc(pj.x, pj.y, 3.2 * pj.s, 0, Math.PI*2); g.fill(); }
+      });
+    });
+  } else {
+    /* ATHLETE 3D (Trevor Instincts: broad shoulders, athletic torso, forest-green shorts, voluminous dark hair & full beard) */
+    const skinLit = '#d79a70', skinMid = '#c6875e', skinEdge = 'rgba(92,50,28,0.28)';
+    const shortsLit = '#3e6b51', shortsEdge = 'rgba(24,48,34,0.35)';
+    const shoeC = '#252827';
+    const hairC = '#231915';
+
+    /* Helper: pick slightly darker shade if further from camera */
+    const pPel = proj(sk.pel);
+    const skinFor = (pt)=> proj(pt).z > pPel.z + 8 ? skinMid : skinLit;
+
+    /* Legs: upper thigh in green shorts + lower thigh & calf in skin + athletic shoe */
+    const lMidThigh = V.lerp(sk.lHip, sk.lKnee, 0.56);
+    const rMidThigh = V.lerp(sk.rHip, sk.rKnee, 0.56);
+    pushLimb(sk.lHip, lMidThigh, 9.5, 8.6, shortsLit, shortsEdge);
+    pushLimb(lMidThigh, sk.lKnee, 7.6, 6.2, skinFor(sk.lKnee), skinEdge);
+    pushLimb(sk.lKnee, sk.lAnkle, 6.2, 4.3, skinFor(sk.lAnkle), skinEdge);
+    pushLimb(sk.lAnkle, sk.lToe, 4.5, 4.2, shoeC, null);
+
+    pushLimb(sk.rHip, rMidThigh, 9.5, 8.6, shortsLit, shortsEdge);
+    pushLimb(rMidThigh, sk.rKnee, 7.6, 6.2, skinFor(sk.rKnee), skinEdge);
+    pushLimb(sk.rKnee, sk.rAnkle, 6.2, 4.3, skinFor(sk.rAnkle), skinEdge);
+    pushLimb(sk.rAnkle, sk.rToe, 4.5, 4.2, shoeC, null);
+
+    /* Pelvis shorts block + volumetric 3D torso core (solid from Side, 3/4, and Front!) */
+    pushLimb(sk.lHip, sk.rHip, 9.8, 9.8, shortsLit, shortsEdge, -1);
+    pushLimb(sk.pel, sk.waist, 11.8, 10.8, shortsLit, null, 0.5);
+    pushLimb(sk.waist, sk.chest, 11.2, 13.4, skinLit, null, 0.8);
+    pushLimb(sk.chest, sk.neck, 12.2, 7.6, skinLit, null, 1.0);
+
+    /* Athletic V-tapered 3D torso (pelvis -> waist -> chest -> shoulders) */
+    const wL = V.add(sk.waist, V.mul(sk.shR, -12.5));
+    const wR = V.add(sk.waist, V.mul(sk.shR,  12.5));
+    const cL = V.add(sk.chest, V.mul(sk.shR, -17.5));
+    const cR = V.add(sk.chest, V.mul(sk.shR,  17.5));
+    const pWL = proj(wL), pWR = proj(wR), pCL = proj(cL), pCR = proj(cR);
+    const pSL = proj(sk.lShoulder), pSR = proj(sk.rShoulder);
+    const pHL = proj(sk.lHip), pHR = proj(sk.rHip);
+    const torsoZ = (proj(sk.waist).z + proj(sk.chest).z) * 0.5;
+    /* Determine if viewer sees front or back of torso */
+    const camDir = [-Math.sin(yaw), 0, Math.cos(yaw)];
+    const facingFront = V.dot(sk.shF, camDir) >= 0;
+
+    items.push({
+      z: torsoZ,
+      draw(){
+        /* Shorts waistband */
+        g.fillStyle = shortsLit;
+        g.beginPath();
+        g.moveTo(pHL.x, pHL.y); g.lineTo(pHR.x, pHR.y);
+        g.lineTo(pWR.x, pWR.y); g.lineTo(pWL.x, pWL.y);
+        g.closePath(); g.fill();
+
+        /* Upper torso V-taper */
+        g.fillStyle = facingFront ? skinLit : skinMid;
+        g.beginPath();
+        g.moveTo(pWL.x, pWL.y); g.lineTo(pWR.x, pWR.y);
+        g.lineTo(pSR.x, pSR.y); g.lineTo(pSL.x, pSL.y);
+        g.closePath(); g.fill();
+        g.strokeStyle = skinEdge; g.lineWidth = 1.4; g.stroke();
+
+        /* Subtle chest/ab or spine definition line */
+        const pMidN = proj(sk.neck), pMidW = proj(sk.waist);
+        g.strokeStyle = facingFront ? 'rgba(92,50,28,0.28)' : 'rgba(72,38,20,0.24)';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(pMidN.x, pMidN.y + 8);
+        g.lineTo(pMidW.x, pMidW.y);
+        g.stroke();
+        if(facingFront && Math.abs(pSR.x - pSL.x) > 20){
+          g.beginPath();
+          g.moveTo((pSL.x+pCL.x)*0.5, (pSL.y+pCL.y)*0.5 + 4);
+          g.quadraticCurveTo((pCL.x+pCR.x)*0.5, (pCL.y+pCR.y)*0.5 + 7, (pSR.x+pCR.x)*0.5, (pSR.y+pCR.y)*0.5 + 4);
+          g.stroke();
+        }
+      }
+    });
+
+    /* Neck */
+    pushLimb(sk.neck, sk.head, 5.8, 5.2, skinLit, null, 2);
+
+    /* Arms (athletic deltoid -> bicep -> forearm -> fist) */
+    pushLimb(sk.lShoulder, sk.lElbow, 6.4, 5.1, skinFor(sk.lElbow), skinEdge);
+    pushLimb(sk.lElbow, sk.lHand, 5.0, 3.8, skinFor(sk.lHand), skinEdge);
+    pushLimb(sk.rShoulder, sk.rElbow, 6.4, 5.1, skinFor(sk.rElbow), skinEdge);
+    pushLimb(sk.rElbow, sk.rHand, 5.0, 3.8, skinFor(sk.rHand), skinEdge);
+
+    /* 3D Head with Trevor hair & full beard oriented to headFwd */
+    const ph = proj(sk.head);
+    const pTop = proj(V.add(sk.head, V.mul(sk.shU, 10.5)));
+    const pJaw = proj(V.add(sk.head, V.add(V.mul(sk.shU, -6.5), V.mul(sk.headFwd, 6.5))));
+    const pBack = proj(V.add(sk.head, V.add(V.mul(sk.shU, 2), V.mul(sk.headFwd, -7.5))));
+    const pEyeL = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.shR, -4.0)), V.mul(sk.shU, 1.5))));
+    const pEyeR = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.shR,  4.0)), V.mul(sk.shU, 1.5))));
+    const headFacing = V.dot(sk.headFwd, camDir);
+
+    items.push({
+      z: ph.z,
+      draw(){
+        const r = 11.8 * ph.s;
+        /* Base cranium */
+        g.fillStyle = skinLit;
+        g.beginPath(); g.arc(ph.x, ph.y, r, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = skinEdge; g.lineWidth = 1.2; g.stroke();
+
+        /* Back hair if turned away */
+        if(headFacing < 0.35){
+          g.fillStyle = hairC;
+          g.beginPath(); g.arc(pBack.x, pBack.y, r * 0.85, 0, Math.PI * 2); g.fill();
+        }
+        /* Voluminous top hair */
+        g.fillStyle = hairC;
+        g.beginPath();
+        g.ellipse(pTop.x, pTop.y, r * 0.92, r * 0.48, 0, 0, Math.PI * 2);
+        g.fill();
+
+        /* Full Trevor beard wrapping lower jaw */
+        if(headFacing > -0.45){
+          g.fillStyle = hairC;
+          g.beginPath();
+          g.ellipse(pJaw.x, pJaw.y, r * 0.72, r * 0.56, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+        /* Eyes when facing camera */
+        if(headFacing > 0.12){
+          g.fillStyle = hairC;
+          g.beginPath();
+          g.arc(pEyeL.x, pEyeL.y, Math.max(1.3, 1.6 * ph.s), 0, Math.PI*2);
+          g.arc(pEyeR.x, pEyeR.y, Math.max(1.3, 1.6 * ph.s), 0, Math.PI*2);
+          g.fill();
+        }
+      }
+    });
+  }
+
+  /* --- 3. 3D Kettlebell (always anchored at midpoint of hands!) --- */
+  if(sk.kb > 0.5){
+    const pGrip = proj(sk.kbGrip);
+    const pBell = proj(sk.kbBell);
+    const pLH = proj(sk.lHand), pRH = proj(sk.rHand);
+    items.push({
+      z: (pGrip.z + pBell.z) * 0.5 - 2,
+      draw(){
+        const br = 11.2 * pBell.s;
+        /* Handle arch connecting hands to bell */
+        g.strokeStyle = darkTheme ? '#d6d4ce' : '#2b2f2e';
+        g.lineWidth = Math.max(3, 3.8 * pGrip.s);
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(pLH.x, pLH.y);
+        g.quadraticCurveTo(pGrip.x, pGrip.y, pRH.x, pRH.y);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(pLH.x, pLH.y); g.lineTo(pBell.x, pBell.y);
+        g.moveTo(pRH.x, pRH.y); g.lineTo(pBell.x, pBell.y);
+        g.stroke();
+
+        /* 3D shaded kettlebell sphere */
+        const grad = g.createRadialGradient(pBell.x - br*0.32, pBell.y - br*0.32, br*0.12, pBell.x, pBell.y, br);
+        grad.addColorStop(0, '#f08b55');
+        grad.addColorStop(0.55, acc);
+        grad.addColorStop(1, '#7a2c0c');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(pBell.x, pBell.y, br, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = 'rgba(0,0,0,0.28)';
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+    });
+  }
+
+  /* Sort back-to-front (largest camZ drawn first) */
+  items.sort((a,b)=> b.z - a.z);
+  for(const it of items) it.draw();
+
+  /* --- 4. HUD Direction / Phase Label --- */
+  if(figAnim.labels){
+    g.fillStyle = acc;
+    g.font = '700 18px system-ui,sans-serif';
+    g.textAlign = 'center';
+    g.fillText(figAnim.labels[figRev ? 1 : 0], W * 0.5, 24);
+  }
+  if(figAnim.dir){
+    g.fillStyle = acc;
+    g.font = '700 18px system-ui,sans-serif';
+    g.textAlign = 'center';
+    g.fillText(figRev ? '← Backward' : 'Forward →', W * 0.5, 24);
+  }
+}
+
+function figLoop(){
+  drawFig();
+  if(!reduceMotion) figRaf = requestAnimationFrame(figLoop);
+}
+
+function setFig(name){
+  const a = ANIM[name];
+  if(a === figAnim) return;
+  figAnim = a || null;
+  figT0 = performance.now();
+  $('figWrap').hidden = !a;
+  $('fig').classList.toggle('small', R && R.kind === 'reps');
+  cancelAnimationFrame(figRaf);
+  if(a) figLoop();
+}
+
+/* =====================================================================
+   D. INTERFACE
+   ===================================================================== */
+function buildSeq(){
+  const box = $('seq'); box.innerHTML = '';
+  if(R.kind === 'reps'){
+    const l = document.createElement('div'); l.className = 'ladder'; l.id = 'items';
+    R.segs.forEach((s, i)=>{
+      const e = document.createElement('span');
+      e.textContent = s.chip || s.big;
+      e.title = s.k ? s.big : 'Minute ' + (i + 1);
+      l.appendChild(e);
+    });
+    box.appendChild(l);
+  } else {
+    const l = document.createElement('ol'); l.className = 'list'; l.id = 'items';
+    R.segs.forEach((s, i)=>{
+      const e = document.createElement('li');
+      e.innerHTML = '<b>' + (i + 1) + '</b><span></span>';
+      e.lastChild.textContent = s.big;
+      l.appendChild(e);
+    });
+    box.appendChild(l);
+  }
+  starts = []; totalMs = 0;
+  R.segs.forEach(s=>{ starts.push(totalMs); totalMs += s.secs * 1000; });
+  const mins = Math.round(totalMs / 60000);
+  const wTxt = CFG.kbWeight > 0 ? ' · ' + CFG.kbWeight + ' kg' : '';
+  $('total').textContent = R.noSwings
+    ? CFG.armsRounds + ' rounds · ' + (CFG.armsRounds * ARMS_EX.length * CFG.armsReps) + ' reps · your pace' + wTxt
+    : R.kind === 'reps'
+      ? totalReps() + ' swings · ~' + mins + ' min' + (CFG.kbRounds ? ' + circuit' : '') + wTxt
+      : R.segs.length + ' moves · ' + mins + ' min';
+  $('tips').textContent = R.tips;
+  $('pageTitle').textContent = R.title;
+  document.title = R.title;
+}
+
+function paint(curIdx){
+  const items = $('items');
+  if(!items) return;
+  [...items.children].forEach((s, i)=>{ s.className = i < curIdx ? 'done' : (i === curIdx ? 'now' : ''); });
+}
+
+function setBig(seg, go){
+  setFig(figOf(seg));
+  const b = $('big');
+  b.textContent = seg.big;
+  b.classList.toggle('word', R.kind === 'move' || !!seg.k);
+  b.classList.toggle('go', !!go);
+  $('unit').textContent = seg.k === 'kb' ? seg.reps + ' reps' : (R.kind === 'reps' ? 'swings' : '');
+  $('unit').hidden = seg.k === 'kb' ? false : (R.kind !== 'reps' || !!seg.k);
+  $('cue').textContent = seg.cue || '';
+  $('cue').hidden = !seg.cue;
+}
+
+function updateSkipRestBtn(seg){
+  const btn = $('skipRest');
+  if(!btn) return;
+  const activeRun = (phase === 'run' || phase === 'paused-run');
+  const isRest = activeRun && seg && seg.k === 'rest';
+  const isEmomWait = activeRun && seg && !seg.k && R.kind === 'reps';
+  btn.hidden = !(isRest || isEmomWait);
+  btn.classList.toggle('skip-active', isRest);
+  btn.textContent = isRest ? 'Skip rest ⏭' : 'Next minute ⏭';
+}
+
+function idleView(){
+  figRev = false;
+  const i = Math.min(startIdx, R.segs.length - 1);
+  startIdx = Math.max(0, i);
+  $('label').textContent = unitWord() + (startIdx + 1) + ' of ' + R.segs.length;
+  setBig(R.segs[startIdx], false);
+  $('clock').textContent = R.segs[startIdx].manual ? 'Your pace' : fmt(R.segs[startIdx].secs);
+  $('bar').style.width = '0%';
+  $('skipRest').hidden = true;
+  $('next').textContent = (startIdx ? 'Starting here. ' : '') +
+    'Tap Start' + (CFG.prep > 0 ? ': ' + CFG.prep + ' s to get ready.' : '.') +
+    ' You can also tap any step below to start from there.';
+  paint(startIdx - 1);
+  const it = $('items') && $('items').children[startIdx];
+  if(it) it.className = 'now';
+}
+
+/* =====================================================================
+   E. TIMING ENGINE
+   ===================================================================== */
+function segAt(e){
+  let i = R.segs.length - 1;
+  while(i > 0 && starts[i] > e) i--;
+  return i;
+}
+
+function tick(){
+  const now = performance.now();
+  if(phase === 'prep'){
+    const left = CFG.prep - (now - t0) / 1000;
+    if(left <= 0){
+      phase = 'run'; t0 = now - starts[startIdx]; lastSeg = -1; lastBeep = -1; lastHalf = -1;
+    } else {
+      $('label').textContent = 'Get ready';
+      setFig(figOf(R.segs[startIdx]));
+      const b = $('big'); b.textContent = Math.ceil(left); b.classList.remove('word', 'go');
+      $('unit').hidden = true;
+      $('cue').textContent = 'Up first: ' + nameOf(R.segs[startIdx]); $('cue').hidden = false;
+      $('clock').textContent = 'Starts in ' + Math.ceil(left);
+      $('bar').style.width = '0%';
+      $('skipRest').hidden = true;
+      const s = Math.ceil(left);
+      if(s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); }
+    }
+  }
+  if(phase === 'run'){
+    const e = now - t0;
+    if(e >= totalMs){ finish(); return; }
+    const i = segAt(e), seg = R.segs[i];
+    if(seg.manual){ t0 = now - starts[i]; }
+    const into = seg.manual ? 0 : e - starts[i], dur = seg.secs * 1000, left = (dur - into) / 1000;
+    $('done').hidden = !seg.manual;
+    updateSkipRestBtn(seg);
+    if(i !== lastSeg){ lastSeg = i; lastBeep = -1; beep(880, 0.6, 0.25); buzz([300]); histSeg(i); }
+    const s = Math.ceil(left);
+    if(!seg.manual && s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); buzz(80); }
+    figRev = !!(seg.half && into >= dur / 2);
+    if(seg.half && into >= dur / 2 && lastHalf !== i){
+      lastHalf = i; beep(990, 0.15); setTimeout(()=>beep(990, 0.15), 220); buzz([100, 80, 100]);
+    }
+    $('label').textContent = seg.k ? ('Kettlebell · ' + seg.lab) : (unitWord() + (i + 1) + ' of ' + R.segs.length);
+    setBig(seg, true);
+    $('clock').textContent = seg.manual ? 'Your pace' : fmt(left);
+    $('bar').style.width = seg.manual ? '0%' : (into / dur * 100) + '%';
+    if(R.kind === 'reps'){
+      let done = 0; for(let k=0; k<i; k++) if(!R.segs[k].k) done += R.segs[k].big;
+      $('next').textContent = (i + 1 < R.segs.length ? 'Next: ' + nameOf(R.segs[i + 1]) : 'Final block') +
+        (R.noSwings ? '' : (seg.k ? ' · swings done: ' + totalReps() : ' · ' + done + ' of ' + totalReps() + ' done'));
+    } else {
+      $('next').textContent = i + 1 < R.segs.length ? 'Next: ' + R.segs[i + 1].big : 'Final move';
+    }
+    paint(i);
+  }
+  raf = requestAnimationFrame(tick);
+}
+
+/* =====================================================================
+   F. ACTIONS
+   ===================================================================== */
+function start(){
+  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if(ac && ac.state === 'suspended') ac.resume();
+  wake();
+  if(phase === 'idle' || phase === 'done'){
+    phase = CFG.prep > 0 ? 'prep' : 'run';
+    t0 = performance.now() - (CFG.prep > 0 ? 0 : starts[startIdx]);
+    lastSeg = -1; lastBeep = -1; lastHalf = -1;
+    setBtn('Pause'); lockPlan(true);
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    histBegin();
+    return;
+  }
+  if(phase === 'run' || phase === 'prep'){
+    histPause(); pausedAt = performance.now(); phase = 'paused-' + phase;
+    cancelAnimationFrame(raf); setBtn('Resume');
+    $('next').textContent = 'Paused. Tap Resume when ready.';
+    return;
+  }
+  if(phase.startsWith('paused')){
+    t0 += performance.now() - pausedAt; phase = phase.slice(7);
+    setBtn('Pause'); raf = requestAnimationFrame(tick);
+    if(phase === 'run') histRun();
+  }
+}
+
+function finish(){
+  phase = 'done'; cancelAnimationFrame(raf);
+  histFinish();
+  $('done').hidden = true;
+  $('skipRest').hidden = true;
+  beep(880, 0.25); setTimeout(()=>beep(1100, 0.5), 300); buzz([200, 100, 400]);
+  $('label').textContent = 'Finished';
+  const b = $('big');
+  if(R.noSwings){
+    b.textContent = CFG.armsRounds * ARMS_EX.length * CFG.armsReps;
+    b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = 'reps';
+  } else if(R.kind === 'reps'){
+    b.textContent = totalReps();
+    b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = 'swings';
+  } else {
+    b.textContent = 'Done'; b.classList.add('word'); $('unit').hidden = true;
+  }
+  b.classList.remove('go'); $('cue').hidden = true;
+  $('clock').textContent = 'Complete!'; $('bar').style.width = '100%';
+  $('next').textContent = R.noSwings
+    ? CFG.armsRounds + ' rounds of Halo, Curl, and Triceps done. Grab some water.'
+    : R.kind === 'reps'
+      ? totalReps() + ' swings' + (CFG.kbRounds ? ' and ' + CFG.kbRounds + ' kettlebell rounds' : '') + ' complete. Stretch and hydrate.'
+      : 'Body awake. Great start to the day.';
+  paint(R.segs.length);
+  setBtn('Start again');
+  lockPlan(false);
+  try{ lock && lock.release(); }catch(e){}
+}
+
+function jumpTo(i){
+  if(phase === 'idle' || phase === 'done' || phase.endsWith('prep')) return;
+  if(i >= R.segs.length){ finish(); return; }
+  const now = performance.now();
+  t0 = now - starts[i];
+  if(phase.startsWith('paused')) pausedAt = now;
+  lastSeg = -1; lastBeep = -1; lastHalf = -1; figRev = false;
+  if(phase.startsWith('paused')){
+    const seg = R.segs[i];
+    $('label').textContent = seg.k ? ('Kettlebell · ' + seg.lab) : (unitWord() + (i + 1) + ' of ' + R.segs.length);
+    setBig(seg, false);
+    $('clock').textContent = seg.manual ? 'Your pace' : fmt(seg.secs);
+    $('bar').style.width = '0%';
+    updateSkipRestBtn(seg);
+    paint(i);
+    $('next').textContent = 'Ready. Tap Resume to continue.';
+  }
+}
+
+function skipRest(){
+  if(phase !== 'run' && phase !== 'paused-run') return;
+  const i = curSeg();
+  if(i + 1 >= R.segs.length){ finish(); return; }
+  if(phase === 'paused-run'){
+    /* Resume straight into next block */
+    phase = 'run'; setBtn('Pause'); histRun();
+    t0 = performance.now() - starts[i + 1];
+    lastSeg = -1; lastBeep = -1; lastHalf = -1; figRev = false;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  } else {
+    jumpTo(i + 1);
+  }
+}
+
+function curSeg(){
+  const e = (phase.startsWith('paused') ? pausedAt : performance.now()) - t0;
+  return segAt(Math.max(0, e));
+}
+
+function reset(){
+  histAbort(); startIdx = 0; phase = 'idle';
+  $('done').hidden = true; $('skipRest').hidden = true;
+  cancelAnimationFrame(raf); setBtn('Start'); lockPlan(false);
+  idleView();
+  try{ lock && lock.release(); }catch(e){}
+}
+
+function setBtn(t){
+  $('start').textContent = t;
+  const a = $('again');
+  if(a) a.disabled = !(t === 'Pause' || t === 'Resume');
+}
+
+function lockPlan(b){
+  ['r-mob','r-full','r-short','r-arms'].forEach(id=> $(id).disabled = b);
+  ['c-kbWeight','c-prep','c-emomSec','c-mobSec','c-kbRounds','c-kbReps','c-kbRestEx','c-kbRestRound','c-armsRounds','c-armsReps','c-armsRestEx','c-armsRestRound','customReset'].forEach(id=>{
+    const el = $(id); if(el) el.disabled = b;
+  });
+  const note = $('customNote');
+  if(note) note.textContent = b ? 'Reset workout to edit settings.' : 'Saved automatically to this device.';
+}
+
+function setRoutine(k){
+  if(!ROUTINES[k]) k = 'full';
+  key = k; R = ROUTINES[k];
+  ['mob','full','short','arms'].forEach(id=> $('r-' + id).classList.toggle('sel', k === id));
+  try{ localStorage.setItem('emomRoutine', k); }catch(e){}
+  if(STORE.data.settings.routine !== k) setSetting('routine', k);
+  buildSeq(); reset();
+}
+
+/* =====================================================================
+   H. HISTORY, SETTINGS & EXPORT/IMPORT (localStorage)
+   Fully backward-compatible with v0 ('emomRoutine'/'emomPlan') & v1 Spanish JSON.
+   ===================================================================== */
+const SCHEMA = 1, STORE_KEY = 'avraverse.workout';
+const TITLE_MAP = {
+  'Movilidad diaria': 'Daily Mobility',
+  'Swings EMOM': 'Swings EMOM',
+  'Swings corta': 'Short Swings',
+  'Brazos y core': 'Arms & Core'
+};
+const ITEM_MAP = { 'Tríceps': 'Triceps', 'Descanso': 'Rest' };
+
+function englishTitle(routine, rawTitle){
+  if(ROUTINES[routine]) return ROUTINES[routine].title;
+  if(rawTitle && TITLE_MAP[rawTitle]) return TITLE_MAP[rawTitle];
+  return rawTitle || routine;
+}
+
+function emptyStore(){ return {schemaVersion:SCHEMA, updatedAt:null, data:{sessions:[], settings:{}, extra:{}}}; }
+function isoOf(v){ if(v==null||v==='') return null; const d=typeof v==='number'?new Date(v<1e12?v*1000:v):new Date(v); return isNaN(d)?null:d.toISOString(); }
+function sid(routine, startedAt){ return 's_' + (routine||'x') + '_' + Date.parse(startedAt).toString(36); }
+
+function normSession(s){
+  if(!s || typeof s !== 'object') return null;
+  const startedAt = isoOf(s.startedAt ?? s.start ?? s.date ?? s.fecha ?? s.inicio ?? s.ts);
+  if(!startedAt) return null;
+  const routine = String(s.routine ?? s.rutina ?? s.key ?? s.plan ?? 'unknown');
+  const o = Object.assign({}, s);
+  ['start','date','fecha','inicio','ts','rutina','key','plan'].forEach(k=> delete o[k]);
+  o.routine = routine;
+  o.startedAt = startedAt;
+  o.id = String(s.id || sid(routine, startedAt));
+  o.endedAt = isoOf(s.endedAt ?? s.end ?? s.fin) || null; delete o.end; delete o.fin;
+  o.title = englishTitle(routine, s.title ? String(s.title) : '');
+  const st = String(s.status ?? s.estado ?? (s.completed === false ? 'partial' : 'completed')).toLowerCase();
+  delete o.estado; delete o.completed;
+  o.status = (st === 'partial' || st === 'parcial' || st === 'incomplete') ? 'partial' : 'completed';
+  ['activeSec','segsTotal','segsDone','swingsTarget','swingsDone','kbTarget','kbDone','kbReps'].forEach(k=>{
+    const n = Number(s[k]); o[k] = Number.isFinite(n) && n >= 0 ? n : 0;
+  });
+  if(s.kbWeight != null){ const w = Number(s.kbWeight); if(Number.isFinite(w) && w > 0) o.kbWeight = w; }
+  o.items = Array.isArray(s.items) ? s.items.map(it=> it && typeof it === 'object' ? Object.assign({}, it, {name: ITEM_MAP[it.name] || it.name}) : it) : [];
+  return o;
+}
+
+function migrate(raw){
+  if(typeof raw === 'string') raw = JSON.parse(raw);
+  const out = emptyStore(); let recognized = false;
+  if(Array.isArray(raw)) raw = {sessions: raw};
+  if(!raw || typeof raw !== 'object') throw new Error('unknown format');
+  const ver = Number(raw.schemaVersion || raw.version || 0);
+  const d = (raw.data && typeof raw.data === 'object') ? raw.data : raw;
+  const list = d.sessions || d.history || d.historial || d.historico;
+  if(Array.isArray(list)){
+    recognized = true;
+    list.forEach(s=>{ const n = normSession(s); if(n) out.data.sessions.push(n); });
+  }
+  const set = d.settings || d.config || {};
+  if(set && typeof set === 'object'){
+    for(const k in set) out.data.settings[k] = set[k];
+    if(Object.keys(set).length) recognized = true;
+  }
+  const legacy = d.legacy || d;
+  if(typeof legacy.emomRoutine === 'string'){ recognized = true; if(!out.data.settings.routine) out.data.settings.routine = legacy.emomRoutine; }
+  if(legacy.emomPlan != null){ recognized = true; if(!out.data.settings.routine && String(legacy.emomPlan)==='15') out.data.settings.routine = 'short'; }
+  if(d.extra && typeof d.extra === 'object') out.data.extra = Object.assign({}, d.extra);
+  if(ver > SCHEMA){
+    for(const k in d) if(!['sessions','settings','extra','legacy'].includes(k)) out.data.extra[k] = d[k];
+    out.data.extra._fromSchema = ver;
+  }
+  if(!recognized && ver < 1) throw new Error('does not look like a workout backup file');
+  out.data.sessions = dedupe(out.data.sessions);
+  return out;
+}
+
+function better(a, b){
+  const sa = (a.status === 'completed' ? 1e6 : 0) + (a.segsDone || 0);
+  const sb = (b.status === 'completed' ? 1e6 : 0) + (b.segsDone || 0);
+  return sb > sa ? b : a;
+}
+function dedupe(list){
+  const m = new Map();
+  list.forEach(s=>{ m.set(s.id, m.has(s.id) ? better(m.get(s.id), s) : s); });
+  return [...m.values()].sort((a,b)=> a.startedAt < b.startedAt ? 1 : -1);
+}
+
+function loadStore(){
+  let st = null;
+  try{ const raw = localStorage.getItem(STORE_KEY); if(raw) st = migrate(raw); }
+  catch(e){
+    st = null;
+    try{ const bad = localStorage.getItem(STORE_KEY); if(bad) localStorage.setItem(STORE_KEY + '.corrupt-' + Date.now(), bad); }catch(_){}
+  }
+  if(!st){
+    st = emptyStore();
+    try{
+      const v = localStorage.getItem('emomRoutine'), p = localStorage.getItem('emomPlan');
+      if(v) st.data.settings.routine = v; else if(p === '15') st.data.settings.routine = 'short';
+    }catch(e){}
+  }
+  return st;
+}
+
+let STORE = loadStore();
+CFG = normCustom(STORE.data.settings.custom);
+buildRoutines();
+/* Re-normalize session titles once ROUTINES is built */
+STORE.data.sessions = STORE.data.sessions.map(s=> Object.assign({}, s, {title: englishTitle(s.routine, s.title)}));
+
+function saveStore(){
+  STORE.updatedAt = new Date().toISOString();
+  STORE.schemaVersion = SCHEMA;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(STORE)); return true; }catch(e){ return false; }
+}
+function setSetting(k, v){ STORE.data.settings[k] = v; saveStore(); }
+function upsertSession(s){
+  const L = STORE.data.sessions, i = L.findIndex(x=> x.id === s.id);
+  if(i >= 0) L[i] = s; else L.unshift(s);
+  STORE.data.sessions = dedupe(L); saveStore();
+}
+
+/* Active session tracking */
+let cur = null, curDone = null, actMs = 0, actFrom = 0;
+function itemOf(i){
+  const s = R.segs[i];
+  if(!s || s.k === 'rest') return null;
+  return s.k === 'kb'
+    ? {i, name: s.big, kind: 'kb', reps: s.reps}
+    : (R.kind === 'reps' && !s.k ? {i, name: s.big + ' swings', kind: 'swing', reps: s.big, secs: s.secs} : {i, name: s.big, kind: 'move', secs: s.secs});
+}
+function histBegin(){
+  const now = new Date();
+  cur = {
+    id: sid(key, now.toISOString()) + Math.random().toString(36).slice(2, 6),
+    routine: key, title: R.title,
+    startedAt: now.toISOString(), endedAt: null, activeSec: 0, status: 'partial',
+    segsTotal: R.segs.filter(s=> s.k !== 'rest').length, segsDone: 0,
+    swingsTarget: totalReps(), swingsDone: 0,
+    kbTarget: R.segs.filter(s=> s.k === 'kb').length, kbDone: 0, kbReps: 0,
+    items: [], lastI: null
+  };
+  if(CFG.kbWeight > 0 && R.kind === 'reps') cur.kbWeight = CFG.kbWeight;
+  curDone = new Set(); actMs = 0; actFrom = 0;
+}
+function histRun(){ if(cur && !actFrom) actFrom = performance.now(); }
+function histPause(){ if(cur && actFrom){ actMs += performance.now() - actFrom; actFrom = 0; } }
+function histMark(i){
+  if(!cur || i < 0 || i >= R.segs.length || curDone.has(i)) return;
+  curDone.add(i);
+  const it = itemOf(i);
+  if(it) cur.items.push(it);
+}
+function histFill(){
+  const its = cur.items;
+  cur.segsDone = its.length;
+  cur.swingsDone = its.reduce((a,x)=> a + (x.kind === 'swing' ? x.reps : 0), 0);
+  cur.kbDone = its.filter(x=> x.kind === 'kb').length;
+  cur.kbReps = its.reduce((a,x)=> a + (x.kind === 'kb' ? x.reps : 0), 0);
+  cur.activeSec = Math.round((actMs + (actFrom ? performance.now() - actFrom : 0)) / 1000);
+  cur.endedAt = new Date().toISOString();
+}
+function histSeg(i){
+  if(!cur) return;
+  histRun();
+  const prev = cur.lastI;
+  cur.lastI = i;
+  if(prev != null && i > prev) histMark(prev);
+  if(cur.items.length){ histFill(); upsertSession(Object.assign({}, cur)); renderHist(); }
+}
+/* v2 COMPLETION RULE: reaching the end of the routine ALWAYS marks it Complete, even if rests were skipped! */
+function histFinish(){
+  if(!cur) return;
+  histPause();
+  if(cur.lastI != null) histMark(cur.lastI);
+  histFill();
+  cur.status = 'completed';
+  upsertSession(Object.assign({}, cur));
+  cur = null;
+  renderHist();
+}
+/* Stopping early (Reset all) marks Partial */
+function histAbort(){
+  if(!cur) return;
+  histPause();
+  if(cur.items.length){
+    histFill();
+    cur.status = 'partial';
+    upsertSession(Object.assign({}, cur));
+  }
+  cur = null;
+  renderHist();
+}
+
+/* History UI */
+const dayKey = iso =>{ const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function streak(){
+  const days = new Set(STORE.data.sessions.filter(s=> s.status === 'completed').map(s=> dayKey(s.startedAt)));
+  let n = 0; const d = new Date();
+  if(!days.has(dayKey(d.toISOString()))) d.setDate(d.getDate() - 1);
+  while(days.has(dayKey(d.toISOString()))){ n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function fmtDur(s){
+  s = Math.round(s || 0);
+  const m = Math.floor(s / 60);
+  return m ? m + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '') : s + ' s';
+}
+function renderHist(){
+  const box = $('hlist'); if(!box) return;
+  const L = STORE.data.sessions;
+  const wk = new Date(); wk.setHours(0,0,0,0); wk.setDate(wk.getDate() - ((wk.getDay() + 6) % 7));
+  const week = L.filter(s=> new Date(s.startedAt) >= wk);
+  const sw = L.reduce((a,s)=> a + (s.swingsDone || 0), 0);
+  $('hstats').innerHTML = '';
+  [
+    [L.filter(s=> s.status === 'completed').length, 'complete'],
+    [streak(), 'day streak'],
+    [week.length, 'this week'],
+    [sw, 'total swings']
+  ].forEach(([n, l])=>{
+    const e = document.createElement('div');
+    e.innerHTML = '<b></b><span></span>';
+    e.firstChild.textContent = n; e.lastChild.textContent = l;
+    $('hstats').appendChild(e);
+  });
+  box.innerHTML = '';
+  if(!L.length){
+    const p = document.createElement('p');
+    p.className = 'tips';
+    p.textContent = 'No workouts saved yet. Every routine you start (complete or partial) will appear here.';
+    box.appendChild(p);
+    return;
+  }
+  let last = '';
+  L.slice(0, 300).forEach(s=>{
+    const dk = dayKey(s.startedAt);
+    if(dk !== last){
+      last = dk;
+      const h = document.createElement('h3');
+      h.textContent = new Date(s.startedAt).toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+      box.appendChild(h);
+    }
+    const e = document.createElement('div');
+    e.className = 'hrow' + (s.status === 'partial' ? ' partial' : '');
+    const time = new Date(s.startedAt).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+    const bits = [];
+    if(s.swingsDone) bits.push(s.swingsDone + (s.swingsTarget ? '/' + s.swingsTarget : '') + ' swings');
+    if(s.kbDone) bits.push(s.kbReps + ' KB reps (' + s.kbDone + (s.kbTarget ? '/' + s.kbTarget : '') + ' sets)');
+    if(!s.swingsDone && !s.kbDone) bits.push(s.segsDone + (s.segsTotal ? '/' + s.segsTotal : '') + ' moves');
+    if(s.kbWeight) bits.push(s.kbWeight + ' kg');
+    if(s.activeSec) bits.push(fmtDur(s.activeSec));
+    e.innerHTML = '<div><b></b> <span class="htime"></span></div><div class="hdet"></div><span class="badge"></span>';
+    e.querySelector('b').textContent = englishTitle(s.routine, s.title);
+    e.querySelector('.htime').textContent = time;
+    e.querySelector('.hdet').textContent = bits.join(' · ');
+    e.querySelector('.badge').textContent = s.status === 'completed' ? 'Complete' : 'Partial';
+    box.appendChild(e);
+  });
+}
+
+function exportData(){
+  const legacy = {};
+  try{ ['emomRoutine','emomPlan'].forEach(k=>{ const v = localStorage.getItem(k); if(v != null) legacy[k] = v; }); }catch(e){}
+  const payload = {
+    app: 'avraverse-workout', schemaVersion: SCHEMA, exportedAt: new Date().toISOString(),
+    data: {sessions: STORE.data.sessions, settings: STORE.data.settings, extra: STORE.data.extra, legacy}
+  };
+  const txt = JSON.stringify(payload, null, 2);
+  const name = 'avraverse-workouts-' + dayKey(payload.exportedAt) + '.json';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'application/json'}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  hmsg('Exported ' + STORE.data.sessions.length + ' workouts to ' + name + '.');
+  return payload;
+}
+
+function importObject(obj){
+  const inc = migrate(obj);
+  let added = 0, updated = 0, kept = 0;
+  const L = STORE.data.sessions.slice();
+  const idx = new Map(L.map((s,i)=> [s.id, i]));
+  inc.data.sessions.forEach(s=>{
+    if(!idx.has(s.id)){ L.push(s); idx.set(s.id, L.length - 1); added++; }
+    else {
+      const i = idx.get(s.id), b = better(L[i], s);
+      if(b !== L[i]){ L[i] = b; updated++; } else kept++;
+    }
+  });
+  const prevSet = Object.assign({}, STORE.data.settings);
+  STORE.data.sessions = dedupe(L);
+  STORE.data.settings = Object.assign({}, inc.data.settings, prevSet);
+  STORE.data.extra = Object.assign({}, inc.data.extra, STORE.data.extra);
+  saveStore(); renderHist();
+  return {added, updated, kept};
+}
+
+function importFile(file){
+  if(!file) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    let obj;
+    try{ obj = JSON.parse(rd.result); }
+    catch(e){ hmsg('That file is not valid JSON. Nothing was changed.', 1); return; }
+    try{
+      const r = importObject(obj);
+      const pl = (n, a, b)=> n + ' ' + (n === 1 ? a : b);
+      const parts = [pl(r.added, 'added', 'added')];
+      if(r.updated) parts.push(r.updated + ' updated');
+      if(r.kept) parts.push(r.kept + ' unchanged');
+      hmsg('Imported: ' + parts.join(', ') + '.');
+    } catch(e){ hmsg('Could not read that file (' + e.message + '). Nothing was changed.', 1); }
+  };
+  rd.onerror = ()=> hmsg('Could not open that file. Nothing was changed.', 1);
+  rd.readAsText(file);
+}
+function hmsg(t, bad){ const m = $('hmsg'); if(!m) return; m.textContent = t; m.classList.toggle('bad', !!bad); }
+
+/* =====================================================================
+   G. CUSTOMIZE PANEL & EVENTS
+   ===================================================================== */
+const CUSTOM_FIELDS = [
+  ['c-kbWeight','kbWeight'], ['c-prep','prep'], ['c-emomSec','emomSec'], ['c-mobSec','mobSec'],
+  ['c-kbRounds','kbRounds'], ['c-kbReps','kbReps'], ['c-kbRestEx','kbRestEx'], ['c-kbRestRound','kbRestRound'],
+  ['c-armsRounds','armsRounds'], ['c-armsReps','armsReps'], ['c-armsRestEx','armsRestEx'], ['c-armsRestRound','armsRestRound']
+];
+
+function syncCustomInputs(){
+  CUSTOM_FIELDS.forEach(([id, k])=>{ const el = $(id); if(el) el.value = CFG[k]; });
+}
+
+function applyCustomFromInputs(){
+  if(phase !== 'idle' && phase !== 'done') return;
+  const next = {};
+  CUSTOM_FIELDS.forEach(([id, k])=>{ const el = $(id); if(el) next[k] = el.value; });
+  CFG = normCustom(next);
+  setSetting('custom', Object.assign({}, CFG));
+  syncCustomInputs();
+  buildRoutines();
+  R = ROUTINES[key];
+  buildSeq();
+  idleView();
+}
+
+function toggleCustom(force){
+  const panel = $('customPanel'), btn = $('customBtn');
+  const open = typeof force === 'boolean' ? force : panel.hidden;
+  panel.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.classList.toggle('sel', open);
+}
+
+$('customBtn').addEventListener('click', ()=> toggleCustom());
+$('customClose').addEventListener('click', ()=> toggleCustom(false));
+CUSTOM_FIELDS.forEach(([id])=> $(id).addEventListener('change', applyCustomFromInputs));
+$('customReset').addEventListener('click', ()=>{
+  if(phase !== 'idle' && phase !== 'done') return;
+  CFG = Object.assign({}, DEFAULT_CUSTOM);
+  setSetting('custom', Object.assign({}, CFG));
+  syncCustomInputs();
+  buildRoutines();
+  R = ROUTINES[key];
+  buildSeq();
+  idleView();
+});
+
+$('start').addEventListener('click', start);
+$('done').addEventListener('click', ()=>{
+  if(phase !== 'run') return;
+  const i = curSeg();
+  if(i + 1 < R.segs.length) jumpTo(i + 1); else finish();
+});
+$('skipRest').addEventListener('click', skipRest);
+$('again').addEventListener('click', ()=> jumpTo(curSeg()));
+$('reset').addEventListener('click', reset);
+
+$('seq').addEventListener('click', ev=>{
+  const it = ev.target.closest('#items > *'); if(!it) return;
+  const i = [...$('items').children].indexOf(it);
+  if(phase === 'idle' || phase === 'done'){ startIdx = i; idleView(); }
+  else jumpTo(i);
+});
+
+$('r-mob').addEventListener('click', ()=> setRoutine('mob'));
+$('r-full').addEventListener('click', ()=> setRoutine('full'));
+$('r-short').addEventListener('click', ()=> setRoutine('short'));
+$('r-arms').addEventListener('click', ()=> setRoutine('arms'));
+
+$('hexport').addEventListener('click', exportData);
+$('himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });
+
+function setFigStyle(s){
+  figStyle = s === 'stick' ? 'stick' : 'athlete';
+  $('fs-athlete').classList.toggle('sel', figStyle === 'athlete');
+  $('fs-stick').classList.toggle('sel', figStyle === 'stick');
+  if(STORE.data.settings.figStyle !== figStyle) setSetting('figStyle', figStyle);
+  drawFig();
+}
+$('fs-athlete').addEventListener('click', ()=> setFigStyle('athlete'));
+$('fs-stick').addEventListener('click', ()=> setFigStyle('stick'));
+
+['auto','side','threeq','front'].forEach(m=> $('cam-' + m).addEventListener('click', ()=> setCamMode(m)));
+
+addEventListener('pagehide', ()=>{
+  if(cur && cur.items.length){ histFill(); upsertSession(Object.assign({}, cur)); }
+});
+
+/* Initial boot */
+syncCustomInputs();
+let saved = 'full';
+try{
+  const v = localStorage.getItem('emomRoutine') || STORE.data.settings.routine || (localStorage.getItem('emomPlan')==='15' ? 'short' : null);
+  if(v && ROUTINES[v]) saved = v;
+}catch(e){}
+setFigStyle(STORE.data.settings.figStyle || 'athlete');
+setCamMode(STORE.data.settings.camMode || 'auto');
+setRoutine(saved);
+renderHist();
+</script>
+</body>
+</html>
