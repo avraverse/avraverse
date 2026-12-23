@@ -10,15 +10,55 @@ import * as THREE from "three";
  */
 
 const COLORS = {
-  shirt: 0x1f9e94,
-  shorts: 0x343c4e,
   sock: 0xe9edf3,
-  shoe: 0xdfe5ee,
   shoeTrim: 0xf0b429,
   sole: 0xffffff,
   lace: 0x2a3142,
-  hair: 0x3a2417,
 };
+
+/** What people can choose. The first colour of each part is the default. */
+export const LOOK_COLORS = {
+  shirt: [
+    { id: "teal", name: "Teal", hex: "#1f9e94" },
+    { id: "blue", name: "Blue", hex: "#2f6fd6" },
+    { id: "red", name: "Red", hex: "#c8373f" },
+    { id: "yellow", name: "Yellow", hex: "#f0b429" },
+    { id: "purple", name: "Purple", hex: "#7b4fc4" },
+    { id: "white", name: "White", hex: "#e6eaf0" },
+    { id: "black", name: "Black", hex: "#23262e" },
+  ],
+  shorts: [
+    { id: "slate", name: "Slate", hex: "#343c4e" },
+    { id: "black", name: "Black", hex: "#1a1c22" },
+    { id: "grey", name: "Grey", hex: "#7d8696" },
+    { id: "blue", name: "Blue", hex: "#24509e" },
+    { id: "red", name: "Red", hex: "#a02c34" },
+    { id: "green", name: "Green", hex: "#3d6b45" },
+  ],
+  shoes: [
+    { id: "white", name: "White", hex: "#dfe5ee" },
+    { id: "black", name: "Black", hex: "#262a33" },
+    { id: "red", name: "Red", hex: "#c8373f" },
+    { id: "blue", name: "Blue", hex: "#2f6fd6" },
+  ],
+  hair: [
+    { id: "brown", name: "Dark brown", hex: "#3a2417" },
+    { id: "black", name: "Black", hex: "#15120f" },
+    { id: "chestnut", name: "Chestnut", hex: "#6b3a1e" },
+    { id: "blond", name: "Blond", hex: "#c79a52" },
+    { id: "red", name: "Red", hex: "#a3451c" },
+    { id: "grey", name: "Grey", hex: "#8d9096" },
+  ],
+};
+
+/** Fills gaps and replaces unknown values with the defaults, so stored looks are always safe to use. */
+export function normalizeLook(look) {
+  const known = { shirtOn: look?.shirtOn !== false };
+  for (const [part, colors] of Object.entries(LOOK_COLORS)) {
+    known[part] = (colors.find((color) => color.id === look?.[part]) || colors[0]).id;
+  }
+  return known;
+}
 
 // Skin this far inside a garment is removed so it can never poke through.
 const HIDDEN_SKIN_MARGIN = 0.03;
@@ -32,6 +72,7 @@ const NECK_RADIUS = 0.1;
 const CHIN_Y = 1.567;
 // Just under the shirt hem: a higher waist would only be hidden and could poke through.
 const SHORTS_WAIST_Y = 0.965;
+const SHIRTLESS_WAIST_Y = 1.05;
 const SHORTS_HEM_Y = 0.6;
 const SOCK_TOP_Y = 0.19;
 
@@ -46,8 +87,8 @@ function insideShirt(p) {
   );
 }
 
-function insideShorts(p) {
-  return Math.min(SHORTS_WAIST_Y - p.y, p.y - SHORTS_HEM_Y);
+function insideShorts(p, waistY) {
+  return Math.min(waistY - p.y, p.y - SHORTS_HEM_Y);
 }
 
 function insideSock(p) {
@@ -351,15 +392,16 @@ function addSkinned(bodyMesh, name, piece, material) {
   return mesh;
 }
 
-/** Removes the skin that is fully covered, so it cannot show through the clothes. */
-function hideCoveredSkin(bodyMesh) {
-  const { position } = bodyMesh.geometry.attributes;
-  const index = bodyMesh.geometry.index;
+/** The body's triangles without the skin that is fully covered, which could show through the clothes. */
+function visibleSkin(geometry, shirtOn) {
+  const { position } = geometry.attributes;
+  const { index } = geometry;
+  const waistY = shirtOn ? SHORTS_WAIST_Y : SHIRTLESS_WAIST_Y;
   const p = new THREE.Vector3();
   const covered = [];
   for (let i = 0; i < position.count; i += 1) {
     p.fromBufferAttribute(position, i);
-    const depth = Math.max(insideShirt(p), insideShorts(p), Math.min(SOCK_TOP_Y - p.y, 1));
+    const depth = Math.max(shirtOn ? insideShirt(p) : 0, insideShorts(p, waistY), SOCK_TOP_Y - p.y);
     covered.push(depth > HIDDEN_SKIN_MARGIN);
   }
   const visible = [];
@@ -367,7 +409,7 @@ function hideCoveredSkin(bodyMesh) {
     const tri = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
     if (!tri.every((vertex) => covered[vertex])) visible.push(...tri);
   }
-  bodyMesh.geometry.setIndex(visible);
+  return new THREE.BufferAttribute(new Uint16Array(visible), 1);
 }
 
 const SHOE = {
@@ -441,9 +483,8 @@ function soleGeometry(bottomY, topY, grow) {
 }
 
 /** A left training shoe in the character's rest position on the floor. */
-function createShoe() {
+function createShoe(upperMat) {
   const shoe = new THREE.Group();
-  const upperMat = fabric(COLORS.shoe, 0.7);
   const trimMat = fabric(COLORS.shoeTrim, 0.7);
   const laceMat = fabric(COLORS.lace, 0.8);
 
@@ -481,26 +522,41 @@ function mirrored(shoe) {
 
 /**
  * Dresses the character. Call it once, while the character is still in its rest pose.
+ * Returns `setLook`, which can change the colours and the shirt at any time.
  */
 export function dressCharacter({ character, bodyMesh, bones }) {
   const body = readBody(bodyMesh);
+  const materials = {
+    shirt: fabric(0xffffff),
+    shorts: fabric(0xffffff),
+    shoes: fabric(0xffffff, 0.7),
+    hair: fabric(0xffffff, 0.6),
+  };
 
-  addSkinned(
+  const cutShorts = (waistY) =>
+    inflate(cutPiece(body, (p) => insideShorts(p, waistY)), {
+      offset: shortsOffset,
+      rounds: 40,
+      minGap: () => 0.004,
+    });
+
+  const shirt = addSkinned(
     bodyMesh,
     "Shirt",
     inflate(cutPiece(body, insideShirt), { offset: shirtOffset, rounds: 60, minGap: shirtMinGap }),
-    fabric(COLORS.shirt),
+    materials.shirt,
   );
-  addSkinned(
-    bodyMesh,
-    "Shorts",
-    inflate(cutPiece(body, insideShorts), { offset: shortsOffset, rounds: 40, minGap: () => 0.004 }),
-    fabric(COLORS.shorts),
-  );
+  const shorts = addSkinned(bodyMesh, "Shorts", cutShorts(SHORTS_WAIST_Y), materials.shorts);
+  const shirtlessShorts = addSkinned(bodyMesh, "Shorts_Shirtless", cutShorts(SHIRTLESS_WAIST_Y), materials.shorts);
   addSkinned(
     bodyMesh,
     "Socks",
-    inflate(cutPiece(body, insideSock), { offset: () => 0.001, rounds: 4, minGap: () => 0.003, hemDepth: 0.004 }),
+    inflate(cutPiece(body, insideSock), {
+      offset: () => 0.001,
+      rounds: 4,
+      minGap: () => 0.003,
+      hemDepth: 0.004,
+    }),
     fabric(COLORS.sock),
   );
   addSkinned(
@@ -512,10 +568,10 @@ export function dressCharacter({ character, bodyMesh, bones }) {
       minGap: () => 0.001,
       hemDepth: 0.003,
     }),
-    fabric(COLORS.hair, 0.6),
+    materials.hair,
   );
 
-  const leftShoe = createShoe();
+  const leftShoe = createShoe(materials.shoes);
   const rightShoe = mirrored(leftShoe);
   leftShoe.name = "Shoe_L";
   rightShoe.name = "Shoe_R";
@@ -524,5 +580,19 @@ export function dressCharacter({ character, bodyMesh, bones }) {
   bones.foot_l.attach(leftShoe);
   bones.foot_r.attach(rightShoe);
 
-  hideCoveredSkin(bodyMesh);
+  const skinWithShirt = visibleSkin(bodyMesh.geometry, true);
+  const skinWithoutShirt = visibleSkin(bodyMesh.geometry, false);
+
+  function setLook(look) {
+    const next = normalizeLook(look);
+    for (const [part, material] of Object.entries(materials)) {
+      material.color.set(LOOK_COLORS[part].find((color) => color.id === next[part]).hex);
+    }
+    shirt.visible = next.shirtOn;
+    shorts.visible = next.shirtOn;
+    shirtlessShorts.visible = !next.shirtOn;
+    bodyMesh.geometry.setIndex(next.shirtOn ? skinWithShirt : skinWithoutShirt);
+  }
+
+  return { setLook };
 }
