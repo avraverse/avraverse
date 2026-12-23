@@ -15,7 +15,7 @@ What is in the repository today:
 - A pnpm and Turborepo monorepo.
 - `packages/routines` — the My Day routine domain, with tests.
 - `packages/platform` — the shared brand (the name and the logo).
-- `apps/web` — a minimal Vite app that shows the brand name and logo.
+- `apps/web` — a minimal Vite app that shows Avra My Day and the brand logo.
 - GitHub Actions that run `pnpm lint`, `pnpm typecheck` and `pnpm test` on every push (`.github/workflows/ci.yml`).
 
 Cooking, the pantry, learning modules, and the public portal are later phases. They are described in the roadmap and are not in this tree yet.

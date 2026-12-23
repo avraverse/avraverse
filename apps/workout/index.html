@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1432">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Workout">
+<meta name="apple-mobile-web-app-title" content="Avra Workout">
+<meta name="application-name" content="Avra Workout">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<title>Swings EMOM</title>
+<title>Avra Workout</title>
 <!--
 =====================================================================
   SWINGS EMOM — v3 Avraverse (2026-12-23)
@@ -527,7 +528,7 @@ function mediaTitle(){
   return nameOf(seg);
 }
 function mediaAlbum(){
-  if(!R) return 'Avraverse Workout';
+  if(!R) return 'Avra Workout';
   if(phase === 'idle' || phase === 'done') return R.title;
   const i = Math.min(curSeg() + 1, R.segs.length);
   return R.title + ' · ' + i + ' / ' + R.segs.length;

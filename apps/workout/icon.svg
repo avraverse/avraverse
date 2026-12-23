@@ -1,5 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avraverse Workout">
-<rect width="512" height="512" fill="#0a1432"/>
-<circle cx="256" cy="256" r="154" fill="#ffd97a"/>
-<circle cx="307" cy="236" r="123" fill="#0a1432"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avra Workout">
+  <rect width="512" height="512" fill="#0a1432"/>
+  <g transform="translate(0 -10)">
+    <!-- Bell body -->
+    <circle cx="256" cy="332" r="122" fill="#d95d2b"/>
+    <!-- Flat base -->
+    <path fill="#d95d2b" d="M172 400 C194 438 318 438 340 400 L340 368 L172 368 Z"/>
+    <!-- Handle with a clear inner hole -->
+    <path fill="#d95d2b" fill-rule="evenodd" d="
+      M166 252
+      C166 92 346 92 346 252
+      L346 272
+      L298 272
+      L298 252
+      C298 154 214 154 214 252
+      L214 272
+      L166 272
+      Z"/>
+    <!-- Cream highlights -->
+    <ellipse cx="210" cy="304" rx="28" ry="40" fill="#f4e2cc" opacity="0.4"/>
+    <path d="M186 146 C214 110 286 106 324 138" fill="none" stroke="#f4e2cc" stroke-width="12" stroke-linecap="round" opacity="0.55"/>
+  </g>
 </svg>

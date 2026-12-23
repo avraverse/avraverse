@@ -1,4 +1,4 @@
-# Workout
+# Avra Workout
 
 A standalone kettlebell and mobility timer. The workout UI lives in static files with no build step, so it still opens from a phone file manager. On static hosting such as Cloudflare Pages it is also an installable PWA: Android Chrome can mint a WebAPK, and iOS can add it to the home screen.
 
