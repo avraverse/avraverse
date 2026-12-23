@@ -478,8 +478,8 @@ const MOB = [
   ['Jumping Twists', 'Light hops with opposite twist: arms at chest height swing one way, hips and feet the other.'],
   ['Arm Circles', 'Full straight-arm circles: forward for the first half, then switch backward on the double beep.'],
   ['Arm Swings', 'Loose alternating arms: one drives high and back opening the chest, the other sweeps forward with torso rotation. Switch on the double beep.'],
-  ['Chiropractors', 'First half standing, second half hinged at 45°: whip elbows back with a soft knee bounce, hips steady. Double beep marks the switch.'],
-  ['Ragdoll Twists', 'Relaxed ragdoll turns: keep arms completely loose and let your torso carry them around your ribs.'],
+  ['Chiropractors', 'Arms parallel to the floor: lead one elbow forward with that hand near your chest, turn your shoulder and torso with it, and extend the other arm behind you. Then switch sides. On the double beep, bend your knees, tip your torso 45° and look at your feet: same move.'],
+  ['Ragdoll Twists', 'Stand tall and turn your torso left and right with loose arms. When your right shoulder goes back, your left palm lands on your chest and the back of your right hand touches your back. Then the other way.'],
   ['Body Waves', 'Reach tall overhead, open chest and look up, then dive into a deep fold and ripple back up vertebra by vertebra.'],
   ['Side Bends', 'Pass through a wide T-pose between sides, then bend deeply laterally with the top arm reaching overhead.'],
   ['Lunge Reaches', 'Step back into a deep reverse lunge; reach the same-side arm straight overhead. Slow, alternating sides.'],
@@ -806,7 +806,7 @@ function solveIK3D(A, B, L1, L2, pole){
   const diff = V.sub(B, A);
   const rawD = V.len(diff);
   const minD = Math.abs(L1 - L2) + 0.5;
-  const maxD = L1 + L2 - 0.5;
+  const maxD = L1 + L2 - 0.1;
   const d = Math.max(minD, Math.min(maxD, rawD));
   const dir = V.norm(diff);
   const cosA = Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2) / (2 * L1 * d)));
@@ -827,10 +827,12 @@ const BASE_POSE = {
   spinePitch: 0,    /* + leans forward toward +z */
   spineRoll: 0,     /* + leans right toward +x */
   torsoYaw: 0,      /* + twists torso right */
+  twist: 0,         /* + turns the chest right around the spine itself, also when leaning */
   headPitch: 0,
   lFoot: [-14, 5, 0],
   rFoot: [14, 5, 0],
   heel: 0,
+  air: 0,           /* height of the whole foot off the floor while jumping */
   /* Hands in torso-chest-relative coordinates (or world if handWorld=1) */
   lHand: [-23, -38, 6],
   rHand: [23, -38, 6],
@@ -845,47 +847,37 @@ const BASE_POSE = {
 
 function P(o){ return Object.assign({}, BASE_POSE, o); }
 
-/* Smooth keyframe pose interpolation */
-function lerpNum(a,b,t){ return a + (b - a) * t; }
-function lerpPose(a, b, t){
-  return {
-    pelvis: V.lerp(a.pelvis, b.pelvis, t),
-    pelvisYaw: lerpNum(a.pelvisYaw, b.pelvisYaw, t),
-    spinePitch: lerpNum(a.spinePitch, b.spinePitch, t),
-    spineRoll: lerpNum(a.spineRoll, b.spineRoll, t),
-    torsoYaw: lerpNum(a.torsoYaw, b.torsoYaw, t),
-    headPitch: lerpNum(a.headPitch, b.headPitch, t),
-    lFoot: V.lerp(a.lFoot, b.lFoot, t),
-    rFoot: V.lerp(a.rFoot, b.rFoot, t),
-    heel: lerpNum(a.heel, b.heel, t),
-    lHand: V.lerp(a.lHand, b.lHand, t),
-    rHand: V.lerp(a.rHand, b.rHand, t),
-    lElbowPole: V.lerp(a.lElbowPole, b.lElbowPole, t),
-    rElbowPole: V.lerp(a.rElbowPole, b.rElbowPole, t),
-    lKneePole: V.lerp(a.lKneePole, b.lKneePole, t),
-    rKneePole: V.lerp(a.rKneePole, b.rKneePole, t),
-    kb: lerpNum(a.kb, b.kb, t),
-    kbDir: V.norm(V.lerp(a.kbDir, b.kbDir, t)),
-    handWorld: a.handWorld || b.handWorld ? 1 : 0
-  };
+/* Straight-arm helpers. The shoulders sit at (±21, 14, 0) in chest space and an arm is 57 long,
+   so arms are aimed from the shoulder instead of guessing hand positions (that is what bent the elbows). */
+const SHOULDER = [21, 14, 0];
+const ARM_REACH = 56.8;
+const PI = Math.PI;
+/* Hand position for an arm pointing along dir. side: -1 left, +1 right */
+function aimArm(side, dir, reach = ARM_REACH){
+  return V.add([side * SHOULDER[0], SHOULDER[1], 0], V.mul(V.norm(dir), reach));
 }
-
-function sampleKeyframes(keys, durs, u, linear){
-  const n = keys.length;
-  let i = 0, f = 0;
-  if(durs){
-    let acc = 0;
-    for(let j=0; j<n; j++){
-      if(u < acc + durs[j] || j === n-1){ i = j; f = Math.min(1, Math.max(0, (u - acc) / durs[j])); break; }
-      acc += durs[j];
-    }
-  } else {
-    const x = u * n;
-    i = Math.floor(x) % n;
-    f = x - Math.floor(x);
-  }
-  const s = linear ? f : (0.5 - 0.5 * Math.cos(f * Math.PI));
-  return lerpPose(keys[i], keys[(i+1) % n], s);
+/* Hand position for a straight arm swung forward by angle a (0 = down, PI/2 = forward, PI = overhead),
+   with the hands gripX away from the midline */
+function swingArm(side, a, gripX){
+  const dx = SHOULDER[0] - gripX;
+  const r = Math.sqrt(ARM_REACH * ARM_REACH - dx * dx);
+  return [side * gripX, SHOULDER[1] - Math.cos(a) * r, Math.sin(a) * r];
+}
+function smooth(x){ const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); }
+/* Cyclic smooth curve through values[i] at times[i] (0..1), flat at peaks so it never overshoots */
+function loopCurve(times, values, u){
+  const n = times.length;
+  const at = i => values[(i + n) % n];
+  const time = i => times[(i + n) % n] + Math.floor(i / n);
+  const slope = i => {
+    const h0 = time(i) - time(i-1), h1 = time(i+1) - time(i);
+    const d0 = (at(i) - at(i-1)) / h0, d1 = (at(i+1) - at(i)) / h1;
+    return d0 * d1 <= 0 ? 0 : 3 * (h0 + h1) / ((2*h1 + h0) / d0 + (h1 + 2*h0) / d1);
+  };
+  let i = n - 1;
+  while(i > 0 && times[i] > u) i--;
+  const h = time(i+1) - time(i), t = (u - time(i)) / h, t2 = t*t, t3 = t2*t;
+  return (2*t3 - 3*t2 + 1) * at(i) + (t3 - 2*t2 + t) * h * slope(i) + (3*t2 - 2*t3) * at(i+1) + (t3 - t2) * h * slope(i+1);
 }
 
 /* =====================================================================
@@ -897,25 +889,22 @@ const ANIM = {
     p: 1.5,
     defaultCam: 'threeq',
     eval(u){
-      const keys = [
-        /* 0: Top float — upright vertical plank, glutes tight, straight arms floating bell at chest height */
-        P({ pelvis:[0,91,3], spinePitch:-0.04, lFoot:[-17,5,0], rFoot:[17,5,0],
-            lHand:[-5, 1, 52], rHand:[5, 1, 52], lElbowPole:[-0.3,-1,0], rElbowPole:[0.3,-1,0],
-            kb:1, kbDir:[0, 0.08, 1] }),
-        /* 1: Patient drop — still mostly upright as bell falls toward hips */
-        P({ pelvis:[0,90,0], spinePitch:0.12, lFoot:[-17,5,0], rFoot:[17,5,0],
-            lHand:[-5, -28, 30], rHand:[5, -28, 30], lElbowPole:[-0.4,-0.5,-0.5], rElbowPole:[0.4,-0.5,-0.5],
-            kb:1, kbDir:[0, -0.78, 0.62] }),
-        /* 2: Deep hip hinge — hips shoot FAR back, shins vertical, flat back ~50°, bell hiked high between upper thighs */
-        P({ pelvis:[0,78,-26], spinePitch:0.96, headPitch:-0.35, lFoot:[-17,5,2], rFoot:[17,5,2],
-            lHand:[-5, -36, -12], rHand:[5, -36, -12], lElbowPole:[-0.3,-0.4,-0.8], rElbowPole:[0.3,-0.4,-0.8],
-            kb:1, kbDir:[0, -0.58, -0.82] }),
-        /* 3: Explosive hip snap — hips drive forward, bell accelerates up through mid-arc */
-        P({ pelvis:[0,89,-3], spinePitch:0.22, lFoot:[-17,5,0], rFoot:[17,5,0],
-            lHand:[-5, -22, 42], rHand:[5, -22, 42], lElbowPole:[-0.3,-0.8,-0.2], rElbowPole:[0.3,-0.8,-0.2],
-            kb:1, kbDir:[0, -0.45, 0.89] })
-      ];
-      return sampleKeyframes(keys, [0.22, 0.22, 0.22, 0.34], u, false);
+      /* Straight arms: 1.5 rad = bell floating at chest height, -0.4 = hiked back between the thighs */
+      const arm = 0.55 + 0.95 * Math.cos(u * PI * 2);
+      /* Patient drop: the hips only fold once the arms are nearly down, and they snap open first on the way up */
+      const open = u < 0.5 ? 0.62 : 0.42;
+      const h = smooth((open - arm) / (open + 0.4));
+      const pitch = -0.04 + h;
+      const a = arm + pitch; /* world angle -> chest space */
+      return P({
+        pelvis: [0, 91 - h * 13, 3 - h * 29],
+        spinePitch: pitch, headPitch: -0.35 * h,
+        lFoot: [-22, 5, 1], rFoot: [22, 5, 1],
+        lKneePole: [-0.3, 0.1, 1.0], rKneePole: [0.3, 0.1, 1.0],
+        lHand: swingArm(-1, a, 5), rHand: swingArm(1, a, 5),
+        lElbowPole: [-0.5, -0.5, -0.5], rElbowPole: [0.5, -0.5, -0.5],
+        kb: 1, kbDir: [0, -Math.cos(a), Math.sin(a)]
+      });
     }
   },
 
@@ -926,23 +915,27 @@ const ANIM = {
     eval(u, cyc){
       const dir = (Math.floor(cyc / 5) % 2 === 0) ? 1 : -1;
       const a = u * Math.PI * 2 * dir;
-      /* Orbit around head in chest-relative space: front (a=0) -> ear -> behind neck (a=PI) -> other ear -> front */
-      const rX = 18, rZ = 21;
-      const cx = Math.sin(a) * rX;
-      const cz = Math.cos(a) * rZ + 4;
-      /* Bell rises slightly as it clears the ears and dips slightly behind the neck */
-      const cy = 10 + Math.sin(a * 0.5) * 8 + (1 - Math.cos(a)) * 6;
-      const side = Math.sin(a);
-      const behind = Math.max(0, -Math.cos(a));
+      /* Tight orbit in chest space: chin (a=0) -> right ear (a=PI/2) -> behind the head (a=PI) -> left ear.
+         The bell rises as it leaves the chin so the crossing forearm passes over the crown, not through the head. */
+      const sin = Math.sin(a), cos = Math.cos(a);
+      const grip = [sin * 19, 24 + (1 - cos) * 10 + sin * sin * 12, cos * 19.8 + 4];
+      /* The handle turns with the orbit: next to an ear, one hand is in front and the other behind */
+      const turn = 0.76 * sin;
+      const half = [7 * Math.cos(turn), 0, -7 * Math.sin(turn)];
+      /* Elbow direction of the right arm; the left arm is its mirror image half an orbit away */
+      const elbow = b => [
+        0.69 - 0.25 * Math.cos(b) + 0.37 * Math.sin(b) + 0.23 * Math.cos(2 * b),
+        0.45 + 0.17 * Math.cos(b) + 0.05 * Math.sin(b) + 0.37 * Math.cos(2 * b),
+        0.12 + 0.14 * Math.cos(b) + 0.10 * Math.sin(b) - 0.19 * Math.cos(2 * b)
+      ];
+      const left = elbow(-a);
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
-        lHand: [cx - 7, cy, cz],
-        rHand: [cx + 7, cy, cz],
-        lElbowPole: [-0.85, 0.35 + behind*0.6, 0.45 - side*0.3],
-        rElbowPole: [0.85, 0.35 + behind*0.6, 0.45 + side*0.3],
+        lHand: V.sub(grip, half), rHand: V.add(grip, half),
+        lElbowPole: [-left[0], left[1], left[2]], rElbowPole: elbow(a),
         kb: 1,
-        kbDir: [Math.sin(a)*0.35, 0.92 - behind*0.35, Math.cos(a)*0.25]
+        kbDir: [sin * 0.2, 0.95, cos * 0.15]
       });
     }
   },
@@ -956,8 +949,8 @@ const ANIM = {
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
-        lHand: [-7, -34 + s * 32, 11 + s * 10],
-        rHand: [7, -34 + s * 32, 11 + s * 10],
+        lHand: [-7, -38 + s * 36, 18 + s * 5],
+        rHand: [7, -38 + s * 36, 18 + s * 5],
         lElbowPole: [-0.35, -0.75, -0.55],
         rElbowPole: [0.35, -0.75, -0.55],
         kb: 1,
@@ -971,16 +964,19 @@ const ANIM = {
     p: 1.9,
     defaultCam: 'threeq',
     eval(u){
-      const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2); /* 0 = overhead lockout, 1 = deep behind head */
+      const s = 0.5 - 0.5 * Math.cos(u * PI * 2); /* 0 = overhead lockout, 1 = deep behind head */
+      /* The upper arm stays put; only the forearm folds back around the elbow */
+      const upper = V.mul(V.norm([-0.27, 0.95, 0.04 + s * 0.16]), 30); /* right side, shoulder -> elbow */
+      const fold = s * 2.0;
+      const y = SHOULDER[1] + upper[1] + Math.cos(fold) * 26.1;
+      const z = upper[2] - Math.sin(fold) * 26.1;
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
-        lHand: [-7, 56 - s * 42, 4 - s * 22],
-        rHand: [7, 56 - s * 42, 4 - s * 22],
-        lElbowPole: [-0.35, 0.8, 0.6],
-        rElbowPole: [0.35, 0.8, 0.6],
+        lHand: [-7, y, z], rHand: [7, y, z],
+        lElbowPole: [-upper[0], upper[1], upper[2]], rElbowPole: upper,
         kb: 1,
-        kbDir: [0, 0.9 - s * 1.55, -0.25 - s * 0.45]
+        kbDir: [0, Math.cos(fold), -Math.sin(fold)]
       });
     }
   },
@@ -990,14 +986,16 @@ const ANIM = {
     p: 1.8,
     defaultCam: 'threeq',
     eval(u){
-      const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+      const s = 0.5 - 0.5 * Math.cos(u * PI * 2);
+      const top = swingArm(1, PI, 7)[1];
+      const y = -2 + s * (top + 2);
+      const z = 18 - s * 16 + Math.sin(s * PI) * 11; /* path clears the face */
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
-        lHand: [-7, -2 + s * 56, 16 - s * 12],
-        rHand: [7, -2 + s * 56, 16 - s * 12],
-        lElbowPole: [-0.7, -0.4 + s * 0.3, 0.55],
-        rElbowPole: [0.7, -0.4 + s * 0.3, 0.55],
+        lHand: [-7, y, z], rHand: [7, y, z],
+        lElbowPole: [-0.6, -0.6 + s * 0.4, 0.5],
+        rElbowPole: [0.6, -0.6 + s * 0.4, 0.5],
         kb: 1,
         kbDir: [0, 0.95, 0.15 - s * 0.15]
       });
@@ -1009,20 +1007,21 @@ const ANIM = {
     p: 0.95,
     defaultCam: 'front',
     eval(u){
-      const tw = Math.sin(u * Math.PI * 2);
-      const hop = Math.abs(Math.sin(u * Math.PI * 2)) * 9;
-      const fRot = tw * 0.58;
-      const lf = V.rotY([-11, 5 + hop, 0], fRot);
-      const rf = V.rotY([11, 5 + hop, 0], fRot);
+      /* Two hops per cycle: feet turn in the air and land twisted, left then right */
+      const tw = Math.max(-1, Math.min(1, Math.cos(u * PI * 2) * 1.12));
+      const hop = Math.max(0, Math.sin(u * PI * 2) ** 2 * 1.25 - 0.25) * 10;
+      const fRot = tw * 0.68;
       return P({
-        pelvis: [0, 88 + hop - Math.abs(tw)*3, 0],
+        pelvis: [0, 86 + hop * 1.15, 0],
         pelvisYaw: fRot,
-        torsoYaw: -tw * 0.85,
-        lFoot: lf, rFoot: rf,
-        lHand: [-10 + tw*10, -4, 24],
-        rHand: [10 + tw*10, -4, 24],
-        lElbowPole: [-0.9, -0.2, 0.1],
-        rElbowPole: [0.9, -0.2, 0.1]
+        torsoYaw: -tw * 1.2, /* shoulders end up turned against the hips */
+        air: hop,
+        lFoot: V.rotY([-11, 5 + hop, 0], fRot),
+        rFoot: V.rotY([11, 5 + hop, 0], fRot),
+        lHand: [-9 - tw * 13, -1, 32],
+        rHand: [9 - tw * 13, -1, 32],
+        lElbowPole: [-0.9, -0.3, 0.1],
+        rElbowPole: [0.9, -0.3, 0.1]
       });
     }
   },
@@ -1033,94 +1032,91 @@ const ANIM = {
     dir: true,
     defaultCam: 'side',
     eval(u, cyc, rev){
-      const a = u * Math.PI * 2 * (rev ? -1 : 1);
-      const r = 53;
-      const y = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
+      const a = PI - u * PI * 2 * (rev ? -1 : 1); /* overhead -> front -> down -> back */
+      const dir = side => [side * 0.12, -Math.cos(a), Math.sin(a)];
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-13, 5, 0], rFoot: [13, 5, 0],
-        lHand: [-22, y + 6, z],
-        rHand: [22, y + 6, z],
-        lElbowPole: [-0.4, -0.2, -0.5],
-        rElbowPole: [0.4, -0.2, -0.5]
+        lHand: aimArm(-1, dir(-1)), rHand: aimArm(1, dir(1)),
+        lElbowPole: [-1, 0, 0], rElbowPole: [1, 0, 0]
       });
     }
   },
 
-  /* 8. Arm Swings — alternating high back + low front sweep with torso twist */
+  /* 8. Arm Swings — long alternating arms: one high & back, one low & front, with torso twist */
   'Arm Swings': {
     p: 1.15,
     dir: true,
     defaultCam: 'threeq',
     eval(u, cyc, rev){
-      const a = u * Math.PI * 2 * (rev ? -1 : 1);
-      const s = Math.sin(a);
-      const b = Math.abs(Math.cos(a)) * 4;
+      const a = u * PI * 2 * (rev ? 1 : -1);
+      const dir = side => [side * 0.2, -side * Math.sin(a), -side * Math.cos(a)];
       return P({
-        pelvis: [0, 90 - b, 0],
-        torsoYaw: s * 0.42,
+        pelvis: [0, 90 - Math.abs(Math.cos(a)) * 4, 0],
+        torsoYaw: Math.cos(a) * 0.42, /* the shoulder of the arm that is behind turns back */
         lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
-        lHand: [-22, Math.sin(a) * 44, Math.cos(a) * 34],
-        rHand: [22, -Math.sin(a) * 44, -Math.cos(a) * 34],
-        lElbowPole: [-0.6, -0.4, -0.5],
-        rElbowPole: [0.6, -0.4, -0.5]
+        lHand: aimArm(-1, dir(-1), 55), rHand: aimArm(1, dir(1), 55),
+        lElbowPole: [-1, -0.3, 0], rElbowPole: [1, -0.3, 0]
       });
     }
   },
 
-  /* 9. Chiropractors — 1st half standing elbow whips, 2nd half 45° hinge thoracic reaches */
+  /* 9. Chiropractors — one elbow leads forward and the shoulder and torso turn with it, while the other
+     arm extends behind, arms parallel to the floor.
+     1st half standing, 2nd half with bent knees and the torso tipped 45°, looking at the feet */
   Chiropractors: {
-    p: 1.0,
+    p: 1.4,
     labels: ['Standing', '45° Hinge'],
     defaultCam: 'threeq',
     eval(u, cyc, rev){
-      if(!rev){
-        /* Standing: whip elbows back opening chest, soft knee bounce */
-        const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
-        return P({
-          pelvis: [0, 91 - s * 7, 0],
-          spinePitch: -0.08 + s * 0.14,
-          lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
-          lHand: [-18 - s * 14, -4, 18 - s * 28],
-          rHand: [18 + s * 14, -4, 18 - s * 28],
-          lElbowPole: [-0.8, 0.1, -0.9],
-          rElbowPole: [0.8, 0.1, -0.9]
-        });
-      } else {
-        /* 45° Hinge: alternating reach straight up/back toward sky */
-        const w = Math.sin(u * Math.PI * 2);
-        const lUp = Math.max(0, w), rUp = Math.max(0, -w);
-        return P({
-          pelvis: [0, 82, -16],
-          spinePitch: 0.78,
-          torsoYaw: w * 0.55,
-          lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
-          lHand: [-20 - lUp * 12, -32 + lUp * 80, 12 - lUp * 16],
-          rHand: [20 + rUp * 12, -32 + rUp * 80, 12 - rUp * 16],
-          lElbowPole: [-0.7, 0.2, -0.5],
-          rElbowPole: [0.7, 0.2, -0.5]
-        });
-      }
+      const w = Math.sin(u * PI * 2); /* +1 = left elbow and shoulder forward, right arm long; -1 = the other way */
+      /* Right arm at shoulder height: lead 1 = elbow ahead and hand by the chest, -1 = long behind the body.
+         The hand opens in an arc in front of the chest, so the elbow only bends the way a real one does */
+      const arm = lead => {
+        const open = (1 - lead) / 2;
+        const a = -0.5 + open * 2.5; /* direction of the hand from the shoulder: 0 = ahead, PI/2 = to the side */
+        const dir = [Math.sin(a), 0, Math.cos(a)];
+        return { hand: aimArm(1, dir, 15 + open * (ARM_REACH - 15)), elbow: [dir[2], 0, -dir[0]] };
+      };
+      const mirror = v => [-v[0], v[1], v[2]];
+      const left = arm(w), right = arm(-w);
+      const bounce = w * w * 2;
+      return P({
+        pelvis: rev ? [0, 82 - bounce, -18] : [0, 89 - bounce, 0],
+        spinePitch: rev ? PI / 4 : 0,
+        headPitch: rev ? 0.4 : 0,
+        twist: w * 0.95, /* the leading shoulder comes forward with its elbow; hips stay square */
+        lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
+        lHand: mirror(left.hand), rHand: right.hand,
+        lElbowPole: mirror(left.elbow), rElbowPole: right.elbow
+      });
     }
   },
 
-  /* 10. Ragdoll Twists — brisk torso turns with loose wrapping arms */
+  /* 10. Ragdoll Twists — torso turns left and right; the loose arms follow: one palm lands on the chest
+     while the back of the other hand touches the back */
   'Ragdoll Twists': {
-    p: 1.25,
+    p: 1.5,
     defaultCam: 'front',
     eval(u){
-      const w = Math.sin(u * Math.PI * 2);
-      const lag = Math.sin(u * Math.PI * 2 - 0.55);
+      const w = Math.sin(u * PI * 2); /* +1 = turned right (right shoulder back) */
+      /* The arms arrive just after the torso and rest there for a moment */
+      const follow = Math.max(-1, Math.min(1, 1.12 * Math.sin(u * PI * 2 - 0.4)));
+      const CHEST = [-6, 3, 17.5], SIDE = [38, -33, 2], BACK = [5, -19, -16];
+      /* Right arm: k = 1 palm on the chest, 0 hanging out to the side, -1 back of the hand on the back */
+      const arm = k => ({
+        hand: V.add(V.add(V.mul(CHEST, k * (k + 1) / 2), V.mul(SIDE, 1 - k * k)), V.mul(BACK, k * (k - 1) / 2)),
+        elbow: [1, -0.5 * Math.max(0, k), k > 0 ? k * 0.5 : k * 0.7]
+      });
+      const mirror = v => [-v[0], v[1], v[2]];
+      const left = arm(follow), right = arm(-follow);
       return P({
-        pelvis: [0, 89, 0],
+        pelvis: [0, 90, 0],
         pelvisYaw: w * 0.22,
         torsoYaw: w * 0.78,
         lFoot: [-17, 5, 0], rFoot: [17, 5, 0],
-        lHand: [-18 + lag * 24, -22, 8 + lag * 16],
-        rHand: [18 + lag * 24, -22, 8 - lag * 16],
-        lElbowPole: [-0.8, -0.5, -0.2],
-        rElbowPole: [0.8, -0.5, -0.2]
+        lHand: mirror(left.hand), rHand: right.hand,
+        lElbowPole: mirror(left.elbow), rElbowPole: right.elbow
       });
     }
   },
@@ -1130,21 +1126,18 @@ const ANIM = {
     p: 2.5,
     defaultCam: 'side',
     eval(u){
-      const keys = [
-        /* 0: Reach tall & open chest */
-        P({ pelvis:[0,91,4], spinePitch:-0.26, headPitch:-0.25, lFoot:[-14,5,0], rFoot:[14,5,0],
-            lHand:[-16, 54, -10], rHand:[16, 54, -10], lElbowPole:[-0.6,0,-0.4], rElbowPole:[0.6,0,-0.4] }),
-        /* 1: Dive forward arms leading */
-        P({ pelvis:[0,84,-14], spinePitch:0.82, headPitch:0.15, lFoot:[-14,5,0], rFoot:[14,5,0],
-            lHand:[-16, 22, 46], rHand:[16, 22, 46], lElbowPole:[-0.5,-0.5,0], rElbowPole:[0.5,-0.5,0] }),
-        /* 2: Deep forward fold */
-        P({ pelvis:[0,78,-18], spinePitch:1.72, headPitch:0.35, lFoot:[-14,5,0], rFoot:[14,5,0],
-            lHand:[-14, -44, 18], rHand:[14, -44, 18], lElbowPole:[-0.4,-0.3,-0.6], rElbowPole:[0.4,-0.3,-0.6] }),
-        /* 3: Ripple up through chest */
-        P({ pelvis:[0,86,6], spinePitch:0.25, headPitch:-0.2, lFoot:[-14,5,0], rFoot:[14,5,0],
-            lHand:[-18, -12, 32], rHand:[18, -12, 32], lElbowPole:[-0.6,-0.5,-0.4], rElbowPole:[0.6,-0.5,-0.4] })
-      ];
-      return sampleKeyframes(keys, [0.24, 0.24, 0.26, 0.26], u, false);
+      /*            reach tall, dive,  fold,  ripple up from the hips */
+      const times = [0,         0.24,  0.48,  0.74];
+      const at = (...v)=> loopCurve(times, v, u);
+      const pitch = at(-0.26, 1.0, 2.55, 0.75);
+      const arm = at(3.3, 2.5, 0.1, 0.35) + (at(0, 0, 1, 1) * pitch); /* arms by the ears, then hanging to the floor */
+      return P({
+        pelvis: [0, at(91, 86, 84, 84), at(5, -14, -14, 5)],
+        spinePitch: pitch, headPitch: at(-0.25, 0, 0.15, 0.3),
+        lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
+        lHand: swingArm(-1, arm, 17), rHand: swingArm(1, arm, 17),
+        lElbowPole: [-1, 0, -0.2], rElbowPole: [1, 0, -0.2]
+      });
     }
   },
 
@@ -1153,21 +1146,20 @@ const ANIM = {
     p: 2.6,
     defaultCam: 'front',
     eval(u){
-      const keys = [
-        /* 0: T-pose center */
-        P({ pelvis:[0,91,0], spineRoll:0, lFoot:[-17,5,0], rFoot:[17,5,0],
-            lHand:[-54, 8, 0], rHand:[54, 8, 0], lElbowPole:[0,-1,-0.3], rElbowPole:[0,-1,-0.3] }),
-        /* 1: Deep bend right, left arm overhead */
-        P({ pelvis:[-6,90,0], spineRoll:0.52, lFoot:[-17,5,0], rFoot:[17,5,0],
-            lHand:[10, 52, 4], rHand:[24, -42, 4], lElbowPole:[-0.3,0.7,-0.4], rElbowPole:[0.7,-0.4,-0.4] }),
-        /* 2: T-pose center */
-        P({ pelvis:[0,91,0], spineRoll:0, lFoot:[-17,5,0], rFoot:[17,5,0],
-            lHand:[-54, 8, 0], rHand:[54, 8, 0], lElbowPole:[0,-1,-0.3], rElbowPole:[0,-1,-0.3] }),
-        /* 3: Deep bend left, right arm overhead */
-        P({ pelvis:[6,90,0], spineRoll:-0.52, lFoot:[-17,5,0], rFoot:[17,5,0],
-            lHand:[-24, -42, 4], rHand:[-10, 52, 4], lElbowPole:[-0.7,-0.4,-0.4], rElbowPole:[0.3,0.7,-0.4] })
-      ];
-      return sampleKeyframes(keys, [0.22, 0.28, 0.22, 0.28], u, false);
+      const w = Math.sin(u * PI * 2);
+      const s = (w + Math.sin(PI / 2 * w)) / 2; /* +1 = bent right, 0 = T-pose, -1 = bent left; lingers in the bends */
+      /* Arm angle from hanging: 90° in the T-pose, overhead on the long side, down the thigh on the short side */
+      const hand = (side, bend)=>{
+        const a = PI / 2 + (bend < 0 ? -bend * 1.68 : -bend * 0.8);
+        return aimArm(side, [side * Math.sin(a), -Math.cos(a), 0.06]);
+      };
+      return P({
+        pelvis: [-s * 6, 90.5, 0],
+        spineRoll: s * 0.66,
+        lFoot: [-17, 5, 0], rFoot: [17, 5, 0],
+        lHand: hand(-1, -s), rHand: hand(1, s),
+        lElbowPole: [0, -0.3, -1], rElbowPole: [0, -0.3, -1]
+      });
     }
   },
 
@@ -1176,21 +1168,21 @@ const ANIM = {
     p: 3.4,
     defaultCam: 'threeq',
     eval(u){
-      const keys = [
-        /* 0: Standing center */
-        P({ pelvis:[0,91,0], lFoot:[-12,5,0], rFoot:[12,5,0],
-            lHand:[-22,-36,4], rHand:[22,-36,4] }),
-        /* 1: Right leg steps BACK, right arm reaches straight overhead */
-        P({ pelvis:[0,56,-8], spinePitch:-0.08, spineRoll:-0.12, lFoot:[-12,5,32], rFoot:[12,8,-42], heel:0.5,
-            lHand:[-18,-26,18], rHand:[10,56,-2], lElbowPole:[-0.6,-0.5,-0.4], rElbowPole:[0.4,0.3,-0.6] }),
-        /* 2: Standing center */
-        P({ pelvis:[0,91,0], lFoot:[-12,5,0], rFoot:[12,5,0],
-            lHand:[-22,-36,4], rHand:[22,-36,4] }),
-        /* 3: Left leg steps BACK, left arm reaches straight overhead */
-        P({ pelvis:[0,56,-8], spinePitch:-0.08, spineRoll:0.12, lFoot:[-12,8,-42], rFoot:[12,5,32], heel:0.5,
-            lHand:[-10,56,-2], rHand:[18,-26,18], lElbowPole:[-0.4,0.3,-0.6], rElbowPole:[0.6,-0.5,-0.4] })
-      ];
-      return sampleKeyframes(keys, [0.2, 0.3, 0.2, 0.3], u, false);
+      const side = u < 0.5 ? 1 : -1; /* right leg back first, then left */
+      const d = Math.sin(u * PI * 2) ** 2; /* 0 = standing, 1 = deep lunge */
+      const front = [-side * 12, 5, 18];
+      const back = [side * 12, 5 + d * 7 + Math.sin(d * PI) * 6, 18 - d * 74]; /* only the back foot steps */
+      const reach = swingArm(side, 0.1 + d * (PI - 0.1), 21);
+      const rest = swingArm(-side, 0.1, 25);
+      return P({
+        pelvis: [0, 91 - d * 34, 18 - d * 34],
+        spinePitch: -0.05 * d,
+        spineRoll: -side * 0.12 * d,
+        heel: d,
+        lFoot: side < 0 ? back : front, rFoot: side < 0 ? front : back,
+        lHand: side < 0 ? reach : rest, rHand: side < 0 ? rest : reach,
+        lElbowPole: [-1, 0, -0.3], rElbowPole: [1, 0, -0.3]
+      });
     }
   },
 
@@ -1217,11 +1209,11 @@ const ANIM = {
     defaultCam: 'front',
     eval(u){
       const w = Math.sin(u * Math.PI * 2); /* -1 = deep left, +1 = deep right */
-      const low = 46 + (1 - Math.abs(w)) * 10;
+      const low = 42 + (1 - Math.abs(w)) * 14;
       return P({
         pelvis: [w * 34, low, -12],
         spinePitch: 0.34,
-        lFoot: [-46, 5, 0], rFoot: [46, 5, 0],
+        lFoot: [-53, 5, 0], rFoot: [53, 5, 0],
         lKneePole: [-0.5, 0.2, 1.0], rKneePole: [0.5, 0.2, 1.0],
         lHand: [-10, -8, 26], rHand: [10, -8, 26],
         lElbowPole: [-0.8, -0.4, 0.2], rElbowPole: [0.8, -0.4, 0.2]
@@ -1240,8 +1232,9 @@ function buildSkeleton(pose){
   const rHip = V.add(pel, V.mul(pR,  11));
 
   /* Torso transform: pelvisYaw + torsoYaw, spinePitch, spineRoll */
-  const rotTorso = (v, frac)=>{
-    let q = V.rotZ(v, -pose.spineRoll * frac);
+  const rotTorso = (v, frac, twist = pose.twist)=>{
+    let q = V.rotY(v, twist * frac);
+    q = V.rotZ(q, -pose.spineRoll * frac);
     q = V.rotX(q, pose.spinePitch * frac);
     q = V.rotY(q, pose.pelvisYaw + pose.torsoYaw * frac);
     return q;
@@ -1249,9 +1242,11 @@ function buildSkeleton(pose){
   const waist = V.add(pel, rotTorso([0, 14, 0], 0.35));
   const chest = V.add(waist, rotTorso([0, 22, 0], 0.72));
   const neck  = V.add(chest, rotTorso([0, 17, 0], 1.0));
-  const headFwd = rotTorso([0, 0, 1], 1.0);
-  const headUp  = V.rotX(rotTorso([0, 1, 0], 1.0), pose.headPitch);
-  const head  = V.add(neck, V.mul(V.norm(headUp), 16));
+  /* The head keeps facing ahead when the chest twists, and nods with headPitch */
+  const headFwd = V.rotX(rotTorso([0, 0, 1], 1.0, 0), pose.headPitch);
+  const headR = rotTorso([1, 0, 0], 1.0, 0);
+  const headU = V.rotX(rotTorso([0, 1, 0], 1.0), pose.headPitch);
+  const head  = V.add(neck, V.mul(headU, 16));
 
   const shR = rotTorso([1, 0, 0], 1.0);
   const shF = rotTorso([0, 0, 1], 1.0);
@@ -1274,15 +1269,15 @@ function buildSkeleton(pose){
   const [rKnee, rAnkle] = solveIK3D(rHip, pose.rFoot, 44, 42, V.rotY(pose.rKneePole, pose.pelvisYaw));
 
   const footFwd = V.mul(pF, 12);
-  const lToe = [lAnkle[0] + footFwd[0], 3, lAnkle[2] + footFwd[2]];
-  const rToe = [rAnkle[0] + footFwd[0], 3, rAnkle[2] + footFwd[2]];
+  const lToe = [lAnkle[0] + footFwd[0], 3 + pose.air, lAnkle[2] + footFwd[2]];
+  const rToe = [rAnkle[0] + footFwd[0], 3 + pose.air, rAnkle[2] + footFwd[2]];
 
   const kbGrip = V.mul(V.add(lHand, rHand), 0.5);
   const kbDirW = toWorldDir(pose.kbDir);
   const kbBell = V.add(kbGrip, V.mul(kbDirW, 13.5));
 
   return {
-    pel, waist, chest, neck, head, headFwd, shR, shU, shF, pR,
+    pel, waist, chest, neck, head, headFwd, headR, headU, shR, shU, shF, pR,
     lHip, rHip, lKnee, rKnee, lAnkle, rAnkle, lToe, rToe,
     lShoulder, rShoulder, lElbow, rElbow, lHand, rHand,
     kb: pose.kb, kbGrip, kbBell, kbDirW
@@ -1586,11 +1581,11 @@ function drawFig(tOverride){
 
     /* 3D Head with Trevor hair & full beard oriented to headFwd */
     const ph = proj(sk.head);
-    const pTop = proj(V.add(sk.head, V.mul(sk.shU, 10.5)));
-    const pJaw = proj(V.add(sk.head, V.add(V.mul(sk.shU, -6.5), V.mul(sk.headFwd, 6.5))));
-    const pBack = proj(V.add(sk.head, V.add(V.mul(sk.shU, 2), V.mul(sk.headFwd, -7.5))));
-    const pEyeL = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.shR, -4.0)), V.mul(sk.shU, 1.5))));
-    const pEyeR = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.shR,  4.0)), V.mul(sk.shU, 1.5))));
+    const pTop = proj(V.add(sk.head, V.mul(sk.headU, 10.5)));
+    const pJaw = proj(V.add(sk.head, V.add(V.mul(sk.headU, -6.5), V.mul(sk.headFwd, 6.5))));
+    const pBack = proj(V.add(sk.head, V.add(V.mul(sk.headU, 2), V.mul(sk.headFwd, -7.5))));
+    const pEyeL = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.headR, -4.0)), V.mul(sk.headU, 1.5))));
+    const pEyeR = proj(V.add(sk.head, V.add(V.add(V.mul(sk.headFwd, 10.2), V.mul(sk.headR,  4.0)), V.mul(sk.headU, 1.5))));
     const headFacing = V.dot(sk.headFwd, camDir);
 
     items.push({
