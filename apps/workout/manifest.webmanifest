@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Avraverse Workout",
-  "short_name": "Workout",
+  "name": "Avra Workout",
+  "short_name": "Avra Workout",
   "description": "Offline kettlebell and mobility timer with EMOM intervals, rest skips, and local workout history.",
   "start_url": "/",
   "scope": "/",

@@ -1,4 +1,4 @@
-import { brand } from "@avraverse/platform/brand";
+import { appNames } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import {
   completeStep,
@@ -22,7 +22,7 @@ logo.width = 96;
 logo.height = 96;
 
 const name = document.createElement("h1");
-name.textContent = brand.name;
+name.textContent = appNames.myDay;
 
 const app = document.querySelector<HTMLElement>("#app");
 if (app) {
@@ -41,4 +41,10 @@ if (app) {
     undefined,
     (routine, change) => editRoutine(routine, change, routineStore),
   );
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
 }

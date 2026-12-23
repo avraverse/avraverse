@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avra My Day">
+  <rect width="512" height="512" rx="114" fill="#0a1432"/>
+  <rect x="22" y="22" width="468" height="468" rx="92" fill="none" stroke="#f2c14e" stroke-width="20"/>
+  <g transform="translate(242 346) scale(1.04)">
+    <path d="M-100 0 A100 100 0 0 1 100 0 Z" fill="#f2c14e"/>
+    <g stroke="#f2c14e" stroke-width="28" stroke-linecap="round">
+      <path d="M0 -138 V-178" transform="rotate(-72)"/>
+      <path d="M0 -138 V-178" transform="rotate(-36)"/>
+      <path d="M0 -138 V-178" transform="rotate(0)"/>
+      <path d="M0 -138 V-178" transform="rotate(36)"/>
+      <path d="M0 -138 V-178" transform="rotate(72)"/>
+    </g>
+    <path d="M-104 30 Q0 14 104 30" fill="none" stroke="#0a1432" stroke-width="66"/>
+    <path d="M-156 53 Q0 9 156 53" fill="none" stroke="#f8f1e5" stroke-width="34" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(396 116) scale(1.06)">
+    <circle r="54" fill="#f8f1e5"/>
+    <circle cx="-33" cy="-19" r="8" fill="#d9d2ee"/>
+    <circle cx="34" cy="-14" r="5.5" fill="#d9d2ee"/>
+    <path d="M0 -36 L30 31 H14 L0 -2 L-14 31 H-30 Z" fill="#0a1432" stroke="#0a1432" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M0 9 L3.4 18.6 L13 22 L3.4 25.4 L0 35 L-3.4 25.4 L-13 22 L-3.4 18.6 Z" fill="#0a1432"/>
+  </g>
+</svg>

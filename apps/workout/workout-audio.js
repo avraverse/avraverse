@@ -1,4 +1,4 @@
-/* Avraverse Workout — voice, media session, keep-alive audio, wake lock.
+/* Avra Workout — voice, media session, keep-alive audio, wake lock.
    Loaded as a static file (no build step). Safe to call when APIs are missing. */
 (function (global) {
   'use strict';
@@ -103,9 +103,9 @@
     var meta = info || {};
     try {
       global.navigator.mediaSession.metadata = new global.MediaMetadata({
-        title: meta.title || 'Workout',
-        artist: 'Avraverse Workout',
-        album: meta.album || 'Avraverse Workout',
+        title: meta.title || 'Avra Workout',
+        artist: 'Avra Workout',
+        album: meta.album || 'Avra Workout',
         artwork: artwork()
       });
     } catch (e) {}

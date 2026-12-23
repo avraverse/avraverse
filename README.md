@@ -15,7 +15,8 @@ What is in the repository today:
 - A pnpm and Turborepo monorepo.
 - `packages/routines` — the My Day routine domain, with tests.
 - `packages/platform` — the shared brand (the name and the logo).
-- `apps/web` — a minimal Vite app that shows the brand name and logo.
+- `apps/web` — the installable Avra My Day PWA: daily routines, brand logo, and home-screen icons.
+- `apps/workout` — the installable Avra Workout PWA: kettlebell and mobility timer.
 - GitHub Actions that run `pnpm lint`, `pnpm typecheck` and `pnpm test` on every push (`.github/workflows/ci.yml`).
 
 Cooking, the pantry, learning modules, and the public portal are later phases. They are described in the roadmap and are not in this tree yet.
@@ -33,7 +34,7 @@ pnpm test
 pnpm typecheck
 ```
 
-`pnpm test` and `pnpm typecheck` run the matching script in each package through Turborepo.
+`pnpm test`, `pnpm typecheck` and `pnpm build` run the matching script in each package through Turborepo.
 `pnpm lint` runs Biome once from the root (`biome.jsonc`). It also checks the layer rules from `CLAUDE.md`: the domain imports nothing outside itself, and the application layer imports only its own domain.
 
 To start the web app, use the `dev` script in `apps/web` (`vite`):
