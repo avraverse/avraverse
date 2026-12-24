@@ -1211,142 +1211,6 @@ describe('softDeleteTransactionAction', () => {
     expect(fromCalls).not.toContain('products');
   });
 
-  it('soft-deletes each linked product via rpc when removeStock is true', async () => {
-    // BUG-1.3: replaces UPDATE current_stock with soft_delete_product RPC
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
-            }
-            if (table === 'transaction_items') {
-              return Promise.resolve(resolve({
-                data: [
-                  { id: 'i-1', product_id: 'p-1', product_name: 'Leche', quantity: 2 },
-                  { id: 'i-2', product_id: 'p-2', product_name: 'Pan', quantity: 3 },
-                ],
-                error: null,
-              }));
-            }
-            return Promise.resolve(resolve({ data: null, error: null }));
-          }),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', true);
-    expect(result.error).toBeUndefined();
-    // Two items with product_id → two soft_delete_product RPC calls
-    expect(rpc).toHaveBeenCalledWith('soft_delete_product', { p_id: 'p-1' });
-    expect(rpc).toHaveBeenCalledWith('soft_delete_product', { p_id: 'p-2' });
-  });
-
-  it('skips items with null product_id when soft-deleting products', async () => {
-    // BUG-1.3: items without product_id are filtered out before RPC calls
-    const rpcCalls: Array<[string, unknown]> = [];
-    const rpc = vi.fn().mockImplementation((fnName: string, args: unknown) => {
-      rpcCalls.push([fnName, args]);
-      return Promise.resolve({ error: null });
-    });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
-            }
-            if (table === 'transaction_items') {
-              return Promise.resolve(resolve({
-                data: [
-                  { id: 'i-1', product_id: null, product_name: 'Producto Raro', quantity: 1 },
-                  { id: 'i-2', product_id: 'p-2', product_name: 'Leche', quantity: 2 },
-                ],
-                error: null,
-              }));
-            }
-            return Promise.resolve(resolve({ data: null, error: null }));
-          }),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', true);
-    expect(result.error).toBeUndefined();
-    // Only p-2 gets a soft_delete_product call — null product_id item is skipped
-    const productDeleteCalls = rpcCalls.filter(([fn]) => fn === 'soft_delete_product');
-    expect(productDeleteCalls).toHaveLength(1);
-    expect(productDeleteCalls[0][1]).toEqual({ p_id: 'p-2' });
-  });
-
-  it('does not perform any product UPDATE when removeStock is true (old stock decrement removed)', async () => {
-    // BUG-1.3 regression guard: the UPDATE current_stock approach is gone
-    const updateCalled = vi.fn();
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          update: vi.fn().mockImplementation(() => {
-            updateCalled();
-            return qb;
-          }),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
-            }
-            if (table === 'transaction_items') {
-              return Promise.resolve(resolve({
-                data: [{ id: 'i-1', product_id: 'p-1', product_name: 'Leche', quantity: 10 }],
-                error: null,
-              }));
-            }
-            return Promise.resolve(resolve({ data: null, error: null }));
-          }),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', true);
-    expect(result.error).toBeUndefined();
-    // No UPDATE calls on products — soft-delete RPC handles everything in DB
-    expect(updateCalled).not.toHaveBeenCalled();
-    expect(rpc).toHaveBeenCalledWith('soft_delete_product', { p_id: 'p-1' });
-  });
-
   it('returns error when rpc(soft_delete_transaction) fails', async () => {
     const rpc = vi.fn().mockResolvedValue({ error: { message: 'rpc failed' } });
 
@@ -1390,6 +1254,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           update: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
@@ -1477,134 +1342,76 @@ describe('softDeleteTransactionAction', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // BUG-1.3 Fase 2 — removeStock rewrite: soft_delete_product RPC
+  // removeStock: takes the amount bought out of the stock and keeps the products
   // ---------------------------------------------------------------------------
 
-  it('removes stock: calls soft_delete_product rpc for each product when removeStock=true', async () => {
-    const rpc = vi.fn().mockImplementation((fnName: string) => {
-      // Both soft_delete_transaction and soft_delete_product succeed
-      return Promise.resolve({ error: null });
+  describe('with removeStock', () => {
+    /** A purchase of 2 milk (5 in stock), 3 bread (1 in stock) and something that is not in the pantry. */
+    function setupPurchase(failingProduct?: string) {
+      const rpc = vi.fn().mockResolvedValue({ error: null });
+      const stockUpdates: Record<string, number> = {};
+      const tables: Record<string, unknown> = {
+        household_members: { household_id: 'hh-1' },
+        transaction_items: [
+          { id: 'i-1', product_id: 'p-1', product_name: 'Leche', quantity: 2 },
+          { id: 'i-2', product_id: 'p-2', product_name: 'Pan', quantity: 3 },
+          { id: 'i-3', product_id: null, product_name: 'Producto Raro', quantity: 1 },
+        ],
+        products: [
+          { id: 'p-1', name: 'Leche', category: 'frescos', current_stock: 5 },
+          { id: 'p-2', name: 'Pan', category: 'despensa', current_stock: 1 },
+          { id: 'p-9', name: 'Arroz', category: 'despensa', current_stock: 4 },
+        ],
+      };
+      vi.mocked(createClient).mockResolvedValue({
+        auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }) },
+        from: vi.fn().mockImplementation((table: string) => {
+          const qb = makeQueryBuilder({ data: tables[table], error: null });
+          qb.update = vi.fn((change: { current_stock: number }) => {
+            const update: any = {
+              eq: vi.fn((column: string, value: string) => {
+                if (column === 'id') update.id = value;
+                return update;
+              }),
+              then: (resolve: (v: unknown) => unknown) => {
+                if (update.id === failingProduct) {
+                  return Promise.resolve(resolve({ data: null, error: { message: 'update failed' } }));
+                }
+                stockUpdates[update.id] = change.current_stock;
+                return Promise.resolve(resolve({ data: null, error: null }));
+              },
+            };
+            return update;
+          });
+          return qb;
+        }),
+        rpc,
+      } as any);
+      return { rpc, stockUpdates };
+    }
+
+    it('takes out only the amount bought, never below zero, and deletes no product', async () => {
+      const { rpc, stockUpdates } = setupPurchase();
+      expect(await softDeleteTransactionAction('tx-1', true)).toEqual({});
+      expect(stockUpdates).toEqual({ 'p-1': 3, 'p-2': 0 });
+      expect(rpc.mock.calls).toEqual([['soft_delete_transaction', { t_id: 'tx-1' }]]);
     });
 
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
-            }
-            if (table === 'transaction_items') {
-              return Promise.resolve(resolve({
-                data: [
-                  { id: 'i-1', product_id: 'p-1', quantity: 2 },
-                  { id: 'i-2', product_id: 'p-2', quantity: 1 },
-                ],
-                error: null,
-              }));
-            }
-            return Promise.resolve(resolve({ data: null, error: null }));
-          }),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', true);
-    expect(result.error).toBeUndefined();
-    expect(rpc).toHaveBeenCalledWith('soft_delete_product', { p_id: 'p-1' });
-    expect(rpc).toHaveBeenCalledWith('soft_delete_product', { p_id: 'p-2' });
-  });
-
-  it('removes stock: aborts and returns error if any rpc call fails', async () => {
-    let rpcCallCount = 0;
-    const rpc = vi.fn().mockImplementation((fnName: string, args: { p_id?: string; t_id?: string }) => {
-      if (fnName === 'soft_delete_transaction') return Promise.resolve({ error: null });
-      // soft_delete_product: first succeeds, second fails, third should NOT be called
-      rpcCallCount++;
-      if (rpcCallCount === 1) return Promise.resolve({ error: null });
-      if (rpcCallCount === 2) return Promise.resolve({ error: { message: 'product delete failed' } });
-      return Promise.resolve({ error: null }); // third — should never reach here
+    it('names the products whose stock did not change, and still updates the others', async () => {
+      const { stockUpdates } = setupPurchase('p-1');
+      const result = await softDeleteTransactionAction('tx-1', true);
+      expect(result.code).toBe('stock_update_failed');
+      expect(result.error).toBe(
+        'El gasto se eliminó, pero no se pudo descontar el stock de: Leche',
+      );
+      expect(stockUpdates).toEqual({ 'p-2': 0 });
     });
 
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
-            }
-            if (table === 'transaction_items') {
-              return Promise.resolve(resolve({
-                data: [
-                  { id: 'i-1', product_id: 'p-1', quantity: 2 },
-                  { id: 'i-2', product_id: 'p-2', quantity: 1 },
-                  { id: 'i-3', product_id: 'p-3', quantity: 3 },
-                ],
-                error: null,
-              }));
-            }
-            return Promise.resolve(resolve({ data: null, error: null }));
-          }),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', true);
-    expect(result.ok).toBe(false);
-    expect((result as any).code).toBe('product_delete_failed');
-    expect(result.error).toBe('product delete failed');
-    // Third item (p-3) must NOT have been processed
-    expect(rpcCallCount).toBe(2);
-  });
-
-  it('removes stock: does not call soft_delete_product when removeStock=false', async () => {
-    const rpcCalls: string[] = [];
-    const rpc = vi.fn().mockImplementation((fnName: string) => {
-      rpcCalls.push(fnName);
-      return Promise.resolve({ error: null });
+    it('leaves the stock alone when removeStock is false', async () => {
+      const { stockUpdates } = setupPurchase();
+      await softDeleteTransactionAction('tx-1', false);
+      expect(stockUpdates).toEqual({});
     });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) =>
-            Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null })),
-          ),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    await softDeleteTransactionAction('tx-1', false);
-    expect(rpcCalls).not.toContain('soft_delete_product');
   });
 });
 

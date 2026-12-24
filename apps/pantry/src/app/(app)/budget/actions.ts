@@ -8,11 +8,11 @@ import {
   getBudgetPurchases,
   getBudgetSummary,
   isCalendarDate,
-  ItemsNotRemovedError,
   manualExpense,
   PantryError,
   planBudget,
   removePurchase,
+  StockNotTakenOutError,
 } from '@avraverse/pantry';
 import { revalidatePath } from 'next/cache';
 import { getTranslate } from '@/i18n/server';
@@ -111,24 +111,29 @@ export async function getTransactionItemsAction(
   }
 }
 
-export type SoftDeleteErrorCode = 'transaction_gone' | 'product_delete_failed';
+export type SoftDeleteErrorCode = 'transaction_gone' | 'stock_update_failed';
 
-/** Removes a purchase and, with `removeStock`, the products that were bought in it. */
+/** Removes a purchase and, with `removeStock`, takes what was bought in it out of the stock. */
 export async function softDeleteTransactionAction(
   transactionId: string,
   removeStock: boolean,
-): Promise<{ ok?: never; error?: string; code?: SoftDeleteErrorCode } | { ok: false; code: 'product_delete_failed'; error: string }> {
+): Promise<{ error?: string; code?: SoftDeleteErrorCode }> {
   const t = await getTranslate();
   if (!transactionId || transactionId.trim() === '') {
     return { error: t('El id de la transacción es requerido') };
   }
 
   try {
-    const { ports } = await openFamilyPantry();
-    await removePurchase(ports, transactionId, { withItems: removeStock });
+    const { familyGroupId, ports } = await openFamilyPantry();
+    await removePurchase(ports, familyGroupId, transactionId, { takeOutStock: removeStock });
   } catch (error) {
-    if (error instanceof ItemsNotRemovedError) {
-      return { ok: false, code: 'product_delete_failed', error: error.message };
+    if (error instanceof StockNotTakenOutError) {
+      return {
+        error: t('El gasto se eliminó, pero no se pudo descontar el stock de: {names}', {
+          names: error.itemNames.join(', '),
+        }),
+        code: 'stock_update_failed',
+      };
     }
     if (error instanceof PantryError && error.code === 'purchase-not-found') {
       return {

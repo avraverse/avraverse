@@ -73,8 +73,6 @@ export interface PurchaseRepository {
   remove(purchaseId: string): Promise<void>;
   /** What was bought, the most expensive line first. */
   lines(purchaseId: string): Promise<PurchaseLine[]>;
-  /** The pantry items that were bought in it. */
-  itemIds(purchaseId: string): Promise<string[]>;
 }
 
 export interface LowStockNotifier {

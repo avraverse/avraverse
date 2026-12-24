@@ -53,5 +53,5 @@ export async function openFamilyPantry() {
     .limit(1)
     .maybeSingle();
   if (!membership) throw new AccessError('no-family-group');
-  return { userId, familyGroupId: membership.household_id as string, ports };
+  return { supabase, userId, familyGroupId: membership.household_id as string, ports };
 }

@@ -69,8 +69,8 @@ export default function NotificationPermission() {
       const subscription = await registration.pushManager.getSubscription();
       if (subscription) {
         await subscription.unsubscribe();
-        await fetch('/api/push/subscribe', {
-          method: 'DELETE',
+        await fetch('/api/push/unsubscribe', {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ endpoint: subscription.endpoint }),
         });

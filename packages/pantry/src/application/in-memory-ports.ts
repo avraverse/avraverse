@@ -5,6 +5,7 @@ import {
   PantryItem,
   type PantryItemProps,
   type Purchase,
+  type PurchaseLine,
 } from "../domain";
 import type {
   BudgetRepository,
@@ -47,7 +48,7 @@ export const inMemoryPorts = (start: { items?: PantryItem[]; purchases?: Purchas
     consumptions: [] as Consumption[],
     prices: [] as { itemId: string; price: number }[],
     tickets: [] as { total: number; lines: readonly NewPurchaseLine[] }[],
-    bought: new Map<string, string[]>(),
+    bought: new Map<string, PurchaseLine[]>(),
   };
 
   const items: PantryItemRepository = {
@@ -146,10 +147,8 @@ export const inMemoryPorts = (start: { items?: PantryItem[]; purchases?: Purchas
     async remove(id) {
       if (!purchased.delete(id)) throw new PantryError("purchase-not-found");
     },
-    async lines() {
-      return [];
-    },
-    async itemIds(id) {
+    async lines(id) {
+      guard("purchases.lines");
       return saved.bought.get(id) ?? [];
     },
   };

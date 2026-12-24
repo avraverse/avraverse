@@ -12,6 +12,14 @@ import {
 import { createClient } from '@/lib/supabase/server';
 
 vi.mock('@/lib/supabase/server');
+const { sendNotification, afterResponse } = vi.hoisted(() => ({
+  sendNotification: vi.fn(),
+  afterResponse: [] as Promise<void>[],
+}));
+vi.mock('@/lib/webpush', () => ({ getWebPush: () => ({ sendNotification }) }));
+vi.mock('next/server', () => ({
+  after: (task: () => Promise<void>) => void afterResponse.push(task()),
+}));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
@@ -460,43 +468,58 @@ describe('consumeProductAction — additional branches', () => {
     expect(result.error).toBe('update failed');
   });
 
-  it('triggers low-stock notification when stock drops below min_stock', async () => {
-    // product: current_stock=2, min_stock=2 → after consume, newStock=1 < min_stock=2
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
+  /** The answers for the family, the product, the stock update and the consumption record. */
+  function consumeFrom(product: { current_stock: number; min_stock: number }) {
+    for (const data of [
+      { household_id: 'hh-1' },
+      { id: 'p-1', name: 'Leche', unit: 'L', ...product },
+      null,
+      null,
+    ]) {
+      mockThen.mockImplementationOnce((resolve) => resolve({ data, error: null }));
+    }
+  }
+  const subscription = { endpoint: 'https://push.example/1', p256dh: 'key', auth: 'secret' };
 
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Fetch product (stock=2, min_stock=2)
-      .mockImplementationOnce((resolve) =>
-        resolve({ data: { id: 'p-1', current_stock: 2, min_stock: 2, name: 'Leche', unit: 'L' }, error: null }))
-      // Update OK
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // Log consumption
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
+  it('sends a push to the signed-in person when the stock drops below the minimum', async () => {
+    consumeFrom({ current_stock: 2, min_stock: 2 });
+    mockThen.mockImplementationOnce((resolve) => resolve({ data: [subscription], error: null }));
+    sendNotification.mockResolvedValue({ statusCode: 201 });
 
-    const result = await consumeProductAction('p-1');
-    expect(result).toEqual({});
-    // fetch should have been called for the push notification
-    expect(fetchSpy).toHaveBeenCalledOnce();
-    expect(fetchSpy.mock.calls[0][0]).toContain('/api/push/send');
+    expect(await consumeProductAction('p-1')).toEqual({});
+    await Promise.all(afterResponse);
 
-    fetchSpy.mockRestore();
+    expect(mockQueryBuilder.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(sendNotification).toHaveBeenCalledOnce();
+    const [target, payload] = sendNotification.mock.calls[0];
+    expect(target).toEqual({
+      endpoint: 'https://push.example/1',
+      keys: { p256dh: 'key', auth: 'secret' },
+    });
+    expect(JSON.parse(payload)).toEqual({
+      title: 'Stock bajo',
+      body: 'Leche está por agotarse (1 L restantes)',
+      url: '/',
+    });
   });
 
-  it('does not send notification when min_stock is 0 (feature disabled)', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
+  it('still consumes the product when the push cannot be sent', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    consumeFrom({ current_stock: 2, min_stock: 2 });
+    mockThen.mockImplementationOnce((resolve) =>
+      resolve({ data: null, error: { message: 'no table' } }));
 
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) =>
-        resolve({ data: { id: 'p-1', current_stock: 5, min_stock: 0, name: 'Leche', unit: null }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
+    expect(await consumeProductAction('p-1')).toEqual({});
+    await expect(Promise.all(afterResponse)).resolves.toBeDefined();
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
 
+  it('does not send a push when min_stock is 0 (feature disabled)', async () => {
+    consumeFrom({ current_stock: 5, min_stock: 0 });
     await consumeProductAction('p-1');
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
+    await Promise.all(afterResponse);
+    expect(sendNotification).not.toHaveBeenCalled();
   });
 });
 
