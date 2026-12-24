@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LOOK_COLORS } from "./looks.js";
 
 /**
  * Workout clothes, shoes and hair for the swing character.
@@ -15,50 +16,6 @@ const COLORS = {
   sole: 0xffffff,
   lace: 0x2a3142,
 };
-
-/** What people can choose. The first colour of each part is the default. */
-export const LOOK_COLORS = {
-  shirt: [
-    { id: "teal", name: "Teal", hex: "#1f9e94" },
-    { id: "blue", name: "Blue", hex: "#2f6fd6" },
-    { id: "red", name: "Red", hex: "#c8373f" },
-    { id: "yellow", name: "Yellow", hex: "#f0b429" },
-    { id: "purple", name: "Purple", hex: "#7b4fc4" },
-    { id: "white", name: "White", hex: "#e6eaf0" },
-    { id: "black", name: "Black", hex: "#23262e" },
-  ],
-  shorts: [
-    { id: "slate", name: "Slate", hex: "#343c4e" },
-    { id: "black", name: "Black", hex: "#1a1c22" },
-    { id: "grey", name: "Grey", hex: "#7d8696" },
-    { id: "blue", name: "Blue", hex: "#24509e" },
-    { id: "red", name: "Red", hex: "#a02c34" },
-    { id: "green", name: "Green", hex: "#3d6b45" },
-  ],
-  shoes: [
-    { id: "white", name: "White", hex: "#dfe5ee" },
-    { id: "black", name: "Black", hex: "#262a33" },
-    { id: "red", name: "Red", hex: "#c8373f" },
-    { id: "blue", name: "Blue", hex: "#2f6fd6" },
-  ],
-  hair: [
-    { id: "brown", name: "Dark brown", hex: "#3a2417" },
-    { id: "black", name: "Black", hex: "#15120f" },
-    { id: "chestnut", name: "Chestnut", hex: "#6b3a1e" },
-    { id: "blond", name: "Blond", hex: "#c79a52" },
-    { id: "red", name: "Red", hex: "#a3451c" },
-    { id: "grey", name: "Grey", hex: "#8d9096" },
-  ],
-};
-
-/** Fills gaps and replaces unknown values with the defaults, so stored looks are always safe to use. */
-export function normalizeLook(look) {
-  const known = { shirtOn: look?.shirtOn !== false };
-  for (const [part, colors] of Object.entries(LOOK_COLORS)) {
-    known[part] = (colors.find((color) => color.id === look?.[part]) || colors[0]).id;
-  }
-  return known;
-}
 
 // Skin this far inside a garment is removed so it can never poke through.
 const HIDDEN_SKIN_MARGIN = 0.03;
@@ -111,11 +68,12 @@ function shortsOffset(p) {
   return 0.003 + 0.017 * (1 - smoothstep(p.y, SHORTS_HEM_Y, 0.95));
 }
 
+const FRONT_HAIR_Y = 1.766;
 // Lowest point of the hair by direction around the head, in degrees from the
 // face (0) to the back of the head (180).
 const HAIRLINE = [
-  [0, 1.766],
-  [30, 1.764],
+  [0, FRONT_HAIR_Y],
+  [30, FRONT_HAIR_Y - 0.002],
   [48, 1.75],
   [60, 1.728],
   [70, 1.695],
@@ -139,21 +97,23 @@ function sampleCurve(points, x) {
   return points[points.length - 1][1];
 }
 
-function insideHair(p) {
+/** `front` is where the hair starts above the face: lower is a fringe. */
+function insideHair(p, front = FRONT_HAIR_Y) {
   const degrees = THREE.MathUtils.radToDeg(Math.atan2(Math.abs(p.x), p.z - HEAD_AXIS_Z));
-  return p.y - sampleCurve(HAIRLINE, degrees);
+  const fringe = (front - FRONT_HAIR_Y) * (1 - smoothstep(degrees, 25, 60));
+  return p.y - sampleCurve(HAIRLINE, degrees) - fringe;
 }
 
-function hairOffset(p) {
+function hairOffset(p, front, volume = 1) {
   const top = smoothstep(p.y, 1.735, 1.8);
-  const front = smoothstep(p.z, 0.0, 0.08) * top;
-  const thickness = 0.007 + 0.017 * top + 0.008 * front;
+  const forward = smoothstep(p.z, 0.0, 0.08) * top;
+  const thickness = 0.007 + (0.017 * top + 0.008 * forward) * volume;
   // Fine ridges read as combed strands: front to back on top, downwards on the sides.
   const around = Math.atan2(p.x, p.z - HEAD_AXIS_Z);
   const topStrand = Math.sin(p.x * 560 + Math.sin(p.z * 45) * 1.6) + 0.6 * Math.sin(p.x * 310 + p.z * 38);
   const sideStrand = Math.sin(around * 46 + Math.sin(p.y * 90)) * 0.7;
   const strands = lerp(sideStrand * 0.0007, topStrand * 0.0009, top);
-  const edge = smoothstep(insideHair(p), 0, 0.022);
+  const edge = smoothstep(insideHair(p, front), 0, 0.022);
   return 0.0015 + (thickness + strands) * edge;
 }
 
@@ -524,7 +484,7 @@ function mirrored(shoe) {
  * Dresses the character. Call it once, while the character is still in its rest pose.
  * Returns `setLook`, which can change the colours and the shirt at any time.
  */
-export function dressCharacter({ character, bodyMesh, bones }) {
+export function dressCharacter({ character, bodyMesh, bones, hairline, hairVolume }) {
   const body = readBody(bodyMesh);
   const materials = {
     shirt: fabric(0xffffff),
@@ -562,8 +522,8 @@ export function dressCharacter({ character, bodyMesh, bones }) {
   addSkinned(
     bodyMesh,
     "Hair",
-    inflate(cutPiece(subdivide(subdivide(cutPiece(body, (p) => insideHair(p) + 0.02))), insideHair), {
-      offset: hairOffset,
+    inflate(cutPiece(subdivide(subdivide(cutPiece(body, (p) => insideHair(p, hairline) + 0.02))), (p) => insideHair(p, hairline)), {
+      offset: (p) => hairOffset(p, hairline, hairVolume),
       rounds: 6,
       minGap: () => 0.001,
       hemDepth: 0.003,
@@ -583,16 +543,16 @@ export function dressCharacter({ character, bodyMesh, bones }) {
   const skinWithShirt = visibleSkin(bodyMesh.geometry, true);
   const skinWithoutShirt = visibleSkin(bodyMesh.geometry, false);
 
+  /** `look` comes from normalizeLook(). */
   function setLook(look) {
-    const next = normalizeLook(look);
     for (const [part, material] of Object.entries(materials)) {
-      material.color.set(LOOK_COLORS[part].find((color) => color.id === next[part]).hex);
+      material.color.set(LOOK_COLORS[part].find((color) => color.id === look[part]).hex);
     }
-    shirt.visible = next.shirtOn;
-    shorts.visible = next.shirtOn;
-    shirtlessShorts.visible = !next.shirtOn;
-    bodyMesh.geometry.setIndex(next.shirtOn ? skinWithShirt : skinWithoutShirt);
+    shirt.visible = look.shirtOn;
+    shorts.visible = look.shirtOn;
+    shirtlessShorts.visible = !look.shirtOn;
+    bodyMesh.geometry.setIndex(look.shirtOn ? skinWithShirt : skinWithoutShirt);
   }
 
-  return { setLook };
+  return { setLook, hairMaterial: materials.hair };
 }

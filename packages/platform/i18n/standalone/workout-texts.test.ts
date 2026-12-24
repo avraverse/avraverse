@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import spanish from "../../../../apps/workout/i18n/es.js?raw";
 import html from "../../../../apps/workout/index.html?raw";
 import lookPanel from "../../../../apps/workout/3d-test/look-panel.js?raw";
-import outfit from "../../../../apps/workout/3d-test/outfit.js?raw";
+import looks from "../../../../apps/workout/3d-test/looks.js?raw";
 
 const page: { AVRA_WORKOUT_MESSAGES?: Record<string, Record<string, string>> } = {};
 new Function("window", spanish)(page);
@@ -37,7 +37,7 @@ const needed = [
     .filter((part) => ["Shirt", "Shorts", "Shoes", "Hair"].includes(part))
     .map((part) => `${part} colour`),
   ...matches(lookPanel, /"([A-Z][a-z]+ [a-z]+)"/g),
-  ...matches(outfit, /\bname: "([^"]+)"/g),
+  ...matches(looks, /\bname: "([^"]+)"/g),
 ]
   .map((text) => (text.startsWith(" + ") ? text : plain(text)))
   .filter((text) => !SAME.test(text));

@@ -1,22 +1,23 @@
-import { LOOK_COLORS, normalizeLook } from "./outfit.js";
+import { LOOK_COLORS, canGoShirtless, normalizeLook } from "./looks.js";
 
 // Kept apart from "avraverse.workout", so workout history and backups are never touched.
-const LOOK_KEY = "avraverse.workout.figure-look";
+// Each figure keeps its own look. The man came first, so the plain key is his.
+const lookKey = (body) => `avraverse.workout.figure-look${body === "man" ? "" : `.${body}`}`;
 // The timer sets AVRA_TR to translate; the test page has no other languages.
 const tr = (text) => (globalThis.AVRA_TR ? globalThis.AVRA_TR(text) : text);
 const PART_NAMES = { shirt: "Shirt", shorts: "Shorts", shoes: "Shoes", hair: "Hair" };
 
-export function loadLook() {
+export function loadLook(body = "man") {
   try {
-    return normalizeLook(JSON.parse(localStorage.getItem(LOOK_KEY)));
+    return normalizeLook(JSON.parse(localStorage.getItem(lookKey(body))), body);
   } catch {
-    return normalizeLook(null);
+    return normalizeLook(null, body);
   }
 }
 
-function saveLook(look) {
+function saveLook(look, body) {
   try {
-    localStorage.setItem(LOOK_KEY, JSON.stringify(look));
+    localStorage.setItem(lookKey(body), JSON.stringify(look));
   } catch {
     // Storage can be full or blocked. The look still applies until the page closes.
   }
@@ -29,7 +30,7 @@ function element(tag, properties, ...children) {
 }
 
 /** The colour and shirt choices. Every change is saved and passed to `onChange`. Styles: look-panel.css. */
-export function createLookPanel(startLook, onChange) {
+export function createLookPanel(startLook, onChange, body = "man") {
   let look = startLook;
 
   const shirtButtons = [true, false].map((shirtOn) => {
@@ -59,7 +60,7 @@ export function createLookPanel(startLook, onChange) {
   });
 
   const reset = element("button", { type: "button", className: "look-reset", textContent: tr("Reset look") });
-  reset.addEventListener("click", () => change(normalizeLook(null)));
+  reset.addEventListener("click", () => change(normalizeLook(null, body)));
 
   function show() {
     for (const { button, part, id } of swatches) {
@@ -72,12 +73,13 @@ export function createLookPanel(startLook, onChange) {
   }
 
   function change(next) {
-    look = normalizeLook({ ...look, ...next });
-    saveLook(look);
+    look = normalizeLook({ ...look, ...next }, body);
+    saveLook(look, body);
     show();
     onChange(look);
   }
 
   show();
-  return element("div", { className: "look-panel" }, element("div", { className: "look-toggle" }, ...shirtButtons), ...rows, reset);
+  const toggle = canGoShirtless(body) ? [element("div", { className: "look-toggle" }, ...shirtButtons)] : [];
+  return element("div", { className: "look-panel" }, ...toggle, ...rows, reset);
 }

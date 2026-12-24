@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { BODIES, reshapeBody, softenBody, tieHair } from "./bodies.js";
 import { dressCharacter } from "./outfit.js";
 import { aimBone, applyAthleticMaterials, clamp, collectBones, setBoneWorldQuaternion, solveTwoBoneIK } from "./rig.js";
 
@@ -85,25 +86,27 @@ function createBell() {
 }
 
 function createFloor(scene) {
+  const ring = new THREE.Group();
+  scene.add(ring);
   const material = new THREE.LineBasicMaterial({ toneMapped: false });
-  const ring = [];
+  const circle = [];
   for (let i = 0; i < 64; i += 1) {
     const angle = (i / 64) * Math.PI * 2;
-    ring.push(new THREE.Vector3(Math.cos(angle) * 0.7, 0, Math.sin(angle) * 0.7));
+    circle.push(new THREE.Vector3(Math.cos(angle) * 0.7, 0, Math.sin(angle) * 0.7));
   }
-  scene.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring), material));
+  ring.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle), material));
   const ticks = [];
   for (let k = 0; k < 4; k += 1) {
     const angle = (k * Math.PI) / 2;
     for (const r of [0.64, 0.76]) ticks.push(new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r));
   }
-  scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ticks), material));
+  ring.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ticks), material));
 
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.ShadowMaterial({ opacity: 0.35 }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.receiveShadow = true;
   scene.add(shadow);
-  return material;
+  return { material, ring };
 }
 
 function addLights(scene) {
@@ -124,7 +127,7 @@ function addLights(scene) {
   };
 }
 
-export async function createWorkoutFigure(canvas, { look } = {}) {
+export async function createWorkoutFigure(canvas, { body: firstBody = "man", look } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -134,43 +137,81 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 12);
-  const floorLines = createFloor(scene);
+  const { material: floorLines, ring } = createFloor(scene);
   const aimLights = addLights(scene);
   const bell = createBell();
   scene.add(bell);
 
-  const { scene: character } = await new GLTFLoader().loadAsync(
-    new URL("./character.glb", import.meta.url).href,
-  );
-  applyAthleticMaterials(character);
-  scene.add(character);
-  character.updateMatrixWorld(true);
-  const bones = collectBones(character);
-  const outfit = dressCharacter({ character, bodyMesh: character.getObjectByName("SuperHero_Male"), bones });
-  outfit.setLook(look);
-
-  const rest = Object.entries(bones).map(([name, bone]) => ({
-    name,
-    bone,
-    position: bone.position.clone(),
-    quaternion: bone.quaternion.clone(),
-  }));
-  const restWorld = Object.fromEntries(
-    rest.map(({ name, bone }) => [name, bone.getWorldQuaternion(new THREE.Quaternion())]),
-  );
+  let body;
+  let character;
+  let bones;
+  let outfit;
+  let hangHair;
+  let rest;
+  let restWorld;
+  let upperArm;
+  let forearm;
+  let curlAxes;
+  let ankleHeight;
+  let toeReach;
   const at = (name) => bones[name].getWorldPosition(new THREE.Vector3());
-  const upperArm = at("upperarm_l").distanceTo(at("lowerarm_l"));
-  const forearm = at("lowerarm_l").distanceTo(at("hand_l")) + PALM_REACH;
-  // In the rest pose the arms point sideways with the palms down, so fingers curl around the front-back axis.
-  const curlAxes = {};
-  for (const { suffix } of SIDES) {
-    for (const finger of FINGERS) {
-      for (const joint of ["01", "02", "03"]) {
-        const name = `${finger}_${joint}${suffix}`;
-        curlAxes[name] = Z.clone().applyQuaternion(restWorld[name].clone().invert());
+
+  /** Loads the character and turns it into one of BODIES. */
+  async function setBody(name, nextLook) {
+    const wanted = BODIES[name] || BODIES.man;
+    const { scene: loaded } = await new GLTFLoader().loadAsync(new URL("./character.glb", import.meta.url).href);
+    if (character) removeCharacter();
+    body = wanted;
+    character = loaded;
+    applyAthleticMaterials(character);
+    scene.add(character);
+    character.updateMatrixWorld(true);
+    bones = collectBones(character);
+    const bodyMesh = character.getObjectByName("SuperHero_Male");
+    softenBody(bodyMesh, body);
+    outfit = dressCharacter({ character, bodyMesh, bones, hairline: body.hairline, hairVolume: body.hairVolume });
+    const headY = at("Head").y;
+    reshapeBody({ character, bones, body });
+    if (body.hair) character.getObjectByName("Eyebrows").material = outfit.hairMaterial;
+    hangHair = tieHair({ bones, body, headY, material: outfit.hairMaterial });
+    outfit.setLook(nextLook);
+    ankleHeight = ANKLE_HEIGHT * body.foot;
+    toeReach = TOE_REACH * body.foot;
+    measure();
+  }
+
+  function removeCharacter() {
+    scene.remove(character);
+    character.traverse((node) => {
+      node.geometry?.dispose();
+      node.material?.dispose();
+      node.skeleton?.dispose();
+    });
+  }
+
+  function measure() {
+    rest = Object.entries(bones).map(([name, bone]) => ({
+      name,
+      bone,
+      position: bone.position.clone(),
+      quaternion: bone.quaternion.clone(),
+    }));
+    restWorld = Object.fromEntries(rest.map(({ name, bone }) => [name, bone.getWorldQuaternion(new THREE.Quaternion())]));
+    upperArm = at("upperarm_l").distanceTo(at("lowerarm_l"));
+    forearm = at("lowerarm_l").distanceTo(at("hand_l")) + PALM_REACH;
+    // In the rest pose the arms point sideways with the palms down, so fingers curl around the front-back axis.
+    curlAxes = {};
+    for (const { suffix } of SIDES) {
+      for (const finger of FINGERS) {
+        for (const joint of ["01", "02", "03"]) {
+          const name = `${finger}_${joint}${suffix}`;
+          curlAxes[name] = Z.clone().applyQuaternion(restWorld[name].clone().invert());
+        }
       }
     }
   }
+
+  await setBody(firstBody, look);
 
   /** Turns a bone to `rotation` relative to how it stands in the rest pose. */
   function turnFromRest(name, rotation) {
@@ -191,7 +232,7 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
     const hips = at("thigh_l").add(at("thigh_r")).multiplyScalar(0.5);
     const wanted = new THREE.Vector3(
       sk.pel[0] * CM,
-      ANKLE_HEIGHT + (sk.pel[1] - TIMER_ANKLE_HEIGHT) * CM,
+      ankleHeight + (sk.pel[1] - TIMER_ANKLE_HEIGHT) * CM,
       sk.pel[2] * CM + HIP_Z,
     );
     const pelvis = at("pelvis").add(wanted.sub(hips));
@@ -213,7 +254,7 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
     const hipCm = sk[`${key}Hip`];
     const ankle = new THREE.Vector3(
       ankleCm[0] * CM,
-      ANKLE_HEIGHT + (ankleCm[1] - TIMER_ANKLE_HEIGHT) * CM,
+      ankleHeight + (ankleCm[1] - TIMER_ANKLE_HEIGHT) * CM,
       ankleCm[2] * CM + ANKLE_Z,
     );
     const middle = vec(hipCm).add(vec(ankleCm)).multiplyScalar(0.5);
@@ -227,8 +268,8 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
     }
     // When the heel is up, tip the shoe forward until its toe touches the floor.
     const lifted = at(`foot${suffix}`).y - pose.air * CM;
-    const toeAngle = Math.atan2(ANKLE_HEIGHT, TOE_REACH);
-    const tip = Math.asin(clamp(lifted / Math.hypot(ANKLE_HEIGHT, TOE_REACH), 0, 1)) - toeAngle;
+    const toeAngle = Math.atan2(ankleHeight, toeReach);
+    const tip = Math.asin(clamp(lifted / Math.hypot(ankleHeight, toeReach), 0, 1)) - toeAngle;
     turnFromRest(`foot${suffix}`, turn(Y, pose.pelvisYaw).multiply(turn(X, Math.max(0, tip))));
   }
 
@@ -349,7 +390,8 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
   }
 
   return {
-    setLook: outfit.setLook,
+    setBody,
+    setLook: (next) => outfit.setLook(next),
     /** Draws one frame. `yaw` is the camera angle, `lineColor` the colour of the floor ring, `framing` a key of FRAMING. */
     render({ pose, sk, yaw, lineColor, framing = "full" }) {
       if (!resize()) return;
@@ -361,8 +403,12 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
       const chest = poseTorso(pose, sk);
       for (const side of SIDES) poseLeg(pose, sk, side);
       poseArms(pose, sk, chest);
+      hangHair();
 
-      const { distance, targetY } = FRAMING[framing];
+      // A smaller person is the same figure seen from further away, on the same floor.
+      const distance = FRAMING[framing].distance / body.size;
+      const targetY = FRAMING[framing].targetY / body.size;
+      ring.scale.setScalar(1 / body.size);
       const flat = Math.cos(CAMERA.pitch) * distance;
       camera.position.set(Math.sin(yaw) * flat, targetY + Math.sin(CAMERA.pitch) * distance, Math.cos(yaw) * flat);
       camera.lookAt(0, targetY, 0);
