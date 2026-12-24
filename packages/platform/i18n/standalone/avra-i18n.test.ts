@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import learningHtml from "../../../../apps/learning/index.html?raw";
 import workoutCopy from "../../../../apps/workout/avra-i18n.js?raw";
 import { localeNames, matchLocale } from "../locale";
 import original from "./avra-i18n.js?raw";
@@ -23,8 +24,9 @@ const load = (languages: string[], saved: string | null = null): AvraI18n => {
 const messages = { es: { "{n} of {total}": "{n} de {total}" } };
 
 describe("language support for the apps with no build step", () => {
-  it("is the same file in Avra Workout", () => {
+  it("is the same in Avra Workout and in the exam simulator", () => {
     expect(workoutCopy).toBe(original);
+    expect(learningHtml).toContain(`<script>\n${original}</script>`);
   });
 
   it.each([[["es-AR"]], [["ja", "es-MX"]], [["en-GB", "es"]], [["ja"]], [[]]])(

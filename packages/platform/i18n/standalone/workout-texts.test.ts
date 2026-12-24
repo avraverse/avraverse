@@ -13,7 +13,7 @@ const matches = (source: string, pattern: RegExp): string[] =>
 
 const body = html.slice(html.indexOf("<body>"));
 const markup = body.slice(0, body.indexOf("<script"));
-const unescape = (text: string) => text.replaceAll("&amp;", "&").replace(/\s+/g, " ").trim();
+const plain = (text: string) => text.replaceAll("&amp;", "&").replace(/\s+/g, " ").trim();
 
 /** The same in every language: names, numbers and symbols. */
 const SAME = /^(?:YouTube|Instagram|TikTok|Facebook|X|Threads|Bluesky|WhatsApp|GitHub|hello\.avraverse@gmail\.com|[^\p{L}]*|30 min · 315)$/u;
@@ -39,7 +39,7 @@ const needed = [
   ...matches(lookPanel, /"([A-Z][a-z]+ [a-z]+)"/g),
   ...matches(outfit, /\bname: "([^"]+)"/g),
 ]
-  .map((text) => (text.startsWith(" + ") ? text : unescape(text)))
+  .map((text) => (text.startsWith(" + ") ? text : plain(text)))
   .filter((text) => !SAME.test(text));
 
 const placeholders = (text: string) => matches(text, /(\{\w+\})/g).sort();

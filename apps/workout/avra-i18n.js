@@ -10,7 +10,7 @@
   var STORAGE_KEY = 'avraverse.locale'; /* the same as packages/platform/i18n/locale.ts */
   var NAMES = { en: 'English', es: 'Español' };
   var FALLBACK = 'en';
-  var ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'data-label'];
+  var ATTRIBUTES = ['aria-label', 'title', 'placeholder'];
 
   /* The language chosen in the app or, until then, the device's; English when the app has neither. */
   function startLocale(locales, storage, preferred) {
@@ -44,18 +44,25 @@
       });
     }
 
+    /* Content in one language, such as a Spanish exam, is marked translate="no" in the HTML. */
+    function translatable(element) {
+      var marked = element.closest('[translate]');
+      return !marked || marked.getAttribute('translate') !== 'no';
+    }
+
     /* Translates the texts and labels written in the HTML. Call it before the app adds its own. */
     function translatePage(root) {
       global.document.documentElement.lang = locale;
       if (locale === source) return;
+      root.querySelectorAll('[translate="yes"]').forEach(function (element) { element.lang = locale; });
       var walker = global.document.createTreeWalker(root, 4 /* text */);
       for (var node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (/^(SCRIPT|STYLE)$/.test(node.parentNode.nodeName)) continue;
+        if (/^(SCRIPT|STYLE)$/.test(node.parentNode.nodeName) || !translatable(node.parentNode)) continue;
         var key = node.data.trim().replace(/\s+/g, ' ');
         if (key && has(key)) node.data = node.data.match(/^\s*/)[0] + texts[key] + node.data.match(/\s*$/)[0];
       }
       root.querySelectorAll('[' + ATTRIBUTES.join('],[') + ']').forEach(function (element) {
-        ATTRIBUTES.forEach(function (name) {
+        if (translatable(element)) ATTRIBUTES.forEach(function (name) {
           var value = element.getAttribute(name);
           if (value && has(value)) element.setAttribute(name, texts[value]);
         });

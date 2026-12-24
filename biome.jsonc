@@ -19,6 +19,14 @@
   },
   "overrides": [
     {
+      // Plain browser scripts with no build step: the single-file exam simulator and
+      // the language support that it and apps/workout carry a copy of.
+      "includes": ["apps/learning/**", "packages/platform/i18n/standalone/*.js"],
+      "linter": {
+        "enabled": false
+      }
+    },
+    {
       "includes": [
         "packages/*/src/domain/**",
         "!**/*.test.ts",
