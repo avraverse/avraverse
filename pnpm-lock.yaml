@@ -247,6 +247,12 @@ importers:
 
   packages/routines: {}
 
+  packages/shopping:
+    devDependencies:
+      '@supabase/supabase-js':
+        specifier: 2.104.1
+        version: 2.104.1
+
   supabase:
     devDependencies:
       '@avraverse/family':

@@ -11,6 +11,7 @@ const setUp = () => {
     ],
   });
   ports.saved.consumptions.push(
+    { itemId: "rice", quantity: 5, date: "2026-04-30T12:00:00Z" },
     { itemId: "rice", quantity: 5, date: "2026-05-10T12:00:00Z" },
     { itemId: "milk", quantity: 90, date: "2026-03-01T12:00:00Z" },
   );
@@ -23,7 +24,7 @@ describe("getShoppingList", () => {
     expect(list.map(({ item, quantity }) => [item.id, quantity])).toEqual([
       // The old consumption does not count, so it goes up to twice the minimum.
       ["milk", 3],
-      // 5 in 10 days is 15 in 30 days, and there are 9.
+      // 10 in 20 days is 15 in 30 days, and there are 9.
       ["rice", 6],
     ]);
   });
@@ -37,11 +38,11 @@ describe("getPantryStats", () => {
       consumptionsThisMonth: 1,
       mostConsumed: [
         { name: "milk", total: 90 },
-        { name: "rice", total: 5 },
+        { name: "rice", total: 10 },
       ],
       byCategory: [
         { category: "frescos", total: 90 },
-        { category: "despensa", total: 5 },
+        { category: "despensa", total: 10 },
       ],
     });
   });

@@ -96,7 +96,7 @@ packages/<context>/src/
 ### Ubiquitous language (keep names consistent)
 
 FamilyGroup, Member (Parent | Child), Helper (from outside the family, limited to an Area: Kitchen | Cleaning), Invitation, Routine, Task, Recipe, Ingredient, MealSlot (Breakfast | Lunch | Snack | Dinner),
-PantryItem, CookedDish, Portion, ShoppingList, ShoppingItem, Entitlement, AdSlot.
+PantryItem, CookedDish, Portion, ShoppingList, ShoppingItem, BaseList (what the family buys almost every month), Entitlement, AdSlot.
 
 ## 4. Backend
 
