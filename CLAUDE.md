@@ -55,7 +55,7 @@ avraverse/
 │   ├── family/          family group, members, roles (parent/child)
 │   ├── monetization/    ads, entitlements (free/premium), parental gate
 │   └── platform/        ui, i18n, audio, analytics (privacy-safe), config
-├── supabase/            migrations, seed, RLS policies
+├── supabase/            migrations, RLS policies and their tests
 ├── e2e/                 Gherkin features + Playwright steps
 └── CLAUDE.md
 ```
@@ -152,7 +152,7 @@ Lives in `packages/monetization`. Full model: `docs/monetization.md` ("Khan × T
 |---|---|---|
 | Unit | Vitest | Domain + use cases. No network, no DOM. Fast. |
 | Component | Vitest + React Testing Library + MSW | UI in isolation, network mocked |
-| Integration | Vitest + Supabase CLI (local Docker) | Adapters and RLS against a real Postgres |
+| Integration | Vitest + PGlite (`supabase/tests`); Supabase CLI (local Docker) for adapters | Migrations, RLS and adapters against a real Postgres |
 | Acceptance / E2E | Playwright + playwright-bdd (Gherkin) | User stories end to end |
 
 - TDD for domain and use cases: write the failing test first.

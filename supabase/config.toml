@@ -1,0 +1,12 @@
+# Settings for the Supabase CLI. Keys and secrets never go in this file.
+project_id = "avraverse"
+
+[db]
+major_version = 17
+
+[api]
+schemas = ["public"]
+
+# Google only (ROADMAP Phase 0). The Google keys are set in the Supabase dashboard.
+[auth.email]
+enable_signup = false

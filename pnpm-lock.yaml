@@ -241,6 +241,18 @@ importers:
 
   packages/routines: {}
 
+  supabase:
+    devDependencies:
+      '@avraverse/pantry':
+        specifier: workspace:*
+        version: link:../packages/pantry
+      '@electric-sql/pglite':
+        specifier: 0.6.4
+        version: 0.6.4
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.11
+
 packages:
 
   '@biomejs/biome@2.6.11':
@@ -311,6 +323,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@electric-sql/pglite@0.6.4':
+    resolution: {integrity: sha512-iRuBmkwJ0/vjJ9YQDJC1kk5s1eZI+hiNE9bvLXF7FaO0nvLyYc31l4sek+oDmBkBYz8rJp/XK6gg3SnTdNs0vQ==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -1142,6 +1157,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.11':
     optional: true
+
+  '@electric-sql/pglite@0.6.4': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true
