@@ -33,7 +33,7 @@ After the first visit it also works offline. The service worker serves the store
 - `js/game.js` — pure logic: level generator, moves and solver
 - `js/main.js` — interface, sounds, voice, language and progress
 - `i18n/` — texts and words for each language
-- `manifest.webmanifest`, `icons/icon.svg` — install metadata
+- `manifest.webmanifest`, `icons/` — install metadata and app icons
 - `sw.js` — service worker for offline play
 
 ## Test
@@ -42,7 +42,6 @@ This app has no package scripts or automated tests yet. After a change, serve th
 
 ## Next steps
 
-- 192 and 512 px PNG icons, so it installs on every Android phone
 - Own drawings instead of the emojis
 - More words in each language, and levels by difficulty
 - Themed lists of tricky letters (b/d, g/j, z/s, ll/y)

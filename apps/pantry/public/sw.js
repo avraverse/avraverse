@@ -1,4 +1,4 @@
-const CACHE_NAME = 'despensa-v1';
+const CACHE_NAME = 'despensa-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
