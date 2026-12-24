@@ -5,7 +5,7 @@ The parts every Avraverse app can use. Each app takes what it needs from here, s
 | Import | What it gives |
 |---|---|
 | `@avraverse/platform/ui/theme.css` | Colours, font, corner radius, touch size and focus ring, as `--avra-*` CSS variables |
-| `@avraverse/platform/ui` | Language choice and version line. Import `@avraverse/platform/ui/parts.css` too |
+| `@avraverse/platform/ui` | Language choice, contact and social links, and version line. Import `@avraverse/platform/ui/parts.css` too |
 | `@avraverse/platform/audio` | Says a text: a recorded clip first, then the device's own voice |
 | `@avraverse/platform/i18n` | Translated texts |
 | `@avraverse/platform/brand` | Public name, logo, app names and addresses, and contact links |

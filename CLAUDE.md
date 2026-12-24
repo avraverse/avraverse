@@ -1,7 +1,7 @@
 # CLAUDE.md — Avraverse
 
 > Brand: **Avraverse** — *avra* ("I create as I speak") + *verse* (universe): the universe of Avra apps.
-> Domain: `avraverse.app` (planned). GitHub org: `avraverse`.
+> Domain: `avraverse.app` (the home app). GitHub org: `avraverse`.
 > This file is the source of truth for architecture and conventions. Read it before every task.
 
 ## 1. Product
@@ -11,6 +11,10 @@ Avraverse is a suite of family apps for kids (6–12) and their parents, plus a 
 - **Small apps:** each one (My Day, Family Pantry, Escaping Letters, Workout…) is its own installable PWA and works without the others.
 - **Main Avraverse app:** a home that brings the small apps and the common features (family, profiles, shared progress) together.
   My Day is one of the small apps, not the main one. The main app is `apps/home`. Today it is a screen that opens the small apps; the common features come later.
+- **Every app is for the whole family.** Apps are never split into "for kids" and "for adults". Inside each app:
+  - Kids get safe functions that help them understand how daily life works.
+  - Adults get the parts to manage things, such as what the kids do or the monthly budget.
+  - The child-safety rules in section 5 still apply, and kids never see the family's money data.
 
 | App | Bounded context(s) | Status |
 |---|---|---|
@@ -19,7 +23,7 @@ Avraverse is a suite of family apps for kids (6–12) and their parents, plus a 
 | Family Pantry (inventory, cooked-food portions) | `pantry`, `shopping` | Existing Next.js app to migrate |
 | Escaping Letters (word puzzle) | `learning` | Prototype |
 | Read the Instructions (exam practice) | `learning` | Idea |
-| Workout (kettlebell and mobility timer, for adults) | none yet | Standalone app |
+| Workout (kettlebell and mobility timer) | none yet | Standalone app |
 
 Principles: kid-friendly, multi-language from day one, offline-first, privacy by default, no dark patterns.
 

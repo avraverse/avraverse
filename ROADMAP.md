@@ -29,6 +29,7 @@ Operating principles:
 - **Each small app works on its own:** My Day, Family Pantry, Escaping Letters, Workout and the ones that follow. A family can install only the one it wants, and each app launches when it is ready.
 - **The main Avraverse app** is a home that brings the small apps and the common features together. My Day is one of the small apps, not the main one.
 - **Common features are built once, in the shared toolbox** (`platform` and `family`): language, design, sounds, login and family profiles. Small apps use the toolbox directly, so they never need the main app.
+- **Every app is for the whole family:** apps are not divided into kids' apps and adults' apps. Each one can have safe functions for kids, which help them understand how daily life works, and parts for adults, such as managing what the kids do in My Day or the monthly budget in Family Pantry.
 - **Trade-off:** there is more to publish and test, and apps at different web addresses share the language, profiles and progress only through the family login.
 
 ## 2. Phases
@@ -85,7 +86,7 @@ Operating principles:
 - **Exit:** challenges run without any moderation work.
 
 ### Later / only if popular
-- **Parents' corner — workout timer** (adult-only): Fabio's morning kettlebell/mobility timer page, to become an app. Spec + pending change request (kettlebell finisher): `docs/private/ideas/workout-timer-spec.md`.
+- **Workout for the whole family:** the kettlebell and mobility timer (`apps/workout`) also gets routines that are safe for kids. Spec + pending change request (kettlebell finisher): `docs/private/ideas/workout-timer-spec.md`.
 - Custom feedback portal with votes and feature funding inside the app.
 - Free-text messaging between adults (needs moderation, reporting, DSA processes).
 - Crypto donations (MiCA, tax reporting, wallet security), Bizum for business (needs a business account).

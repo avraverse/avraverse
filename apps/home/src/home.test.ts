@@ -5,7 +5,7 @@ import theme from "@avraverse/platform/ui/theme.css?raw";
 import { afterEach, describe, expect, it } from "vitest";
 import myDayIcon from "../../web/public/icon.svg?raw";
 import workoutIcon from "../../workout/icon.svg?raw";
-import { type AppEntry, apps } from "./apps";
+import { apps } from "./apps";
 import css from "./home.css?raw";
 import { renderHome } from "./home";
 
@@ -28,7 +28,7 @@ afterEach(() => setLocale("en"));
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Escaping Letters", "Exam practice", "Family Pantry", "Avra Workout"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Escaping Letters", "Exam practice", "Family Pantry"]);
   });
 
   it("opens the apps that are online", () => {
@@ -45,16 +45,12 @@ describe("home screen", () => {
     expect(pantry.querySelector("a, button")).toBeNull();
   });
 
-  it("keeps the apps for grown-ups in their own group", () => {
-    const groups = [...renderHome(apps).querySelectorAll("section")];
-    expect(groups.map((group) => group.querySelector("h2")?.textContent)).toEqual(["For the family", "For grown-ups"]);
-    expect(groups[1]?.querySelectorAll(".app-card")).toHaveLength(1);
-    expect(groups[1]?.textContent).toContain("Avra Workout");
-  });
-
-  it("leaves out a group with no apps", () => {
-    const family = apps.filter((app: AppEntry) => app.audience === "family");
-    expect(renderHome(family).querySelectorAll("section")).toHaveLength(1);
+  it("is one list for the whole family, with the apps that open first", () => {
+    const home = renderHome(apps);
+    expect(home.querySelectorAll("ul")).toHaveLength(1);
+    expect(home.querySelector("h2")).toBeNull();
+    const opens = [...home.querySelectorAll(".app-card")].map((each) => each.matches("a"));
+    expect(opens).toEqual([...opens].sort((one, other) => Number(other) - Number(one)));
   });
 
   it.each(locales)("shows every text in %s", (locale) => {

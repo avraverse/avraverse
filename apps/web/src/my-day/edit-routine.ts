@@ -1,5 +1,6 @@
+import { appNames } from "@avraverse/platform/brand";
 import { t } from "@avraverse/platform/i18n";
-import { renderLanguageChoice } from "@avraverse/platform/ui";
+import { renderContact, renderLanguageChoice } from "@avraverse/platform/ui";
 import {
   DuplicateStepError,
   PositionOutOfRangeError,
@@ -7,7 +8,6 @@ import {
   type Routine,
   UnknownStepError,
 } from "@avraverse/routines";
-import { renderContact } from "../contact";
 
 /** Turns a step word into its id ("Brush teeth" → "brush-teeth"). */
 const stepId = (word: string): string =>
@@ -158,7 +158,7 @@ export const renderEditRoutine = (
 
   const view = document.createElement("div");
   view.className = "edit-routine";
-  view.append(title, list, message, form, back, renderLanguageChoice(), renderContact());
+  view.append(title, list, message, form, back, renderLanguageChoice(), renderContact(appNames.myDay));
   renderList();
   return view;
 };

@@ -1,6 +1,6 @@
-import { appNames, contactEmail, socialLinks, withBrand } from "@avraverse/platform/brand";
-import { t } from "@avraverse/platform/i18n";
-import { askGateQuestion, passesGate } from "@avraverse/platform/parental-gate";
+import { contactEmail, socialLinks, withBrand } from "../brand";
+import { t } from "../../i18n";
+import { askGateQuestion, passesGate } from "../parental-gate";
 
 const EMAIL_ICON = "M2 4h20v16H2zM4 7v11h16V7l-8 6zm1.5-1L12 11l6.5-5z";
 
@@ -16,14 +16,14 @@ const icon = (path: string): SVGSVGElement => {
   return svg;
 };
 
-const renderLinks = (): HTMLElement[] => {
+const renderLinks = (app: string): HTMLElement[] => {
   const invite = document.createElement("p");
   invite.textContent = t("contact.invite");
   invite.tabIndex = -1;
 
   const email = document.createElement("a");
   email.className = "contact__email";
-  const subject = encodeURIComponent(t("contact.emailSubject", { app: appNames.myDay }));
+  const subject = encodeURIComponent(t("contact.emailSubject", { app }));
   email.href = `mailto:${contactEmail}?subject=${subject}`;
   email.append(icon(EMAIL_ICON), contactEmail);
 
@@ -48,11 +48,11 @@ const renderLinks = (): HTMLElement[] => {
 };
 
 /**
- * Contact and feedback, for the parents' view only. The links leave the app, so they are not
+ * Contact and feedback about `app`, its public name. The links leave the app, so they are not
  * on the page until a grown-up answers the parental gate. `random` picks the question.
  */
-export const renderContact = (random: () => number = Math.random): HTMLElement => {
-  const title = document.createElement("h3");
+export const renderContact = (app: string, random: () => number = Math.random): HTMLElement => {
+  const title = document.createElement("h2");
   title.className = "contact__title";
   title.textContent = t("contact.title");
 
@@ -85,7 +85,7 @@ export const renderContact = (random: () => number = Math.random): HTMLElement =
   gate.addEventListener("submit", (event) => {
     event.preventDefault();
     if (passesGate(question, input.value)) {
-      const links = renderLinks();
+      const links = renderLinks(app);
       gate.replaceWith(...links);
       links[0]?.focus();
       return;

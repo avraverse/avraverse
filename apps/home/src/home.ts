@@ -39,24 +39,11 @@ const renderCard = ({ name, about, icon, url }: AppEntry): HTMLElement => {
   return link;
 };
 
-const renderGroup = (title: string, apps: readonly AppEntry[]): HTMLElement =>
+/** The home screen: one list with a card for each app, for the whole family. */
+export const renderHome = (apps: readonly AppEntry[]): HTMLElement =>
   element(
-    "section",
-    "home__group",
-    element("h2", "home__group-title", title),
-    element("ul", "home__apps", ...apps.map((app) => element("li", "", renderCard(app)))),
-  );
-
-/** The home screen: a card for each app, with the apps for grown-ups in a group of their own. */
-export const renderHome = (apps: readonly AppEntry[]): HTMLElement => {
-  const groups = [
-    { title: t("home.forFamily"), apps: apps.filter((app) => app.audience === "family") },
-    { title: t("home.forGrownUps"), apps: apps.filter((app) => app.audience === "grownUps") },
-  ];
-  return element(
     "div",
     "home",
     element("p", "home__intro", t("home.intro")),
-    ...groups.filter((group) => group.apps.length > 0).map((group) => renderGroup(group.title, group.apps)),
+    element("ul", "home__apps", ...apps.map((app) => element("li", "", renderCard(app)))),
   );
-};

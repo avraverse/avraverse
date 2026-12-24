@@ -199,84 +199,9 @@
   margin-top: 2.5rem;
   padding-top: 1rem;
   border-top: 1px solid var(--avra-line);
-  line-height: 1.5;
-}
-
-.contact__title {
-  margin: 0 0 0.75rem;
-}
-
-.contact__gate,
-.contact__question {
-  display: grid;
-  gap: 0.5rem;
-  justify-items: center;
-}
-
-.contact__question input {
-  width: 6rem;
-  min-height: var(--avra-touch-target);
-  font: inherit;
-  text-align: center;
-}
-
-.contact__gate button {
-  min-height: var(--avra-touch-target);
-  font: inherit;
-  cursor: pointer;
-}
-
-.contact__message {
-  min-height: 1.5rem;
-  margin: 0;
-  color: var(--avra-error);
-  font-weight: 600;
-}
-
-.contact p:focus {
-  outline: none;
-}
-
-.contact a {
-  color: var(--avra-ink);
-}
-
-.contact svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: currentColor;
-}
-
-.contact__email {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: var(--avra-touch-target);
-  font-weight: 600;
-}
-
-.contact__social {
-  list-style: none;
-  max-width: 18rem;
-  margin: 0.5rem auto 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  justify-content: center;
-}
-
-.contact__social a {
-  display: grid;
-  place-items: center;
-  width: var(--avra-touch-target);
-  height: var(--avra-touch-target);
 }
 
 .my-day__for-parents:focus-visible,
-.contact a:focus-visible,
-.contact button:focus-visible,
-.contact input:focus-visible,
 .edit-routine button:focus-visible,
 .edit-routine input:focus-visible {
   outline: var(--avra-focus-ring);
