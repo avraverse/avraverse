@@ -406,10 +406,14 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   </div>
   <div class="panel">
     <div class="figrow" role="group" aria-label="Figure style">
-      <button id="fs-athlete" type="button">Athlete</button>
+      <button id="fs-athlete" type="button">Man</button>
+      <button id="fs-woman" type="button">Woman</button>
+      <button id="fs-girl" type="button">Girl</button>
+      <button id="fs-boy" type="button">Boy</button>
       <button id="fs-stick" type="button">Stick figure</button>
     </div>
-    <p class="tips" id="figNote" role="status" hidden>The athlete could not load on this device, so you see the stick figure.</p>
+    <p class="tips" id="figNote" role="status" hidden>The 3D figure could not load on this device, so you see the stick figure.</p>
+    <p class="tips" id="figChildNote" hidden>In the kettlebell exercises you see the adult figure.</p>
     <div id="lookStage"></div>
     <div id="lookPanel" hidden></div>
   </div>
@@ -1726,7 +1730,9 @@ function buildSkeleton(pose){
 
 /* Camera & interactive orbit state */
 let figAnim = null, figT0 = 0, figRaf = 0, figRev = false;
-let figStyle = 'athlete'; /* 'athlete' = the dressed 3D character | 'stick' */
+let figStyle = 'athlete'; /* a 3D character: 'athlete' (the man) | 'woman' | 'girl' | 'boy', or 'stick' */
+const FIG_STYLES = ['athlete', 'woman', 'girl', 'boy', 'stick'];
+let figBody = null;           /* the character on screen now */
 let figure3d = null;          /* set once the character has loaded */
 let figure3dState = 'idle';   /* 'idle' | 'loading' | 'ready' | 'failed' */
 let camMode = 'auto';     /* 'auto' | 'side' | 'threeq' | 'front' | 'manual' */
@@ -1737,18 +1743,28 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* The stick figure also stands in when the character cannot run: no WebGL, or the page opened as a local file. */
 function showsStick(){ return figStyle === 'stick' || figure3dState === 'failed'; }
 
+function isChild(){ return figStyle === 'girl' || figStyle === 'boy'; }
+function chosenBody(){ return figStyle === 'athlete' || figStyle === 'stick' ? 'man' : figStyle; }
+/* The move on screen. A rest has none, but the Figure screen always needs one to show the look on,
+   and children are never shown with a kettlebell. */
+function shownAnim(){
+  if(view !== 'figure') return figAnim;
+  return isChild() ? ANIM['Quiet Breaths'] : figAnim || ANIM.swing;
+}
+function bodyFor(anim){ return isChild() && anim.eval(0, 0, false).kb ? 'man' : chosenBody(); }
+
 async function loadFigure3d(){
   if(figure3dState !== 'idle') return;
   figure3dState = 'loading';
   try{
-    const [{ createWorkoutFigure }, { loadLook, createLookPanel }] = await Promise.all([
+    const [{ createWorkoutFigure }, panel] = await Promise.all([
       import('/3d-test/workout-figure.js'), import('/3d-test/look-panel.js')
     ]);
-    const look = loadLook();
-    const figure = await createWorkoutFigure($('fig3d'), { look });
-    $('lookPanel').append(createLookPanel(look, next=>{ figure.setLook(next); drawFig(); }));
+    lookTools = panel;
+    const body = chosenBody();
+    figure3d = await createWorkoutFigure($('fig3d'), { body, look: panel.loadLook(body) });
+    figBody = body;
     $('fig3d').addEventListener('webglcontextlost', ()=>{ figure3dState = 'failed'; syncFigStyle(); drawFig(); });
-    figure3d = figure;
     figure3dState = 'ready';
   }catch(e){
     console.warn('The 3D character could not load, showing the stick figure.', e);
@@ -1756,6 +1772,35 @@ async function loadFigure3d(){
   }
   syncFigStyle();
   drawFig();
+}
+
+/* Changes the character. Until the new one is ready, the last frame stays on screen. */
+let bodyLoading = false, lookTools = null;
+async function changeBody(body){
+  if(bodyLoading) return;
+  bodyLoading = true;
+  try{
+    await figure3d.setBody(body, lookTools.loadLook(body));
+    figBody = body;
+  }catch(e){
+    console.warn('The 3D character could not change, showing the stick figure.', e);
+    figure3dState = 'failed';
+    syncFigStyle();
+  }
+  bodyLoading = false;
+  drawFig();
+}
+
+/* The colours of the chosen character. Each one keeps its own. */
+let panelBody = null;
+function showLookPanel(){
+  const body = chosenBody();
+  if(!lookTools || panelBody === body) return;
+  panelBody = body;
+  $('lookPanel').replaceChildren(lookTools.createLookPanel(lookTools.loadLook(body), next=>{
+    if(figBody === body) figure3d.setLook(next);
+    drawFig();
+  }, body));
 }
 
 function setCamMode(mode){
@@ -1846,8 +1891,7 @@ function drawCapsule(g, p1, p2, r1, r2, fill, shade){
 }
 
 function drawFig(tOverride){
-  /* A rest has no exercise, but the Figure screen always needs one to show the look on */
-  const anim = figAnim || (view === 'figure' ? ANIM.swing : null);
+  const anim = shownAnim();
   if(!anim || !$('figStage').offsetParent) return;
   const now = performance.now();
   const t = typeof tOverride === 'number' ? tOverride : (reduceMotion ? 0 : (now - figT0) / 1000);
@@ -1873,7 +1917,11 @@ function drawFig(tOverride){
   $('fig').hidden = !stick;
   $('fig3d').hidden = stick;
   if(stick) drawStick(sk, yaw, anim.low);
-  else if(figure3d) figure3d.render({ framing: anim.low ? 'low' : anim.close ? 'close' : 'full', pose, sk, yaw, lineColor: getComputedStyle(document.documentElement).getPropertyValue('--line').trim() });
+  else if(figure3d){
+    const body = bodyFor(anim);
+    if(figBody !== body) changeBody(body);
+    else figure3d.render({ framing: anim.low ? 'low' : anim.close ? 'close' : 'full', pose, sk, yaw, lineColor: getComputedStyle(document.documentElement).getPropertyValue('--line').trim() });
+  }
 }
 
 function drawStick(sk, yaw, low){
@@ -2838,20 +2886,24 @@ $('hexport').addEventListener('click', exportData);
 $('himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });
 
 function syncFigStyle(){
-  $('fs-athlete').classList.toggle('sel', figStyle === 'athlete');
-  $('fs-stick').classList.toggle('sel', figStyle === 'stick');
-  $('lookPanel').hidden = figStyle !== 'athlete' || figure3dState !== 'ready';
-  $('figNote').hidden = figStyle !== 'athlete' || figure3dState !== 'failed';
+  FIG_STYLES.forEach(f=>{
+    $('fs-' + f).classList.toggle('sel', figStyle === f);
+    $('fs-' + f).setAttribute('aria-pressed', String(figStyle === f));
+  });
+  const is3d = figStyle !== 'stick';
+  if(is3d) showLookPanel();
+  $('lookPanel').hidden = !is3d || figure3dState !== 'ready';
+  $('figNote').hidden = !is3d || figure3dState !== 'failed';
+  $('figChildNote').hidden = !isChild() || figure3dState !== 'ready';
 }
 function setFigStyle(s){
-  figStyle = s === 'stick' ? 'stick' : 'athlete';
-  if(figStyle === 'athlete') loadFigure3d();
+  figStyle = FIG_STYLES.includes(s) ? s : 'athlete';
+  if(figStyle !== 'stick') loadFigure3d();
   syncFigStyle();
   if(STORE.data.settings.figStyle !== figStyle) setSetting('figStyle', figStyle);
   drawFig();
 }
-$('fs-athlete').addEventListener('click', ()=> setFigStyle('athlete'));
-$('fs-stick').addEventListener('click', ()=> setFigStyle('stick'));
+FIG_STYLES.forEach(f=> $('fs-' + f).addEventListener('click', ()=> setFigStyle(f)));
 
 ['auto','side','threeq','front'].forEach(m=> $('cam-' + m).addEventListener('click', ()=> setCamMode(m)));
 

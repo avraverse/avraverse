@@ -23,7 +23,7 @@ Swings is swings only by default: choose the number of intervals, how long each 
 **Settings** opens a menu, and each section is its own screen:
 
 - **General:** language, kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud)
-- **Figure:** Athlete (the dressed 3D character, whose clothes and hair colours you can change) or Stick figure. The stick figure also stands in when the device cannot run the character
+- **Figure:** a man, a woman, a girl or a boy (invented 3D characters, whose clothes and hair colours you can change), or a stick figure. The children always wear their shirt, and the kettlebell exercises show the adult figure instead of a child. The stick figure also stands in when the device cannot run the 3D character
 - **History:** totals and past workouts
 - **Export & import:** JSON backup
 
@@ -74,6 +74,8 @@ The install files in this folder are:
 - `3d-test/` — the 3D character shared by the timer and the test page:
   - `character.glb`, `LICENSE.txt` — Quaternius CC0 character; `vendor/` — Three.js
   - `workout-figure.js` — puts the character in the pose of each exercise (the poses are `ANIM` in `index.html`)
+  - `bodies.js` — makes the woman, the girl and the boy from the same character, in code
+  - `looks.js` — the clothes and hair colours, and what each figure starts with
   - `rig.js` — bone and two-bone IK helpers
   - `outfit.js` — T-shirt, shorts, socks, shoes, and hair, built in code from the character mesh
   - `look-panel.js`, `look-panel.css` — the **Change look** controls
@@ -85,7 +87,7 @@ The install files in this folder are:
 - `icon.svg`, `icon-maskable.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`
 - `robots.txt`
 
-The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. **Change look**, here and in the timer's Settings → Figure, sets the shirt, shorts, shoe, and hair colours and takes the shirt off or puts it back on. The timer and the test page share the choice, which stays on the device under its own key, `avraverse.workout.figure-look`, and is not part of the workout backup. The service worker precaches the files the timer's character needs (about 1.6 MB), so every exercise works offline after the first visit. The test page and its swing scene are cached when you first open them.
+The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` after serving this folder. Three.js is vendored under `3d-test/vendor/`, so the page needs no CDN. **Change look**, here and in the timer's Settings → Figure, sets the shirt, shorts, shoe, and hair colours and takes the shirt off or puts it back on. The timer and the test page share the choice, which stays on the device under its own key, `avraverse.workout.figure-look`, and is not part of the workout backup. The woman, the girl and the boy keep theirs under the same key plus `.woman`, `.girl` or `.boy`. The service worker precaches the files the timer's character needs (about 1.6 MB), so every exercise works offline after the first visit. The test page and its swing scene are cached when you first open them.
 
 ## Test
 
