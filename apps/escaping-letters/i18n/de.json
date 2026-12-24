@@ -2,7 +2,7 @@
   "name": "Deutsch",
   "speech": "de-DE",
   "ui": {
-    "title": "Flinke Buchstaben",
+    "title": "Escaping Letters",
     "how": "Tippe die Tierchen in der Reihenfolge des Wortes an. Jedes läuft in seine Blickrichtung, wenn der Weg frei ist.",
     "level": "Level",
     "next": "Weiter",

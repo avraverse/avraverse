@@ -2,7 +2,7 @@
   "name": "Español",
   "speech": "es-ES",
   "ui": {
-    "title": "Letras que escapan",
+    "title": "Escaping Letters",
     "how": "Tocá los animalitos en el orden de la palabra. Cada uno sale hacia donde mira, si el camino está libre.",
     "level": "Nivel",
     "next": "Siguiente",

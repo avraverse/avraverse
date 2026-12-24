@@ -2,7 +2,7 @@
   "name": "Français",
   "speech": "fr-FR",
   "ui": {
-    "title": "Lettres en fuite",
+    "title": "Escaping Letters",
     "how": "Touche les petites bêtes dans l'ordre du mot. Chacune sort du côté où elle regarde, si le chemin est libre.",
     "level": "Niveau",
     "next": "Suivant",

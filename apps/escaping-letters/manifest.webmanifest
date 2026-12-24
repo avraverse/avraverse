@@ -1,7 +1,7 @@
 {
-  "name": "Letras que escapan",
-  "short_name": "Letras",
-  "description": "Juego de palabras para chicos: ayudá a las letras a escapar en el orden correcto.",
+  "name": "Escaping Letters",
+  "short_name": "Escaping Letters",
+  "description": "A word game for kids: help the letters escape in the right order.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

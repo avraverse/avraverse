@@ -1,6 +1,6 @@
 # Escaping Letters
 
-A word game for kids ("Letras que escapan" in Spanish). It is a standalone prototype and the starting point for the game in the `learning` module (see `CLAUDE.md`). Like `apps/workout`, it is made of static files with no build step.
+A word game for kids. The name is the same in every language. It is a standalone prototype and the starting point for the game in the `learning` module (see `CLAUDE.md`). Like `apps/workout`, it is made of static files with no build step.
 
 Each piece is a little animal that holds a letter and faces one direction. Tap it and it leaves the board in that direction, if the path is clear. Take the letters out in the order of the word to spell it. Levels are generated automatically and always have a solution.
 

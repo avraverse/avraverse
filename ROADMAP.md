@@ -48,7 +48,7 @@ Operating principles:
 - **Exit:** pantry parity reached, old Next.js app retired; rewards used daily at home.
 
 ### Phase 3 — Learning and progress
-- `learning`: Escaping Letters as a module; "Read the instructions" (instruction-reading practice) prototype.
+- `learning`: Escaping Letters as a module (starting point: the prototype in `apps/escaping-letters`); "Read the instructions" (instruction-reading practice) prototype.
   - **Exam Practice** (1st grade, Spanish): paper-sheet exam with handwriting + highlighter, no hints/auto-correct, exams from JSON. Spec: `docs/private/ideas/exam-practice-prompt.md`. Open: own app vs. part of `learning` exercises/game.
 - **Progress system (inspiring, not competitive):**
   - Personal progress ("you beat your own record"), never public child rankings.
