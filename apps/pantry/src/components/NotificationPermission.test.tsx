@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import NotificationPermission from './NotificationPermission';
 
@@ -18,23 +18,31 @@ function setNotificationPermission(
   return requestPermission;
 }
 
-function setServiceWorker(overrides?: Partial<{ getSubscription: ReturnType<typeof vi.fn> }>) {
-  const getSubscription = overrides?.getSubscription ?? vi.fn().mockResolvedValue(null);
-  Object.defineProperty(navigator, 'serviceWorker', {
-    value: {
-      ready: Promise.resolve({
-        pushManager: {
-          getSubscription,
-          subscribe: vi.fn().mockResolvedValue({
-            toJSON: () => ({ endpoint: 'https://example.com/push' }),
-          }),
-        },
+/** A browser that remembers whether it is subscribed, as a real one does between page loads. */
+function setServiceWorker({ subscribed = false } = {}) {
+  const subscription = {
+    endpoint: 'https://example.com/push',
+    toJSON: () => ({ endpoint: 'https://example.com/push' }),
+    unsubscribe: vi.fn(async () => {
+      subscribed = false;
+      return true;
+    }),
+  };
+  const registration = {
+    pushManager: {
+      getSubscription: vi.fn(async () => (subscribed ? subscription : null)),
+      subscribe: vi.fn(async () => {
+        subscribed = true;
+        return subscription;
       }),
     },
+  };
+  Object.defineProperty(navigator, 'serviceWorker', {
+    value: { ready: Promise.resolve(registration), getRegistration: async () => registration },
     writable: true,
     configurable: true,
   });
-  return { getSubscription };
+  return { subscription, isSubscribed: () => subscribed };
 }
 
 // ---------------------------------------------------------------------------
@@ -83,32 +91,24 @@ describe('NotificationPermission', () => {
   });
 
   // -------------------------------------------------------------------------
-  // 3. Granted state — "Notificaciones activas" button triggers unsubscribe
+  // 3. On — "Notificaciones activas" button turns them off, also after a reload
   // -------------------------------------------------------------------------
-  it('shows "Notificaciones activas" button and calls unsubscribe flow on click', async () => {
-    const mockUnsubscribe = vi.fn().mockResolvedValue(true);
-    const mockGetSubscription = vi.fn().mockResolvedValue({
-      unsubscribe: mockUnsubscribe,
-      endpoint: 'https://example.com/push',
-    });
+  it('turns notifications off, and still shows them off after a reload', async () => {
     setNotificationPermission('granted');
-    setServiceWorker({ getSubscription: mockGetSubscription });
+    setServiceWorker({ subscribed: true });
 
+    const { unmount } = render(<NotificationPermission />);
+    fireEvent.click(await screen.findByRole('button', { name: /notificaciones activas/i }));
+
+    expect(await screen.findByRole('button', { name: /activar notificaciones/i })).toBeEnabled();
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/push/unsubscribe',
+      expect.objectContaining({ method: 'POST' }),
+    );
+
+    unmount();
     render(<NotificationPermission />);
-
-    const button = await screen.findByRole('button', { name: /notificaciones activas/i });
-    expect(button).toBeInTheDocument();
-
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(mockGetSubscription).toHaveBeenCalled();
-      expect(mockUnsubscribe).toHaveBeenCalled();
-      expect(global.fetch).toHaveBeenCalledWith(
-        '/api/push/unsubscribe',
-        expect.objectContaining({ method: 'POST' }),
-      );
-    });
+    expect(await screen.findByRole('button', { name: /activar notificaciones/i })).toBeEnabled();
   });
 
   // -------------------------------------------------------------------------
@@ -143,25 +143,34 @@ describe('NotificationPermission', () => {
   });
 
   // -------------------------------------------------------------------------
-  // 6. requestPermission resolves 'granted' — state updates to granted
+  // 6. Turning on — only counts once the server has saved the browser
   // -------------------------------------------------------------------------
-  it('updates UI to granted state after requestPermission resolves granted', async () => {
-    const mockRequestPermission = vi.fn().mockResolvedValue('granted');
-    setNotificationPermission('default', mockRequestPermission);
-    setServiceWorker();
+  describe('when the person allows notifications', () => {
+    beforeEach(() => vi.stubEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'dGVzdA==')); // base64 "test"
+    afterEach(() => vi.unstubAllEnvs());
 
-    // Provide VAPID key so the subscribe path runs without early-returning
-    vi.stubEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'dGVzdA=='); // base64 "test"
+    it('shows them on', async () => {
+      const browser = setServiceWorker();
+      render(<NotificationPermission />);
+      fireEvent.click(await screen.findByRole('button', { name: /activar notificaciones/i }));
 
-    render(<NotificationPermission />);
-
-    const activarButton = await screen.findByRole('button', { name: /activar notificaciones/i });
-    fireEvent.click(activarButton);
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /notificaciones activas/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: /notificaciones activas/i }),
+      ).toBeInTheDocument();
+      expect(browser.isSubscribed()).toBe(true);
     });
 
-    vi.unstubAllEnvs();
+    it('stays off when the server cannot save the browser', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+      const browser = setServiceWorker();
+      render(<NotificationPermission />);
+      fireEvent.click(await screen.findByRole('button', { name: /activar notificaciones/i }));
+
+      await waitFor(() => expect(browser.subscription.unsubscribe).toHaveBeenCalled());
+      expect(await screen.findByRole('button', { name: /activar notificaciones/i })).toBeEnabled();
+      expect(browser.isSubscribed()).toBe(false);
+      consoleError.mockRestore();
+    });
   });
 });
