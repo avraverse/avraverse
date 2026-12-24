@@ -1,5 +1,6 @@
 import { appNames } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
+import { setLocale, startLocale } from "@avraverse/platform/i18n";
 import {
   completeStep,
   editRoutine,
@@ -11,9 +12,12 @@ import {
 } from "@avraverse/routines";
 import { renderBuildInfo } from "./build-info";
 import { mountMyDay } from "./my-day";
-import { morningRoutine } from "./my-day/sample-routine";
+import { inCurrentLanguage, morningRoutine } from "./my-day/sample-routine";
 import { pageTitle } from "./page-title";
 
+const locale = startLocale(window.localStorage, navigator.languages);
+setLocale(locale);
+document.documentElement.lang = locale;
 document.title = pageTitle();
 
 const logo = document.createElement("img");
@@ -33,7 +37,7 @@ if (app) {
   mountMyDay(
     app,
     restoreProgress(
-      restoreRoutine(routineStore, morningRoutine),
+      inCurrentLanguage(restoreRoutine(routineStore, morningRoutine())),
       progressStore,
       localDate(new Date()),
     ),

@@ -189,6 +189,23 @@
   margin-top: 1.5rem;
 }
 
+.language-choice {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--avra-line);
+  font-weight: 600;
+}
+
+.language-choice select {
+  min-width: 10rem;
+  min-height: var(--avra-touch-target);
+  font: inherit;
+  text-align: center;
+}
+
 .contact {
   margin-top: 2.5rem;
   padding-top: 1rem;
@@ -281,6 +298,7 @@
 .contact button:focus-visible,
 .contact input:focus-visible,
 .edit-routine button:focus-visible,
+.edit-routine select:focus-visible,
 .edit-routine input:focus-visible {
   outline: var(--avra-focus-ring);
   outline-offset: var(--avra-focus-offset);

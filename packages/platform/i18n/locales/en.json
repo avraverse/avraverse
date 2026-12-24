@@ -43,5 +43,27 @@
   },
   "buildInfo": {
     "version": "Version {version} · Last updated {when} (Spain time)"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "sampleRoutine": {
+    "name": "Morning",
+    "wakeUp": {
+      "word": "Wake up",
+      "purpose": "open your eyes and start the day"
+    },
+    "brushTeeth": {
+      "word": "Brush teeth",
+      "purpose": "keep your smile clean"
+    },
+    "getDressed": {
+      "word": "Get dressed",
+      "purpose": "be ready to go outside"
+    },
+    "breakfast": {
+      "word": "Breakfast",
+      "purpose": "have energy for school"
+    }
   }
 }

@@ -40,8 +40,10 @@
    - Goal: practise a realistic school exam on a phone/tablet with a finger or
      stylus: read the enunciado, underline, write the answer by hand.
    - Parent/admin: her father Parent (grades, history, new exams, timer reset).
-   - All UI text is Spanish (Spain): "Ejercicio", "Empezar de nuevo", "Borrar"...
-     Keep it in es-ES in the app. Tutoring rule of the family: tiny hints only,
+   - The exam is always in Spanish (Spain): understanding it is the exercise. It is
+     marked translate="no". The interface around it (timer, tools, parent panels)
+     is in Spanish and English: texts are written in Spanish and looked up in
+     AVRA_LEARNING_MESSAGES with tr("..."). Saved data and the CSV stay in Spanish. Tutoring rule of the family: tiny hints only,
      never solve the exercise for Kid (relevant if an AI helper is added).
    - Target viewport: ~412 px wide phone, portrait. Tested in headless Chrome.
 
@@ -1122,6 +1124,8 @@ html, body { overscroll-behavior-y: none; }
 .start-hello { font-size: 1rem; color: #33506b; margin-top: 12px; line-height: 1.5; }
 .exam-prestart .exam-start-btn { font-size: 1.6rem; padding: 18px 44px; min-height: 76px; }
 .exam-prestart .exam-start-wrap { margin: 10px 0 24px; }
+  .language-choice { display: block; margin: 14px 0; }
+  .language-choice select { min-height: 44px; font: inherit; padding: 4px 8px; }
 </style>
 </head>
 <body>
@@ -1159,7 +1163,7 @@ html, body { overscroll-behavior-y: none; }
       <div class="js-warn">Para subrayar y escribir con el dedo, abre esta página en Safari o Chrome del teléfono (no en la vista previa del chat).</div>
     </noscript>
 
-    <header class="top">
+    <header class="top" lang="es" translate="no">
       <h1>Simulacro de examen<span id="exam-type-title">: Matemáticas</span></h1>
       <div class="subtitle">1.º de Primaria</div>
       <div class="meta">
@@ -1167,14 +1171,14 @@ html, body { overscroll-behavior-y: none; }
           <div class="field-row">
             <span>Nombre:</span>
             <div class="draw-inline" data-canvas="nombre"></div>
-            <button type="button" class="borrar" data-clear="nombre" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
+            <button type="button" class="borrar" translate="yes" data-clear="nombre" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
           </div>
         </div>
         <div class="field field-draw">
           <div class="field-row">
             <span>Fecha:</span>
             <div class="draw-inline" data-canvas="fecha"></div>
-            <button type="button" class="borrar" data-clear="fecha" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
+            <button type="button" class="borrar" translate="yes" data-clear="fecha" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
           </div>
         </div>
       </div>
@@ -1196,10 +1200,10 @@ html, body { overscroll-behavior-y: none; }
       <span><i class="sw-desliza">↕</i> Franjas grises de los lados: desliza arriba y abajo</span>
     </div>
 
-    <section class="section" id="panel-mate">
+    <section class="section" id="panel-mate" lang="es" translate="no">
       <h2 class="ex">Matemáticas</h2>
       <p class="lead">Lee el problema con calma:</p>
-      <div class="mark-tools" id="tools-mate">
+      <div class="mark-tools" id="tools-mate" translate="yes">
         <span class="hint">Rotulador:</span>
         <button type="button" class="tool yellow" data-mark="mate" data-mark-color="yellow" aria-pressed="false" aria-label="Rotulador amarillo"><span class="swatch"></span></button>
         <button type="button" class="tool pink" data-mark="mate" data-mark-color="pink" aria-pressed="false" aria-label="Rotulador rosa"><span class="swatch"></span></button>
@@ -1223,11 +1227,11 @@ html, body { overscroll-behavior-y: none; }
       <div class="ops">
         <div class="opbox">
           <div class="cap">Primero:</div>
-          <div class="eq"><span id="op1-text">8 + 5 =</span> <div class="mini-draw" data-canvas="suma"></div> <button type="button" class="borrar" data-clear="suma" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
+          <div class="eq"><span id="op1-text">8 + 5 =</span> <div class="mini-draw" data-canvas="suma"></div> <button type="button" class="borrar" translate="yes" data-clear="suma" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
         </div>
         <div class="opbox">
           <div class="cap">Después:</div>
-          <div class="eq"><div class="mini-draw" data-canvas="resta-a"></div> <span id="op2-text">− 3 =</span> <div class="mini-draw" data-canvas="resta-b"></div> <button type="button" class="borrar" data-clear="resta-a,resta-b" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
+          <div class="eq"><div class="mini-draw" data-canvas="resta-a"></div> <span id="op2-text">− 3 =</span> <div class="mini-draw" data-canvas="resta-b"></div> <button type="button" class="borrar" translate="yes" data-clear="resta-a,resta-b" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
         </div>
       </div>
 
@@ -1238,30 +1242,30 @@ html, body { overscroll-behavior-y: none; }
           <span class="prompt" id="resp-pre">En el parque quedan</span>
           <div class="draw-area mid-blank" data-canvas="palomas"></div>
           <span class="prompt" id="resp-post">palomas.</span>
-          <button type="button" class="borrar" data-clear="palomas" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
+          <button type="button" class="borrar" translate="yes" data-clear="palomas" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
         </div>
       </div>
 
       <div class="ej-head"><span class="ej-n">Ejercicio 4</span> <span class="ej-pts">(2 puntos)</span></div>
       <div class="task"><div><span class="em">Haz las sumas y las restas:</span></div></div>
       <div class="ops">
-        <div class="eq"><span id="op4-t1">6 + 4 =</span> <div class="mini-draw" data-canvas="op4-1"></div> <button type="button" class="borrar" data-clear="op4-1" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
-        <div class="eq"><span id="op4-t2">9 + 3 =</span> <div class="mini-draw" data-canvas="op4-2"></div> <button type="button" class="borrar" data-clear="op4-2" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
-        <div class="eq"><span id="op4-t3">15 − 5 =</span> <div class="mini-draw" data-canvas="op4-3"></div> <button type="button" class="borrar" data-clear="op4-3" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
-        <div class="eq"><span id="op4-t4">12 − 4 =</span> <div class="mini-draw" data-canvas="op4-4"></div> <button type="button" class="borrar" data-clear="op4-4" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
+        <div class="eq"><span id="op4-t1">6 + 4 =</span> <div class="mini-draw" data-canvas="op4-1"></div> <button type="button" class="borrar" translate="yes" data-clear="op4-1" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
+        <div class="eq"><span id="op4-t2">9 + 3 =</span> <div class="mini-draw" data-canvas="op4-2"></div> <button type="button" class="borrar" translate="yes" data-clear="op4-2" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
+        <div class="eq"><span id="op4-t3">15 − 5 =</span> <div class="mini-draw" data-canvas="op4-3"></div> <button type="button" class="borrar" translate="yes" data-clear="op4-3" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
+        <div class="eq"><span id="op4-t4">12 − 4 =</span> <div class="mini-draw" data-canvas="op4-4"></div> <button type="button" class="borrar" translate="yes" data-clear="op4-4" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
       </div>
 
       <div class="ej-head"><span class="ej-n">Ejercicio 5</span> <span class="ej-pts">(2 puntos)</span></div>
       <div class="task"><div><span class="em">Completa la serie:</span></div></div>
       <div class="ops">
-        <div class="eq"><span id="serie-text">2, 4, 6,</span> <div class="mini-draw" data-canvas="serie-a"></div> <span>,</span> <div class="mini-draw" data-canvas="serie-b"></div> <button type="button" class="borrar" data-clear="serie-a,serie-b" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
+        <div class="eq"><span id="serie-text">2, 4, 6,</span> <div class="mini-draw" data-canvas="serie-a"></div> <span>,</span> <div class="mini-draw" data-canvas="serie-b"></div> <button type="button" class="borrar" translate="yes" data-clear="serie-a,serie-b" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button></div>
       </div>
     </section>
 
-    <section class="section" id="panel-lengua">
+    <section class="section" id="panel-lengua" lang="es" translate="no">
       <h2 class="ex">Lengua</h2>
       <p class="lead">Lee el texto con calma:</p>
-      <div class="mark-tools" id="tools-lengua">
+      <div class="mark-tools" id="tools-lengua" translate="yes">
         <span class="hint">Rotulador:</span>
         <button type="button" class="tool yellow" data-mark="lengua" data-mark-color="yellow" aria-pressed="false" aria-label="Rotulador amarillo"><span class="swatch"></span></button>
         <button type="button" class="tool pink" data-mark="lengua" data-mark-color="pink" aria-pressed="false" aria-label="Rotulador rosa"><span class="swatch"></span></button>
@@ -1287,7 +1291,7 @@ html, body { overscroll-behavior-y: none; }
         <div class="line-row phrase">
           <span class="prompt" id="len-p1">El gato de Lucía se llama</span>
           <div class="draw-area mid-blank" data-canvas="llama"></div>
-          <button type="button" class="borrar" data-clear="llama" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
+          <button type="button" class="borrar" translate="yes" data-clear="llama" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
         </div>
       </div>
 
@@ -1298,7 +1302,7 @@ html, body { overscroll-behavior-y: none; }
         <div class="line-row phrase">
           <span class="prompt" id="len-p2">A Bigotes le gusta dormir</span>
           <div class="draw-area mid-blank" data-canvas="dormir"></div>
-          <button type="button" class="borrar" data-clear="dormir" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
+          <button type="button" class="borrar" translate="yes" data-clear="dormir" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
         </div>
       </div>
 
@@ -1309,7 +1313,7 @@ html, body { overscroll-behavior-y: none; }
         <div class="line-row phrase">
           <span class="prompt" id="len-p3">Por las tardes, Lucía juega con Bigotes</span>
           <div class="draw-area mid-blank" data-canvas="juega"></div>
-          <button type="button" class="borrar" data-clear="juega" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
+          <button type="button" class="borrar" translate="yes" data-clear="juega" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 13.5 7l4.5 4.5-8.5 8.5H5v-4.5z"/><path d="m13.5 7 2-2 4.5 4.5-2 2"/></svg></button>
         </div>
       </div>
     </section>
@@ -1325,6 +1329,7 @@ html, body { overscroll-behavior-y: none; }
         <button type="button" id="reset-yes">Sí</button>
         <button type="button" id="reset-no">No</button>
       </div>
+      <label class="language-choice"><span>Idioma</span> <select id="language-choice"></select></label>
       <div class="papa-links">
         <button type="button" class="reset-btn gen-link" id="btn-nuevo-examen">🔄 Nuevo examen</button>
         <button type="button" class="reset-btn gen-link" id="btn-corregir">✅ Corregir</button>
@@ -1398,6 +1403,204 @@ html, body { overscroll-behavior-y: none; }
 
   </div><!-- /page-scroll -->
 
+<script>
+/* Avra language support for the apps with no build step.
+   The original is packages/platform/i18n/standalone/avra-i18n.js. Each app has its own copy, so it
+   works alone; a test there keeps the copies the same.
+
+   The app is written in one language, `source`. `messages` holds the others, and each text is its own
+   key: {es: {"Start": "Empezar"}}. A text with no translation stays in the source language. */
+(function (global) {
+  'use strict';
+
+  var STORAGE_KEY = 'avraverse.locale'; /* the same as packages/platform/i18n/locale.ts */
+  var NAMES = { en: 'English', es: 'Español' };
+  var FALLBACK = 'en';
+  var ATTRIBUTES = ['aria-label', 'title', 'placeholder'];
+
+  /* The language chosen in the app or, until then, the device's; English when the app has neither. */
+  function startLocale(locales, storage, preferred) {
+    try {
+      var saved = storage().getItem(STORAGE_KEY);
+      if (locales.indexOf(saved) !== -1) return saved;
+    } catch (e) { /* Storage can be blocked; the device's language still works. */ }
+    for (var i = 0; i < preferred.length; i++) {
+      var language = preferred[i].toLowerCase().split('-')[0];
+      if (locales.indexOf(language) !== -1) return language;
+    }
+    return FALLBACK;
+  }
+
+  function saveLocale(storage, locale) {
+    try { storage().setItem(STORAGE_KEY, locale); return true; } catch (e) { return false; }
+  }
+
+  function create(source, messages) {
+    var locales = Object.keys(NAMES).filter(function (l) { return l === source || messages[l]; });
+    var storage = function () { return global.localStorage; };
+    var locale = startLocale(locales, storage, global.navigator.languages || [global.navigator.language || '']);
+    var texts = locale === source ? {} : messages[locale];
+
+    function has(text) { return Object.prototype.hasOwnProperty.call(texts, text); }
+
+    /* tr('Round {r} of {n}', {r: 1, n: 10}) */
+    function tr(text, params) {
+      return (has(text) ? texts[text] : text).replace(/\{(\w+)\}/g, function (whole, name) {
+        return params && name in params ? String(params[name]) : whole;
+      });
+    }
+
+    /* Content in one language, such as a Spanish exam, is marked translate="no" in the HTML. */
+    function translatable(element) {
+      var marked = element.closest('[translate]');
+      return !marked || marked.getAttribute('translate') !== 'no';
+    }
+
+    /* Translates the texts and labels written in the HTML. Call it before the app adds its own. */
+    function translatePage(root) {
+      global.document.documentElement.lang = locale;
+      if (locale === source) return;
+      root.querySelectorAll('[translate="yes"]').forEach(function (element) { element.lang = locale; });
+      var walker = global.document.createTreeWalker(root, 4 /* text */);
+      for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (/^(SCRIPT|STYLE)$/.test(node.parentNode.nodeName) || !translatable(node.parentNode)) continue;
+        var key = node.data.trim().replace(/\s+/g, ' ');
+        if (key && has(key)) node.data = node.data.match(/^\s*/)[0] + texts[key] + node.data.match(/\s*$/)[0];
+      }
+      root.querySelectorAll('[' + ATTRIBUTES.join('],[') + ']').forEach(function (element) {
+        if (translatable(element)) ATTRIBUTES.forEach(function (name) {
+          var value = element.getAttribute(name);
+          if (value && has(value)) element.setAttribute(name, texts[value]);
+        });
+      });
+    }
+
+    /* Fills a <select> with the languages, each in its own words. A change opens the app again in it. */
+    function bindSelect(select) {
+      locales.forEach(function (l) {
+        var option = global.document.createElement('option');
+        option.value = option.lang = l;
+        option.textContent = NAMES[l];
+        select.appendChild(option);
+      });
+      select.value = locale;
+      select.addEventListener('change', function () {
+        if (saveLocale(storage, select.value)) global.location.reload();
+      });
+    }
+
+    return { locale: locale, tr: tr, translatePage: translatePage, bindSelect: bindSelect };
+  }
+
+  global.AvraI18n = { create: create };
+})(window);
+</script>
+<script>
+/* The interface in English. The key is the Spanish text, exactly as in this file. Exam texts are not here. */
+window.AVRA_LEARNING_MESSAGES = { en: {
+  "Simulacro de examen – Kid": "Practice exam – Kid",
+  "Sin empezar": "Not started",
+  "En marcha": "Running",
+  "Reiniciar tiempo": "Reset the time",
+  "Código:": "Code:",
+  "Aceptar": "OK",
+  "Cancelar": "Cancel",
+  "Código incorrecto": "Wrong code",
+  "¡Se acabó el tiempo! Deja el lápiz 🙂": "Time's up! Put your pencil down 🙂",
+  "Para subrayar y escribir con el dedo, abre esta página en Safari o Chrome del teléfono (no en la vista previa del chat).": "To underline and write with your finger, open this page in Safari or Chrome on the phone (not in the chat preview).",
+  "Empezar examen": "Start the exam",
+  "Cuando estés lista, pulsa": "When you're ready, tap",
+  "Empezar": "Start",
+  "Antes de empezar:": "Before you start:",
+  "lee cada enunciado despacio, dos veces. Subraya lo que te piden. Responde usando las mismas palabras del enunciado.": "read each instruction slowly, twice. Underline what it asks for. Answer with the same words as the instruction. The exam is in Spanish.",
+  "✏️ Aquí puedes escribir o subrayar": "✏️ You can write or underline here",
+  "Franjas grises de los lados: desliza arriba y abajo": "Grey strips at the sides: scroll up and down",
+  "Rotulador:": "Highlighter:",
+  "Rotulador amarillo": "Yellow highlighter",
+  "Rotulador rosa": "Pink highlighter",
+  "Deshacer": "Undo",
+  "Borrar color": "Clear colour",
+  "Borrar": "Delete",
+  "Zona para escribir": "Writing area",
+  "✏️ Rotulador encendido: puedes subrayar. Toca el color otra vez para apagarlo.": "✏️ Highlighter on: you can underline. Tap the colour again to turn it off.",
+  "↕ Rotulador apagado: puedes deslizar. Toca un color para subrayar.": "↕ Highlighter off: you can scroll. Tap a colour to underline.",
+  "¡Muy bien, Kid! Revisa que has hecho todo lo que te pedían.": "Well done, Kid! Check that you did everything it asked for.",
+  "Empezar de nuevo": "Start over",
+  "¿Seguro que quieres borrar todo y empezar de nuevo?": "Are you sure you want to delete everything and start over?",
+  "Sí": "Yes",
+  "No": "No",
+  "Idioma": "Language",
+  "🔄 Nuevo examen": "🔄 New exam",
+  "✅ Corregir": "✅ Mark",
+  "📒 Historial": "📒 History",
+  "Al cambiar de examen se borran las respuestas y el tiempo vuelve a 60:00 sin empezar. El historial no se toca.": "Changing the exam deletes the answers and sets the time back to 60:00, not started. The history stays as it is.",
+  "Examen de Matemáticas": "Maths exam",
+  "Examen de Lengua": "Spanish exam",
+  "Original de Matemáticas": "Original Maths exam",
+  "Original de Lengua": "Original Spanish exam",
+  "Ver soluciones": "Show the answers",
+  "Ocultar soluciones": "Hide the answers",
+  "Cerrar": "Close",
+  "Nota: 0 / 10": "Mark: 0 / 10",
+  "Comentario (opcional):": "Comment (optional):",
+  "Guardar nota": "Save the mark",
+  "Matemáticas": "Maths",
+  "Lengua": "Spanish",
+  "Exportar notas (CSV)": "Export the marks (CSV)",
+  "💾 Copia de seguridad": "💾 Backup",
+  "Guarda o recupera todo: historial, examen actual, lo que ha hecho Kid y el tiempo.": "Save or restore everything: history, current exam, what Kid has done and the time.",
+  "Exportar todo (JSON)": "Export everything (JSON)",
+  "Importar…": "Import…",
+  "Sí, sustituir": "Yes, replace",
+  "original": "original",
+  "generado": "generated",
+  "Ejercicio {n}: {solucion}": "Exercise {n}: {solucion}",
+  "Ejercicio {n} (2 puntos)": "Exercise {n} (2 points)",
+  "Solución: {solucion}": "Answer: {solucion}",
+  "Bien (2)": "Right (2)",
+  "Regular (1)": "Partly right (1)",
+  "Mal (0)": "Wrong (0)",
+  "Nota: {nota} / 10": "Mark: {nota} / 10",
+  "(faltan {n})": "({n} left)",
+  "Marca los 5 ejercicios antes de guardar.": "Mark all 5 exercises before saving.",
+  "No se pudo guardar.": "It could not be saved.",
+  "Nota guardada: {nota} / 10 ✔": "Mark saved: {nota} / 10 ✔",
+  "Todavía no hay notas de {tipo}.": "No marks for {tipo} yet.",
+  "Media de {tipo}:": "Average for {tipo}:",
+  "(1 examen)": "(1 exam)",
+  "({n} exámenes)": "({n} exams)",
+  "Tiempo: {tiempo} · Puntos: {puntos}": "Time: {tiempo} · Points: {puntos}",
+  "sin tiempo": "not timed",
+  "¿Borrar esta nota?": "Delete this mark?",
+  "Este archivo no es una copia del simulacro.": "This file is not a backup of the practice exam.",
+  "Versión de copia no compatible ({version}).": "This backup version is not supported ({version}).",
+  "La copia no tiene datos.": "The backup has no data.",
+  "Clave desconocida en la copia: {clave}": "Unknown key in the backup: {clave}",
+  "El historial no es válido.": "The history is not valid.",
+  "Hay una nota no válida en el historial (n.º {n}).": "There is an invalid mark in the history (no. {n}).",
+  "El examen guardado no es válido.": "The saved exam is not valid.",
+  "El trabajo guardado no es válido.": "The saved work is not valid.",
+  "El tiempo guardado no es válido.": "The saved time is not valid.",
+  "Copia creada. Si no se descarga, copia el texto de abajo.": "Backup created. If it doesn't download, copy the text below.",
+  "No se pudo leer el archivo.": "The file could not be read.",
+  "El archivo no es un JSON válido.": "The file is not valid JSON.",
+  "1 nota": "1 mark",
+  "{n} notas": "{n} marks",
+  "original de Matemáticas": "original Maths exam",
+  "Copia del {fecha}: {notas}, examen «{examen}», {n} respuestas dibujadas. ¿Sustituir TODO lo que hay ahora en este aparato?": "Backup from {fecha}: {notas}, exam “{examen}”, {n} drawn answers. Replace EVERYTHING on this device now?",
+  "Importación cancelada.": "Import cancelled.",
+  "No se pudo importar (sin espacio).": "It could not be imported (no space left).",
+  "Copia importada. Recargando…": "Backup imported. Reloading…",
+} };
+(function () {
+  var i18n = window.AvraI18n.create("es", window.AVRA_LEARNING_MESSAGES);
+  window.tr = i18n.tr;
+  window.trLocale = i18n.locale;
+  document.title = i18n.tr("Simulacro de examen – Kid");
+  i18n.translatePage(document.body);
+  i18n.bindSelect(document.getElementById("language-choice"));
+})();
+</script>
 <script>
 (function () {
   "use strict";
@@ -1656,8 +1859,8 @@ html, body { overscroll-behavior-y: none; }
       var st = document.getElementById("mark-status-" + which);
       if (st) {
         st.textContent = isOn
-          ? "✏️ Rotulador encendido: puedes subrayar. Toca el color otra vez para apagarlo."
-          : "↕ Rotulador apagado: puedes deslizar. Toca un color para subrayar.";
+          ? tr("✏️ Rotulador encendido: puedes subrayar. Toca el color otra vez para apagarlo.")
+          : tr("↕ Rotulador apagado: puedes deslizar. Toca un color para subrayar.");
         st.className = "mark-status" + (isOn ? " on" : "");
       }
     }
@@ -1738,7 +1941,7 @@ html, body { overscroll-behavior-y: none; }
     /* ---- Lienzos de escritura: un <canvas> por [data-canvas]; puntero/táctil/ratón ---- */
     function setupCanvas(holder, id) {
       var canvas = document.createElement("canvas");
-      canvas.setAttribute("aria-label", "Zona para escribir");
+      canvas.setAttribute("aria-label", tr("Zona para escribir"));
       holder.appendChild(canvas);
       var ctx = canvas.getContext("2d");
       var state = {
@@ -2339,9 +2542,9 @@ html, body { overscroll-behavior-y: none; }
     var amber = !!started && !ended && remaining <= AMBER_MS;
     setClass(bar, "amber", amber);
     setClass(bar, "ended", ended);
-    if (!started) stateEl.textContent = "Sin empezar";
+    if (!started) stateEl.textContent = tr("Sin empezar");
     else if (ended) stateEl.textContent = "";
-    else stateEl.textContent = "En marcha";
+    else stateEl.textContent = tr("En marcha");
     if (startWrap) setClass(startWrap, "hidden", !!started);
   }
 
@@ -2366,7 +2569,7 @@ html, body { overscroll-behavior-y: none; }
       showCode(false);
       render();
     } else {
-      if (codeMsg) codeMsg.textContent = "Código incorrecto";
+      if (codeMsg) codeMsg.textContent = tr("Código incorrecto");
       if (codeInput) { codeInput.value = ""; try { codeInput.focus(); } catch (e) {} }
     }
   }
@@ -2618,7 +2821,7 @@ html, body { overscroll-behavior-y: none; }
     return pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
   }
   function notaClass(n) { return n >= 7 ? "green" : (n >= 5 ? "amber" : "red"); }
-  function fmtNum(n) { return (Math.round(n * 10) / 10).toString().replace(".", ","); }
+  function fmtNum(n) { return (Math.round(n * 10) / 10).toString().replace(".", trLocale === "es" ? "," : "."); }
 
   /* ---------- Interfaz de papá (código 1625) ---------- */
   var codeBox = $("gen-code"), codeInput = $("gen-code-input"), codeMsg = $("gen-code-msg");
@@ -2631,7 +2834,7 @@ html, body { overscroll-behavior-y: none; }
   function closeAll() {
     for (var k in panels) setCls(panels[k], "show", false);
     setCls($("gen-solutions-box"), "show", false);
-    $("gen-solutions").textContent = "Ver soluciones";
+    $("gen-solutions").textContent = tr("Ver soluciones");
     setCls($("hist-export-box"), "show", false);
     var bc = $("backup-confirm"); if (bc) setCls(bc, "show", false);
   }
@@ -2658,7 +2861,7 @@ html, body { overscroll-behavior-y: none; }
   function tryCode() {
     var v = String(codeInput.value || "").replace(/\s+/g, "");
     if (v === CODE && pending) { showCode(false); openPanel(pending); pending = null; }
-    else { codeMsg.textContent = "Código incorrecto"; codeInput.value = ""; try { codeInput.focus(); } catch (e) {} }
+    else { codeMsg.textContent = tr("Código incorrecto"); codeInput.value = ""; try { codeInput.focus(); } catch (e) {} }
   }
   for (var lk in links) (function (k) { if (links[k]) links[k].addEventListener("click", function () { linkClick(k); }, false); })(lk);
   $("gen-code-ok").addEventListener("click", tryCode, false);
@@ -2669,9 +2872,10 @@ html, body { overscroll-behavior-y: none; }
 
   /* (Generador: plantillas arriba; aquí se cambia de examen sin tocar el historial) */
   /* --- Nuevo examen --- */
-  function typeName(t) { return t === "mate" ? "Matemáticas" : "Lengua"; }
+  function typeName(t) { return t === "mate" ? "Matemáticas" : "Lengua"; } /* for saved files */
+  function typeLabel(t) { return tr(typeName(t)); } /* on screen */
   function updateWhich() {
-    $("gen-which").textContent = "(" + typeName(current.type) + " · " + (/original$/.test(current.id) ? "original" : "generado") + ": " + current.desc + ")";
+    $("gen-which").textContent = "(" + typeLabel(current.type) + " · " + (/original$/.test(current.id) ? tr("original") : tr("generado")) + ": " + current.desc + ")";
   }
   function switchTo(x) {
     closeAll();
@@ -2691,30 +2895,30 @@ html, body { overscroll-behavior-y: none; }
     var box = $("gen-solutions-box"), on = hasCls(box, "show");
     if (!on) {
       while (box.firstChild) box.removeChild(box.firstChild);
-      solutions(current).forEach(function (t, i) { var d = document.createElement("div"); d.textContent = "Ejercicio " + (i + 1) + ": " + t; box.appendChild(d); });
+      solutions(current).forEach(function (t, i) { var d = document.createElement("div"); d.textContent = tr("Ejercicio {n}: {solucion}", { n: i + 1, solucion: t }); box.appendChild(d); });
     }
     setCls(box, "show", !on);
-    this.textContent = on ? "Ver soluciones" : "Ocultar soluciones";
+    this.textContent = on ? tr("Ver soluciones") : tr("Ocultar soluciones");
   }, false);
 
   /* --- Corregir --- */
   var grade = [null, null, null, null, null];
-  var LABELS = [[2, "Bien (2)", "b2"], [1, "Regular (1)", "b1"], [0, "Mal (0)", "b0"]];
+  var LABELS = [[2, tr("Bien (2)"), "b2"], [1, tr("Regular (1)"), "b1"], [0, tr("Mal (0)"), "b0"]];
   function gradeTotal() { var s = 0, miss = 0; grade.forEach(function (g) { if (g === null) miss++; else s += g; }); return { sum: s, miss: miss }; }
   function updateTotal() {
     var t = gradeTotal();
-    $("grade-total").textContent = "Nota: " + t.sum + " / 10" + (t.miss ? " (faltan " + t.miss + ")" : "");
+    $("grade-total").textContent = tr("Nota: {nota} / 10", { nota: t.sum }) + (t.miss ? " " + tr("(faltan {n})", { n: t.miss }) : "");
   }
   function renderGrade() {
-    $("grade-which").textContent = "(" + typeName(current.type) + ": " + current.desc + ")";
+    $("grade-which").textContent = "(" + typeLabel(current.type) + ": " + current.desc + ")";
     var list = $("grade-list");
     while (list.firstChild) list.removeChild(list.firstChild);
     var sols = solutions(current);
     for (var i = 0; i < 5; i++) {
       (function (idx) {
         var row = document.createElement("div"); row.className = "grade-row";
-        var t = document.createElement("div"); t.className = "g-title"; t.textContent = "Ejercicio " + (idx + 1) + " (2 puntos)";
-        var so = document.createElement("div"); so.className = "g-sol"; so.textContent = "Solución: " + sols[idx];
+        var t = document.createElement("div"); t.className = "g-title"; t.textContent = tr("Ejercicio {n} (2 puntos)", { n: idx + 1 });
+        var so = document.createElement("div"); so.className = "g-sol"; so.textContent = tr("Solución: {solucion}", { solucion: sols[idx] });
         var bt = document.createElement("div"); bt.className = "g-btns";
         LABELS.forEach(function (L) {
           var b = document.createElement("button"); b.type = "button"; b.textContent = L[1];
@@ -2735,7 +2939,7 @@ html, body { overscroll-behavior-y: none; }
   }
   $("grade-save").addEventListener("click", function () {
     var t = gradeTotal(), msg = $("grade-msg");
-    if (t.miss) { msg.textContent = "Marca los 5 ejercicios antes de guardar."; setCls(msg, "err", true); return; }
+    if (t.miss) { msg.textContent = tr("Marca los 5 ejercicios antes de guardar."); setCls(msg, "err", true); return; }
     var now = Date.now();
     var entry = {
       id: "h" + now.toString(36) + Math.floor(Math.random() * 1296).toString(36),
@@ -2744,11 +2948,11 @@ html, body { overscroll-behavior-y: none; }
       comentario: String($("grade-note").value || "").slice(0, 80)
     };
     var h = loadHist(); h.push(entry);
-    if (!saveHist(h)) { msg.textContent = "No se pudo guardar."; setCls(msg, "err", true); return; }
+    if (!saveHist(h)) { msg.textContent = tr("No se pudo guardar."); setCls(msg, "err", true); return; }
     grade = [null, null, null, null, null];
     $("grade-note").value = "";
     renderGrade();
-    msg.textContent = "Nota guardada: " + entry.nota + " / 10 ✔";
+    msg.textContent = tr("Nota guardada: {nota} / 10 ✔", { nota: entry.nota });
   }, false);
 
   /* --- Historial --- */
@@ -2766,16 +2970,16 @@ html, body { overscroll-behavior-y: none; }
     while (list.firstChild) list.removeChild(list.firstChild);
     if (!items.length) {
       avg.textContent = "";
-      var em = document.createElement("div"); em.className = "hist-empty"; em.textContent = "Todavía no hay notas de " + typeName(histTab) + ".";
+      var em = document.createElement("div"); em.className = "hist-empty"; em.textContent = tr("Todavía no hay notas de {tipo}.", { tipo: typeLabel(histTab) });
       list.appendChild(em);
       return;
     }
     var sum = 0; items.forEach(function (e) { sum += Number(e.nota) || 0; });
     var m = sum / items.length;
     avg.textContent = "";
-    avg.appendChild(document.createTextNode("Media de " + typeName(histTab) + ": "));
+    avg.appendChild(document.createTextNode(tr("Media de {tipo}:", { tipo: typeLabel(histTab) }) + " "));
     var mb = document.createElement("span"); mb.className = "hist-nota " + notaClass(m); mb.textContent = fmtNum(m) + " / 10"; avg.appendChild(mb);
-    avg.appendChild(document.createTextNode(" (" + items.length + (items.length === 1 ? " examen)" : " exámenes)")));
+    avg.appendChild(document.createTextNode(" " + (items.length === 1 ? tr("(1 examen)") : tr("({n} exámenes)", { n: items.length }))));
     items.forEach(function (e) {
       var it = document.createElement("div"); it.className = "hist-item";
       var top = document.createElement("div"); top.className = "h-top";
@@ -2783,12 +2987,12 @@ html, body { overscroll-behavior-y: none; }
       var nb = document.createElement("span"); nb.className = "hist-nota " + notaClass(Number(e.nota)); nb.textContent = e.nota + " / 10";
       top.appendChild(left); top.appendChild(nb);
       var meta = document.createElement("div"); meta.className = "h-meta";
-      meta.textContent = "Tiempo: " + e.tiempo + " · Puntos: " + (e.puntos || []).join(" + ") + (e.comentario ? " · " + e.comentario : "");
-      var del = document.createElement("button"); del.type = "button"; del.className = "hist-del"; del.textContent = "Borrar";
+      meta.textContent = tr("Tiempo: {tiempo} · Puntos: {puntos}", { tiempo: tr(e.tiempo), puntos: (e.puntos || []).join(" + ") }) + (e.comentario ? " · " + e.comentario : "");
+      var del = document.createElement("button"); del.type = "button"; del.className = "hist-del"; del.textContent = tr("Borrar");
       var conf = document.createElement("span"); conf.className = "hist-confirm"; conf.style.display = "none";
-      conf.appendChild(document.createTextNode("¿Borrar esta nota?"));
-      var yes = document.createElement("button"); yes.type = "button"; yes.textContent = "Sí";
-      var no = document.createElement("button"); no.type = "button"; no.textContent = "No";
+      conf.appendChild(document.createTextNode(tr("¿Borrar esta nota?")));
+      var yes = document.createElement("button"); yes.type = "button"; yes.textContent = tr("Sí");
+      var no = document.createElement("button"); no.type = "button"; no.textContent = tr("No");
       conf.appendChild(yes); conf.appendChild(no);
       del.addEventListener("click", function () { del.style.display = "none"; conf.style.display = "inline"; }, false);
       no.addEventListener("click", function () { conf.style.display = "none"; del.style.display = ""; }, false);
@@ -2843,23 +3047,23 @@ html, body { overscroll-behavior-y: none; }
   function isObj(v) { return v !== null && typeof v === "object" && Object.prototype.toString.call(v) !== "[object Array]"; }
   /* Devuelve un texto de error o null si la copia es válida */
   function checkBackup(b) {
-    if (!isObj(b) || b.format !== BACKUP_FORMAT) return "Este archivo no es una copia del simulacro.";
-    if (b.version !== BACKUP_VERSION) return "Versión de copia no compatible (" + b.version + ").";
-    if (!isObj(b.keys)) return "La copia no tiene datos.";
-    for (var k in b.keys) if (ALL_KEYS.indexOf(k) === -1) return "Clave desconocida en la copia: " + k;
+    if (!isObj(b) || b.format !== BACKUP_FORMAT) return tr("Este archivo no es una copia del simulacro.");
+    if (b.version !== BACKUP_VERSION) return tr("Versión de copia no compatible ({version}).", { version: b.version });
+    if (!isObj(b.keys)) return tr("La copia no tiene datos.");
+    for (var k in b.keys) if (ALL_KEYS.indexOf(k) === -1) return tr("Clave desconocida en la copia: {clave}", { clave: k });
     var h = b.keys[HIST_KEY];
     if (h != null) {
-      if (Object.prototype.toString.call(h) !== "[object Array]") return "El historial no es válido.";
+      if (Object.prototype.toString.call(h) !== "[object Array]") return tr("El historial no es válido.");
       for (var i = 0; i < h.length; i++) {
         var e = h[i];
-        if (!isObj(e) || (e.tipo !== "mate" && e.tipo !== "lengua") || typeof e.nota !== "number" || e.nota < 0 || e.nota > 10 || typeof e.ts !== "number") return "Hay una nota no válida en el historial (n.º " + (i + 1) + ").";
+        if (!isObj(e) || (e.tipo !== "mate" && e.tipo !== "lengua") || typeof e.nota !== "number" || e.nota < 0 || e.nota > 10 || typeof e.ts !== "number") return tr("Hay una nota no válida en el historial (n.º {n}).", { n: i + 1 });
       }
     }
-    if (b.keys[EXAM_KEY] != null && !validExam(b.keys[EXAM_KEY])) return "El examen guardado no es válido.";
+    if (b.keys[EXAM_KEY] != null && !validExam(b.keys[EXAM_KEY])) return tr("El examen guardado no es válido.");
     var w = b.keys[WORK_KEY];
-    if (w != null && (!isObj(w) || (w.canvases != null && !isObj(w.canvases)))) return "El trabajo guardado no es válido.";
+    if (w != null && (!isObj(w) || (w.canvases != null && !isObj(w.canvases)))) return tr("El trabajo guardado no es válido.");
     var t = b.keys[TIMER_KEY];
-    if (t != null && (!isObj(t) || typeof t.startedAt !== "number")) return "El tiempo guardado no es válido.";
+    if (t != null && (!isObj(t) || typeof t.startedAt !== "number")) return tr("El tiempo guardado no es válido.");
     return null;
   }
   var pendingBackup = null;
@@ -2869,7 +3073,7 @@ html, body { overscroll-behavior-y: none; }
     var json = JSON.stringify(buildBackup(), null, 2);
     var box = $("hist-export-box"); box.value = json; setCls(box, "show", true);
     downloadText("simulacro_kid_copia.json", json, "application/json");
-    bSay("Copia creada. Si no se descarga, copia el texto de abajo.");
+    bSay(tr("Copia creada. Si no se descarga, copia el texto de abajo."));
   }, false);
   $("backup-import").addEventListener("click", function () { var f = $("backup-file"); f.value = ""; f.click(); }, false);
   $("backup-file").addEventListener("change", function () {
@@ -2878,24 +3082,27 @@ html, body { overscroll-behavior-y: none; }
     if (!file) return;
     var rd = new FileReader();
     rd.onload = function () { window.__kidImportText(String(rd.result || "")); };
-    rd.onerror = function () { bSay("No se pudo leer el archivo.", true); };
+    rd.onerror = function () { bSay(tr("No se pudo leer el archivo."), true); };
     rd.readAsText(file);
   }, false);
   /* Separado para poder probarlo sin selector de archivos */
   window.__kidImportText = function (text) {
     var b;
-    try { b = JSON.parse(text); } catch (e) { bSay("El archivo no es un JSON válido.", true); return; }
+    try { b = JSON.parse(text); } catch (e) { bSay(tr("El archivo no es un JSON válido."), true); return; }
     var err = checkBackup(b);
     if (err) { bSay(err, true); return; }
     var h = b.keys[HIST_KEY] || [], x = b.keys[EXAM_KEY], w = b.keys[WORK_KEY];
     var nCv = w && w.canvases ? Object.keys(w.canvases).length : 0;
-    $("backup-summary").textContent = "Copia del " + (b.exportedAtMadrid || b.exportedAt || "?") + ": " +
-      h.length + (h.length === 1 ? " nota" : " notas") + ", examen «" + (x ? typeName(x.type) + ": " + x.desc : "original de Matemáticas") + "», " +
-      nCv + " respuestas dibujadas. ¿Sustituir TODO lo que hay ahora en este aparato?";
+    $("backup-summary").textContent = tr("Copia del {fecha}: {notas}, examen «{examen}», {n} respuestas dibujadas. ¿Sustituir TODO lo que hay ahora en este aparato?", {
+      fecha: b.exportedAtMadrid || b.exportedAt || "?",
+      notas: h.length === 1 ? tr("1 nota") : tr("{n} notas", { n: h.length }),
+      examen: x ? typeLabel(x.type) + ": " + x.desc : tr("original de Matemáticas"),
+      n: nCv
+    });
     pendingBackup = b; bSay("");
     setCls(bConf, "show", true);
   };
-  $("backup-no").addEventListener("click", function () { pendingBackup = null; setCls(bConf, "show", false); bSay("Importación cancelada."); }, false);
+  $("backup-no").addEventListener("click", function () { pendingBackup = null; setCls(bConf, "show", false); bSay(tr("Importación cancelada.")); }, false);
   $("backup-yes").addEventListener("click", function () {
     if (!pendingBackup) return;
     var b = pendingBackup; pendingBackup = null;
@@ -2905,9 +3112,9 @@ html, body { overscroll-behavior-y: none; }
         if (b.keys[k] == null) window.localStorage.removeItem(k);
         else window.localStorage.setItem(k, JSON.stringify(b.keys[k]));
       });
-    } catch (e) { window.__kidHoldSave = false; bSay("No se pudo importar (sin espacio).", true); return; }
+    } catch (e) { window.__kidHoldSave = false; bSay(tr("No se pudo importar (sin espacio)."), true); return; }
     setCls(bConf, "show", false);
-    bSay("Copia importada. Recargando…");
+    bSay(tr("Copia importada. Recargando…"));
     setTimeout(function () { location.reload(); }, 300);
   }, false);
 

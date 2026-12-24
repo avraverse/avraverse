@@ -6,6 +6,14 @@ Routine progress stays in the browser on this device. Nothing is sent to a serve
 
 The bottom of the page shows the version (commit) and the time of the last deployment, in Spain time. The contact email and social links are in the **For parents** screen, behind a parental gate (a multiplication), because they leave the app.
 
+## Languages
+
+English and Spanish, from the shared `@avraverse/platform/i18n`. The app starts in the device's language (English when the device uses another one). Parents can change it under **For parents → Language**, and the choice stays on this device.
+
+The sample routine follows the language too, also after reordering it. Steps a parent wrote stay as they wrote them.
+
+To add a language: add `packages/platform/i18n/locales/<lang>.json`, then add the language to `locales` and `localeNames` in `locale.ts` and to `messages` in `index.ts`. The tests check that no text is missing.
+
 ## Use it locally
 
 From the repository root:

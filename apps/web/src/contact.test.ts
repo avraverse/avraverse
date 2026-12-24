@@ -16,7 +16,7 @@ const answer = (section: HTMLElement, text: string) => {
 describe("contact and feedback", () => {
   it("never shows a link in the kids' view, and none before the gate in the parents' view", () => {
     const screen = document.createElement("div");
-    mountMyDay(screen, morningRoutine);
+    mountMyDay(screen, morningRoutine());
     expect(screen.querySelector("a, .contact")).toBeNull();
 
     screen.querySelector<HTMLButtonElement>(".my-day__for-parents")?.click();

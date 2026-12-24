@@ -20,7 +20,7 @@ Swings is swings only by default: choose the number of intervals, how long each 
 
 **Settings** opens a menu, and each section is its own screen:
 
-- **General:** kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud)
+- **General:** language, kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud)
 - **Figure:** Athlete (the dressed 3D character, whose clothes and hair colours you can change) or Stick figure. The stick figure also stands in when the device cannot run the character
 - **History:** totals and past workouts
 - **Export & import:** JSON backup
@@ -32,6 +32,14 @@ While a workout is running, the timer uses wall-clock time, keeps a silent audio
 Daily Mobility shows a credit to Trevor Shan, whose routine it is based on, with links to Trevor's channels.
 
 The footer of the main screen has the contact email, the social links, the version and the time of the last deployment in Spain time. The links repeat `packages/platform/src/brand/contact.ts`; a test there keeps both the same.
+
+## Languages
+
+English and Spanish, spoken cues included. The app starts in the device's language (English when the device uses another one). You can change it in **Settings → General**, except during a workout, and the choice stays on this device.
+
+There is no build step, so the app has its own copy of the shared language code. Texts are written in English in the code, and `i18n/es.js` holds the Spanish for each one. Saved workouts and backups always keep the English names, so they work in any language. To add a language, add `i18n/<lang>.js`, its name in `packages/platform/i18n/standalone/avra-i18n.js` (then copy that file here), a voice in `SPEECH_LANG`, and the new file in `index.html` and `sw.js`. Tests in `packages/platform/i18n/standalone` check that no text is missing and that the copy is the same.
+
+The 3D test page is in English only.
 
 ## Privacy
 
@@ -59,6 +67,7 @@ The install files in this folder are:
 
 - `index.html` — workout timer UI
 - `workout-audio.js` — speech, Media Session, silent keep-alive audio, and wake lock
+- `avra-i18n.js`, `i18n/es.js` — language support and the Spanish texts
 - `swing-3d-test.html` — standalone Three.js kettlebell-swing form test (`/swing-3d-test.html`)
 - `3d-test/` — the 3D character shared by the timer and the test page:
   - `character.glb`, `LICENSE.txt` — Quaternius CC0 character; `vendor/` — Three.js
@@ -78,6 +87,6 @@ The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` 
 
 ## Test
 
-This app has no package scripts. After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer, with the 3D character, after going offline.
+This app has no package scripts; `pnpm test` checks its translations and contact links. After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer, with the 3D character, after going offline.
 
 For the 3D swing test, open `http://localhost:8080/swing-3d-test.html`. Confirm the character and kettlebell load with no console errors, Play / Pause and the phase scrubber work, and a second visit still opens the page after going offline.

@@ -1,0 +1,69 @@
+{
+  "myDay": {
+    "progress": "{completed} de {total}",
+    "done": "¡Hecho!",
+    "forParents": "Para padres",
+    "whatComesNext": "¿Qué viene ahora?",
+    "notYet": "Todavía no, piénsalo otra vez",
+    "justDid": "Acabas de hacer esto: {word}. ¿Qué viene después?",
+    "whatFor": "Te ayuda a {purpose}.",
+    "comesBefore": "Después viene: {word}.",
+    "doneSoFar": "Hecho hasta ahora",
+    "tookOneSecond": "1 segundo",
+    "tookSeconds": "{amount} segundos",
+    "tookOneMinute": "1 minuto",
+    "tookMinutes": "{amount} minutos"
+  },
+  "editRoutine": {
+    "title": "Editar la rutina",
+    "word": "Palabra",
+    "emoji": "Dibujo (emoji)",
+    "add": "Añadir paso",
+    "back": "Volver a My Day",
+    "moveUp": "Subir «{word}»",
+    "moveDown": "Bajar «{word}»",
+    "remove": "Quitar «{word}»",
+    "purpose": "¿Para qué sirve? (opcional)",
+    "purposeOf": "Para qué sirve «{word}»",
+    "errors": {
+      "duplicateStep": "«{word}» ya está en la rutina.",
+      "unknownStep": "Ese paso ya no está en la rutina.",
+      "positionOutOfRange": "Ese paso no se puede mover ahí.",
+      "purposeNamesStep": "«¿Para qué sirve?» no puede usar las palabras de «{word}»: daría la respuesta."
+    }
+  },
+  "contact": {
+    "title": "Contacto y sugerencias",
+    "gateQuestion": "Para mayores: ¿cuánto es {a} × {b}?",
+    "gateSubmit": "Mostrar los enlaces de contacto",
+    "gateWrong": "No es correcto. Aquí tienes otra pregunta.",
+    "invite": "¿Preguntas, ideas o sugerencias? Déjanos un comentario en redes sociales o envíanos un correo. ¡Gracias de antemano!",
+    "emailSubject": "Sugerencias sobre {app}",
+    "social": "{brandName} en redes sociales"
+  },
+  "buildInfo": {
+    "version": "Versión {version} · Última actualización: {when} (hora de España)"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "sampleRoutine": {
+    "name": "Por la mañana",
+    "wakeUp": {
+      "word": "Despertarse",
+      "purpose": "abrir los ojos y empezar el día"
+    },
+    "brushTeeth": {
+      "word": "Lavarse los dientes",
+      "purpose": "tener una sonrisa limpia"
+    },
+    "getDressed": {
+      "word": "Vestirse",
+      "purpose": "poder salir a la calle"
+    },
+    "breakfast": {
+      "word": "Desayunar",
+      "purpose": "tener energía para el cole"
+    }
+  }
+}

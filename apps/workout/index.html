@@ -100,9 +100,9 @@ h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.
 .custom-sec{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:4px}
 .custom-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 10px}
 .cfield{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
-.cfield input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+.cfield input,.cfield select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
   font-family:var(--body);font-size:.95rem;font-weight:600;font-variant-numeric:tabular-nums}
-.cfield input:focus{outline:2px solid var(--ember);outline-offset:1px}
+.cfield input:focus,.cfield select:focus{outline:2px solid var(--ember);outline-offset:1px}
 .custom-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line)}
 .custom-foot span{font-size:.78rem;color:var(--muted)}
 .custom-foot button{padding:8px 12px;font-size:.84rem}
@@ -346,7 +346,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     <h1 tabindex="-1">Settings</h1>
   </div>
   <nav class="menu" aria-label="Settings sections">
-    <button type="button" data-open="general"><span>General<small>Kettlebell weight, countdown, voice cues</small></span></button>
+    <button type="button" data-open="general"><span>General<small>Language, kettlebell weight, countdown, voice cues</small></span></button>
     <button type="button" data-open="figure"><span>Figure<small>Clothes, hair, or a stick figure</small></span></button>
     <button type="button" data-open="history"><span>History<small>Your totals and past workouts</small></span></button>
     <button type="button" data-open="backup"><span>Export &amp; import<small>Save or restore your workouts</small></span></button>
@@ -360,6 +360,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   </div>
   <p class="tips" id="generalNote" role="status"></p>
   <div class="panel">
+    <label class="cfield">Language<select id="c-language"></select></label>
     <div class="custom-sec">Workout</div>
     <div class="custom-grid">
       <label class="cfield">Kettlebell weight (kg)<input id="c-kbWeight" type="number" min="0" max="60" step="2"></label>
@@ -414,16 +415,25 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 
 <audio id="keepAliveAudio" loop playsinline webkit-playsinline preload="auto" hidden></audio>
 <script src="workout-audio.js"></script>
+<script src="avra-i18n.js"></script>
+<script src="i18n/es.js"></script>
+<script>
+/* Texts are written here in English and looked up in i18n/<lang>.js. Saved data always keeps the English names. */
+const I18N = window.AvraI18n.create('en', window.AVRA_WORKOUT_MESSAGES);
+const tr = window.AVRA_TR = I18N.tr;
+I18N.translatePage(document.body);
+I18N.bindSelect(document.getElementById('c-language'));
+</script>
 <script src="version.js"></script>
 <script>
 /* Version and deployment time, written into version.js by scripts/stamp-workout.mjs when the site is built. */
 (function(){
   const b = window.AVRA_BUILD;
   if(!b || !b.version || !b.deployedAt) return;
-  const when = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', year: 'numeric',
+  const when = new Intl.DateTimeFormat(I18N.locale === 'en' ? 'en-GB' : I18N.locale, {timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
-  el.textContent = 'Version ' + b.version + ' · Last updated ' + when + ' (Spain time)';
+  el.textContent = tr('Version {version} · Last updated {when} (Spain time)', {version: b.version, when});
   el.hidden = false;
 })();
 </script>
@@ -537,22 +547,22 @@ function makeCircuit(rounds, reps, restEx, restRound, EX){
     EX.forEach(([n, ch, cue], j)=>{
       out.push({
         secs: 1, manual: true, k: 'kb', big: n, chip: ch, reps: reps,
-        lab: 'Round ' + r + ' of ' + rounds,
-        cue: reps + ' reps: ' + cue + ' Tap "Done ✓" when finished.'
+        lab: tr('Round {r} of {n}', {r, n: rounds}),
+        cue: tr('{reps} reps: {cue} Tap "Done ✓" when finished.', {reps, cue: tr(cue)})
       });
       if(j < EX.length - 1){
         if(restEx > 0){
           out.push({
             secs: restEx, k: 'rest', big: 'Rest', chip: 'r',
-            lab: 'Round ' + r + ' · Rest',
-            cue: restEx + ' s rest. Shake out your arms and breathe — or tap Skip rest.'
+            lab: tr('Round {r} · Rest', {r}),
+            cue: tr('{s} s rest. Shake out your arms and breathe — or tap Skip rest.', {s: restEx})
           });
         }
       } else if(r < rounds && restRound > 0){
         out.push({
           secs: restRound, k: 'rest', big: 'Rest', chip: 'R',
-          lab: 'Round rest',
-          cue: (restRound===60 ? '1 min' : restRound+' s') + ' rest between rounds. Breathe deep, grab water — or tap Skip rest.'
+          lab: tr('Round rest'),
+          cue: tr('{time} rest between rounds. Breathe deep, grab water — or tap Skip rest.', {time: restRound===60 ? '1 min' : restRound+' s'})
         });
       }
     });
@@ -565,16 +575,19 @@ let ROUTINES = {};
 
 const HALF_MOVES = ['Arm Circles', 'Chiropractors'];
 function listNames(a){
-  return a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+  const names = a.map(n=> tr(n)), last = names.pop();
+  if(!names.length) return last;
+  return names.length === 1 ? tr('{a} and {b}', {a: names[0], b: last}) : tr('{list}, and {last}', {list: names.join(', '), last});
 }
 function makeMobility(){
   const out = [];
   pick(CFG.mobEx, MOB).forEach(([n, c], j)=>{
-    if(j && CFG.mobRest > 0) out.push({secs: CFG.mobRest, k: 'rest', big: 'Rest', cue: CFG.mobRest + ' s rest. Breathe — or tap Skip rest.'});
-    out.push({secs: CFG.mobSec, big: n, cue: c, half: HALF_MOVES.includes(n)});
+    if(j && CFG.mobRest > 0) out.push({secs: CFG.mobRest, k: 'rest', big: 'Rest', cue: tr('{s} s rest. Breathe — or tap Skip rest.', {s: CFG.mobRest})});
+    out.push({secs: CFG.mobSec, big: n, cue: tr(c), half: HALF_MOVES.includes(n)});
   });
   return out;
 }
+function moveCount(n){ return n === 1 ? tr('1 move') : tr('{n} moves', {n}); }
 function hasCircuit(){ return CFG.swingEx.length > 0; }
 function armsTotalReps(){ return CFG.armsRounds * CFG.armsEx.length * CFG.armsReps; }
 
@@ -582,27 +595,27 @@ function buildRoutines(){
   const halves = CFG.mobEx.filter(n=> HALF_MOVES.includes(n));
   const push = makeCircuit(CFG.kbRounds, CFG.kbReps, CFG.kbRestEx, CFG.kbRestRound, pick(CFG.swingEx, KB_POOL));
   const arms = makeCircuit(CFG.armsRounds, CFG.armsReps, CFG.armsRestEx, CFG.armsRestRound, pick(CFG.armsEx, ARMS_POOL));
-  const swingCue = 'Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.';
+  const swingCue = tr('Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.');
   const swings = Array.from({length: CFG.swingSets}, (_,i)=>({secs:CFG.emomSec, big:swingTarget(i+1), cue:swingCue}));
-  const kbDesc = hasCircuit() ? ' + ' + CFG.kbRounds + ' rounds of kettlebell circuit (' + CFG.swingEx.join(', ') + ' · ' + CFG.kbReps + ' reps each).' : '.';
+  const kbDesc = hasCircuit() ? tr(' + {n} rounds of kettlebell circuit ({names} · {reps} reps each).', {n: CFG.kbRounds, names: CFG.swingEx.map(n=> tr(n)).join(', '), reps: CFG.kbReps}) : '.';
 
   ROUTINES = {
     mob: {
       title: 'Daily Mobility', kind: 'move',
       segs: makeMobility(),
-      tips: 'Every morning · ' + CFG.mobEx.length + (CFG.mobEx.length === 1 ? ' move' : ' moves') + ' × ' + CFG.mobSec + ' s, ' +
-        (CFG.mobRest ? CFG.mobRest + ' s rest between moves.' : 'no rest.') +
-        (halves.length ? ' Double beep at halfway on ' + listNames(halves) + '.' : '')
+      tips: tr('Every morning') + ' · ' + moveCount(CFG.mobEx.length) + ' × ' + CFG.mobSec + ' s, ' +
+        (CFG.mobRest ? tr('{s} s rest between moves.', {s: CFG.mobRest}) : tr('no rest.')) +
+        (halves.length ? ' ' + tr('Double beep at halfway on {names}.', {names: listNames(halves)}) : '')
     },
     full: {
       title: 'Swings EMOM', kind: 'reps', segs: swings.concat(push),
-      tips: 'EMOM: do the target swings at the start of each ' + CFG.emomSec + ' s interval, rest the remainder (or tap Skip rest)' + kbDesc
+      tips: tr('EMOM: do the target swings at the start of each {s} s interval, rest the remainder (or tap Skip rest)', {s: CFG.emomSec}) + kbDesc
     },
     arms: {
       title: 'Arms & Core', kind: 'reps', noSwings: true, segs: arms,
-      tips: 'Arms & Core: ' + CFG.armsRounds + ' rounds of ' + CFG.armsEx.join(' → ') + ' (' + CFG.armsReps + ' reps each) at your own pace, ' +
-        (CFG.armsRestEx ? CFG.armsRestEx + ' s between moves, ' : 'straight through each round, ') +
-        (CFG.armsRestRound ? (CFG.armsRestRound===60 ? '1 min' : CFG.armsRestRound + ' s') + ' between rounds.' : 'no rest between rounds.')
+      tips: tr('Arms & Core: {n} rounds of {names} ({reps} reps each) at your own pace,', {n: CFG.armsRounds, names: CFG.armsEx.map(n=> tr(n)).join(' → '), reps: CFG.armsReps}) + ' ' +
+        (CFG.armsRestEx ? tr('{s} s between moves,', {s: CFG.armsRestEx}) : tr('straight through each round,')) + ' ' +
+        (CFG.armsRestRound ? tr('{time} between rounds.', {time: CFG.armsRestRound===60 ? '1 min' : CFG.armsRestRound + ' s'}) : tr('no rest between rounds.'))
     }
   };
   updatePlanSubtitles();
@@ -615,11 +628,11 @@ function updatePlanSubtitles(){
   const swingTot = targets.reduce((a,b)=> a + b, 0);
   const armsTot = armsTotalReps();
   const sm = $('sub-mob'), sf = $('sub-full'), sa = $('sub-arms');
-  if(sm) sm.textContent = mobMin + ' min · morning';
-  if(sf) sf.textContent = swingMin + ' min · ' + swingTot + (hasCircuit() ? ' + kettlebell' : '');
-  $('swingSummary').textContent = swingMin + ' min · ' + swingTot + ' swings in total. Starts at ' + targets[0] +
-    ' and goes up to ' + Math.max(...targets) + ' per interval.';
-  if(sa) sa.textContent = CFG.armsRounds + ' rounds · ' + armsTot + ' reps · KB';
+  if(sm) sm.textContent = tr('{min} min · morning', {min: mobMin});
+  if(sf) sf.textContent = swingMin + ' min · ' + swingTot + (hasCircuit() ? ' + ' + tr('kettlebell') : '');
+  $('swingSummary').textContent = tr('{min} min · {total} swings in total. Starts at {first} and goes up to {max} per interval.',
+    {min: swingMin, total: swingTot, first: targets[0], max: Math.max(...targets)});
+  if(sa) sa.textContent = tr('{n} rounds · {reps} reps · KB', {n: CFG.armsRounds, reps: armsTot});
 }
 
 /* =====================================================================
@@ -653,14 +666,15 @@ function stopSpeech(){
     try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
   }
 }
+const SPEECH_LANG = {en: 'en-US', es: 'es-ES'}[I18N.locale];
 function speakVoice(text){
   const api = audioApi();
-  if(api) return api.speak(text, {lang:'en-US', rate:1.18});
+  if(api) return api.speak(text, {lang: SPEECH_LANG, rate:1.18});
   try{
     if(!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return false;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text));
-    u.lang = 'en-US'; u.rate = 1.18;
+    u.lang = SPEECH_LANG; u.rate = 1.18;
     window.speechSynthesis.speak(u);
     return true;
   }catch(e){ return false; }
@@ -677,7 +691,7 @@ function syncVoiceBtn(){
   if(!btn) return;
   const on = voicePrefs().voiceOn;
   btn.setAttribute('aria-pressed', String(on));
-  btn.textContent = on ? 'Voice on' : 'Voice off';
+  btn.textContent = on ? tr('Voice on') : tr('Voice off');
   btn.classList.toggle('sel', on);
 }
 function syncVoiceInputs(){
@@ -700,7 +714,7 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   if(i !== lastVoiceSeg){
     lastVoiceSeg = i;
     lastSpokenRep = 0;
-    if(prefs.voiceAnnounce && target > 0) speakVoice(target + ' swings');
+    if(prefs.voiceAnnounce && target > 0) speakVoice(tr('{n} swings', {n: target}));
   }
   if(!prefs.voiceCount || target <= 0) return;
   const cadence = (ANIM.swing && ANIM.swing.p) ? Math.round(ANIM.swing.p * 1000) : SWING_CADENCE_MS;
@@ -714,20 +728,20 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   }
 }
 function mediaTitle(){
-  if(phase === 'prep' || phase === 'paused-prep') return 'Get ready';
-  if(phase === 'done') return 'Complete';
-  if(phase === 'idle') return R ? R.title : 'Workout';
+  if(phase === 'prep' || phase === 'paused-prep') return tr('Get ready');
+  if(phase === 'done') return tr('Complete');
+  if(phase === 'idle') return R ? tr(R.title) : tr('Workout');
   const i = curSeg();
   const seg = R && R.segs[i];
-  if(!seg) return R ? R.title : 'Workout';
-  if(phase.startsWith('paused')) return 'Paused · ' + nameOf(seg);
+  if(!seg) return R ? tr(R.title) : tr('Workout');
+  if(phase.startsWith('paused')) return tr('Paused · {name}', {name: nameOf(seg)});
   return nameOf(seg);
 }
 function mediaAlbum(){
   if(!R) return 'Avra Workout';
-  if(phase === 'idle' || phase === 'done') return R.title;
+  if(phase === 'idle' || phase === 'done') return tr(R.title);
   const i = Math.min(curSeg() + 1, R.segs.length);
-  return R.title + ' · ' + i + ' / ' + R.segs.length;
+  return tr(R.title) + ' · ' + i + ' / ' + R.segs.length;
 }
 function syncMediaSession(){
   const api = audioApi();
@@ -766,15 +780,20 @@ async function releaseWake(){
 }
 
 function totalReps(){ return R.segs.reduce((a,s)=> a + (R.kind==='reps' && !s.k ? s.big : 0), 0); }
-function unitWord(){ return R.kind==='reps' ? (R.noSwings ? 'Block ' : 'Minute ') : 'Move '; }
+function unitLabel(i, n){
+  const p = {i, n};
+  return R.kind === 'reps' ? (R.noSwings ? tr('Block {i} of {n}', p) : tr('Minute {i} of {n}', p)) : tr('Move {i} of {n}', p);
+}
 function segLabel(i){
   const seg = R.segs[i];
-  if(R.kind !== 'move') return seg.k ? 'Kettlebell · ' + seg.lab : unitWord() + (i + 1) + ' of ' + R.segs.length;
-  if(seg.k === 'rest') return 'Rest';
+  if(R.kind !== 'move') return seg.k ? 'Kettlebell · ' + seg.lab : unitLabel(i + 1, R.segs.length);
+  if(seg.k === 'rest') return tr('Rest');
   const isMove = s=> s.k !== 'rest';
-  return unitWord() + R.segs.slice(0, i + 1).filter(isMove).length + ' of ' + R.segs.filter(isMove).length;
+  return unitLabel(R.segs.slice(0, i + 1).filter(isMove).length, R.segs.filter(isMove).length);
 }
-function nameOf(s){ return s.k==='rest' ? 'Rest' : s.k==='kb' ? s.big + ' (' + s.reps + ')' : (R.kind==='reps' ? s.big + ' swings' : s.big); }
+/* `big` is a number of swings or an English name, which is also the key of its animation. */
+function bigText(s){ return typeof s.big === 'string' ? tr(s.big) : s.big; }
+function nameOf(s){ return s.k==='rest' ? tr('Rest') : s.k==='kb' ? bigText(s) + ' (' + s.reps + ')' : (R.kind==='reps' ? tr('{n} swings', {n: s.big}) : bigText(s)); }
 function figOf(s){ return s.k==='rest' ? null : (R.kind==='reps' && !s.k ? 'swing' : s.big); }
 function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
 
@@ -1467,7 +1486,7 @@ function drawFig(tOverride){
     camYaw = yaw;
   }
 
-  const hint = anim.labels ? anim.labels[figRev ? 1 : 0] : anim.dir ? (figRev ? '← Backward' : 'Forward →') : '';
+  const hint = anim.labels ? tr(anim.labels[figRev ? 1 : 0]) : anim.dir ? (figRev ? tr('← Backward') : tr('Forward →')) : '';
   if($('figHint').textContent !== hint) $('figHint').textContent = hint;
   $('figHint').hidden = !hint;
 
@@ -1644,7 +1663,7 @@ function buildSeq(){
     R.segs.forEach((s, i)=>{
       const e = document.createElement('span');
       e.textContent = s.chip || s.big;
-      e.title = s.k ? s.big : 'Minute ' + (i + 1);
+      e.title = s.k ? bigText(s) : tr('Minute {i}', {i: i + 1});
       l.appendChild(e);
     });
     box.appendChild(l);
@@ -1655,7 +1674,7 @@ function buildSeq(){
       const e = document.createElement('li');
       const rest = s.k === 'rest';
       e.innerHTML = '<b>' + (rest ? '·' : ++n) + '</b><span></span>';
-      e.lastChild.textContent = rest ? 'Rest ' + s.secs + ' s' : s.big;
+      e.lastChild.textContent = rest ? tr('Rest {s} s', {s: s.secs}) : bigText(s);
       l.appendChild(e);
     });
     box.appendChild(l);
@@ -1665,14 +1684,13 @@ function buildSeq(){
   const mins = Math.round(totalMs / 60000);
   const wTxt = CFG.kbWeight > 0 ? ' · ' + CFG.kbWeight + ' kg' : '';
   $('total').textContent = R.noSwings
-    ? CFG.armsRounds + ' rounds · ' + armsTotalReps() + ' reps · your pace' + wTxt
+    ? tr('{n} rounds · {reps} reps · your pace', {n: CFG.armsRounds, reps: armsTotalReps()}) + wTxt
     : R.kind === 'reps'
-      ? totalReps() + ' swings · ~' + mins + ' min' + (hasCircuit() ? ' + circuit' : '') + wTxt
-      : CFG.mobEx.length + (CFG.mobEx.length === 1 ? ' move · ' : ' moves · ') + mins + ' min';
+      ? tr('{n} swings', {n: totalReps()}) + ' · ~' + mins + ' min' + (hasCircuit() ? ' + ' + tr('circuit') : '') + wTxt
+      : moveCount(CFG.mobEx.length) + ' · ' + mins + ' min';
   $('tips').textContent = R.tips;
   $('mobCredit').hidden = key !== 'mob';
-  $('pageTitle').textContent = R.title;
-  document.title = R.title;
+  $('pageTitle').textContent = document.title = tr(R.title);
 }
 
 function paint(curIdx){
@@ -1684,10 +1702,10 @@ function paint(curIdx){
 function setBig(seg, go){
   setFig(figOf(seg));
   const b = $('big');
-  b.textContent = seg.big;
+  b.textContent = bigText(seg);
   b.classList.toggle('word', R.kind === 'move' || !!seg.k);
   b.classList.toggle('go', !!go);
-  $('unit').textContent = seg.k === 'kb' ? seg.reps + ' reps' : (R.kind === 'reps' ? 'swings' : '');
+  $('unit').textContent = seg.k === 'kb' ? tr('{n} reps', {n: seg.reps}) : (R.kind === 'reps' ? tr('swings') : '');
   $('unit').hidden = seg.k === 'kb' ? false : (R.kind !== 'reps' || !!seg.k);
   $('cue').textContent = seg.cue || '';
   $('cue').hidden = !seg.cue;
@@ -1701,21 +1719,21 @@ function updateSkipRestBtn(seg){
   const isEmomWait = activeRun && seg && !seg.k && R.kind === 'reps';
   btn.hidden = !(isRest || isEmomWait);
   btn.classList.toggle('skip-active', isRest);
-  btn.textContent = isRest ? 'Skip rest ⏭' : 'Next minute ⏭';
+  btn.textContent = isRest ? tr('Skip rest ⏭') : tr('Next minute ⏭');
 }
 
 function idleView(){
   figRev = false;
   const i = Math.min(startIdx, R.segs.length - 1);
   startIdx = Math.max(0, i);
-  $('label').textContent = R.kind === 'move' ? segLabel(startIdx) : unitWord() + (startIdx + 1) + ' of ' + R.segs.length;
+  $('label').textContent = R.kind === 'move' ? segLabel(startIdx) : unitLabel(startIdx + 1, R.segs.length);
   setBig(R.segs[startIdx], false);
-  $('clock').textContent = R.segs[startIdx].manual ? 'Your pace' : fmt(R.segs[startIdx].secs);
+  $('clock').textContent = R.segs[startIdx].manual ? tr('Your pace') : fmt(R.segs[startIdx].secs);
   $('bar').style.width = '0%';
   $('skipRest').hidden = true;
-  $('next').textContent = (startIdx ? 'Starting here. ' : '') +
-    'Tap Start' + (CFG.prep > 0 ? ': ' + CFG.prep + ' s to get ready.' : '.') +
-    ' You can also tap any step below to start from there.';
+  $('next').textContent = (startIdx ? tr('Starting here.') + ' ' : '') +
+    (CFG.prep > 0 ? tr('Tap Start: {s} s to get ready.', {s: CFG.prep}) : tr('Tap Start.')) + ' ' +
+    tr('You can also tap any step below to start from there.');
   paint(startIdx - 1);
   const it = $('items') && $('items').children[startIdx];
   if(it) it.className = 'now';
@@ -1741,12 +1759,12 @@ function tick(){
         phase = 'run'; t0 = now - starts[startIdx]; lastSeg = -1; lastBeep = -1; lastHalf = -1;
         resetVoiceCue();
       } else {
-        $('label').textContent = 'Get ready';
+        $('label').textContent = tr('Get ready');
         setFig(figOf(R.segs[startIdx]));
         const b = $('big'); b.textContent = Math.ceil(left); b.classList.remove('word', 'go');
         $('unit').hidden = true;
-        $('cue').textContent = 'Up first: ' + nameOf(R.segs[startIdx]); $('cue').hidden = false;
-        $('clock').textContent = 'Starts in ' + Math.ceil(left);
+        $('cue').textContent = tr('Up first: {name}', {name: nameOf(R.segs[startIdx])}); $('cue').hidden = false;
+        $('clock').textContent = tr('Starts in {s}', {s: Math.ceil(left)});
         $('bar').style.width = '0%';
         $('skipRest').hidden = true;
         const s = Math.ceil(left);
@@ -1774,14 +1792,14 @@ function tick(){
       maybeSpeakSwingCues(seg, i, into);
       $('label').textContent = segLabel(i);
       setBig(seg, true);
-      $('clock').textContent = seg.manual ? 'Your pace' : fmt(left);
+      $('clock').textContent = seg.manual ? tr('Your pace') : fmt(left);
       $('bar').style.width = seg.manual ? '0%' : (into / dur * 100) + '%';
       if(R.kind === 'reps'){
         let done = 0; for(let k=0; k<i; k++) if(!R.segs[k].k) done += R.segs[k].big;
-        $('next').textContent = (i + 1 < R.segs.length ? 'Next: ' + nameOf(R.segs[i + 1]) : 'Final block') +
-          (R.noSwings ? '' : (seg.k ? ' · swings done: ' + totalReps() : ' · ' + done + ' of ' + totalReps() + ' done'));
+        $('next').textContent = (i + 1 < R.segs.length ? tr('Next: {name}', {name: nameOf(R.segs[i + 1])}) : tr('Final block')) +
+          (R.noSwings ? '' : ' · ' + (seg.k ? tr('swings done: {n}', {n: totalReps()}) : tr('{done} of {total} done', {done, total: totalReps()})));
       } else {
-        $('next').textContent = i + 1 < R.segs.length ? 'Next: ' + R.segs[i + 1].big : 'Final move';
+        $('next').textContent = i + 1 < R.segs.length ? tr('Next: {name}', {name: bigText(R.segs[i + 1])}) : tr('Final move');
       }
       paint(i);
     }
@@ -1821,7 +1839,7 @@ function start(){
     stopSpeech();
     if(api) api.pauseKeepAlive();
     releaseWake();
-    $('next').textContent = 'Paused. Tap Resume when ready.';
+    $('next').textContent = tr('Paused. Tap Resume when ready.');
     syncMediaSession();
     return;
   }
@@ -1844,24 +1862,24 @@ function finish(){
   $('done').hidden = true;
   $('skipRest').hidden = true;
   beep(880, 0.25); setTimeout(()=>beep(1100, 0.5), 300); buzz([200, 100, 400]);
-  $('label').textContent = 'Finished';
+  $('label').textContent = tr('Finished');
   const b = $('big');
   if(R.noSwings){
     b.textContent = armsTotalReps();
-    b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = 'reps';
+    b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = tr('reps');
   } else if(R.kind === 'reps'){
     b.textContent = totalReps();
-    b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = 'swings';
+    b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = tr('swings');
   } else {
-    b.textContent = 'Done'; b.classList.add('word'); $('unit').hidden = true;
+    b.textContent = tr('Done'); b.classList.add('word'); $('unit').hidden = true;
   }
   b.classList.remove('go'); $('cue').hidden = true;
-  $('clock').textContent = 'Complete!'; $('bar').style.width = '100%';
+  $('clock').textContent = tr('Complete!'); $('bar').style.width = '100%';
   $('next').textContent = R.noSwings
-    ? CFG.armsRounds + ' rounds of ' + listNames(CFG.armsEx) + ' done. Grab some water.'
+    ? tr('{n} rounds of {names} done. Grab some water.', {n: CFG.armsRounds, names: listNames(CFG.armsEx)})
     : R.kind === 'reps'
-      ? totalReps() + ' swings' + (hasCircuit() ? ' and ' + CFG.kbRounds + ' kettlebell rounds' : '') + ' complete. Stretch and hydrate.'
-      : 'Body awake. Great start to the day.';
+      ? (hasCircuit() ? tr('{n} swings and {rounds} kettlebell rounds complete. Stretch and hydrate.', {n: totalReps(), rounds: CFG.kbRounds}) : tr('{n} swings complete. Stretch and hydrate.', {n: totalReps()}))
+      : tr('Body awake. Great start to the day.');
   paint(R.segs.length);
   setBtn('Start again');
   lockPlan(false);
@@ -1882,11 +1900,11 @@ function jumpTo(i){
     const seg = R.segs[i];
     $('label').textContent = segLabel(i);
     setBig(seg, false);
-    $('clock').textContent = seg.manual ? 'Your pace' : fmt(seg.secs);
+    $('clock').textContent = seg.manual ? tr('Your pace') : fmt(seg.secs);
     $('bar').style.width = '0%';
     updateSkipRestBtn(seg);
     paint(i);
-    $('next').textContent = 'Ready. Tap Resume to continue.';
+    $('next').textContent = tr('Ready. Tap Resume to continue.');
   }
 }
 
@@ -1930,7 +1948,7 @@ function reset(){
 }
 
 function setBtn(t){
-  $('start').textContent = t;
+  $('start').textContent = tr(t);
   const a = $('again');
   if(a) a.disabled = !(t === 'Pause' || t === 'Resume');
 }
@@ -1942,9 +1960,10 @@ function lockPlan(b){
   CUSTOM_FIELDS.forEach(([id])=> $(id).disabled = b);
   $('customReset').disabled = b;
   $('generalReset').disabled = b;
-  const saved = 'Saved automatically to this device.';
-  $('customNote').textContent = b ? 'A workout is in progress. Tap Reset all on the main screen to change it.' : saved;
-  $('generalNote').textContent = b ? 'A workout is in progress. You can change the voice cues now, and the rest after it ends.' : saved;
+  $('c-language').disabled = b;
+  const saved = tr('Saved automatically to this device.');
+  $('customNote').textContent = b ? tr('A workout is in progress. Tap Reset all on the main screen to change it.') : saved;
+  $('generalNote').textContent = b ? tr('A workout is in progress. You can change the voice cues now, and the rest after it ends.') : saved;
   renderExercises();
 }
 
@@ -2175,10 +2194,10 @@ function fillHistStats(statsEl, sessions){
   const sw = L.reduce((a,s)=> a + (s.swingsDone || 0), 0);
   statsEl.innerHTML = '';
   [
-    [L.filter(s=> s.status === 'completed').length, 'complete'],
-    [streak(), 'day streak'],
-    [week.length, 'this week'],
-    [sw, 'total swings']
+    [L.filter(s=> s.status === 'completed').length, tr('complete')],
+    [streak(), tr('day streak')],
+    [week.length, tr('this week')],
+    [sw, tr('total swings')]
   ].forEach(([n, l])=>{
     const e = document.createElement('div');
     e.innerHTML = '<b></b><span></span>';
@@ -2193,7 +2212,7 @@ function fillHistList(box, sessions){
   if(!L.length){
     const p = document.createElement('p');
     p.className = 'tips';
-    p.textContent = 'No workouts saved yet. Every routine you start (complete or partial) will appear here.';
+    p.textContent = tr('No workouts saved yet. Every routine you start (complete or partial) will appear here.');
     box.appendChild(p);
     return;
   }
@@ -2203,23 +2222,23 @@ function fillHistList(box, sessions){
     if(dk !== last){
       last = dk;
       const h = document.createElement('h3');
-      h.textContent = new Date(s.startedAt).toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+      h.textContent = new Date(s.startedAt).toLocaleDateString(I18N.locale === 'en' ? 'en-US' : I18N.locale, {weekday:'long', month:'long', day:'numeric', year:'numeric'});
       box.appendChild(h);
     }
     const e = document.createElement('div');
     e.className = 'hrow' + (s.status === 'partial' ? ' partial' : '');
     const time = new Date(s.startedAt).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
     const bits = [];
-    if(s.swingsDone) bits.push(s.swingsDone + (s.swingsTarget ? '/' + s.swingsTarget : '') + ' swings');
-    if(s.kbDone) bits.push(s.kbReps + ' KB reps (' + s.kbDone + (s.kbTarget ? '/' + s.kbTarget : '') + ' sets)');
-    if(!s.swingsDone && !s.kbDone) bits.push(s.segsDone + (s.segsTotal ? '/' + s.segsTotal : '') + ' moves');
+    if(s.swingsDone) bits.push(tr('{n} swings', {n: s.swingsDone + (s.swingsTarget ? '/' + s.swingsTarget : '')}));
+    if(s.kbDone) bits.push(tr('{reps} KB reps ({sets} sets)', {reps: s.kbReps, sets: s.kbDone + (s.kbTarget ? '/' + s.kbTarget : '')}));
+    if(!s.swingsDone && !s.kbDone) bits.push(tr('{n} moves', {n: s.segsDone + (s.segsTotal ? '/' + s.segsTotal : '')}));
     if(s.kbWeight) bits.push(s.kbWeight + ' kg');
     if(s.activeSec) bits.push(fmtDur(s.activeSec));
     e.innerHTML = '<div><b></b> <span class="htime"></span></div><div class="hdet"></div><span class="badge"></span>';
-    e.querySelector('b').textContent = englishTitle(s.routine, s.title);
+    e.querySelector('b').textContent = tr(englishTitle(s.routine, s.title));
     e.querySelector('.htime').textContent = time;
     e.querySelector('.hdet').textContent = bits.join(' · ');
-    e.querySelector('.badge').textContent = s.status === 'completed' ? 'Complete' : 'Partial';
+    e.querySelector('.badge').textContent = s.status === 'completed' ? tr('Complete') : tr('Partial');
     box.appendChild(e);
   });
 }
@@ -2242,7 +2261,7 @@ function exportData(){
   a.href = URL.createObjectURL(new Blob([txt], {type:'application/json'}));
   a.download = name; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  hmsg('Exported ' + STORE.data.sessions.length + ' workouts to ' + name + '.');
+  hmsg(tr('Exported {n} workouts to {file}.', {n: STORE.data.sessions.length, file: name}));
   return payload;
 }
 
@@ -2272,18 +2291,17 @@ function importFile(file){
   rd.onload = ()=>{
     let obj;
     try{ obj = JSON.parse(rd.result); }
-    catch(e){ hmsg('That file is not valid JSON. Nothing was changed.', 1); return; }
+    catch(e){ hmsg(tr('That file is not valid JSON. Nothing was changed.'), 1); return; }
     try{
       const r = importObject(obj);
-      const pl = (n, a, b)=> n + ' ' + (n === 1 ? a : b);
-      const parts = [pl(r.added, 'added', 'added')];
-      if(r.updated) parts.push(r.updated + ' updated');
-      if(r.kept) parts.push(r.kept + ' unchanged');
-      hmsg('Imported: ' + parts.join(', ') + '.');
+      const parts = [tr('{n} added', {n: r.added})];
+      if(r.updated) parts.push(tr('{n} updated', {n: r.updated}));
+      if(r.kept) parts.push(tr('{n} unchanged', {n: r.kept}));
+      hmsg(tr('Imported: {what}.', {what: parts.join(', ')}));
       syncVoiceInputs();
-    } catch(e){ hmsg('Could not read that file (' + e.message + '). Nothing was changed.', 1); }
+    } catch(e){ hmsg(tr('Could not read that file ({reason}). Nothing was changed.', {reason: tr(e.message)}), 1); }
   };
-  rd.onerror = ()=> hmsg('Could not open that file. Nothing was changed.', 1);
+  rd.onerror = ()=> hmsg(tr('Could not open that file. Nothing was changed.'), 1);
   rd.readAsText(file);
 }
 function hmsg(t, bad){
@@ -2340,27 +2358,27 @@ function renderExercises(){
     const target = btns[d < 0 ? 0 : 1];
     (target.disabled ? btns[d < 0 ? 1 : 0] : target).focus();
   };
-  $('exTitle').textContent = field === 'swingEx' ? 'Exercises after the swings' : 'Exercises';
+  $('exTitle').textContent = field === 'swingEx' ? tr('Exercises after the swings') : tr('Exercises');
   $('exOn').replaceChildren(...on.map((n, i)=>{
     const li = document.createElement('li');
     const num = document.createElement('b'), name = document.createElement('span');
-    num.textContent = i + 1; name.textContent = n;
+    num.textContent = i + 1; name.textContent = tr(n);
     li.append(num, name,
-      exButton('↑', 'Move ' + n + ' up', i === 0, ()=> move(i, -1)),
-      exButton('↓', 'Move ' + n + ' down', i === on.length - 1, ()=> move(i, 1)),
-      exButton('✕', 'Remove ' + n, on.length === 1 && field !== 'swingEx', ()=> save(on.filter(x=> x !== n))));
+      exButton('↑', tr('Move {name} up', {name: tr(n)}), i === 0, ()=> move(i, -1)),
+      exButton('↓', tr('Move {name} down', {name: tr(n)}), i === on.length - 1, ()=> move(i, 1)),
+      exButton('✕', tr('Remove {name}', {name: tr(n)}), on.length === 1 && field !== 'swingEx', ()=> save(on.filter(x=> x !== n))));
     return li;
   }));
   $('exOff').replaceChildren(...off.map(n=>{
     const li = document.createElement('li'); li.className = 'off';
-    const name = document.createElement('span'); name.textContent = n;
-    li.append(name, exButton('+ Add', 'Add ' + n, false, ()=> save(on.concat(n))));
+    const name = document.createElement('span'); name.textContent = tr(n);
+    li.append(name, exButton(tr('+ Add'), tr('Add {name}', {name: tr(n)}), false, ()=> save(on.concat(n))));
     return li;
   }));
   $('exOn').hidden = !on.length;
   $('exNone').hidden = on.length > 0;
   $('circuitFields').hidden = !hasCircuit();
-  $('exOffTitle').textContent = field === 'swingEx' ? 'Exercises you can add' : 'Not in this routine';
+  $('exOffTitle').textContent = field === 'swingEx' ? tr('Exercises you can add') : tr('Not in this routine');
   $('exOffTitle').hidden = $('exOff').hidden = !off.length;
 }
 
