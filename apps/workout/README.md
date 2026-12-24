@@ -8,6 +8,7 @@ Routines included:
 - Animal Moves: slow qigong and yoga for the whole family, children included, with no weights and no jumps (Lift the Sky, Draw the Bow, Wise Owl, Flying Crane, Cat and Cow, Downward Dog, Cobra, Sleepy Mouse, which is the child's pose, and Quiet Breaths)
 - Swings EMOM
 - Arms & Core
+- Full-Body Strength: kettlebell rounds for legs, hips, back and shoulders (Deadlift, Goblet Squat, Bent-over Row, Reverse Lunge, Press). It is our own mix of common exercises, not a trainer's routine
 
 During a session you can pause, skip rest, and jump to another step.
 
@@ -17,7 +18,7 @@ During a session you can pause, skip rest, and jump to another step.
 - **Time, rounds and reps**
 - **Exercises:** which of the loaded exercises are in the routine, and in what order
 
-Swings is swings only by default: choose the number of intervals, how long each one lasts, and how many swings the first one has (the later ones build up from there). For a short session, use 15 intervals. You can also add kettlebell exercises after the swings. Arms & Core is the separate kettlebell routine.
+Swings is swings only by default: choose the number of intervals, how long each one lasts, and how many swings the first one has (the later ones build up from there). For a short session, use 15 intervals. You can also add kettlebell exercises after the swings. Arms & Core and Full-Body Strength are the separate kettlebell routines.
 
 **Settings** opens a menu, and each section is its own screen:
 
@@ -90,6 +91,6 @@ The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` 
 
 ## Test
 
-This app has no package scripts; `pnpm test` checks its translations, its contact links, and the Animal Moves poses (nothing goes through the floor, planted hands stay planted, and every move is slow). After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer, with the 3D character, after going offline.
+This app has no package scripts; `pnpm test` checks its translations, its contact links, and the poses of Animal Moves and Full-Body Strength (nothing goes through the floor, planted hands stay planted, every Animal Move is slow, and the kettlebell stays above the floor). After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer, with the 3D character, after going offline.
 
 For the 3D swing test, open `http://localhost:8080/swing-3d-test.html`. Confirm the character and kettlebell load with no console errors, Play / Pause and the phase scrubber work, and a second visit still opens the page after going offline.

@@ -221,6 +221,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     <button id="r-animals" type="button">Animal Moves<small id="sub-animals">5.8 min · qigong and yoga</small></button>
     <button id="r-full" type="button">Swings<small id="sub-full">30 min · 315</small></button>
     <button id="r-arms" type="button">Arms &amp; Core<small id="sub-arms">10 rounds · 300 reps · KB</small></button>
+    <button id="r-strength" type="button">Full-Body Strength<small id="sub-strength">3 rounds · 120 reps · KB</small></button>
   </div>
 
   <section class="stage" aria-live="polite">
@@ -288,6 +289,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     <button id="cr-animals" type="button">Animal Moves</button>
     <button id="cr-full" type="button">Swings</button>
     <button id="cr-arms" type="button">Arms &amp; Core</button>
+    <button id="cr-strength" type="button">Full-Body Strength</button>
   </div>
   <p class="tips" id="customNote" role="status"></p>
   <div class="panel">
@@ -339,6 +341,18 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
       <div class="custom-grid">
         <label class="cfield">Rounds<input id="c-armsRounds" type="number" min="1" max="20" step="1"></label>
         <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
+      </div>
+    </div>
+    <div class="cgroup" data-for="strength">
+      <div class="custom-sec">Breaks</div>
+      <div class="custom-grid">
+        <label class="cfield">Rest between moves (s)<input id="c-strengthRestEx" type="number" min="0" max="180" step="5"></label>
+        <label class="cfield">Rest between rounds (s)<input id="c-strengthRestRound" type="number" min="0" max="240" step="5"></label>
+      </div>
+      <div class="custom-sec">Rounds and reps</div>
+      <div class="custom-grid">
+        <label class="cfield">Rounds<input id="c-strengthRounds" type="number" min="1" max="20" step="1"></label>
+        <label class="cfield">Reps per move<input id="c-strengthReps" type="number" min="1" max="30" step="1"></label>
       </div>
     </div>
   </div>
@@ -475,13 +489,18 @@ const DEFAULT_CUSTOM = {
   armsReps: 10,
   armsRestEx: 0,
   armsRestRound: 60,
+  strengthRounds: 3,
+  strengthReps: 8,
+  strengthRestEx: 30,
+  strengthRestRound: 60,
   /* Exercises in the routine, in order */
   mobEx: ['Jumping Twists', 'Arm Circles', 'Arm Swings', 'Chiropractors', 'Ragdoll Twists', 'Body Waves', 'Side Bends', 'Lunge Reaches', 'Monk Squats', 'Cossack Squats'],
   animalEx: ['Lift the Sky', 'Draw the Bow', 'Wise Owl', 'Flying Crane', 'Cat and Cow', 'Downward Dog', 'Cobra', 'Sleepy Mouse', 'Quiet Breaths'],
   /* Optional circuit after the swings; empty means swings only. Saves from before
      this was optional used `kbEx`, which is ignored so those start swings only. */
   swingEx: [],
-  armsEx: ['Halo', 'Curl', 'Triceps']
+  armsEx: ['Halo', 'Curl', 'Triceps'],
+  strengthEx: ['Deadlift', 'Goblet Squat', 'Bent-over Row', 'Reverse Lunge', 'Press']
 };
 
 function clampInt(v, min, max, fallback){
@@ -515,10 +534,15 @@ function normCustom(raw){
     armsReps: clampInt(r.armsReps, 1, 30, DEFAULT_CUSTOM.armsReps),
     armsRestEx: clampInt(r.armsRestEx, 0, 180, DEFAULT_CUSTOM.armsRestEx),
     armsRestRound: clampInt(r.armsRestRound, 0, 240, DEFAULT_CUSTOM.armsRestRound),
+    strengthRounds: clampInt(r.strengthRounds, 1, 20, DEFAULT_CUSTOM.strengthRounds),
+    strengthReps: clampInt(r.strengthReps, 1, 30, DEFAULT_CUSTOM.strengthReps),
+    strengthRestEx: clampInt(r.strengthRestEx, 0, 180, DEFAULT_CUSTOM.strengthRestEx),
+    strengthRestRound: clampInt(r.strengthRestRound, 0, 240, DEFAULT_CUSTOM.strengthRestRound),
     mobEx: normNames(r.mobEx, MOB, DEFAULT_CUSTOM.mobEx),
     animalEx: normNames(r.animalEx, ANIMAL_POOL, DEFAULT_CUSTOM.animalEx),
     swingEx: normNames(r.swingEx, KB_POOL, DEFAULT_CUSTOM.swingEx),
-    armsEx: normNames(r.armsEx, ARMS_POOL, DEFAULT_CUSTOM.armsEx)
+    armsEx: normNames(r.armsEx, ARMS_POOL, DEFAULT_CUSTOM.armsEx),
+    strengthEx: normNames(r.strengthEx, STRENGTH_POOL, DEFAULT_CUSTOM.strengthEx)
   };
 }
 
@@ -574,9 +598,18 @@ const ARMS_EX = [
   ['Triceps', 'T', 'Overhead triceps extension: lower the bell behind your head with elbows pointing up and extend to lockout.']
 ];
 
-/* Every loaded kettlebell exercise can be used in either circuit. */
-const KB_POOL = KB_EX.concat(ARMS_EX.filter(x=> x[0] === 'Curl'));
-const ARMS_POOL = ARMS_EX.concat(KB_EX.filter(x=> x[0] === 'Press'));
+/* Legs, hips and back. The press from KB_EX completes the routine. */
+const STRENGTH_EX = [
+  ['Deadlift', 'D', 'Stand with the bell between your feet. Push your hips back, bend your knees and take the handle with both hands. Keep your back flat, push the floor away and stand tall.'],
+  ['Goblet Squat', 'S', 'Hold the sides of the handle close to your chest. Sit down between your knees with your chest up and your heels on the floor, then stand up.'],
+  ['Bent-over Row', 'B', 'Push your hips back and lean forward with a flat back. Hold the handle with both hands, pull the bell to your belly with your elbows close to your body, and lower it slowly.'],
+  ['Reverse Lunge', 'L', 'Hold the bell close to your chest. Step back and lower your back knee toward the floor, then push with your front foot to stand up. Change legs every rep.']
+];
+
+/* Every loaded kettlebell exercise can be used in any circuit. */
+const KB_POOL = KB_EX.concat(ARMS_EX.filter(x=> x[0] === 'Curl'), STRENGTH_EX);
+const ARMS_POOL = ARMS_EX.concat(KB_EX.filter(x=> x[0] === 'Press'), STRENGTH_EX);
+const STRENGTH_POOL = STRENGTH_EX.concat(KB_EX, ARMS_EX.filter(x=> x[0] === 'Curl'));
 
 function makeCircuit(rounds, reps, restEx, restRound, EX){
   const out = [];
@@ -609,7 +642,7 @@ function makeCircuit(rounds, reps, restEx, restRound, EX){
 
 let CFG = Object.assign({}, DEFAULT_CUSTOM);
 let ROUTINES = {};
-const ROUTINE_IDS = ['mob', 'animals', 'full', 'arms'];
+const ROUTINE_IDS = ['mob', 'animals', 'full', 'arms', 'strength'];
 
 const HALF_MOVES = ['Arm Circles', 'Chiropractors'];
 function listNames(a){
@@ -635,11 +668,21 @@ function movesTips(names, secs, rest){
 function movesMin(names, secs, rest){ return Math.round((names.length * secs + (names.length - 1) * rest) / 60 * 10) / 10; }
 function moveCount(n){ return n === 1 ? tr('1 move') : tr('{n} moves', {n}); }
 function hasCircuit(){ return CFG.swingEx.length > 0; }
-function armsTotalReps(){ return CFG.armsRounds * CFG.armsEx.length * CFG.armsReps; }
+/* A routine made only of kettlebell rounds; its settings all start with the same word */
+function circuitOf(id){
+  const rounds = CFG[id + 'Rounds'], reps = CFG[id + 'Reps'], names = CFG[id + 'Ex'];
+  return { rounds, reps, names, restEx: CFG[id + 'RestEx'], restRound: CFG[id + 'RestRound'], total: rounds * names.length * reps };
+}
+function circuitRests(c){
+  return (c.restEx ? tr('{s} s between moves,', {s: c.restEx}) : tr('straight through each round,')) + ' ' +
+    (c.restRound ? tr('{time} between rounds.', {time: c.restRound===60 ? '1 min' : c.restRound + ' s'}) : tr('no rest between rounds.'));
+}
 
 function buildRoutines(){
   const push = makeCircuit(CFG.kbRounds, CFG.kbReps, CFG.kbRestEx, CFG.kbRestRound, pick(CFG.swingEx, KB_POOL));
-  const arms = makeCircuit(CFG.armsRounds, CFG.armsReps, CFG.armsRestEx, CFG.armsRestRound, pick(CFG.armsEx, ARMS_POOL));
+  const arms = circuitOf('arms'), strength = circuitOf('strength');
+  const circuitSegs = (c, pool)=> makeCircuit(c.rounds, c.reps, c.restEx, c.restRound, pick(c.names, pool));
+  const circuitParts = c=> ({n: c.rounds, names: c.names.map(n=> tr(n)).join(' → '), reps: c.reps});
   const swingCue = tr('Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.');
   const swings = Array.from({length: CFG.swingSets}, (_,i)=>({secs:CFG.emomSec, big:swingTarget(i+1), cue:swingCue}));
   const kbDesc = hasCircuit() ? tr(' + {n} rounds of kettlebell circuit ({names} · {reps} reps each).', {n: CFG.kbRounds, names: CFG.swingEx.map(n=> tr(n)).join(', '), reps: CFG.kbReps}) : '.';
@@ -661,10 +704,13 @@ function buildRoutines(){
       tips: tr('EMOM: do the target swings at the start of each {s} s interval, rest the remainder (or tap Skip rest)', {s: CFG.emomSec}) + kbDesc
     },
     arms: {
-      title: 'Arms & Core', kind: 'reps', noSwings: true, segs: arms,
-      tips: tr('Arms & Core: {n} rounds of {names} ({reps} reps each) at your own pace,', {n: CFG.armsRounds, names: CFG.armsEx.map(n=> tr(n)).join(' → '), reps: CFG.armsReps}) + ' ' +
-        (CFG.armsRestEx ? tr('{s} s between moves,', {s: CFG.armsRestEx}) : tr('straight through each round,')) + ' ' +
-        (CFG.armsRestRound ? tr('{time} between rounds.', {time: CFG.armsRestRound===60 ? '1 min' : CFG.armsRestRound + ' s'}) : tr('no rest between rounds.'))
+      title: 'Arms & Core', kind: 'reps', noSwings: true, circuit: arms, segs: circuitSegs(arms, ARMS_POOL),
+      tips: tr('Arms & Core: {n} rounds of {names} ({reps} reps each) at your own pace,', circuitParts(arms)) + ' ' + circuitRests(arms)
+    },
+    strength: {
+      title: 'Full-Body Strength', kind: 'reps', noSwings: true, circuit: strength, segs: circuitSegs(strength, STRENGTH_POOL),
+      tips: tr('Legs, hips, back and shoulders: {n} rounds of {names} ({reps} reps each) at your own pace,', circuitParts(strength)) + ' ' + circuitRests(strength) +
+        ' ' + tr('Start with a light kettlebell, and stop if something hurts.')
     }
   };
   updatePlanSubtitles();
@@ -674,14 +720,16 @@ function updatePlanSubtitles(){
   const swingMin = Math.round((CFG.swingSets * CFG.emomSec) / 60 * 10) / 10;
   const targets = Array.from({length: CFG.swingSets}, (_,i)=> swingTarget(i + 1));
   const swingTot = targets.reduce((a,b)=> a + b, 0);
-  const armsTot = armsTotalReps();
-  const sm = $('sub-mob'), sf = $('sub-full'), sa = $('sub-arms');
+  const sm = $('sub-mob'), sf = $('sub-full');
   if(sm) sm.textContent = tr('{min} min · morning', {min: movesMin(CFG.mobEx, CFG.mobSec, CFG.mobRest)});
   $('sub-animals').textContent = tr('{min} min · qigong and yoga', {min: movesMin(CFG.animalEx, CFG.animalSec, CFG.animalRest)});
   if(sf) sf.textContent = swingMin + ' min · ' + swingTot + (hasCircuit() ? ' + ' + tr('kettlebell') : '');
   $('swingSummary').textContent = tr('{min} min · {total} swings in total. Starts at {first} and goes up to {max} per interval.',
     {min: swingMin, total: swingTot, first: targets[0], max: Math.max(...targets)});
-  if(sa) sa.textContent = tr('{n} rounds · {reps} reps · KB', {n: CFG.armsRounds, reps: armsTot});
+  ['arms', 'strength'].forEach(id=>{
+    const c = circuitOf(id);
+    $('sub-' + id).textContent = tr('{n} rounds · {reps} reps · KB', {n: c.rounds, reps: c.total});
+  });
 }
 
 /* =====================================================================
@@ -974,6 +1022,13 @@ function loopCurve(times, values, u){
 /* =====================================================================
    TREVOR INSTINCTS 3D EXERCISE ANIMATIONS
    ===================================================================== */
+/* Both hands on the sides of the handle, bell hanging in front of the chest, elbows down */
+const GOBLET = {
+  lHand: [-10.5, 3, 25], rHand: [10.5, 3, 25],
+  lElbowPole: [-0.5, -0.85, -0.1], rElbowPole: [0.5, -0.85, -0.1],
+  kb: 1, horns: true, kbDir: [0, -1, 0]
+};
+
 /* close: nothing goes overhead or far out, so the 3D camera can stand closer. low: the move is on the floor */
 const ANIM = {
   /* 1. Kettlebell Swing (Trevor Instincts: crisp hip hinge, vertical shins, high hike, glute snap, chest-height float) */
@@ -1100,6 +1155,84 @@ const ANIM = {
         rElbowPole: [0.6, -0.6 + s * 0.4, 0.5],
         kb: 1,
         kbDir: [0, 0.95, 0.15 - s * 0.15]
+      });
+    }
+  },
+
+  /* Deadlift — the bell hangs from straight arms, from just above the floor between the feet to standing tall */
+  Deadlift: {
+    close: true,
+    p: 2.8,
+    defaultCam: 'threeq',
+    eval(u){
+      const d = 0.5 - 0.5 * Math.cos(u * PI * 2); /* 0 = standing, 1 = bell near the floor */
+      const pitch = d * 1.12;
+      return P({
+        pelvis: [0, 91 - d * 38, -d * 30],
+        spinePitch: pitch, headPitch: -0.45 * d,
+        lFoot: [-21, 5, 0], rFoot: [21, 5, 0],
+        lKneePole: [-0.35, 0.1, 1.0], rKneePole: [0.35, 0.1, 1.0],
+        /* Straight down, whatever the back does; a little ahead of the thighs when standing */
+        lHand: swingArm(-1, pitch + 0.46 * (1 - d) ** 0.7, 5), rHand: swingArm(1, pitch + 0.46 * (1 - d) ** 0.7, 5),
+        lElbowPole: [-0.5, -0.5, -0.5], rElbowPole: [0.5, -0.5, -0.5],
+        kb: 1, kbDir: [0, -Math.cos(pitch), Math.sin(pitch)]
+      });
+    }
+  },
+
+  /* Goblet Squat — bell held by the horns at the chest, hips down between the knees, heels on the floor */
+  'Goblet Squat': {
+    close: true,
+    p: 3,
+    defaultCam: 'threeq',
+    eval(u){
+      const d = 0.5 - 0.5 * Math.cos(u * PI * 2); /* 0 = standing, 1 = thighs level */
+      return P({
+        pelvis: [0, 91 - d * 43, -d * 24],
+        spinePitch: d * 0.42, headPitch: -0.3 * d,
+        lFoot: [-20, 5, 0], rFoot: [20, 5, 0],
+        lKneePole: [-0.45, 0.1, 1.0], rKneePole: [0.45, 0.1, 1.0],
+        ...GOBLET
+      });
+    }
+  },
+
+  /* Bent-over Row — the back stays still and flat while both hands pull the bell to the belly */
+  'Bent-over Row': {
+    close: true,
+    p: 2.4,
+    defaultCam: 'side',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * PI * 2); /* 0 = arms long, 1 = bell at the belly */
+      const pitch = 1.1;
+      const hang = swingArm(1, pitch + 0.14, 5);
+      const hand = V.lerp(hang, [6, -14, 25], s);
+      return P({
+        pelvis: [0, 82, -27],
+        spinePitch: pitch, headPitch: -0.45,
+        lFoot: [-20, 5, 0], rFoot: [20, 5, 0],
+        lHand: [-hand[0], hand[1], hand[2]], rHand: hand,
+        lElbowPole: [-0.45, -0.3, -1], rElbowPole: [0.45, -0.3, -1],
+        kb: 1, kbDir: [0, -Math.cos(pitch), Math.sin(pitch)]
+      });
+    }
+  },
+
+  /* Reverse Lunge — bell held as in the goblet squat; one leg steps back and then the other */
+  'Reverse Lunge': {
+    p: 4.4,
+    defaultCam: 'threeq',
+    eval(u){
+      const side = u < 0.5 ? 1 : -1; /* right leg back first, then left */
+      const d = Math.sin(u * PI * 2) ** 2; /* 0 = standing, 1 = deep lunge */
+      const front = [-side * 12, 5, 18];
+      const back = [side * 12, 5 + d * 7 + Math.sin(d * PI) * 6, 18 - d * 74]; /* only the back foot steps */
+      return P({
+        pelvis: [0, 91 - d * 34, 18 - d * 34],
+        spinePitch: 0.08 * d,
+        heel: d,
+        lFoot: side < 0 ? back : front, rFoot: side < 0 ? front : back,
+        ...GOBLET
       });
     }
   },
@@ -1976,7 +2109,7 @@ function buildSeq(){
   const mins = Math.round(totalMs / 60000);
   const wTxt = CFG.kbWeight > 0 ? ' · ' + CFG.kbWeight + ' kg' : '';
   $('total').textContent = R.noSwings
-    ? tr('{n} rounds · {reps} reps · your pace', {n: CFG.armsRounds, reps: armsTotalReps()}) + wTxt
+    ? tr('{n} rounds · {reps} reps · your pace', {n: R.circuit.rounds, reps: R.circuit.total}) + wTxt
     : R.kind === 'reps'
       ? tr('{n} swings', {n: totalReps()}) + ' · ~' + mins + ' min' + (hasCircuit() ? ' + ' + tr('circuit') : '') + wTxt
       : moveCount(R.segs.filter(s=> s.k !== 'rest').length) + ' · ' + mins + ' min';
@@ -2155,7 +2288,7 @@ function finish(){
   $('label').textContent = tr('Finished');
   const b = $('big');
   if(R.noSwings){
-    b.textContent = armsTotalReps();
+    b.textContent = R.circuit.total;
     b.classList.remove('word'); $('unit').hidden = false; $('unit').textContent = tr('reps');
   } else if(R.kind === 'reps'){
     b.textContent = totalReps();
@@ -2166,7 +2299,7 @@ function finish(){
   b.classList.remove('go'); $('cue').hidden = true;
   $('clock').textContent = tr('Complete!'); $('bar').style.width = '100%';
   $('next').textContent = R.noSwings
-    ? tr('{n} rounds of {names} done. Grab some water.', {n: CFG.armsRounds, names: listNames(CFG.armsEx)})
+    ? tr('{n} rounds of {names} done. Grab some water.', {n: R.circuit.rounds, names: listNames(R.circuit.names)})
     : R.kind === 'reps'
       ? (hasCircuit() ? tr('{n} swings and {rounds} kettlebell rounds complete. Stretch and hydrate.', {n: totalReps(), rounds: CFG.kbRounds}) : tr('{n} swings complete. Stretch and hydrate.', {n: totalReps()}))
       : tr('Body awake. Great start to the day.');
@@ -2606,7 +2739,8 @@ const CUSTOM_FIELDS = [
   ['c-kbWeight','kbWeight'], ['c-prep','prep'], ['c-emomSec','emomSec'], ['c-swingSets','swingSets'], ['c-swingStart','swingStart'], ['c-mobSec','mobSec'], ['c-mobRest','mobRest'],
   ['c-animalSec','animalSec'], ['c-animalRest','animalRest'],
   ['c-kbRounds','kbRounds'], ['c-kbReps','kbReps'], ['c-kbRestEx','kbRestEx'], ['c-kbRestRound','kbRestRound'],
-  ['c-armsRounds','armsRounds'], ['c-armsReps','armsReps'], ['c-armsRestEx','armsRestEx'], ['c-armsRestRound','armsRestRound']
+  ['c-armsRounds','armsRounds'], ['c-armsReps','armsReps'], ['c-armsRestEx','armsRestEx'], ['c-armsRestRound','armsRestRound'],
+  ['c-strengthRounds','strengthRounds'], ['c-strengthReps','strengthReps'], ['c-strengthRestEx','strengthRestEx'], ['c-strengthRestRound','strengthRestRound']
 ];
 
 function syncCustomInputs(){
@@ -2627,7 +2761,8 @@ function applyCustom(patch){
 
 /* Which exercises are in the current routine, and in what order */
 const EX_SOURCE = {
-  mob: ['mobEx', MOB], animals: ['animalEx', ANIMAL_POOL], full: ['swingEx', KB_POOL], arms: ['armsEx', ARMS_POOL]
+  mob: ['mobEx', MOB], animals: ['animalEx', ANIMAL_POOL], full: ['swingEx', KB_POOL], arms: ['armsEx', ARMS_POOL],
+  strength: ['strengthEx', STRENGTH_POOL]
 };
 function exButton(text, label, disabled, onClick){
   const b = document.createElement('button');
@@ -2711,7 +2846,8 @@ const defaultsOf = keys=> Object.fromEntries(keys.map(k=> [k, DEFAULT_CUSTOM[k]]
 const SWING_KEYS = ['emomSec','swingSets','swingStart','kbRounds','kbReps','kbRestEx','kbRestRound','swingEx'];
 const ROUTINE_KEYS = {
   mob: ['mobSec','mobRest','mobEx'], animals: ['animalSec','animalRest','animalEx'], full: SWING_KEYS,
-  arms: ['armsRounds','armsReps','armsRestEx','armsRestRound','armsEx']
+  arms: ['armsRounds','armsReps','armsRestEx','armsRestRound','armsEx'],
+  strength: ['strengthRounds','strengthReps','strengthRestEx','strengthRestRound','strengthEx']
 };
 $('customReset').addEventListener('click', ()=> applyCustom(defaultsOf(ROUTINE_KEYS[key])));
 $('generalReset').addEventListener('click', ()=>{
