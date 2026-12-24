@@ -6,15 +6,20 @@
 
 ## 1. Product
 
-Avraverse is a suite of family apps for kids (6–12) and their parents, delivered as **one installable PWA** with modules, plus a public **portal**.
+Avraverse is a suite of family apps for kids (6–12) and their parents, plus a public **portal**.
 
-| Module | Bounded context(s) | Status |
+- **Small apps:** each one (My Day, Family Pantry, Escaping Letters, Workout…) is its own installable PWA and works without the others.
+- **Main Avraverse app:** a home that brings the small apps and the common features (family, profiles, shared progress) together.
+  My Day is one of the small apps, not the main one. The main app comes later and is not built yet.
+
+| App | Bounded context(s) | Status |
 |---|---|---|
 | My Day (daily routine + voice) | `routines` | Prototype |
 | Kitchen Helper / Chef (recipes, find ingredients) | `cooking`, `shopping` | Prototype |
 | Family Pantry (inventory, cooked-food portions) | `pantry`, `shopping` | Existing Next.js app to migrate |
 | Escaping Letters (word puzzle) | `learning` | Prototype |
 | Read the Instructions (exam practice) | `learning` | Idea |
+| Workout (kettlebell and mobility timer, for adults) | none yet | Standalone app |
 
 Principles: kid-friendly, multi-language from day one, offline-first, privacy by default, no dark patterns.
 
@@ -32,7 +37,10 @@ Principles: kid-friendly, multi-language from day one, offline-first, privacy by
 avraverse/
 ├── apps/
 │   ├── portal/          Astro — public showcase, SEO, parents/legal pages
-│   ├── app/             React + Vite PWA — shell that mounts feature modules
+│   ├── <small app>/     one folder per small app; goal: each an installable PWA
+│   │                    today: web/ (My Day), workout/, learning/ (exam simulator),
+│   │                    escaping-letters/, pantry/ (existing Next.js app)
+│   ├── app/             (planned) React + Vite PWA — main Avraverse app, home for the small apps
 │   └── api/             (when needed) Hono on Cloudflare Workers — server-side logic
 ├── packages/
 │   ├── pantry/          inventory, products, cooked-food portions
@@ -58,6 +66,18 @@ packages/<context>/src/
   ui/              React components and hooks for this context (optional)
   index.ts         public API — the ONLY entry point other packages may import
 ```
+
+### Small apps and the main app
+
+- **Toolbox:** features that more than one app needs live in `packages/platform` (language, brand, UI, audio) and
+  `packages/family` (login, family group, child profiles). Build them there once, never inside one app or only in the main app.
+- **A small app never needs the main app.** It installs, opens and works offline on its own. It asks for a login only
+  for features that share data between devices or apps.
+- **Same feature, two homes:** a feature's rules and UI live in its context package. The small app and the main app both
+  compose that package. A small app that is not in packages yet (e.g. plain static files) opens from the main app as a link.
+- **Data:** without a login, each app keeps its own data on the device. Apps at different web addresses cannot read each
+  other's storage, so a shared language, profiles or progress need the family login and Supabase.
+- `apps/*` never import from each other.
 
 ### Dependency rules (enforced by lint)
 
@@ -181,7 +201,8 @@ pnpm build            # static output for Cloudflare Pages
 2. Migrate `pantry` domain out of `mi-despensa-familiar` (keep the Next.js app live until parity).
 3. `learning` module (Escaping Letters).
 4. Portal + Cloudflare Pages deploy.
-5. Backlog: cooked-food portions, shared family group data, AI assistant, premium, ads.
+5. Main Avraverse app (`apps/app`): a home for the small apps, once the family login and at least two small apps are ready.
+6. Backlog: cooked-food portions, shared family group data, AI assistant, premium, ads.
 
 ## 11. Working rhythm (applies to every Claude session)
 

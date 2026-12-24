@@ -1,7 +1,7 @@
 # Avraverse — Roadmap
 
 > Goal: a family ecosystem that **one or two people can build, run and maintain at near-zero cost** until it becomes popular.
-> Updated 2026-11-25. Pair with `HANDOFF.md` and `CLAUDE.md`.
+> Updated 2026-12-24. Pair with `HANDOFF.md` and `CLAUDE.md`.
 
 ## 1. Prioritization rules
 
@@ -24,6 +24,13 @@ Operating principles:
 5. **Exit criteria** decide when a phase is done, not a date.
 6. Personal project rules apply: outside 09:00–17:00 only, own resources.
 
+### Small apps and one main app
+
+- **Each small app works on its own:** My Day, Family Pantry, Escaping Letters, Workout and the ones that follow. A family can install only the one it wants, and each app launches when it is ready.
+- **The main Avraverse app** is a home that brings the small apps and the common features together. My Day is one of the small apps, not the main one.
+- **Common features are built once, in the shared toolbox** (`platform` and `family`): language, design, sounds, login and family profiles. Small apps use the toolbox directly, so they never need the main app.
+- **Trade-off:** there is more to publish and test, and apps at different web addresses share the language, profiles and progress only through the family login.
+
 ## 2. Phases
 
 ### Phase 0 — Foundations (now)
@@ -37,7 +44,7 @@ Operating principles:
 ### Phase 1 — My Day MVP (routines + cooking)
 - Port the prototype: routines with pictures, words, audio; Chef with recipes, family recipes, found/missing → shopping list.
 - Parents edit routine steps. Family voice recordings.
-- Installable PWA, offline-first.
+- Its own installable PWA, offline-first. It works without the main Avraverse app.
 - In-app **"What's new"** (es/en) fed by the changelog; first `/help` pages for My Day in es/en.
 - **Exit:** The kids use it on their own for 2 weeks.
 
@@ -54,6 +61,7 @@ Operating principles:
   - Personal progress ("you beat your own record"), never public child rankings.
   - **Family constellation:** every achievement adds a star to the family group sky. Cooperative goals across all apps = the "global ranking", but for the family, not against others.
   - **Powers by level** that *grow* the child: create your own routine, design a character, record your own voice for a task, teach a sibling. No pay-to-win, no punishments for broken streaks.
+- **Main Avraverse app, first version:** a simple home that opens the small apps and shows the family's shared profiles and progress. It needs the family login (Phase 0) and shared data (Phase 2).
 - **Exit:** both kids play learning modules weekly; progress feels motivating (ask them).
 
 ### Phase 4 — Community light (ready for other families)
@@ -88,6 +96,8 @@ Operating principles:
 
 | Idea | Context / adapter |
 |---|---|
+| Main Avraverse app | `apps/app`, composing the small apps' packages |
+| Common features (language, design, login, profiles) | `platform` + `family` |
 | Rewards, screen time | `routines` (rules) + `progress` |
 | Global ranking, levels, powers, constellation | new context `progress` |
 | Family finance | new context `finance` |
