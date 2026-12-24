@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Membership, mainMembership, type Role } from "./membership";
+import { canSeeMenu, type Membership, mainMembership, type Role } from "./membership";
 
 const home = (familyGroupId: string, role: Role): Membership => ({
   familyGroupId,
@@ -20,5 +20,13 @@ describe("mainMembership", () => {
 
   it("opens nothing without a home", () => {
     expect(mainMembership([])).toBeUndefined();
+  });
+});
+
+describe("canSeeMenu", () => {
+  it("is for the adults and for who helps in the kitchen", () => {
+    expect(canSeeMenu({ role: "member", areas: [] })).toBe(true);
+    expect(canSeeMenu({ role: "helper", areas: ["cleaning", "kitchen"] })).toBe(true);
+    expect(canSeeMenu({ role: "helper", areas: ["cleaning"] })).toBe(false);
   });
 });

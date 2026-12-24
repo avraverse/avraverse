@@ -5,7 +5,7 @@ A home inventory app: stock, shopping list, ticket import, budget and statistics
 ## Status
 
 - **There is no database online yet, so you cannot log in or save anything.** The app needs a Supabase project with the migrations of [`supabase`](../../supabase/README.md) and Google sign-in turned on.
-- The rules, use cases and storage live in [`packages/pantry`](../../packages/pantry/README.md), [`packages/family`](../../packages/family/README.md) and [`packages/shopping`](../../packages/shopping/README.md), in the layers from `CLAUDE.md`. Most screens are still the original ones and will be rebuilt on the shared base later.
+- The rules, use cases and storage live in [`packages/pantry`](../../packages/pantry/README.md), [`packages/family`](../../packages/family/README.md), [`packages/shopping`](../../packages/shopping/README.md) and [`packages/cooking`](../../packages/cooking/README.md), in the layers from `CLAUDE.md`. Most screens are still the original ones and will be rebuilt on the shared base later.
 - The original screens use the column names of the original database. `src/lib/pantry/screen-data.ts` turns the domain types into them, and goes away with these screens.
 
 ## Who can use it
@@ -25,6 +25,13 @@ People sign in with Google; there are no passwords. Google sends them back to `/
 - **Base list:** only adults. What the household wants to have every month.
 - The list needs a connection, and reloads when the person comes back to the screen.
 
+## Menu and recipes
+
+- **Recipes:** only adults. Amounts are in grams, millilitres or pieces, or "to taste". An ingredient with the name of a product uses that product.
+- **Menu:** a week of meals. One button puts on the shopping list what the meals from today on still need.
+- **Confirming a meal:** a person checks what was really used, and the pantry goes down once. It can be undone. A kitchen helper can do it too.
+- The app asks once how much is in one unit of a product, such as 1000 g. Until then it does not guess, and takes nothing unless someone writes it.
+
 ## Languages
 
 The app is in Spanish and English. It starts in the browser's language, or in English when the browser asks for neither. The choice in the menu and on the login screen is kept in the `avraverse.locale` cookie, which holds nothing else.
@@ -36,7 +43,7 @@ The app is in Spanish and English. It starts in the browser's language, or in En
 
 ## Run it
 
-This app is not part of the pnpm workspace. It has its own lockfile, so its dependencies do not affect the other apps. It links to `packages/family`, `packages/pantry` and `packages/shopping`, so it needs the whole repository and not only this folder. From `apps/pantry`:
+This app is not part of the pnpm workspace. It has its own lockfile, so its dependencies do not affect the other apps. It links to the packages above, so it needs the whole repository and not only this folder. From `apps/pantry`:
 
 ```bash
 pnpm install

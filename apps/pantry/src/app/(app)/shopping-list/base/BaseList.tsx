@@ -3,6 +3,7 @@
 import type { BaseListItem } from '@avraverse/shopping';
 import { useOptimistic } from 'react';
 import { useTranslate } from '@/i18n/client';
+import { roundAmount } from '@/lib/round-amount';
 import { useFamilyAction } from '@/lib/use-family-action';
 import ActionError from '../../_components/ActionError';
 import { CARD } from '../../_components/form-styles';
@@ -29,7 +30,7 @@ function Row({ item: { pantryItemId, name, unit, quantity: saved, stock } }: { i
         <div className="min-w-0 flex-1 break-words">
           <p className="font-bold">{name}</p>
           <p className="text-sm text-gray-500">
-            {t('En casa: {count} {unit}', { count: stock, unit: unit || t('uds') })}
+            {t('En casa: {count} {unit}', { count: roundAmount(stock), unit: unit || t('uds') })}
           </p>
         </div>
         <QuantityStepper

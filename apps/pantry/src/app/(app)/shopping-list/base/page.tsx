@@ -2,8 +2,9 @@ import { getBaseListSuggestions } from '@avraverse/shopping';
 import type { Metadata } from 'next';
 import { getTranslate } from '@/i18n/server';
 import { openFamilyPantry } from '@/lib/pantry/session';
+import AddMissingButton from '../../_components/AddMissingButton';
 import { PageHeader } from '../../_components/PageHeader';
-import AddMissingButton from './AddMissingButton';
+import { addBaseListAction } from '../actions';
 import AddToBaseForm from './AddToBaseForm';
 import BaseList from './BaseList';
 import BaseSuggestions from './BaseSuggestions';
@@ -52,7 +53,7 @@ export default async function BaseListPage() {
       ) : (
         <>
           <BaseList items={baseList} />
-          <AddMissingButton />
+          <AddMissingButton action={addBaseListAction} nothing={t('No falta nada de tu lista base.')} />
         </>
       )}
       <BaseSuggestions suggestions={suggestions} />
