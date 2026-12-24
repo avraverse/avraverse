@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslate } from '@/i18n/client';
 
-type PermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
+type State = 'checking' | 'unsupported' | 'blocked' | 'off' | 'on';
 
 function urlBase64ToArrayBuffer(base64String: string): ArrayBuffer {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -16,27 +16,44 @@ function urlBase64ToArrayBuffer(base64String: string): ArrayBuffer {
   return buffer.buffer as ArrayBuffer;
 }
 
+/** On means that this browser is subscribed: the permission stays granted after turning them off. */
+async function currentState(): Promise<State> {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  if (Notification.permission !== 'granted') return 'off';
+  // `ready` would wait for ever in a browser with no service worker yet.
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager.getSubscription()) ? 'on' : 'off';
+}
+
+const post = async (path: string, body: unknown): Promise<void> => {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+};
+
 export default function NotificationPermission() {
   const t = useTranslate();
-  const [permission, setPermission] = useState<PermissionState>('default');
+  const [state, setState] = useState<State>('checking');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-      setPermission('unsupported');
-      return;
-    }
-    setPermission(Notification.permission as PermissionState);
+    currentState()
+      .catch((): State => 'off')
+      .then(setState);
   }, []);
 
   const handleEnable = async () => {
     setLoading(true);
     try {
-      const result = await Notification.requestPermission();
-      setPermission(result as PermissionState);
-
-      if (result !== 'granted') return;
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setState(permission === 'denied' ? 'blocked' : 'off');
+        return;
+      }
 
       const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidKey) {
@@ -49,12 +66,14 @@ export default function NotificationPermission() {
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToArrayBuffer(vapidKey),
       });
-
-      await fetch('/api/push/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(subscription.toJSON()),
-      });
+      try {
+        await post('/api/push/subscribe', subscription.toJSON());
+      } catch (err) {
+        // Without the server's copy nothing would arrive, so the browser must not look subscribed.
+        await subscription.unsubscribe();
+        throw err;
+      }
+      setState('on');
     } catch (err) {
       console.error('Error al activar notificaciones:', err);
     } finally {
@@ -67,17 +86,10 @@ export default function NotificationPermission() {
     try {
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
-      if (subscription) {
-        await subscription.unsubscribe();
-        await fetch('/api/push/unsubscribe', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ endpoint: subscription.endpoint }),
-        });
-      }
-      // Browsers don't allow resetting Notification.permission to 'default' programmatically.
-      // After unsubscribing, 'denied' is the most honest state — user must re-allow from browser settings.
-      setPermission('denied');
+      await subscription?.unsubscribe();
+      setState('off');
+      // If this fails, the server forgets the browser the next time it tries to send to it.
+      if (subscription) await post('/api/push/unsubscribe', { endpoint: subscription.endpoint });
     } catch (err) {
       console.error('Error al desactivar notificaciones:', err);
     } finally {
@@ -85,9 +97,9 @@ export default function NotificationPermission() {
     }
   };
 
-  if (permission === 'unsupported') return null;
+  if (state === 'checking' || state === 'unsupported') return null;
 
-  if (permission === 'granted') {
+  if (state === 'on') {
     return (
       <button
         onClick={handleDisable}
@@ -107,7 +119,7 @@ export default function NotificationPermission() {
     );
   }
 
-  if (permission === 'denied') {
+  if (state === 'blocked') {
     return (
       <button
         disabled
