@@ -52,7 +52,7 @@ avraverse/
 │   ├── shopping/        shared shopping list
 │   ├── routines/        daily routines, tasks, progress
 │   ├── learning/        word games, instruction reading, exams
-│   ├── family/          family group, members, roles (parent/child)
+│   ├── family/          family group, members, roles (parent/child), helpers, invitations
 │   ├── monetization/    ads, entitlements (free/premium), parental gate
 │   └── platform/        ui, i18n, audio, analytics (privacy-safe), config
 ├── supabase/            migrations, RLS policies and their tests
@@ -95,7 +95,7 @@ packages/<context>/src/
 
 ### Ubiquitous language (keep names consistent)
 
-FamilyGroup, Member (Parent | Child), Routine, Task, Recipe, Ingredient, MealSlot (Breakfast | Lunch | Snack | Dinner),
+FamilyGroup, Member (Parent | Child), Helper (from outside the family, limited to an Area: Kitchen | Cleaning), Invitation, Routine, Task, Recipe, Ingredient, MealSlot (Breakfast | Lunch | Snack | Dinner),
 PantryItem, CookedDish, Portion, ShoppingList, ShoppingItem, Entitlement, AdSlot.
 
 ## 4. Backend
