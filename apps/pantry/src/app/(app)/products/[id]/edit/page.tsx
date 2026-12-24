@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import type { PriceHistoryEntry } from '@/lib/types';
+import { AccessError, openFamilyPantry } from '@/lib/pantry/session';
+import { toPriceHistoryEntry, toProduct } from '@/lib/pantry/screen-data';
 import EditForm from './edit-form';
 import { PageHeader } from '@/app/(app)/_components/PageHeader';
 import { getTranslate } from '@/i18n/server';
@@ -13,43 +13,17 @@ export default async function EditProductPage({ params }: Props) {
   const t = await getTranslate();
   const { id } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { familyGroupId, ports } = await openFamilyPantry().catch((error) => {
+    if (!(error instanceof AccessError)) throw error;
+    redirect(error.code === 'not-signed-in' ? '/login' : '/onboarding');
+  });
 
-  if (!user) {
-    redirect('/login');
-  }
-
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership) {
-    redirect('/onboarding');
-  }
-
-  const { data: product } = await supabase
-    .from('products')
-    .select('*')
-    .eq('id', id)
-    .eq('household_id', membership.household_id)
-    .single();
-
-  if (!product) {
+  const item = await ports.items.find(familyGroupId, id);
+  if (!item) {
     redirect('/');
   }
 
-  const { data: priceHistory } = await supabase
-    .from('price_history')
-    .select('id, product_id, price, recorded_at')
-    .eq('product_id', id)
-    .order('recorded_at', { ascending: false })
-    .limit(10);
+  const prices = await ports.prices.latest(id, 10);
 
   return (
     <div className="max-w-[480px] mx-auto px-5 py-8">
@@ -57,7 +31,10 @@ export default async function EditProductPage({ params }: Props) {
         breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
         title={t('Editar producto')}
       />
-      <EditForm product={product} priceHistory={(priceHistory ?? []) as PriceHistoryEntry[]} />
+      <EditForm
+        product={toProduct(item)}
+        priceHistory={prices.map((price) => toPriceHistoryEntry(id, price))}
+      />
     </div>
   );
 }

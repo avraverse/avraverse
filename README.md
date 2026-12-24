@@ -14,15 +14,16 @@ What is in the repository today:
 
 - A pnpm and Turborepo monorepo.
 - `packages/routines` — the My Day routine domain, with tests.
+- `packages/pantry` — the Family Pantry rules, use cases and storage, with tests.
 - `packages/platform` — the shared brand (the name and the logo).
 - `apps/web` — the installable Avra My Day PWA: daily routines, brand logo, and home-screen icons.
 - `apps/home` — the main Avraverse app: a home screen that opens the small apps.
 - `apps/workout` — the installable Avra Workout PWA: kettlebell and mobility timer.
 - `apps/escaping-letters` — the Escaping Letters word game, a prototype with no build step.
-- `apps/pantry` — Family Pantry, an existing Next.js app added as the starting point for the pantry migration.
+- `apps/pantry` — Family Pantry, an existing Next.js app added as the starting point for the pantry migration. Its logic is now in `packages/pantry`; its screens come next.
 - GitHub Actions that run `pnpm lint`, `pnpm typecheck` and `pnpm test` on every push (`.github/workflows/ci.yml`).
 
-Cooking, the pantry, learning modules, and the public portal are later phases. They are described in the roadmap and are not in this tree yet.
+Cooking, learning modules, and the public portal are later phases. They are described in the roadmap and are not in this tree yet.
 
 ## Run it
 

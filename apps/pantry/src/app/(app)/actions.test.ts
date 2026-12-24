@@ -28,6 +28,7 @@ const mockQueryBuilder: any = {
   eq: vi.fn().mockReturnThis(),
   in: vi.fn().mockReturnThis(),
   limit: vi.fn().mockReturnThis(),
+  order: vi.fn().mockReturnThis(),
   single: vi.fn().mockReturnThis(),
   maybeSingle: vi.fn().mockReturnThis(),
   then: mockThen,

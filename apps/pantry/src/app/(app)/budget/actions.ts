@@ -1,360 +1,119 @@
 'use server';
 
+import {
+  calendarDate,
+  DEFAULT_CURRENCY,
+  DEFAULT_PURCHASE_TAG,
+  editManualExpense,
+  getBudgetPurchases,
+  getBudgetSummary,
+  isCalendarDate,
+  ItemsNotRemovedError,
+  manualExpense,
+  PantryError,
+  planBudget,
+  removePurchase,
+} from '@avraverse/pantry';
 import { revalidatePath } from 'next/cache';
-import { createClient } from '@/lib/supabase/server';
-import type {
-  Budget,
-  BudgetCurrency,
-  BudgetInsert,
-  BudgetSummary,
-  ShoppingTransaction,
-  ShoppingTransactionInsert,
-  ShoppingTransactionTag,
-  TransactionItem,
-} from '@/lib/types';
-import { SHOPPING_TRANSACTION_TAGS } from '@/lib/types';
 import { getTranslate } from '@/i18n/server';
+import { errorMessage } from '@/lib/pantry/error-message';
+import { toBudgetSummary, toTransaction, toTransactionItem } from '@/lib/pantry/screen-data';
+import { openFamilyPantry, openPantry, openUserPantry } from '@/lib/pantry/session';
+import type { BudgetSummary, ShoppingTransaction, TransactionItem } from '@/lib/types';
 
-const VALID_CURRENCIES: BudgetCurrency[] = ['EUR', 'USD', 'ARS'];
+// Server actions only read the form, call a use case of `@avraverse/pantry` and answer with a text.
 
-const DEFAULT_TRANSACTION_TAG: ShoppingTransactionTag = 'diaria';
+const text = (formData: FormData, field: string): string =>
+  (formData.get(field) as string | null)?.trim() ?? '';
 
-// ---------------------------------------------------------------------------
-// Private helpers
-// ---------------------------------------------------------------------------
-
-/** Computes end_date from start_date and period_type. */
-function computeEndDate(startDate: string, periodType: 'monthly' | 'biweekly'): string {
-  const start = new Date(startDate);
-  if (periodType === 'monthly') {
-    start.setMonth(start.getMonth() + 1);
-  } else {
-    start.setDate(start.getDate() + 14);
-  }
-  return start.toISOString().split('T')[0];
-}
-
-// ---------------------------------------------------------------------------
-// getBudgetSummaryAction
-// ---------------------------------------------------------------------------
-/**
- * Returns the BudgetSummary for the current active period of the user's household.
- * Returns { data: undefined } if no active budget covers today.
- *
- * 2 queries — no N+1:
- *  1. SELECT budget (active, covers today)
- *  2. SELECT SUM via bulk transactions fetch
- */
+/** The budget that covers today, or `{ data: undefined }` when there is none. */
 export async function getBudgetSummaryAction(): Promise<{ data?: BudgetSummary; error?: string }> {
   const t = await getTranslate();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: t('No autenticado') };
-
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership) return { error: t('No se encontró el hogar') };
-
-  const today = new Date().toISOString().split('T')[0];
-
-  const { data: budget, error: budgetError } = await supabase
-    .from('budgets')
-    .select('*')
-    .eq('household_id', membership.household_id)
-    .eq('is_active', true)
-    .lte('start_date', today)
-    .gte('end_date', today)
-    .order('start_date', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (budgetError) return { error: budgetError.message };
-  if (!budget) return { data: undefined };
-
-  const { data: aggData, error: aggError } = await supabase
-    .from('shopping_transactions')
-    .select('*')
-    .eq('household_id', membership.household_id)
-    .gte('transaction_date', budget.start_date)
-    .lte('transaction_date', budget.end_date)
-    .order('transaction_date', { ascending: false });
-
-  if (aggError) return { error: aggError.message };
-
-  const transactions = (aggData ?? []) as ShoppingTransaction[];
-  const spent = transactions.reduce((acc, t) => acc + Number(t.total_amount), 0);
-  const remaining = Number(budget.amount) - spent;
-  const percentage = Math.min(100, Math.round((spent / Number(budget.amount)) * 100));
-
-  const manual_amount = transactions
-    .filter((t) => t.source === 'manual')
-    .reduce((acc, t) => acc + Number(t.total_amount), 0);
-  const auto_amount = transactions
-    .filter((t) => t.source !== 'manual')
-    .reduce((acc, t) => acc + Number(t.total_amount), 0);
-
-  const typedBudget = budget as Budget;
-
-  return {
-    data: {
-      budget: typedBudget,
-      spent,
-      remaining,
-      percentage,
-      transactionCount: transactions.length,
-      currency: typedBudget.currency ?? 'EUR',
-      manual_amount,
-      auto_amount,
-      has_manual: manual_amount > 0,
-      transactions,
-    },
-  };
+  try {
+    const { familyGroupId, ports } = await openFamilyPantry();
+    const summary = await getBudgetSummary(ports, familyGroupId, new Date());
+    return { data: summary && toBudgetSummary(summary) };
+  } catch (error) {
+    return { error: errorMessage(error, t) };
+  }
 }
 
-// ---------------------------------------------------------------------------
-// createBudgetAction
-// ---------------------------------------------------------------------------
-/**
- * Creates a new budget for the authenticated user's household.
- * Deactivates the previous active budget before inserting the new one.
- */
+/** Starts a new budget, which replaces the active one. */
 export async function createBudgetAction(
   _prevState: unknown,
   formData: FormData,
 ): Promise<{ error?: string; budgetId?: string }> {
   const t = await getTranslate();
-  const amountRaw = formData.get('amount');
-  const periodType = formData.get('period_type') as 'monthly' | 'biweekly' | null;
-  const startDate = (formData.get('start_date') as string | null)?.trim() ?? '';
-  const currencyRaw = (formData.get('currency') as string | null)?.trim() || 'EUR';
-
-  const amount = Number(amountRaw);
-
-  if (!amount || amount <= 0) return { error: t('El monto debe ser mayor a 0.') };
-  if (!periodType || !['monthly', 'biweekly'].includes(periodType)) {
-    return { error: t('Período inválido.') };
+  try {
+    const plan = planBudget({
+      amount: Number(formData.get('amount')),
+      period: text(formData, 'period_type'),
+      startDate: text(formData, 'start_date'),
+      currency: text(formData, 'currency') || DEFAULT_CURRENCY,
+    });
+    const { familyGroupId, ports } = await openFamilyPantry();
+    const budgetId = await ports.budgets.start(familyGroupId, plan);
+    revalidatePath('/budget', 'layout');
+    return { budgetId };
+  } catch (error) {
+    return { error: errorMessage(error, t) };
   }
-  if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-    return { error: t('Fecha de inicio inválida.') };
-  }
-  if (!VALID_CURRENCIES.includes(currencyRaw as BudgetCurrency)) {
-    return { error: t('Moneda inválida.') };
-  }
-
-  const currency = currencyRaw as BudgetCurrency;
-  const endDate = computeEndDate(startDate, periodType);
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: t('No autenticado') };
-
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership) return { error: t('No se encontró el hogar') };
-
-  // Deactivate previous active budget
-  await supabase
-    .from('budgets')
-    .update({ is_active: false })
-    .eq('household_id', membership.household_id)
-    .eq('is_active', true);
-
-  const insert: BudgetInsert = {
-    household_id: membership.household_id,
-    amount,
-    period_type: periodType,
-    start_date: startDate,
-    end_date: endDate,
-    is_active: true,
-    currency,
-  };
-
-  const { data: newBudget, error } = await supabase
-    .from('budgets')
-    .insert(insert)
-    .select('id')
-    .single();
-
-  if (error) return { error: error.message };
-
-  revalidatePath('/budget', 'layout');
-  return { budgetId: newBudget.id };
 }
 
-// ---------------------------------------------------------------------------
-// getTransactionsForBudgetAction
-// ---------------------------------------------------------------------------
-/**
- * Returns shopping_transactions for the period of a specific budget.
- * Ordered DESC by transaction_date. RLS enforced via household_id.
- */
+/** The purchases in the period of one budget, the newest first. */
 export async function getTransactionsForBudgetAction(
   budgetId: string,
 ): Promise<{ data?: ShoppingTransaction[]; error?: string }> {
   const t = await getTranslate();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: t('No autenticado') };
-
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership) return { error: t('No se encontró el hogar') };
-
-  // Verify ownership before reading transactions
-  const { data: budget } = await supabase
-    .from('budgets')
-    .select('start_date, end_date')
-    .eq('id', budgetId)
-    .eq('household_id', membership.household_id)
-    .single();
-
-  if (!budget) return { error: t('Budget no encontrado') };
-
-  const { data, error } = await supabase
-    .from('shopping_transactions')
-    .select('*')
-    .eq('household_id', membership.household_id)
-    .gte('transaction_date', budget.start_date)
-    .lte('transaction_date', budget.end_date)
-    .order('transaction_date', { ascending: false });
-
-  if (error) return { error: error.message };
-  return { data: data ?? [] };
+  try {
+    const { familyGroupId, ports } = await openFamilyPantry();
+    const purchases = await getBudgetPurchases(ports, familyGroupId, budgetId);
+    return { data: purchases.map(toTransaction) };
+  } catch (error) {
+    return { error: errorMessage(error, t) };
+  }
 }
 
-// ---------------------------------------------------------------------------
-// createManualTransactionAction
-// ---------------------------------------------------------------------------
-/**
- * Creates a manual shopping_transaction (source='manual') without items.
- * Used to record out-of-app expenses that should count against the budget.
- */
+/** Records an expense with no ticket, which also counts against the budget. */
 export async function createManualTransactionAction(
   _prevState: unknown,
   formData: FormData,
 ): Promise<{ error?: string }> {
   const t = await getTranslate();
-  const amountRaw = formData.get('amount');
-  const description = (formData.get('description') as string | null)?.trim() ?? '';
-  const dateRaw = (formData.get('date') as string | null)?.trim() ?? '';
-  const tagRaw = (formData.get('tag') as string | null)?.trim() ?? '';
-
-  const amount = Number(amountRaw);
-
-  if (!amount || amount <= 0) return { error: t('El monto debe ser mayor a 0.') };
-
-  // Defense in depth: validate tag at the action boundary in addition to the DB CHECK.
-  let tag: ShoppingTransactionTag;
-  if (tagRaw === '') {
-    tag = DEFAULT_TRANSACTION_TAG;
-  } else if (SHOPPING_TRANSACTION_TAGS.includes(tagRaw as ShoppingTransactionTag)) {
-    tag = tagRaw as ShoppingTransactionTag;
-  } else {
-    return { error: t('Tag inválido.') };
+  const date = text(formData, 'date');
+  try {
+    const expense = manualExpense({
+      storeName: text(formData, 'description') || 'Gasto manual',
+      total: Number(formData.get('amount')),
+      date: isCalendarDate(date) ? date : calendarDate(new Date()),
+      tag: text(formData, 'tag') || DEFAULT_PURCHASE_TAG,
+    });
+    const { familyGroupId, ports } = await openFamilyPantry();
+    await ports.purchases.addManual(familyGroupId, expense);
+  } catch (error) {
+    return { error: errorMessage(error, t) };
   }
-
-  const today = new Date().toISOString().split('T')[0];
-  const transactionDate = dateRaw && /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : today;
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: t('No autenticado') };
-
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership) return { error: t('No se encontró el hogar') };
-
-  const insert: ShoppingTransactionInsert = {
-    household_id: membership.household_id,
-    total_amount: amount,
-    item_count: 0,
-    source: 'manual',
-    store_name: description || 'Gasto manual',
-    transaction_date: transactionDate,
-    tag,
-  };
-
-  const { error } = await supabase.from('shopping_transactions').insert(insert);
-
-  if (error) return { error: error.message };
-
   revalidatePath('/budget', 'layout');
   return {};
 }
 
-// ---------------------------------------------------------------------------
-// getTransactionItemsAction
-// ---------------------------------------------------------------------------
-/**
- * Returns items for a specific transaction (drill-down).
- * RLS guarantees the user can only see items from their household's transactions.
- */
+/** What was bought in one purchase. Row level security keeps other families' purchases out. */
 export async function getTransactionItemsAction(
   transactionId: string,
 ): Promise<{ data?: TransactionItem[]; error?: string }> {
   const t = await getTranslate();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: t('No autenticado') };
-
-  const { data, error } = await supabase
-    .from('transaction_items')
-    .select('*')
-    .eq('transaction_id', transactionId)
-    .order('line_total', { ascending: false });
-
-  if (error) return { error: error.message };
-  return { data: data ?? [] };
+  try {
+    const { ports } = await openUserPantry();
+    const lines = await ports.purchases.lines(transactionId);
+    return { data: lines.map((line) => toTransactionItem(transactionId, line)) };
+  } catch (error) {
+    return { error: errorMessage(error, t) };
+  }
 }
 
-// ---------------------------------------------------------------------------
-// softDeleteTransactionAction
-// ---------------------------------------------------------------------------
-/**
- * Soft-deletes a shopping_transaction by setting deleted_at = now().
- * RLS SELECT policy already filters WHERE deleted_at IS NULL, so the
- * transaction is automatically excluded from budget calculations.
- *
- * If removeStock is true, fetches transaction_items and decrements
- * current_stock on each linked product (floors at 0, never negative).
- */
 export type SoftDeleteErrorCode = 'transaction_gone' | 'product_delete_failed';
 
+/** Removes a purchase and, with `removeStock`, the products that were bought in it. */
 export async function softDeleteTransactionAction(
   transactionId: string,
   removeStock: boolean,
@@ -364,79 +123,30 @@ export async function softDeleteTransactionAction(
     return { error: t('El id de la transacción es requerido') };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: t('No autenticado') };
-
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (!membership) return { error: t('No se encontró el hogar') };
-
-  // Soft-delete via SECURITY DEFINER RPC: bypasses the RLS UPDATE-policy bug
-  // where USING + WITH CHECK clauses on shopping_transactions were rejecting
-  // the row transition deleted_at IS NULL → NOT NULL. The RPC validates
-  // household membership internally before performing the UPDATE.
-  const { error: deleteError } = await supabase.rpc('soft_delete_transaction', {
-    t_id: transactionId,
-  });
-
-  if (deleteError) {
-    // Map known RPC errors to friendly Spanish messages.
-    if (deleteError.message === 'Transaction not found or not authorized') {
+  try {
+    const { ports } = await openFamilyPantry();
+    await removePurchase(ports, transactionId, { withItems: removeStock });
+  } catch (error) {
+    if (error instanceof ItemsNotRemovedError) {
+      return { ok: false, code: 'product_delete_failed', error: error.message };
+    }
+    if (error instanceof PantryError && error.code === 'purchase-not-found') {
       return {
         error: t('Este gasto ya no existe. Refrescá la pantalla.'),
         code: 'transaction_gone',
       };
     }
-    return { error: deleteError.message };
-  }
-
-  // Optionally soft-delete products linked to this transaction's items
-  if (removeStock) {
-    const { data: items, error: itemsError } = await supabase
-      .from('transaction_items')
-      .select('id, product_id, quantity')
-      .eq('transaction_id', transactionId);
-
-    if (itemsError) return { error: itemsError.message };
-
-    const itemsToProcess = (items ?? []).filter(
-      (item): item is typeof item & { product_id: string } => item.product_id !== null,
-    );
-
-    for (const item of itemsToProcess) {
-      const { error: rpcError } = await supabase.rpc('soft_delete_product', {
-        p_id: item.product_id,
-      });
-
-      if (rpcError) {
-        return { ok: false, code: 'product_delete_failed', error: rpcError.message };
-      }
-    }
+    return { error: errorMessage(error, t) };
   }
 
   revalidatePath('/budget', 'layout');
-
   if (removeStock) {
-    // Revalidate all paths that display stock/product data so PWA caches
-    // are busted on mobile after a soft-delete with stock removal.
+    // Every screen that shows stock, so that installed apps do not keep an old copy.
     revalidatePath('/dashboard');
     revalidatePath('/');
   }
-
   return {};
 }
-
-// ---------------------------------------------------------------------------
-// updateManualTransactionAction
-// ---------------------------------------------------------------------------
 
 export type UpdateTransactionErrorCode =
   | 'transaction_not_found'
@@ -444,11 +154,14 @@ export type UpdateTransactionErrorCode =
   | 'validation_failed'
   | 'update_failed';
 
-/**
- * Updates a manual shopping_transaction.
- * Only transactions with source='manual' are editable.
- * Verifies household membership (defense in depth) before updating.
- */
+function updateErrorCode(error: unknown): UpdateTransactionErrorCode {
+  if (!(error instanceof PantryError)) return 'update_failed';
+  if (error.code === 'purchase-not-found') return 'transaction_not_found';
+  if (error.code === 'purchase-not-manual') return 'transaction_not_editable';
+  return 'validation_failed';
+}
+
+/** Changes an expense that was written by hand. */
 export async function updateManualTransactionAction(
   transactionId: string,
   data: {
@@ -459,92 +172,34 @@ export async function updateManualTransactionAction(
   },
 ): Promise<{ ok: true } | { ok: false; code: UpdateTransactionErrorCode; error: string }> {
   const t = await getTranslate();
-  // --- Validation (before any DB call) ---
-  if (!data.date || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
-    return { ok: false, code: 'validation_failed', error: t('La fecha es inválida.') };
+  try {
+    const expense = manualExpense({
+      storeName: data.store,
+      total: data.total,
+      date: data.date ?? '',
+      tag: data.tag ?? '',
+    });
+    const { familyGroupId, ports } = await openFamilyPantry();
+    await editManualExpense(ports.purchases, familyGroupId, transactionId, expense);
+  } catch (error) {
+    return { ok: false, code: updateErrorCode(error), error: errorMessage(error, t) };
   }
-  if (!data.total || data.total <= 0) {
-    return { ok: false, code: 'validation_failed', error: t('El monto debe ser mayor a 0.') };
-  }
-  if (!data.tag || data.tag.trim() === '') {
-    return { ok: false, code: 'validation_failed', error: t('El tag es requerido.') };
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { ok: false, code: 'update_failed', error: t('No autenticado') };
-
-  // Defense in depth: verify household membership before touching any row.
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (!membership) return { ok: false, code: 'update_failed', error: t('No se encontró el hogar') };
-
-  // Fetch the transaction — ownership is verified via household_id match.
-  const { data: transaction } = await supabase
-    .from('shopping_transactions')
-    .select('id, household_id, source')
-    .eq('id', transactionId)
-    .eq('household_id', membership.household_id)
-    .maybeSingle();
-
-  if (!transaction) {
-    return { ok: false, code: 'transaction_not_found', error: t('La transacción no existe.') };
-  }
-
-  if (transaction.source !== 'manual') {
-    return {
-      ok: false,
-      code: 'transaction_not_editable',
-      error: t('Solo se pueden editar gastos manuales.'),
-    };
-  }
-
-  const { error: updateError } = await supabase
-    .from('shopping_transactions')
-    .update({
-      store_name: data.store,
-      transaction_date: data.date,
-      total_amount: data.total,
-      tag: data.tag,
-    })
-    .eq('id', transactionId);
-
-  if (updateError) {
-    return { ok: false, code: 'update_failed', error: updateError.message };
-  }
-
   revalidatePath('/budget');
   return { ok: true };
 }
 
-// ---------------------------------------------------------------------------
-// deleteProductAction
-// ---------------------------------------------------------------------------
-/**
- * Soft-deletes a single product by setting deleted_at = now() via the
- * SECURITY DEFINER RPC `soft_delete_product`. The RPC validates ownership
- * internally — no TOCTOU risk from client-side ownership checks.
- */
+/** Hides one product but keeps its history. The database function checks whose it is. */
 export async function deleteProductAction(
   productId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient();
-
-  const { error } = await supabase.rpc('soft_delete_product', { p_id: productId });
-
-  if (error) {
-    return { ok: false, error: error.message };
+  const t = await getTranslate();
+  try {
+    const ports = await openPantry();
+    await ports.items.archive(productId);
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, t) };
   }
-
   revalidatePath('/dashboard');
   revalidatePath('/');
-
   return { ok: true };
 }

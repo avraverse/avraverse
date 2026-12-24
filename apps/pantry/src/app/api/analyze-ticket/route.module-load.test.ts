@@ -24,9 +24,9 @@ describe('POST /api/analyze-ticket — module-load resilience', () => {
       throw new Error('Cannot find module pdf-parse (simulated Vercel init crash)');
     });
 
-    // Also mock findParser so the module can load cleanly
-    vi.doMock('@/lib/parsers', () => ({
-      findParser: vi.fn().mockReturnValue(undefined),
+    // Also mock findTicketParser so the module can load cleanly
+    vi.doMock('@avraverse/pantry', () => ({
+      findTicketParser: vi.fn().mockReturnValue(undefined),
     }));
 
     // Act — dynamic import; with a top-level import this would throw here

@@ -5,7 +5,8 @@ A home inventory app: stock, shopping list, ticket import, budget and statistics
 ## Status
 
 - **There is no database setup in this folder yet, so you cannot log in or save anything.** The app expects a Supabase project with the tables and functions described in `src/lib/database.types.ts`. The migrations for a new database are the next step.
-- The code does not follow the `domain` / `application` / `infrastructure` layers from `CLAUDE.md` yet.
+- The rules, use cases and storage live in [`packages/pantry`](../../packages/pantry/README.md), in the layers from `CLAUDE.md`. The screens are still the original ones and will be rebuilt on the shared base later.
+- The screens use the names of the database columns. `src/lib/pantry/screen-data.ts` turns the domain types into them, and goes away with these screens.
 
 ## Languages
 
@@ -23,7 +24,7 @@ The app is in Spanish and English. It starts in the browser's language, or in En
 
 ## Run it
 
-This app is not part of the pnpm workspace. It has its own lockfile, so its dependencies do not affect the other apps. From `apps/pantry`:
+This app is not part of the pnpm workspace. It has its own lockfile, so its dependencies do not affect the other apps. It links to `packages/pantry`, so it needs the whole repository and not only this folder. From `apps/pantry`:
 
 ```bash
 pnpm install
@@ -40,14 +41,14 @@ pnpm lint          # reports 58 existing errors from the original app
 pnpm e2e:api      # API tests, starts the app
 ```
 
-The root `pnpm lint`, `pnpm typecheck` and `pnpm test`, and CI, do not cover this folder yet.
+The root `pnpm lint`, `pnpm typecheck` and `pnpm test`, and CI, cover `packages/pantry` but not this folder yet.
 
 ## Main folders
 
 - `src/app` — screens, server actions and API routes
-- `src/lib/parsers` — ticket parsers for Mercadona, Carrefour and Aldi
+- `src/lib/pantry` — connects the screens to `packages/pantry`: who is signed in, the storage, and the text for each error
 - `src/lib/ocr` — text recognition of ticket photos, in the browser
-- `src/lib/barcode` — barcode scanner and Open Food Facts lookup
+- `src/lib/barcode` — barcode scanner
 - `docs/user-paths.md` — every path through the ticket import screen
 
 ## Privacy

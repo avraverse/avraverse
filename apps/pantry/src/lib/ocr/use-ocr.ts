@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { ParsedTicketItem } from '@/lib/parsers/types';
+import type { ParsedTicketItem } from '@avraverse/pantry';
 import { useTranslate } from '@/i18n/client';
 
 interface OcrResult {

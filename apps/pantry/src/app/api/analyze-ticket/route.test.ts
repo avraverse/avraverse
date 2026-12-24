@@ -8,15 +8,15 @@ vi.mock('pdf-parse', () => {
   return { default: mockFn };
 });
 
-// Mock findParser to isolate the route from real parsers
-vi.mock('@/lib/parsers', () => ({
-  findParser: vi.fn(),
+// Mock findTicketParser to isolate the route from real parsers
+vi.mock('@avraverse/pantry', () => ({
+  findTicketParser: vi.fn(),
 }));
 
 import pdfParseMock from 'pdf-parse';
-import { findParser } from '@/lib/parsers';
+import { findTicketParser } from '@avraverse/pantry';
 const mockPdfParse = vi.mocked(pdfParseMock);
-const mockFindParser = vi.mocked(findParser);
+const mockFindParser = vi.mocked(findTicketParser);
 
 function makePdfFormData(filename = 'mercadona.pdf'): FormData {
   const blob = new Blob(['%PDF-1.4 fake pdf content'], { type: 'application/pdf' });
