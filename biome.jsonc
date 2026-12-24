@@ -79,7 +79,7 @@
       // visible brand name, so screen readers skip them and never read a <title>.
       // A <title> would also put one-language text inside an asset, against the
       // i18n rule in CLAUDE.md. Accessible text belongs on the <img>, not in the file.
-      "includes": ["packages/platform/src/brand/**/*.svg"],
+      "includes": ["packages/platform/src/brand/**/*.svg", "apps/escaping-letters/icons/*.svg"],
       "linter": {
         "rules": {
           "a11y": {
@@ -89,9 +89,16 @@
       }
     },
     {
-      // Standalone offline HTML app. Keep the single file unchanged so it still
+      // Standalone offline HTML apps. Keep each single file unchanged so it still
       // opens from a phone file manager with no build step.
-      "includes": ["apps/workout/**"],
+      "includes": ["apps/workout/**", "apps/learning/**"],
+      "linter": {
+        "enabled": false
+      }
+    },
+    {
+      // Imported Next.js app with its own ESLint setup, not migrated yet.
+      "includes": ["apps/pantry/**"],
       "linter": {
         "enabled": false
       }
