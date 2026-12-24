@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./audio": "./src/audio/index.ts",
     "./brand": "./src/brand/index.ts",
     "./brand/logo.svg": "./src/brand/logo.svg",
     "./build-info": "./src/build-info/index.ts",
     "./parental-gate": "./src/parental-gate/index.ts",
-    "./i18n": "./i18n/index.ts"
+    "./i18n": "./i18n/index.ts",
+    "./ui/theme.css": "./src/ui/theme.css"
   },
   "scripts": {
     "test": "vitest run",

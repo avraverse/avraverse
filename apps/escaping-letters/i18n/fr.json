@@ -1,0 +1,61 @@
+{
+  "name": "Français",
+  "speech": "fr-FR",
+  "ui": {
+    "title": "Escaping Letters",
+    "how": "Touche les petites bêtes dans l'ordre du mot. Chacune sort du côté où elle regarde, si le chemin est libre.",
+    "level": "Niveau",
+    "next": "Suivant",
+    "retry": "Réessayer",
+    "wrong": "Cette lettre ne va pas encore !",
+    "blocked": "Quelqu'un bloque le chemin. Libère-le d'abord !",
+    "trap": "Presque ! Essaie l'autre",
+    "win": "Bravo ! Tu as écrit",
+    "lost": "Plus de cœurs. On recommence !",
+    "lang": "Langue",
+    "privacy": "Ce jeu ne collecte aucune donnée personnelle. La progression reste sur cet appareil.",
+    "speak": "Écouter"
+  },
+  "words": [
+    {
+      "word": "livre",
+      "emoji": "📚"
+    },
+    {
+      "word": "chat",
+      "emoji": "🐱"
+    },
+    {
+      "word": "fleur",
+      "emoji": "🌸"
+    },
+    {
+      "word": "lapin",
+      "emoji": "🐰"
+    },
+    {
+      "word": "pomme",
+      "emoji": "🍎"
+    },
+    {
+      "word": "girafe",
+      "emoji": "🦒"
+    },
+    {
+      "word": "renard",
+      "emoji": "🦊"
+    },
+    {
+      "word": "bateau",
+      "emoji": "⛵"
+    },
+    {
+      "word": "ballon",
+      "emoji": "🎈"
+    },
+    {
+      "word": "chien",
+      "emoji": "🐶"
+    }
+  ]
+}
