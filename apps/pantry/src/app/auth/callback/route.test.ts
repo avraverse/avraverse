@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClient } from '@/lib/supabase/server';
 import { GET } from './route';
@@ -10,6 +11,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/supabase/server');
 
 const exchangeCodeForSession = vi.fn();
+const deleteCookie = vi.fn();
 const comeBack = (query: string) =>
   GET(new Request(`https://pantry.example/auth/callback${query}`));
 
@@ -23,6 +25,19 @@ describe('GET /auth/callback', () => {
     exchangeCodeForSession.mockResolvedValue({ error: null });
     await expect(comeBack('?code=abc')).rejects.toThrow(/^NEXT_REDIRECT:\/$/);
     expect(exchangeCodeForSession).toHaveBeenCalledWith('abc');
+  });
+
+  it.each([
+    ['00000000-0000-4000-8000-000000000001', '/invitation/00000000-0000-4000-8000-000000000001'],
+    ['//evil.example', '/'],
+  ])('opens the invitation %s once', async (value, address) => {
+    exchangeCodeForSession.mockResolvedValue({ error: null });
+    vi.mocked(cookies).mockResolvedValueOnce({
+      get: (name: string) => (name === 'avraverse.invitation' ? { value } : undefined),
+      delete: deleteCookie,
+    } as never);
+    await expect(comeBack('?code=abc')).rejects.toThrow(new Error(`NEXT_REDIRECT:${address}`));
+    expect(deleteCookie).toHaveBeenCalledWith('avraverse.invitation');
   });
 
   it('goes back to the login when the person said no to Google', async () => {

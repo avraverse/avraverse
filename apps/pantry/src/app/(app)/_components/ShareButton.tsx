@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslate } from '@/i18n/client';
+import { useShare } from '@/lib/use-share';
 
 interface ShareButtonProps {
   text: string;
@@ -9,32 +9,11 @@ interface ShareButtonProps {
 
 export default function ShareButton({ text }: ShareButtonProps) {
   const t = useTranslate();
-  const [copied, setCopied] = useState(false);
-
-  const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: t('Lista de la Compra - Family Pantry'),
-          text: text,
-        });
-      } catch (err) {
-        console.error('Error sharing:', err);
-      }
-    } else {
-      try {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } catch (err) {
-        console.error('Error copying:', err);
-      }
-    }
-  };
+  const { share, copied } = useShare();
 
   return (
     <button
-      onClick={handleShare}
+      onClick={() => share(t('Lista de la Compra - Family Pantry'), text)}
       className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-white py-4 text-lg font-bold text-[var(--color-brand)] shadow-lg transition-transform active:scale-95"
     >
       <svg

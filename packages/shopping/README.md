@@ -1,6 +1,6 @@
 # Shopping
 
-The list that a family shares in the supermarket, and the base list of what it buys almost every month. It has no screens, and no app uses it yet.
+The list that a family shares in the supermarket, and the base list of what it buys almost every month. The screens are in `apps/pantry`.
 
 ## How it works
 

@@ -14,6 +14,9 @@ importers:
       '@avraverse/pantry':
         specifier: link:../../packages/pantry
         version: link:../../packages/pantry
+      '@avraverse/shopping':
+        specifier: link:../../packages/shopping
+        version: link:../../packages/shopping
       '@radix-ui/react-dialog':
         specifier: ^1.1.15
         version: 1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)

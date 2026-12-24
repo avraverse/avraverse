@@ -4,10 +4,16 @@ import { useActionState } from 'react';
 import { useTranslate } from '@/i18n/client';
 import { type LoginState, signInWithGoogleAction } from './actions';
 
-/** `failed`: the person came back from Google without a session. */
-export default function LoginForm({ failed = false }: { failed?: boolean }) {
+interface Props {
+  /** The person came back from Google without a session. */
+  failed?: boolean;
+  /** The invitation to come back to after Google. */
+  invitationId?: string;
+}
+
+export default function LoginForm({ failed = false, invitationId }: Props) {
   const t = useTranslate();
-  const [state, formAction, pending] = useActionState<LoginState>(
+  const [state, formAction, pending] = useActionState<LoginState, FormData>(
     signInWithGoogleAction,
     failed ? { error: t('No se pudo ingresar con Google. Intentá de nuevo.') } : undefined,
   );
@@ -15,13 +21,16 @@ export default function LoginForm({ failed = false }: { failed?: boolean }) {
   return (
     <div className="rounded-[var(--radius-card)] bg-white p-8 shadow-[var(--shadow-card)]">
       <h1 className="mb-2 text-2xl font-bold text-[var(--color-foreground)]">
-        {t('Bienvenido')}
+        {invitationId ? t('Te invitaron a un hogar') : t('Bienvenido')}
       </h1>
       <p className="mb-6 text-sm text-gray-500">
-        {t('Ingresá a tu cuenta para continuar.')}
+        {invitationId
+          ? t('Ingresá con la cuenta de Google que invitaron.')
+          : t('Ingresá a tu cuenta para continuar.')}
       </p>
 
       <form action={formAction}>
+        {invitationId && <input type="hidden" name="invitation" value={invitationId} />}
         {state?.error && (
           <p
             role="alert"

@@ -9,11 +9,11 @@ import {
 } from "../domain";
 import type { BaseListRepository, RestockHistory, ShoppingListRepository } from "./ports";
 
-export const addShoppingItem = async (
+export const addShoppingItems = async (
   shoppingList: ShoppingListRepository,
   familyGroupId: string,
-  item: NewShoppingItem,
-): Promise<void> => shoppingList.add(familyGroupId, [newShoppingItem(item)]);
+  items: readonly NewShoppingItem[],
+): Promise<void> => shoppingList.add(familyGroupId, items.map(newShoppingItem));
 
 /** Fills the shopping list with what is missing from the base list. Returns how many products. */
 export const addBaseListToShopping = async (

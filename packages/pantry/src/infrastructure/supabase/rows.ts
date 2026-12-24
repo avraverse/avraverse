@@ -27,8 +27,11 @@ export interface ItemRow {
   barcode: string | null;
   expires_at: string | null;
   created_at: string;
-  /** Null when the item has no price. */
-  item_prices: { price: Numeric } | null;
+  /**
+   * One at most. It is a list because the API only knows a single row by a key on every column that
+   * joins the tables. Empty when the item has no price, and for a helper.
+   */
+  item_prices: { price: Numeric }[];
 }
 
 export const itemFromRow = (row: ItemRow): PantryItem =>
@@ -40,7 +43,7 @@ export const itemFromRow = (row: ItemRow): PantryItem =>
     unit: row.unit,
     stock: Number(row.stock),
     minStock: Number(row.min_stock),
-    price: Number(row.item_prices?.price ?? 0),
+    price: Number(row.item_prices[0]?.price ?? 0),
     barcode: row.barcode,
     expiresAt: row.expires_at,
     addedAt: row.created_at,

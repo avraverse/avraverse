@@ -1,6 +1,6 @@
 # Family
 
-Who is in a family group, and who may do what. It has no screens yet. `apps/pantry` uses it to know which home to open and what to show; the login and the child profiles will live here too.
+Who is in a family group, and who may do what. The screens are in `apps/pantry`, which uses it to know which home to open and what to show; the login and the child profiles will live here too.
 
 | Role | Who | Sees |
 |---|---|---|

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newShoppingItem, ShoppingError } from ".";
+import { newShoppingItem, notOnTheList, ShoppingError } from ".";
 
 const milk = { pantryItemId: null, name: " Milk ", category: "frescos", unit: " ", quantity: 2 };
 
@@ -17,5 +17,20 @@ describe("newShoppingItem", () => {
         new ShoppingError("quantity-not-positive"),
       );
     }
+  });
+});
+
+describe("notOnTheList", () => {
+  it("leaves out what is there already, by product or by name", () => {
+    const list = [
+      { pantryItemId: "rice", name: "Basmati" },
+      { pantryItemId: null, name: "milk" },
+    ];
+    const suggestions = [
+      { pantryItemId: "rice", name: "Rice" },
+      { pantryItemId: "milk", name: "Milk" },
+      { pantryItemId: null, name: "Bread" },
+    ];
+    expect(notOnTheList(suggestions, list)).toEqual([suggestions[2]]);
   });
 });

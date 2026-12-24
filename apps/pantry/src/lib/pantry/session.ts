@@ -1,4 +1,9 @@
-import { mainMembership, type Membership, SupabaseFamilyRepository } from '@avraverse/family';
+import {
+  mainMembership,
+  type Membership,
+  SupabaseFamilyRepository,
+  SupabaseInvitationRepository,
+} from '@avraverse/family';
 import {
   SupabaseBudgetRepository,
   SupabasePantryItemRepository,
@@ -6,17 +11,27 @@ import {
   SupabasePurchaseRepository,
   SupabaseStockHistory,
 } from '@avraverse/pantry';
+import {
+  SupabaseBaseListRepository,
+  SupabaseRestockHistory,
+  SupabaseShoppingListRepository,
+} from '@avraverse/shopping';
 import { createClient } from '@/lib/supabase/server';
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
-/** The pantry's storage: the one place that chooses Supabase. */
+/** The storage of every context: the one place that chooses Supabase. */
 const createPorts = (supabase: SupabaseServerClient) => ({
   items: new SupabasePantryItemRepository(supabase),
   history: new SupabaseStockHistory(supabase),
   prices: new SupabasePriceHistory(supabase),
   budgets: new SupabaseBudgetRepository(supabase),
   purchases: new SupabasePurchaseRepository(supabase),
+  family: new SupabaseFamilyRepository(supabase),
+  invitations: new SupabaseInvitationRepository(supabase),
+  shoppingList: new SupabaseShoppingListRepository(supabase),
+  baseList: new SupabaseBaseListRepository(supabase),
+  restocks: new SupabaseRestockHistory(supabase),
 });
 
 /** Nobody is signed in, or the person has no family group yet. */

@@ -26,7 +26,14 @@ export const inviteAdult = (email: string): InvitationDetails => ({
   areas: [],
 });
 
-export const inviteHelper = (email: string, areas: readonly Area[]): InvitationDetails => {
+/** A helper has at least one area. */
+export const helperAreas = (areas: readonly Area[]): Area[] => {
   if (areas.length === 0) throw new FamilyError("areas-missing");
-  return { email: tidyEmail(email), role: "helper", areas: [...new Set(areas)] };
+  return [...new Set(areas)];
 };
+
+export const inviteHelper = (email: string, areas: readonly Area[]): InvitationDetails => ({
+  email: tidyEmail(email),
+  role: "helper",
+  areas: helperAreas(areas),
+});

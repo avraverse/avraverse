@@ -37,12 +37,13 @@ describe('what a helper sees', () => {
   });
 
   it.each([
-    [true, 0],
-    [false, 3],
-  ])('shows the links to the other screens to adults only (helper: %s)', (isHelper, links) => {
+    [true, 2],
+    [false, 4],
+  ])('shows the budget and the statistics to adults only (helper: %s)', (isHelper, links) => {
     render(<AppHeader isHelper={isHelper} />);
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
     expect(screen.queryAllByRole('link')).toHaveLength(links);
+    expect(screen.queryAllByRole('link', { name: 'Presupuesto' })).toHaveLength(isHelper ? 0 : 1);
     expect(screen.queryAllByText('notifications')).toHaveLength(isHelper ? 0 : 1);
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
   });

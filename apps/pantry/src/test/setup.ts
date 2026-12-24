@@ -11,6 +11,6 @@ import { vi } from 'vitest';
 
 // Pages and server actions read the language from the request. Tests run in Spanish, the language of the code.
 vi.mock('next/headers', () => ({
-  cookies: vi.fn(async () => ({ get: () => ({ value: 'es' }), getAll: () => [], set: () => {} })),
+  cookies: vi.fn(async () => ({ get: () => ({ value: 'es' }), getAll: () => [], set: () => {}, delete: () => {} })),
   headers: vi.fn(async () => new Headers()),
 }));

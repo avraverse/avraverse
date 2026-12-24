@@ -51,7 +51,7 @@ const itemRow = {
   unit: "L",
   stock: "2.5",
   min_stock: 1,
-  item_prices: { price: "1.50" },
+  item_prices: [{ price: "1.50" }],
   barcode: null,
   expires_at: null,
   created_at: "2026-05-01T00:00:00Z",

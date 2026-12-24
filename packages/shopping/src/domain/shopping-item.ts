@@ -32,3 +32,16 @@ export const newShoppingItem = (input: NewShoppingItem): NewShoppingItem => {
     quantity: checkQuantity(input.quantity),
   };
 };
+
+/** The suggestions that nobody has put on the list yet. */
+export const notOnTheList = <T extends Pick<NewShoppingItem, "pantryItemId" | "name">>(
+  suggestions: readonly T[],
+  list: readonly Pick<ShoppingItem, "pantryItemId" | "name">[],
+): T[] => {
+  const ids = new Set(list.map(({ pantryItemId }) => pantryItemId));
+  const names = new Set(list.map(({ name }) => name.toLowerCase()));
+  return suggestions.filter(
+    ({ pantryItemId, name }) =>
+      !(pantryItemId !== null && ids.has(pantryItemId)) && !names.has(name.toLowerCase()),
+  );
+};
