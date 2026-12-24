@@ -28,7 +28,3 @@ PGlite has one connection and only a stand-in for Supabase's users (`tests/datab
 `private.allowed_emails` holds the emails, in lower case, of the people who may start a family group. It starts empty, and **empty means nobody**. Add rows in the Supabase dashboard, never in a migration: this repository is public.
 
 Everyone else joins with an invitation from the owner, and does not need to be on that list. An invitation works once, for 7 days, and only for the invited email.
-
-## Not here yet
-
-- The screens to invite people, and the ones for the shared shopping list.

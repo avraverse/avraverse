@@ -1,14 +1,18 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslate } from '@/i18n/server';
+import { INVITATION_COOKIE, isInvitationId } from '@/lib/invitation-link';
 import { createClient } from '@/lib/supabase/server';
 
 export type LoginState = { error: string } | undefined;
 
 /** Sends the person to Google, which sends them back to `/auth/callback`. */
-export async function signInWithGoogleAction(): Promise<LoginState> {
+export async function signInWithGoogleAction(
+  _state: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
   const t = await getTranslate();
   const supabase = await createClient();
   const origin = (await headers()).get('origin');
@@ -22,5 +26,15 @@ export async function signInWithGoogleAction(): Promise<LoginState> {
     },
   });
   if (error || !data.url) return { error: t('No se pudo ingresar con Google. Intentá de nuevo.') };
+  const invitationId = formData.get('invitation');
+  if (isInvitationId(invitationId)) {
+    (await cookies()).set(INVITATION_COOKIE, invitationId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 10 * 60,
+    });
+  }
   redirect(data.url);
 }

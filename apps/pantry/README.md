@@ -5,8 +5,8 @@ A home inventory app: stock, shopping list, ticket import, budget and statistics
 ## Status
 
 - **There is no database online yet, so you cannot log in or save anything.** The app needs a Supabase project with the migrations of [`supabase`](../../supabase/README.md) and Google sign-in turned on.
-- The rules, use cases and storage live in [`packages/pantry`](../../packages/pantry/README.md) and [`packages/family`](../../packages/family/README.md), in the layers from `CLAUDE.md`. The screens are still the original ones and will be rebuilt on the shared base later.
-- The screens use the column names of the original database. `src/lib/pantry/screen-data.ts` turns the domain types into them, and goes away with these screens.
+- The rules, use cases and storage live in [`packages/pantry`](../../packages/pantry/README.md), [`packages/family`](../../packages/family/README.md) and [`packages/shopping`](../../packages/shopping/README.md), in the layers from `CLAUDE.md`. Most screens are still the original ones and will be rebuilt on the shared base later.
+- The original screens use the column names of the original database. `src/lib/pantry/screen-data.ts` turns the domain types into them, and goes away with these screens.
 
 ## Who can use it
 
@@ -14,7 +14,16 @@ People sign in with Google; there are no passwords. Google sends them back to `/
 
 - Only the emails in the database's `private.allowed_emails` can start a household.
 - Adults see everything. A helper, such as a cleaner, sees only the products of their areas and changes only how much there is.
+- The person who created the household invites the others in **People**. The app sends no emails: it gives a link to share, which works once, for 7 days, and only for the invited Google account. `/auth/callback` goes back to the invitation with the `avraverse.invitation` cookie, which lasts 10 minutes.
+- The app opens one household for each person, so someone who is already in one cannot accept another invitation yet.
 - The database enforces this. The app only hides what a person cannot use: `AdultsOnly` is the layout of the screens a helper does not have.
+
+## Shopping
+
+- **Shopping list:** shared by everyone in the household. A helper sees and changes only the products of their areas. What is running out is a suggestion: nothing goes on the list by itself.
+- **Finishing:** only adults. Either what is ticked goes to the pantry, or it only leaves the list because the ticket will be imported.
+- **Base list:** only adults. What the household wants to have every month.
+- The list needs a connection, and reloads when the person comes back to the screen.
 
 ## Languages
 
@@ -27,7 +36,7 @@ The app is in Spanish and English. It starts in the browser's language, or in En
 
 ## Run it
 
-This app is not part of the pnpm workspace. It has its own lockfile, so its dependencies do not affect the other apps. It links to `packages/family` and `packages/pantry`, so it needs the whole repository and not only this folder. From `apps/pantry`:
+This app is not part of the pnpm workspace. It has its own lockfile, so its dependencies do not affect the other apps. It links to `packages/family`, `packages/pantry` and `packages/shopping`, so it needs the whole repository and not only this folder. From `apps/pantry`:
 
 ```bash
 pnpm install

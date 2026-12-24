@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addBaseListToShopping,
-  addShoppingItem,
+  addShoppingItems,
   type BaseListRepository,
   getBaseListSuggestions,
   saveBaseListItem,
@@ -41,7 +41,7 @@ describe("shopping", () => {
   it("checks what a person writes before saving it", async () => {
     const { shoppingList, baseList, added, saved } = setUp([]);
     const item = { pantryItemId: null, name: "", category: "despensa", unit: null, quantity: 1 };
-    await expect(addShoppingItem(shoppingList, "moons", item)).rejects.toThrow("item-name-missing");
+    await expect(addShoppingItems(shoppingList, "moons", [item])).rejects.toThrow("item-name-missing");
     await expect(
       saveBaseListItem(baseList, "moons", { pantryItemId: "rice", quantity: 0 }),
     ).rejects.toThrow("quantity-not-positive");

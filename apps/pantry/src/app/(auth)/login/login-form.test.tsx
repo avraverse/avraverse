@@ -12,6 +12,12 @@ describe('LoginForm', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('keeps the invitation of someone who opened its link', () => {
+    const { container } = render(<LoginForm invitationId="invitation-1" />);
+    expect(screen.getByRole('heading')).toHaveTextContent('Te invitaron a un hogar');
+    expect(container.querySelector('input')).toHaveValue('invitation-1');
+  });
+
   it('says so when the person comes back from Google without a session', () => {
     render(<LoginForm failed />);
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo ingresar con Google');

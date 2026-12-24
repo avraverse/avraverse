@@ -16,6 +16,7 @@
   "dependencies": {
     "@avraverse/family": "link:../../packages/family",
     "@avraverse/pantry": "link:../../packages/pantry",
+    "@avraverse/shopping": "link:../../packages/shopping",
     "@radix-ui/react-dialog": "^1.1.15",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.104.1",

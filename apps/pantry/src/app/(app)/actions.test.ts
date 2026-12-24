@@ -1,8 +1,8 @@
 import { membership } from '@/test/membership';
+import { type Answer, calls, signOut, supabaseWith } from '@/test/supabase';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createClient } from '@/lib/supabase/server';
 import {
   addProductAction,
   bulkDeleteProductsAction,
@@ -28,36 +28,6 @@ vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 
 // The use cases and the storage are tested in `packages/pantry`, and the database functions in
 // `supabase`. Here: what each action reads from the form, whom it lets in, and what it answers.
-
-type Answer = { data?: unknown; error?: { message: string } | null };
-
-const calls: [method: string, ...args: unknown[]][] = [];
-const signOut = vi.fn();
-
-/** A Supabase client with someone signed in. Queries and functions get these answers in order. */
-function supabaseWith(answers: Answer[], user: object | null = { id: 'user-1' }) {
-  const next = () => ({ data: null, error: null, ...answers.shift() });
-  const query: unknown = new Proxy(
-    {},
-    {
-      get: (_, method: string) =>
-        method === 'then'
-          ? (resolve: (answer: unknown) => void) => resolve(next())
-          : (...args: unknown[]) => {
-              calls.push([method, ...args]);
-              return query;
-            },
-    },
-  );
-  vi.mocked(createClient).mockResolvedValue({
-    auth: { getUser: async () => ({ data: { user } }), signOut },
-    from: () => query,
-    rpc: async (...args: unknown[]) => {
-      calls.push(['rpc', ...args]);
-      return next();
-    },
-  } as never);
-}
 
 const family: Answer = { data: [membership('family-1')] };
 const failure: Answer = { error: { message: 'connection lost' } };
@@ -142,7 +112,7 @@ describe('addProductAction', () => {
 
 describe('updateProductAction', () => {
   it('changes only that item of the family', async () => {
-    supabaseWith([family, { data: { ...milk, item_prices: { price: 1 } } }]);
+    supabaseWith([family, { data: { ...milk, item_prices: [{ price: 1 }] } }]);
     const fields = { id: 'p-1', name: 'Leche', category: 'frescos', price: '2' };
     expect(await update(fields)).toEqual({});
     expect(calls).toContainEqual(['eq', 'id', 'p-1']);

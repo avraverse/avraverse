@@ -9,7 +9,7 @@ import LogoutButton from './LogoutButton';
 import pkg from '../../../../package.json';
 import { useTranslate } from '@/i18n/client';
 
-/** A helper has no other screens, and gets no notifications. */
+/** A helper sees only the links to the shared screens, and gets no notifications. */
 export default function AppHeader({ isHelper = false }: { isHelper?: boolean }) {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
@@ -93,12 +93,8 @@ export default function AppHeader({ isHelper = false }: { isHelper?: boolean }) 
           className="absolute right-0 top-[72px] z-50 w-fit min-w-max rounded-xl border border-[var(--color-brand)]/20 bg-white px-5 py-3 shadow-lg"
         >
           <nav className="flex flex-col gap-1">
-            {!isHelper && (
-              <>
-                <NavLinks onClick={() => setOpen(false)} />
-                <hr className="my-1 border-[var(--color-brand)]/20" />
-              </>
-            )}
+            <NavLinks isHelper={isHelper} onClick={() => setOpen(false)} />
+            <hr className="my-1 border-[var(--color-brand)]/20" />
             <LanguageSelect />
             {!isHelper && <NotificationPermission />}
             <LogoutButton />
@@ -109,34 +105,46 @@ export default function AppHeader({ isHelper = false }: { isHelper?: boolean }) 
   );
 }
 
-function NavLinks({ onClick }: { onClick?: () => void }) {
+function NavLinks({ isHelper, onClick }: { isHelper: boolean; onClick?: () => void }) {
   const t = useTranslate();
   const linkClass =
     'flex items-center gap-2 rounded-lg border border-[var(--color-brand)] px-3 py-2 text-sm font-semibold text-[var(--color-brand)] md:py-1.5';
 
   return (
     <>
-      <Link href="/budget" className={linkClass} onClick={onClick}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-          <rect x="2" y="5" width="20" height="14" rx="2" />
-          <line x1="2" y1="10" x2="22" y2="10" />
-        </svg>
-        <span>{t('Presupuesto')}</span>
-      </Link>
-      <Link href="/stats" className={linkClass} onClick={onClick}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-          <line x1="18" y1="20" x2="18" y2="10" />
-          <line x1="12" y1="20" x2="12" y2="4" />
-          <line x1="6" y1="20" x2="6" y2="14" />
-        </svg>
-        <span>{t('Stats')}</span>
-      </Link>
+      {!isHelper && (
+        <>
+          <Link href="/budget" className={linkClass} onClick={onClick}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+            <span>{t('Presupuesto')}</span>
+          </Link>
+          <Link href="/stats" className={linkClass} onClick={onClick}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+            <span>{t('Stats')}</span>
+          </Link>
+        </>
+      )}
       <Link href="/shopping-list" className={linkClass} onClick={onClick}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
           <polyline points="9 11 12 14 22 4" />
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
         </svg>
         <span>{t('Lista compra')}</span>
+      </Link>
+      <Link href="/people" className={linkClass} onClick={onClick}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+          <circle cx="9" cy="8" r="4" />
+          <path d="M2 21a7 7 0 0 1 14 0" />
+          <path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7" />
+        </svg>
+        <span>{t('Personas')}</span>
       </Link>
     </>
   );
