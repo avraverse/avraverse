@@ -1,0 +1,61 @@
+{
+  "name": "Deutsch",
+  "speech": "de-DE",
+  "ui": {
+    "title": "Flinke Buchstaben",
+    "how": "Tippe die Tierchen in der Reihenfolge des Wortes an. Jedes läuft in seine Blickrichtung, wenn der Weg frei ist.",
+    "level": "Level",
+    "next": "Weiter",
+    "retry": "Nochmal",
+    "wrong": "Dieser Buchstabe ist noch nicht dran!",
+    "blocked": "Da steht jemand im Weg. Mach zuerst den Weg frei!",
+    "trap": "Fast! Versuch den anderen",
+    "win": "Super! Du hast geschrieben",
+    "lost": "Keine Herzen mehr. Nochmal!",
+    "lang": "Sprache",
+    "privacy": "Dieses Spiel sammelt keine persönlichen Daten. Der Fortschritt bleibt nur auf diesem Gerät.",
+    "speak": "Anhören"
+  },
+  "words": [
+    {
+      "word": "buch",
+      "emoji": "📚"
+    },
+    {
+      "word": "hund",
+      "emoji": "🐶"
+    },
+    {
+      "word": "blume",
+      "emoji": "🌸"
+    },
+    {
+      "word": "katze",
+      "emoji": "🐱"
+    },
+    {
+      "word": "boot",
+      "emoji": "⛵"
+    },
+    {
+      "word": "fuchs",
+      "emoji": "🦊"
+    },
+    {
+      "word": "apfel",
+      "emoji": "🍎"
+    },
+    {
+      "word": "zebra",
+      "emoji": "🦓"
+    },
+    {
+      "word": "ballon",
+      "emoji": "🎈"
+    },
+    {
+      "word": "giraffe",
+      "emoji": "🦒"
+    }
+  ]
+}

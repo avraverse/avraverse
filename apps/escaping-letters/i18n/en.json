@@ -1,0 +1,61 @@
+{
+  "name": "English",
+  "speech": "en-GB",
+  "ui": {
+    "title": "Escaping Letters",
+    "how": "Tap the critters in the order of the word. Each one leaves the way it faces, if the path is clear.",
+    "level": "Level",
+    "next": "Next",
+    "retry": "Try again",
+    "wrong": "That letter doesn't go yet!",
+    "blocked": "Someone is in the way. Free the path first!",
+    "trap": "Almost! Try the other",
+    "win": "Great job! You spelled",
+    "lost": "Out of hearts. Let's try again!",
+    "lang": "Language",
+    "privacy": "This game collects no personal data. Progress is saved only on this device.",
+    "speak": "Listen"
+  },
+  "words": [
+    {
+      "word": "book",
+      "emoji": "📚"
+    },
+    {
+      "word": "fox",
+      "emoji": "🦊"
+    },
+    {
+      "word": "zebra",
+      "emoji": "🦓"
+    },
+    {
+      "word": "flower",
+      "emoji": "🌸"
+    },
+    {
+      "word": "boat",
+      "emoji": "⛵"
+    },
+    {
+      "word": "giraffe",
+      "emoji": "🦒"
+    },
+    {
+      "word": "cake",
+      "emoji": "🎂"
+    },
+    {
+      "word": "bird",
+      "emoji": "🐦"
+    },
+    {
+      "word": "dog",
+      "emoji": "🐶"
+    },
+    {
+      "word": "balloon",
+      "emoji": "🎈"
+    }
+  ]
+}

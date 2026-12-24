@@ -1,0 +1,11 @@
+{
+  "default": "es",
+  "available": [
+    "es",
+    "en",
+    "it",
+    "fr",
+    "de",
+    "pt"
+  ]
+}

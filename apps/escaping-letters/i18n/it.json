@@ -1,0 +1,61 @@
+{
+  "name": "Italiano",
+  "speech": "it-IT",
+  "ui": {
+    "title": "Lettere in fuga",
+    "how": "Tocca gli animaletti nell'ordine della parola. Ognuno esce dalla parte in cui guarda, se la strada è libera.",
+    "level": "Livello",
+    "next": "Avanti",
+    "retry": "Riprova",
+    "wrong": "Quella lettera non va ancora!",
+    "blocked": "C'è qualcuno in mezzo. Libera prima la strada!",
+    "trap": "Quasi! Prova con l'altra",
+    "win": "Bravissimo! Hai scritto",
+    "lost": "Niente cuori. Riproviamo!",
+    "lang": "Lingua",
+    "privacy": "Questo gioco non raccoglie dati personali. I progressi restano solo su questo dispositivo.",
+    "speak": "Ascolta"
+  },
+  "words": [
+    {
+      "word": "libro",
+      "emoji": "📚"
+    },
+    {
+      "word": "volpe",
+      "emoji": "🦊"
+    },
+    {
+      "word": "fiore",
+      "emoji": "🌸"
+    },
+    {
+      "word": "gatto",
+      "emoji": "🐱"
+    },
+    {
+      "word": "barca",
+      "emoji": "⛵"
+    },
+    {
+      "word": "zebra",
+      "emoji": "🦓"
+    },
+    {
+      "word": "giraffa",
+      "emoji": "🦒"
+    },
+    {
+      "word": "torta",
+      "emoji": "🎂"
+    },
+    {
+      "word": "scarpa",
+      "emoji": "👟"
+    },
+    {
+      "word": "cane",
+      "emoji": "🐶"
+    }
+  ]
+}
