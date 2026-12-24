@@ -85,10 +85,7 @@ export async function importTicketItemsAction(
   if (items.length === 0) return { imported: 0 };
   try {
     const { familyGroupId, ports } = await openFamilyPantry();
-    const { imported, purchaseError } = await importTicket(ports, familyGroupId, items);
-    if (purchaseError) {
-      console.error('[budget-tracking] The ticket is not in the budget:', purchaseError);
-    }
+    const imported = await importTicket(ports.purchases, familyGroupId, items, new Date());
     revalidatePath('/', 'layout');
     return { imported };
   } catch (error) {
@@ -102,7 +99,7 @@ export async function consumeProductAction(productId: string): Promise<ActionRes
   try {
     const { supabase, familyGroupId, ports } = await openFamilyPantry();
     const notifier = new PushLowStockNotifier(supabase, familyGroupId, t);
-    await consumeItem({ ...ports, notifier }, familyGroupId, productId);
+    await consumeItem({ ...ports, notifier }, productId);
   } catch (error) {
     return { error: errorMessage(error, t) };
   }
@@ -114,8 +111,8 @@ export async function restockProductAction(productId: string): Promise<ActionRes
   const t = await getTranslate();
   if (!productId) return { error: t('ID del producto es obligatorio.') };
   try {
-    const { familyGroupId, ports } = await openFamilyPantry();
-    await restockItem(ports, familyGroupId, productId);
+    const { ports } = await openFamilyPantry();
+    await restockItem(ports.items, productId);
   } catch (error) {
     return { error: errorMessage(error, t) };
   }

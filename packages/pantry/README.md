@@ -13,7 +13,7 @@ An app creates the adapters, finds out who is signed in and which family group t
 
 ## Words
 
-The code uses the names from `CLAUDE.md`, such as family group and item. The database tables keep their first names (`households`, `products`, `shopping_transactions`), and only `src/infrastructure/supabase` knows them. The keys of categories and purchase tags (`despensa`, `mensual`) are saved data, so they stay in Spanish.
+The code uses the names from `CLAUDE.md`, such as family group and item. Changes that touch several tables, such as importing a ticket, are one function of the [database](../../supabase/README.md), so they are saved whole or not at all. The keys of categories and purchase tags (`despensa`, `mensual`) are saved data, so they stay in Spanish.
 
 The suggested purchases and the budget are here because both are worked out from the pantry's own data. The list that the family shares and edits is in [`packages/shopping`](../shopping/README.md).
 
@@ -26,6 +26,6 @@ pnpm test
 pnpm typecheck
 ```
 
-The Supabase adapters are tested with a stand-in client. Row level security needs a real database, so nothing tests it yet.
+The Supabase adapters are tested with a stand-in client. The privacy rules and the database functions are tested in `supabase/tests`.
 
 Shopping tickets are personal data. Never use a real one in a test.

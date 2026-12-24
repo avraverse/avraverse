@@ -32,4 +32,3 @@ Everyone else joins with an invitation from the owner, and does not need to be o
 ## Not here yet
 
 - The screens to invite people, and the ones for the shared shopping list.
-- The apps still use the names of the old database. `apps/pantry` and `packages/pantry` change in the next step.

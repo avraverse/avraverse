@@ -1,11 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { NewPurchaseLine, PurchaseRepository } from "../../application";
-import {
-  type CalendarDate,
-  type ManualExpense,
-  PantryError,
-  type Purchase,
-  type PurchaseLine,
+import type { PurchaseRepository, TicketLine } from "../../application";
+import type {
+  CalendarDate,
+  ManualExpense,
+  Purchase,
+  PurchaseLine,
 } from "../../domain";
 import { check } from "./check";
 import {
@@ -17,8 +16,8 @@ import {
 
 const rowFromExpense = (expense: ManualExpense) => ({
   store_name: expense.storeName,
-  transaction_date: expense.date,
-  total_amount: expense.total,
+  purchased_on: expense.date,
+  total: expense.total,
   tag: expense.tag,
 });
 
@@ -27,10 +26,10 @@ export class SupabasePurchaseRepository implements PurchaseRepository {
 
   async find(familyGroupId: string, purchaseId: string): Promise<Purchase | undefined> {
     const { data } = await this.supabase
-      .from("shopping_transactions")
+      .from("purchases")
       .select("*")
       .eq("id", purchaseId)
-      .eq("household_id", familyGroupId)
+      .eq("family_group_id", familyGroupId)
       .maybeSingle();
     return data ? purchaseFromRow(data as PurchaseRow) : undefined;
   }
@@ -42,52 +41,39 @@ export class SupabasePurchaseRepository implements PurchaseRepository {
   ): Promise<Purchase[]> {
     const { data } = check(
       await this.supabase
-        .from("shopping_transactions")
+        .from("purchases")
         .select("*")
-        .eq("household_id", familyGroupId)
-        .gte("transaction_date", from)
-        .lte("transaction_date", to)
-        .order("transaction_date", { ascending: false }),
+        .eq("family_group_id", familyGroupId)
+        .gte("purchased_on", from)
+        .lte("purchased_on", to)
+        .order("purchased_on", { ascending: false }),
     );
     return ((data ?? []) as PurchaseRow[]).map(purchaseFromRow);
   }
 
-  async addTicket(
+  async importTicket(
     familyGroupId: string,
-    total: number,
-    lines: readonly NewPurchaseLine[],
+    date: CalendarDate,
+    lines: readonly TicketLine[],
   ): Promise<void> {
-    const { data } = check(
-      await this.supabase
-        .from("shopping_transactions")
-        .insert({
-          household_id: familyGroupId,
-          total_amount: total,
-          item_count: lines.length,
-          source: "ocr",
-        })
-        .select("id")
-        .single(),
-    );
-    const { id } = data as { id: string };
     check(
-      await this.supabase.from("transaction_items").insert(
-        lines.map((line) => ({
-          transaction_id: id,
-          product_id: line.itemId,
-          product_name: line.name,
-          quantity: line.quantity,
-          unit_price: line.unitPrice,
-          line_total: line.total,
+      await this.supabase.rpc("import_ticket", {
+        p_family_group_id: familyGroupId,
+        p_purchased_on: date,
+        p_lines: lines.map(({ name, category, qty, price }) => ({
+          name,
+          category,
+          quantity: qty,
+          unit_price: price,
         })),
-      ),
+      }),
     );
   }
 
   async addManual(familyGroupId: string, expense: ManualExpense): Promise<void> {
     check(
-      await this.supabase.from("shopping_transactions").insert({
-        household_id: familyGroupId,
+      await this.supabase.from("purchases").insert({
+        family_group_id: familyGroupId,
         item_count: 0,
         source: "manual",
         ...rowFromExpense(expense),
@@ -102,30 +88,29 @@ export class SupabasePurchaseRepository implements PurchaseRepository {
   ): Promise<void> {
     check(
       await this.supabase
-        .from("shopping_transactions")
+        .from("purchases")
         .update(rowFromExpense(expense))
         .eq("id", purchaseId)
-        .eq("household_id", familyGroupId),
+        .eq("family_group_id", familyGroupId),
     );
   }
 
-  async remove(purchaseId: string): Promise<void> {
-    // A database function hides the row, because the update policy rejects setting `deleted_at`.
-    // It checks that the purchase belongs to the signed-in user's family.
-    const answer = await this.supabase.rpc("soft_delete_transaction", { t_id: purchaseId });
-    if (answer.error?.message === "Transaction not found or not authorized") {
-      throw new PantryError("purchase-not-found");
-    }
-    check(answer);
+  async remove(purchaseId: string, { takeOutStock }: { takeOutStock: boolean }): Promise<void> {
+    check(
+      await this.supabase.rpc("remove_purchase", {
+        p_purchase_id: purchaseId,
+        p_take_out_stock: takeOutStock,
+      }),
+    );
   }
 
   async lines(purchaseId: string): Promise<PurchaseLine[]> {
     const { data } = check(
       await this.supabase
-        .from("transaction_items")
+        .from("purchase_lines")
         .select("*")
-        .eq("transaction_id", purchaseId)
-        .order("line_total", { ascending: false }),
+        .eq("purchase_id", purchaseId)
+        .order("total", { ascending: false }),
     );
     return ((data ?? []) as PurchaseLineRow[]).map(purchaseLineFromRow);
   }

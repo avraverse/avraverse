@@ -43,31 +43,32 @@ describe("updateItem", () => {
 });
 
 describe("consumeItem", () => {
-  it("uses up one unit, records it and warns when the item gets low", async () => {
+  it("uses up one unit and warns when the item gets low", async () => {
     const ports = setUp();
-    await consumeItem(ports, FAMILY, "milk");
+    await consumeItem(ports, "milk");
     expect(ports.stored.get("milk")?.stock).toBe(1);
-    expect(ports.saved.consumptions).toMatchObject([{ itemId: "milk", quantity: 1 }]);
     expect(ports.notifier.notify).toHaveBeenCalledWith(expect.objectContaining({ stock: 1 }));
   });
 
-  it("changes nothing when there is none left", async () => {
-    const ports = { ...inMemoryPorts({ items: [anItem({ id: "milk", stock: 0 })] }), notifier: { notify: vi.fn() } };
-    await expect(consumeItem(ports, FAMILY, "milk")).rejects.toThrow("out-of-stock");
-    expect(ports.saved.consumptions).toEqual([]);
+  it("does not warn while there is enough", async () => {
+    const ports = setUp();
+    await restockItem(ports.items, "milk");
+    await consumeItem(ports, "milk");
+    expect(ports.notifier.notify).not.toHaveBeenCalled();
   });
 
-  it("does not reach another family's items", async () => {
-    await expect(consumeItem(setUp(), "another-family", "milk")).rejects.toThrow("item-not-found");
+  it("does not warn when nothing was used", async () => {
+    const ports = setUp();
+    await expect(consumeItem(ports, "gone")).rejects.toThrow("item-not-found");
+    expect(ports.notifier.notify).not.toHaveBeenCalled();
   });
 });
 
 describe("restockItem", () => {
-  it("adds one unit and records it as a restock, not as consumption", async () => {
+  it("adds one unit, which is not consumption", async () => {
     const ports = setUp();
-    await restockItem(ports, FAMILY, "milk");
+    await restockItem(ports.items, "milk");
     expect(ports.stored.get("milk")?.stock).toBe(3);
-    expect(ports.saved.restocks).toEqual([{ itemId: "milk", quantity: 1 }]);
     expect(ports.saved.consumptions).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { logoutAction } from '@/app/(app)/actions';
 import { createHouseholdAction, type OnboardingState } from './actions';
 import { useTranslate } from '@/i18n/client';
 
@@ -60,6 +61,13 @@ export default function OnboardingForm() {
           className="w-full rounded-[var(--radius-button)] bg-[var(--color-brand)] px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {pending ? t('Creando hogar…') : t('Crear hogar')}
+        </button>
+      </form>
+
+      {/* For someone who chose the wrong Google account. */}
+      <form action={logoutAction} className="mt-4 text-center">
+        <button type="submit" className="px-4 py-3 text-sm text-gray-500 hover:underline">
+          {t('Cerrar sesión')}
         </button>
       </form>
     </div>

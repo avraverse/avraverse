@@ -1,3 +1,4 @@
+import { membership } from '@/test/membership';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AppLayout from './layout';
 import { createClient } from '@/lib/supabase/server';
@@ -9,19 +10,18 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/supabase/server');
 
-const mockMaybeSingle = vi.fn();
+const mockMemberships = vi.fn();
 
 const mockQueryBuilder = {
   select: vi.fn().mockReturnThis(),
   eq: vi.fn().mockReturnThis(),
-  limit: vi.fn().mockReturnThis(),
-  maybeSingle: mockMaybeSingle,
+  order: mockMemberships,
 };
 
 const mockFrom = vi.fn().mockReturnValue(mockQueryBuilder);
 
-function buildSupabaseMock(user: object | null, membershipData: object | null) {
-  mockMaybeSingle.mockResolvedValue({ data: membershipData });
+function buildSupabaseMock(user: object | null, memberships: object[] | null) {
+  mockMemberships.mockResolvedValue({ data: memberships });
   vi.mocked(createClient).mockResolvedValue({
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user } }),
@@ -46,8 +46,15 @@ describe('AppLayout', () => {
     await expect(AppLayout({ children: <div /> })).rejects.toThrow('NEXT_REDIRECT:/onboarding');
   });
 
+  it('does not send someone to /onboarding when the family cannot be read', async () => {
+    buildSupabaseMock({ id: 'user-1' }, null);
+    mockMemberships.mockResolvedValue({ data: null, error: { message: 'connection lost' } });
+
+    await expect(AppLayout({ children: <div /> })).rejects.toThrow('connection lost');
+  });
+
   it('renders children when user has an active household membership', async () => {
-    buildSupabaseMock({ id: 'user-1' }, { household_id: 'hh-1' });
+    buildSupabaseMock({ id: 'user-1' }, [membership('hh-1')]);
 
     const result = await AppLayout({ children: <span data-testid="child" /> });
 

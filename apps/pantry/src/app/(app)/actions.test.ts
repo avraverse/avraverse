@@ -1,15 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { membership } from '@/test/membership';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createClient } from '@/lib/supabase/server';
 import {
   addProductAction,
-  updateProductAction,
-  deleteProductAction,
-  logoutAction,
-  importTicketItemsAction,
-  consumeProductAction,
-  restockProductAction,
   bulkDeleteProductsAction,
+  consumeProductAction,
+  deleteProductAction,
+  importTicketItemsAction,
+  logoutAction,
+  restockProductAction,
+  updateProductAction,
 } from './actions';
-import { createClient } from '@/lib/supabase/server';
 
 vi.mock('@/lib/supabase/server');
 const { sendNotification, afterResponse } = vi.hoisted(() => ({
@@ -21,479 +24,199 @@ vi.mock('next/server', () => ({
   after: (task: () => Promise<void>) => void afterResponse.push(task()),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('next/navigation', () => ({
-  redirect: vi.fn((url: string) => {
-    throw Object.assign(new Error('NEXT_REDIRECT'), { digest: `NEXT_REDIRECT:${url}` });
-  }),
-}));
+vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 
-const mockThen = vi.fn();
-const mockQueryBuilder: any = {
-  select: vi.fn().mockReturnThis(),
-  insert: vi.fn().mockReturnThis(),
-  update: vi.fn().mockReturnThis(),
-  delete: vi.fn().mockReturnThis(),
-  eq: vi.fn().mockReturnThis(),
-  in: vi.fn().mockReturnThis(),
-  limit: vi.fn().mockReturnThis(),
-  order: vi.fn().mockReturnThis(),
-  single: vi.fn().mockReturnThis(),
-  maybeSingle: vi.fn().mockReturnThis(),
-  then: mockThen,
-};
+// The use cases and the storage are tested in `packages/pantry`, and the database functions in
+// `supabase`. Here: what each action reads from the form, whom it lets in, and what it answers.
 
-const mockRpc = vi.fn();
-const mockFrom = vi.fn().mockReturnValue(mockQueryBuilder);
+type Answer = { data?: unknown; error?: { message: string } | null };
 
-function setupSupabaseMock(user: object | null = { id: 'user-1' }) {
-  vi.mocked(createClient).mockResolvedValue({
-    auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user } }),
+const calls: [method: string, ...args: unknown[]][] = [];
+const signOut = vi.fn();
+
+/** A Supabase client with someone signed in. Queries and functions get these answers in order. */
+function supabaseWith(answers: Answer[], user: object | null = { id: 'user-1' }) {
+  const next = () => ({ data: null, error: null, ...answers.shift() });
+  const query: unknown = new Proxy(
+    {},
+    {
+      get: (_, method: string) =>
+        method === 'then'
+          ? (resolve: (answer: unknown) => void) => resolve(next())
+          : (...args: unknown[]) => {
+              calls.push([method, ...args]);
+              return query;
+            },
     },
-    from: mockFrom,
-    rpc: mockRpc,
-  } as any);
+  );
+  vi.mocked(createClient).mockResolvedValue({
+    auth: { getUser: async () => ({ data: { user } }), signOut },
+    from: () => query,
+    rpc: async (...args: unknown[]) => {
+      calls.push(['rpc', ...args]);
+      return next();
+    },
+  } as never);
 }
+
+const family: Answer = { data: [membership('family-1')] };
+const failure: Answer = { error: { message: 'connection lost' } };
+const milk = { id: 'p-1', name: 'Leche', unit: 'L', stock: 5, min_stock: 0 };
+const ticket = [{ name: 'Leche', qty: 2, price: 1.5, category: 'frescos' as const }];
 
 function makeFormData(fields: Record<string, string>): FormData {
-  const fd = new FormData();
-  for (const [k, v] of Object.entries(fields)) fd.append(k, v);
-  return fd;
+  const formData = new FormData();
+  for (const [field, value] of Object.entries(fields)) formData.append(field, value);
+  return formData;
 }
+const add = (fields: Record<string, string>) => addProductAction(undefined, makeFormData(fields));
+const update = (fields: Record<string, string>) =>
+  updateProductAction(undefined, makeFormData(fields));
 
-describe('addProductAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-    mockThen.mockImplementation((resolve) => resolve({ data: null, error: null }));
+beforeEach(() => {
+  vi.clearAllMocks();
+  calls.length = 0;
+  afterResponse.length = 0;
+});
+
+describe.each<[string, () => Promise<{ error?: string }>]>([
+  ['addProductAction', () => add({ name: 'Leche', category: 'frescos' })],
+  ['updateProductAction', () => update({ id: 'p-1', name: 'Leche', category: 'frescos' })],
+  ['importTicketItemsAction', () => importTicketItemsAction(ticket)],
+  ['consumeProductAction', () => consumeProductAction('p-1')],
+  ['restockProductAction', () => restockProductAction('p-1')],
+  ['deleteProductAction', () => deleteProductAction('p-1')],
+  ['bulkDeleteProductsAction', () => bulkDeleteProductsAction(['p-1'])],
+])('%s', (name, run) => {
+  it('needs someone signed in', async () => {
+    supabaseWith([], null);
+    expect((await run()).error).toBe('No autenticado');
   });
 
-  it('returns {} on successful insert', async () => {
-    // 1. Membership, 2. Insert
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
+  it('needs a family group', async () => {
+    supabaseWith([{ data: null }]);
+    expect((await run()).error).toBe('No se encontró el hogar');
+  });
 
-    const fd = makeFormData({ name: 'Leche', category: 'frescos', current_stock: '3' });
-    const result = await addProductAction(undefined, fd);
+  it('answers with the reason when the storage fails', async () => {
+    // To update an item, it is read first, and an item that cannot be read is not an error.
+    supabaseWith([family, ...(name === 'updateProductAction' ? [failure] : []), failure]);
+    expect((await run()).error).toBe('connection lost');
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('addProductAction', () => {
+  it('saves what the form says and refreshes the screens', async () => {
+    supabaseWith([family, { data: { id: 'p-1' } }]);
+    const result = await add({
+      name: ' Leche ',
+      category: 'frescos',
+      current_stock: '3',
+      min_stock: '1',
+      price: '1.5',
+      barcode: '123',
+    });
     expect(result).toEqual({});
+    expect(calls).toContainEqual([
+      'insert',
+      expect.objectContaining({
+        family_group_id: 'family-1',
+        name: 'Leche',
+        stock: 3,
+        min_stock: 1,
+        barcode: '123',
+      }),
+    ]);
+    expect(calls).toContainEqual(['upsert', expect.objectContaining({ price: 1.5 }), expect.anything()]);
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
+  });
+
+  it.each([
+    [{ name: '', category: 'frescos' }, 'El nombre del producto es obligatorio.'],
+    [{ name: 'Leche', category: 'nope' }, 'Categoría inválida.'],
+  ])('refuses %o', async (fields, error) => {
+    expect(await add(fields)).toEqual({ error });
   });
 });
 
 describe('updateProductAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-    mockThen.mockImplementation((resolve) => resolve({ data: null, error: null }));
+  it('changes only that item of the family', async () => {
+    supabaseWith([family, { data: { ...milk, item_prices: { price: 1 } } }]);
+    const fields = { id: 'p-1', name: 'Leche', category: 'frescos', price: '2' };
+    expect(await update(fields)).toEqual({});
+    expect(calls).toContainEqual(['eq', 'id', 'p-1']);
+    expect(calls).toContainEqual(['eq', 'family_group_id', 'family-1']);
+    expect(calls).toContainEqual([
+      'insert',
+      { family_group_id: 'family-1', item_id: 'p-1', price: 2 },
+    ]);
   });
 
-  it('returns {} on successful update', async () => {
-    // 1. Membership, 2. Update
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const fd = makeFormData({
-      id: 'p-1',
-      name: 'Leche',
-      category: 'frescos',
-      current_stock: '3',
-    });
-    const result = await updateProductAction(undefined, fd);
-    expect(result).toEqual({});
+  it.each([
+    [{ id: '', name: 'Leche', category: 'frescos' }, 'ID del producto es obligatorio.'],
+    [{ id: 'p-1', name: '', category: 'frescos' }, 'El nombre del producto es obligatorio.'],
+    [{ id: 'p-1', name: 'Leche', category: 'nope' }, 'Categoría inválida.'],
+  ])('refuses %o', async (fields, error) => {
+    expect(await update(fields)).toEqual({ error });
   });
 });
 
 describe('importTicketItemsAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-    mockThen.mockImplementation((resolve) => resolve({ data: null, error: null }));
+  it('saves the ticket and says how many products it had', async () => {
+    supabaseWith([family, { data: 'purchase-1' }]);
+    expect(await importTicketItemsAction(ticket)).toEqual({ imported: 1 });
+    expect(calls).toContainEqual([
+      'rpc',
+      'import_ticket',
+      expect.objectContaining({ p_family_group_id: 'family-1' }),
+    ]);
   });
 
-  it('deduplicates and logs restock', async () => {
-    // Leche already exists, Pan is new
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Existing products
-      .mockImplementationOnce((resolve) => resolve({ data: [{ id: 'p-leche', name: 'Leche', current_stock: 1 }], error: null }))
-      // Update Leche
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // Log Leche
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // Insert Pan
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-pan' }, error: null }))
-      // Log Pan
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
+  it('imports nothing when the ticket cannot be saved', async () => {
+    supabaseWith([family, failure]);
+    expect(await importTicketItemsAction(ticket)).toEqual({ error: 'connection lost', imported: 0 });
+  });
 
-    const items = [
-      { name: 'Leche', qty: 2, price: 1.5, category: 'frescos' as const },
-      { name: 'Pan', qty: 1, price: 1.0, category: 'despensa' as const },
-    ];
-
-    const result = await importTicketItemsAction(items);
-    expect(result).toEqual({ imported: 2 });
-    
-    // Verify update for Leche (stock 1 + 2 = 3)
-    expect(mockQueryBuilder.update).toHaveBeenCalledWith(expect.objectContaining({ current_stock: 3 }));
-    // Verify insert for Pan
-    expect(mockQueryBuilder.insert).toHaveBeenCalledWith(expect.objectContaining({ name: 'Pan' }));
-    // Verify logs
-    expect(mockFrom).toHaveBeenCalledWith('consumption_logs');
+  it('does nothing with an empty ticket', async () => {
+    expect(await importTicketItemsAction([])).toEqual({ imported: 0 });
   });
 });
 
 describe('consumeProductAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-    mockThen.mockImplementation((resolve) => resolve({ data: null, error: null }));
-  });
-
-  it('decrements stock and logs consumption', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Fetch product
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-1', current_stock: 5 }, error: null }))
-      // Update stock
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // Log consumption
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const result = await consumeProductAction('p-1');
-    expect(result).toEqual({});
-    expect(mockQueryBuilder.update).toHaveBeenCalledWith({ current_stock: 4 });
-  });
-
-  it('returns error if stock is 0', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Fetch product
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-1', current_stock: 0 }, error: null }));
-
-    const result = await consumeProductAction('p-1');
-    expect(result.error).toBe('No hay stock disponible');
-  });
-});
-
-describe('deleteProductAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-    mockThen.mockImplementation((resolve) => resolve({ data: null, error: null }));
-  });
-
-  it('returns {} on successful delete', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const result = await deleteProductAction('p-1');
-    expect(result).toEqual({});
-  });
-});
-
-describe('logoutAction', () => {
-  it('calls signOut() and redirects', async () => {
-    const mockSignOut = vi.fn().mockResolvedValue({});
-    vi.mocked(createClient).mockResolvedValue({
-      auth: { signOut: mockSignOut },
-    } as any);
-
-    const { redirect } = await import('next/navigation');
-    await logoutAction().catch(() => {});
-    expect(mockSignOut).toHaveBeenCalledOnce();
-    expect(redirect).toHaveBeenCalledWith('/login');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// addProductAction — additional branch coverage
-// ---------------------------------------------------------------------------
-
-describe('addProductAction — validation and error branches', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-  });
-
-  it('returns error when name is empty', async () => {
-    const fd = makeFormData({ name: '', category: 'frescos' });
-    const result = await addProductAction(undefined, fd);
-    expect(result.error).toBe('El nombre del producto es obligatorio.');
-  });
-
-  it('returns error when category is invalid', async () => {
-    const fd = makeFormData({ name: 'Leche', category: 'invalid-cat' });
-    const result = await addProductAction(undefined, fd);
-    expect(result.error).toBe('Categoría inválida.');
-  });
-
-  it('returns error when user is not authenticated', async () => {
-    setupSupabaseMock(null);
-    const fd = makeFormData({ name: 'Leche', category: 'frescos' });
-    const result = await addProductAction(undefined, fd);
-    expect(result.error).toBe('No autenticado');
-  });
-
-  it('returns DB error when product insert fails', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'duplicate key' } }));
-
-    const fd = makeFormData({ name: 'Leche', category: 'frescos' });
-    const result = await addProductAction(undefined, fd);
-    expect(result.error).toBe('duplicate key');
-  });
-
-  it('inserts price_history when price > 0 and product created successfully', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Insert product
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-1' }, error: null }))
-      // Price history insert
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const fd = makeFormData({ name: 'Leche', category: 'frescos', price: '2.50' });
-    const result = await addProductAction(undefined, fd);
-    expect(result).toEqual({});
-    expect(mockFrom).toHaveBeenCalledWith('price_history');
-  });
-
-  it('does not insert price_history when price is 0', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-1' }, error: null }));
-
-    const fd = makeFormData({ name: 'Leche', category: 'frescos', price: '0' });
-    const result = await addProductAction(undefined, fd);
-    expect(result).toEqual({});
-    // price_history should NOT have been called
-    const priceHistoryCalls = mockFrom.mock.calls.filter((c: string[]) => c[0] === 'price_history');
-    expect(priceHistoryCalls).toHaveLength(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// updateProductAction — additional branch coverage
-// ---------------------------------------------------------------------------
-
-describe('updateProductAction — validation and error branches', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-  });
-
-  it('returns error when id is empty', async () => {
-    const fd = makeFormData({ id: '', name: 'Leche', category: 'frescos' });
-    const result = await updateProductAction(undefined, fd);
-    expect(result.error).toBe('ID del producto es obligatorio.');
-  });
-
-  it('returns error when name is empty', async () => {
-    const fd = makeFormData({ id: 'p-1', name: '', category: 'frescos' });
-    const result = await updateProductAction(undefined, fd);
-    expect(result.error).toBe('El nombre del producto es obligatorio.');
-  });
-
-  it('returns error when category is invalid', async () => {
-    const fd = makeFormData({ id: 'p-1', name: 'Leche', category: 'nope' });
-    const result = await updateProductAction(undefined, fd);
-    expect(result.error).toBe('Categoría inválida.');
-  });
-
-  it('returns error when user is not authenticated', async () => {
-    setupSupabaseMock(null);
-    const fd = makeFormData({ id: 'p-1', name: 'Leche', category: 'frescos' });
-    const result = await updateProductAction(undefined, fd);
-    expect(result.error).toBe('No autenticado');
-  });
-
-  it('returns DB error when update fails', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Fetch existing product
-      .mockImplementationOnce((resolve) => resolve({ data: { price: 1.5 }, error: null }))
-      // Update error
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'update failed' } }));
-
-    const fd = makeFormData({ id: 'p-1', name: 'Leche', category: 'frescos' });
-    const result = await updateProductAction(undefined, fd);
-    expect(result.error).toBe('update failed');
-  });
-
-  it('inserts price_history when price changes', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Fetch existing (price=1.50)
-      .mockImplementationOnce((resolve) => resolve({ data: { price: 1.5 }, error: null }))
-      // Update OK
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // Price history insert
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const fd = makeFormData({ id: 'p-1', name: 'Leche', category: 'frescos', price: '2.00' });
-    const result = await updateProductAction(undefined, fd);
-    expect(result).toEqual({});
-    expect(mockFrom).toHaveBeenCalledWith('price_history');
-  });
-
-  it('does not insert price_history when price is unchanged', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { price: 2.0 }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const fd = makeFormData({ id: 'p-1', name: 'Leche', category: 'frescos', price: '2' });
-    const result = await updateProductAction(undefined, fd);
-    expect(result).toEqual({});
-    const priceHistoryCalls = mockFrom.mock.calls.filter((c: string[]) => c[0] === 'price_history');
-    expect(priceHistoryCalls).toHaveLength(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// importTicketItemsAction — additional branch coverage
-// ---------------------------------------------------------------------------
-
-describe('importTicketItemsAction — error branches', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-  });
-
-  it('returns { imported: 0 } for empty items array', async () => {
-    const result = await importTicketItemsAction([]);
-    expect(result).toEqual({ imported: 0 });
-  });
-
-  it('returns error when user is not authenticated', async () => {
-    setupSupabaseMock(null);
-    const result = await importTicketItemsAction([{ name: 'Leche', qty: 1, price: 1.5, category: 'frescos' }]);
-    expect(result.error).toBe('No autenticado');
-    expect(result.imported).toBe(0);
-  });
-
-  it('returns error when membership not found', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null })); // no membership
-
-    const result = await importTicketItemsAction([{ name: 'Leche', qty: 1, price: 1.5, category: 'frescos' }]);
-    expect(result.error).toBe('No se encontró el hogar');
-    expect(result.imported).toBe(0);
-  });
-
-  it('skips item when update fails (continue branch)', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Existing products (Leche exists)
-      .mockImplementationOnce((resolve) => resolve({ data: [{ id: 'p-leche', name: 'Leche', current_stock: 1 }], error: null }))
-      // Update FAILS
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'update error' } }));
-
-    const result = await importTicketItemsAction([{ name: 'Leche', qty: 2, price: 1.5, category: 'frescos' }]);
-    // Item was skipped due to update error
-    expect(result.imported).toBe(0);
-  });
-
-  it('skips item when insert fails (continue branch)', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Existing products (empty)
-      .mockImplementationOnce((resolve) => resolve({ data: [], error: null }))
-      // Insert FAILS
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'insert error' } }));
-
-    const result = await importTicketItemsAction([{ name: 'Pan', qty: 1, price: 1.0, category: 'despensa' }]);
-    expect(result.imported).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// consumeProductAction — additional branch coverage
-// ---------------------------------------------------------------------------
-
-describe('consumeProductAction — additional branches', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-  });
-
-  it('returns error when productId is empty', async () => {
-    const result = await consumeProductAction('');
-    expect(result.error).toBe('ID del producto es obligatorio.');
-  });
-
-  it('returns error when user is not authenticated', async () => {
-    setupSupabaseMock(null);
-    const result = await consumeProductAction('p-1');
-    expect(result.error).toBe('No autenticado');
-  });
-
-  it('returns error when membership not found', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null })); // no membership
-
-    const result = await consumeProductAction('p-1');
-    expect(result.error).toBe('No se encontró el hogar');
-  });
-
-  it('returns error when product fetch fails', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Fetch product FAILS
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'not found' } }));
-
-    const result = await consumeProductAction('p-1');
-    expect(result.error).toBe('Producto no encontrado');
-  });
-
-  it('returns error when stock update fails', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Fetch product OK (stock=3)
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-1', current_stock: 3, min_stock: 0, name: 'Leche', unit: null }, error: null }))
-      // Update FAILS
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'update failed' } }));
-
-    const result = await consumeProductAction('p-1');
-    expect(result.error).toBe('update failed');
-  });
-
-  /** The answers for the family, the product, the stock update and the consumption record. */
-  function consumeFrom(product: { current_stock: number; min_stock: number }) {
-    for (const data of [
-      { household_id: 'hh-1' },
-      { id: 'p-1', name: 'Leche', unit: 'L', ...product },
-      null,
-      null,
-    ]) {
-      mockThen.mockImplementationOnce((resolve) => resolve({ data, error: null }));
-    }
-  }
   const subscription = { endpoint: 'https://push.example/1', p256dh: 'key', auth: 'secret' };
 
+  it('uses up one unit, with no notification while there is enough', async () => {
+    supabaseWith([family, { data: { ...milk, stock: 4 } }]);
+    expect(await consumeProductAction('p-1')).toEqual({});
+    expect(calls).toContainEqual(['rpc', 'change_stock', { p_item_id: 'p-1', p_quantity: -1 }]);
+    expect(afterResponse).toEqual([]);
+  });
+
+  it.each([
+    ['out-of-stock', 'No hay stock disponible'],
+    ['item-not-found', 'Producto no encontrado'],
+  ])('explains %s', async (message, error) => {
+    supabaseWith([family, { error: { message } }]);
+    expect(await consumeProductAction('p-1')).toEqual({ error });
+  });
+
   it('sends a push to the family when the stock drops below the minimum', async () => {
-    consumeFrom({ current_stock: 2, min_stock: 2 });
-    mockRpc.mockResolvedValue({ data: [subscription], error: null });
+    supabaseWith([
+      family,
+      { data: { ...milk, stock: 1, min_stock: 2 } },
+      { data: [subscription] },
+    ]);
     sendNotification.mockResolvedValue({ statusCode: 201 });
 
     expect(await consumeProductAction('p-1')).toEqual({});
     await Promise.all(afterResponse);
 
-    expect(mockRpc).toHaveBeenCalledWith('family_push_subscriptions', {
-      p_family_group_id: 'hh-1',
-    });
+    expect(calls).toContainEqual([
+      'rpc',
+      'family_push_subscriptions',
+      { p_family_group_id: 'family-1' },
+    ]);
     expect(sendNotification).toHaveBeenCalledOnce();
     const [target, payload] = sendNotification.mock.calls[0];
     expect(target).toEqual({
@@ -509,308 +232,51 @@ describe('consumeProductAction — additional branches', () => {
 
   it('still consumes the product when the push cannot be sent', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    consumeFrom({ current_stock: 2, min_stock: 2 });
-    mockRpc.mockResolvedValue({ data: null, error: { message: 'no function' } });
-
+    supabaseWith([family, { data: { ...milk, stock: 1, min_stock: 2 } }, failure]);
     expect(await consumeProductAction('p-1')).toEqual({});
     await expect(Promise.all(afterResponse)).resolves.toBeDefined();
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
   });
 
-  it('does not send a push when min_stock is 0 (feature disabled)', async () => {
-    consumeFrom({ current_stock: 5, min_stock: 0 });
-    await consumeProductAction('p-1');
-    await Promise.all(afterResponse);
-    expect(sendNotification).not.toHaveBeenCalled();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// restockProductAction — additional branch coverage
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// bulkDeleteProductsAction
-// ---------------------------------------------------------------------------
-
-describe('bulkDeleteProductsAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-    mockThen.mockImplementation((resolve) => resolve({ data: null, error: null }));
-  });
-
-  it('returns error when productIds array is empty', async () => {
-    const result = await bulkDeleteProductsAction([]);
-    expect(result.error).toBeDefined();
-  });
-
-  it('calls Supabase delete with correct IDs and household_id', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Delete
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const result = await bulkDeleteProductsAction(['p-1', 'p-2', 'p-3']);
-    expect(result).toEqual({});
-    expect(mockQueryBuilder.delete).toHaveBeenCalled();
-  });
-
-  it('calls revalidatePath on success', async () => {
-    const { revalidatePath } = await import('next/cache');
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    await bulkDeleteProductsAction(['p-1']);
-    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
-  });
-
-  it('returns error on Supabase failure', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'delete failed' } }));
-
-    const result = await bulkDeleteProductsAction(['p-1']);
-    expect(result.error).toBe('delete failed');
-  });
-
-  it('returns error when user is not authenticated', async () => {
-    setupSupabaseMock(null);
-    const result = await bulkDeleteProductsAction(['p-1']);
-    expect(result.error).toBe('No autenticado');
+  it('needs an id', async () => {
+    expect(await consumeProductAction('')).toEqual({ error: 'ID del producto es obligatorio.' });
   });
 });
 
 describe('restockProductAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
+  it('adds one unit', async () => {
+    supabaseWith([family, { data: milk }]);
+    expect(await restockProductAction('p-1')).toEqual({});
+    expect(calls).toContainEqual(['rpc', 'change_stock', { p_item_id: 'p-1', p_quantity: 1 }]);
   });
 
-  it('returns error when productId is empty', async () => {
-    const result = await restockProductAction('');
-    expect(result.error).toBe('ID del producto es obligatorio.');
-  });
-
-  it('returns error when user is not authenticated', async () => {
-    setupSupabaseMock(null);
-    const result = await restockProductAction('p-1');
-    expect(result.error).toBe('No autenticado');
-  });
-
-  it('returns error when membership not found', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-    const result = await restockProductAction('p-1');
-    expect(result.error).toBe('No se encontró el hogar');
-  });
-
-  it('returns error when product fetch fails', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'not found' } }));
-    const result = await restockProductAction('p-1');
-    expect(result.error).toBe('Producto no encontrado');
-  });
-
-  it('returns error when stock update fails', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-1', current_stock: 3, name: 'Leche' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'update failed' } }));
-    const result = await restockProductAction('p-1');
-    expect(result.error).toBe('update failed');
-  });
-
-  it('increments stock and logs restock', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-1', current_stock: 3, name: 'Leche' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const result = await restockProductAction('p-1');
-    expect(result).toEqual({});
-    expect(mockQueryBuilder.update).toHaveBeenCalledWith({ current_stock: 4 });
-    expect(mockFrom).toHaveBeenCalledWith('consumption_logs');
+  it('needs an id', async () => {
+    expect(await restockProductAction('')).toEqual({ error: 'ID del producto es obligatorio.' });
   });
 });
 
-// ---------------------------------------------------------------------------
-// deleteProductAction — additional branch coverage
-// ---------------------------------------------------------------------------
-
-describe('deleteProductAction — additional branches', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
+describe('deleteProductAction and bulkDeleteProductsAction', () => {
+  it('delete only the chosen items of the family', async () => {
+    supabaseWith([family]);
+    expect(await bulkDeleteProductsAction(['p-1', 'p-2'])).toEqual({});
+    expect(calls).toContainEqual(['delete']);
+    expect(calls).toContainEqual(['in', 'id', ['p-1', 'p-2']]);
+    expect(calls).toContainEqual(['eq', 'family_group_id', 'family-1']);
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
   });
 
-  it('returns error when productId is empty', async () => {
-    const result = await deleteProductAction('');
-    expect(result.error).toBe('ID del producto es obligatorio.');
-  });
-
-  it('returns error when user is not authenticated', async () => {
-    setupSupabaseMock(null);
-    const result = await deleteProductAction('p-1');
-    expect(result.error).toBe('No autenticado');
-  });
-
-  it('returns DB error when delete fails', async () => {
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'delete failed' } }));
-
-    const result = await deleteProductAction('p-1');
-    expect(result.error).toBe('delete failed');
+  it('need something to delete', async () => {
+    expect(await deleteProductAction('')).toEqual({ error: 'ID del producto es obligatorio.' });
+    expect((await bulkDeleteProductsAction([])).error).toBeDefined();
   });
 });
 
-// ---------------------------------------------------------------------------
-// T-007: importTicketItemsAction — best-effort budget tracking
-// ---------------------------------------------------------------------------
-
-describe('importTicketItemsAction — budget tracking (best-effort)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setupSupabaseMock();
-  });
-
-  it('returns correct imported count when budget tracking succeeds', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Existing products (empty)
-      .mockImplementationOnce((resolve) => resolve({ data: [], error: null }))
-      // Insert Leche
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-leche' }, error: null }))
-      // Log Leche restock
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // budget: insert shopping_transaction
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'tx-1' }, error: null }))
-      // budget: insert transaction_items
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const items = [{ name: 'Leche', qty: 2, price: 75, category: 'frescos' as const }];
-    const result = await importTicketItemsAction(items);
-    expect(result.imported).toBe(1);
-    expect(result.error).toBeUndefined();
-  });
-
-  it('still returns correct imported count when shopping_transaction insert fails (best-effort)', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Existing products (empty)
-      .mockImplementationOnce((resolve) => resolve({ data: [], error: null }))
-      // Insert Leche
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-leche' }, error: null }))
-      // Log Leche restock
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // budget: shopping_transaction insert FAILS
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'DB constraint violation' } }));
-
-    const items = [{ name: 'Leche', qty: 2, price: 75, category: 'frescos' as const }];
-    const result = await importTicketItemsAction(items);
-    // Best-effort: imported count must not change even if budget tracking fails
-    expect(result.imported).toBe(1);
-    expect(result.error).toBeUndefined();
-  });
-
-  it('does not throw when budget tracking block throws unexpectedly (catch block coverage, line 292)', async () => {
-    // Simulate an unexpected throw inside the budget try block by making
-    // the from() call throw synchronously after product import is done.
-    let callIndex = 0;
-    const mockFromThrow = vi.fn().mockImplementation((table: string) => {
-      callIndex++;
-      if (callIndex <= 3) {
-        // membership, existing products, insert new product
-        return mockQueryBuilder;
-      }
-      // Consumption log call (callIndex=4) returns OK
-      if (callIndex === 4) return mockQueryBuilder;
-      // Budget tracking: throw synchronously
-      throw new Error('Unexpected synchronous error in budget tracking');
-    });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }) },
-      from: mockFromThrow,
-    } as any);
-
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: [], error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-pan' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    // Must not throw — catch block swallows the error
-    const result = await importTicketItemsAction([{ name: 'Pan', qty: 1, price: 120, category: 'despensa' }]);
-    expect(result.imported).toBe(1);
-    expect(result.error).toBeUndefined();
-  });
-
-  it('does not throw when transaction_items insert fails (orphaned transaction is acceptable)', async () => {
-    mockThen
-      // Membership
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      // Existing products (empty)
-      .mockImplementationOnce((resolve) => resolve({ data: [], error: null }))
-      // Insert Pan
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-pan' }, error: null }))
-      // Log Pan restock
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      // budget: shopping_transaction insert OK
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'tx-1' }, error: null }))
-      // budget: transaction_items insert FAILS
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: { message: 'items insert failed' } }));
-
-    const items = [{ name: 'Pan', qty: 1, price: 120, category: 'despensa' as const }];
-    // Must NOT throw — best-effort guarantees no propagation
-    await expect(importTicketItemsAction(items)).resolves.toEqual({ imported: 1 });
-  });
-
-  it('computes total_amount as sum of line totals', async () => {
-    let capturedTransaction: Record<string, unknown> | undefined;
-
-    const originalMockFrom = mockFrom;
-    let callCount = 0;
-    mockFrom.mockImplementation((table: string) => {
-      callCount++;
-      if (table === 'shopping_transactions' && callCount > 4) {
-        // Capture the insert call on shopping_transactions (budget tracking)
-        const qb = { ...mockQueryBuilder };
-        qb.insert = vi.fn().mockImplementation((data: unknown) => {
-          capturedTransaction = data as Record<string, unknown>;
-          return qb;
-        });
-        mockThen.mockImplementationOnce((resolve) => resolve({ data: { id: 'tx-1' }, error: null }));
-        return qb;
-      }
-      return mockQueryBuilder;
-    });
-
-    mockThen
-      .mockImplementationOnce((resolve) => resolve({ data: { household_id: 'hh-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: [], error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-leche' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'p-pan' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: { id: 'tx-1' }, error: null }))
-      .mockImplementationOnce((resolve) => resolve({ data: null, error: null }));
-
-    const items = [
-      { name: 'Leche', qty: 2, price: 75, category: 'frescos' as const },
-      { name: 'Pan', qty: 1, price: 120, category: 'despensa' as const },
-    ];
-    const result = await importTicketItemsAction(items);
-    expect(result.imported).toBe(2);
-    // total_amount = 2*75 + 1*120 = 270
-    mockFrom.mockReturnValue(mockQueryBuilder);
+describe('logoutAction', () => {
+  it('signs out and goes to the login', async () => {
+    supabaseWith([]);
+    await logoutAction();
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith('/login');
   });
 });

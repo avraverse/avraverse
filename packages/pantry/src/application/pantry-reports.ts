@@ -39,7 +39,7 @@ export const getPantryStats = async (
 ): Promise<PantryStats> => {
   const items = await ports.items.list(familyGroupId);
   const [consumptionsThisMonth, consumptions] = await Promise.all([
-    ports.history.countConsumptions(new Date(now.getFullYear(), now.getMonth(), 1)),
+    ports.history.countConsumptions(familyGroupId, new Date(now.getFullYear(), now.getMonth(), 1)),
     ports.history.consumptions(items.map(({ id }) => id)),
   ]);
   return {

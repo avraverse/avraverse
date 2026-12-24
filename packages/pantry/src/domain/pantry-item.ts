@@ -73,17 +73,9 @@ export class PantryItem implements PantryItemProps {
     return isLowStock(this);
   }
 
-  consumeOne(): PantryItem {
-    if (this.stock <= 0) throw new PantryError("out-of-stock");
-    return new PantryItem({ ...this, stock: this.stock - 1 });
-  }
-
-  restock(quantity: number): PantryItem {
-    return new PantryItem({ ...this, stock: this.stock + quantity });
-  }
-
-  /** Takes back what was put in, but never leaves less than nothing. */
-  takeOut(quantity: number): PantryItem {
-    return new PantryItem({ ...this, stock: Math.max(0, this.stock - quantity) });
+  /** Uses some (below zero) or adds more. Using more than there is leaves nothing. */
+  changeStock(quantity: number): PantryItem {
+    if (quantity < 0 && this.stock === 0) throw new PantryError("out-of-stock");
+    return new PantryItem({ ...this, stock: Math.max(0, this.stock + quantity) });
   }
 }

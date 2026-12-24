@@ -16,10 +16,11 @@ export default async function Home({
   const { imported } = await searchParams;
   const importedCount = imported ? Number(imported) : 0;
 
-  const { familyGroupId, ports } = await openFamilyPantry();
+  const { familyGroupId, membership, ports } = await openFamilyPantry();
+  const isHelper = membership.role === 'helper';
   const [items, { data: budgetSummary }] = await Promise.all([
     ports.items.list(familyGroupId),
-    getBudgetSummaryAction(),
+    isHelper ? { data: undefined } : getBudgetSummaryAction(),
   ]);
 
   const list = items.map(toProduct);
@@ -37,12 +38,14 @@ export default async function Home({
       )}
       <main className="pb-28">
         <DashboardStats total={total} lowStock={lowStock} categories={categories} />
-        <div className="mt-4 mb-4">
-          <BudgetWidget summary={budgetSummary ?? null} />
-        </div>
-        <ProductFilters products={list} />
+        {!isHelper && (
+          <div className="mt-4 mb-4">
+            <BudgetWidget summary={budgetSummary ?? null} />
+          </div>
+        )}
+        <ProductFilters products={list} isHelper={isHelper} />
       </main>
-      <FabSpeedDial />
+      {!isHelper && <FabSpeedDial />}
     </>
   );
 }

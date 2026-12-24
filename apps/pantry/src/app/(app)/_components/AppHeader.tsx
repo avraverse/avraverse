@@ -9,7 +9,8 @@ import LogoutButton from './LogoutButton';
 import pkg from '../../../../package.json';
 import { useTranslate } from '@/i18n/client';
 
-export default function AppHeader() {
+/** A helper has no other screens, and gets no notifications. */
+export default function AppHeader({ isHelper = false }: { isHelper?: boolean }) {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -92,10 +93,14 @@ export default function AppHeader() {
           className="absolute right-0 top-[72px] z-50 w-fit min-w-max rounded-xl border border-[var(--color-brand)]/20 bg-white px-5 py-3 shadow-lg"
         >
           <nav className="flex flex-col gap-1">
-            <NavLinks onClick={() => setOpen(false)} />
-            <hr className="my-1 border-[var(--color-brand)]/20" />
+            {!isHelper && (
+              <>
+                <NavLinks onClick={() => setOpen(false)} />
+                <hr className="my-1 border-[var(--color-brand)]/20" />
+              </>
+            )}
             <LanguageSelect />
-            <NotificationPermission />
+            {!isHelper && <NotificationPermission />}
             <LogoutButton />
           </nav>
         </div>

@@ -15,6 +15,10 @@ export interface Membership {
   readonly areas: readonly Area[];
 }
 
+/** The home to open first: the person's own, before one where they only help. */
+export const mainMembership = (memberships: readonly Membership[]): Membership | undefined =>
+  memberships.find(({ role }) => role !== "helper") ?? memberships[0];
+
 export interface FamilyPerson {
   readonly userId: string;
   readonly email: string;

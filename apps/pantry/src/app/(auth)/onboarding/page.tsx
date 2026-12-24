@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { findMembership } from '@/lib/pantry/session';
 import { createClient } from '@/lib/supabase/server';
 import OnboardingForm from './onboarding-form';
 import { getTranslate } from '@/i18n/server';
@@ -19,15 +20,7 @@ export default async function OnboardingPage() {
     redirect('/login');
   }
 
-  // Defense in depth: skip onboarding if the user already has a household.
-  const { data: existingMembership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (existingMembership) {
+  if (await findMembership(supabase, user.id)) {
     redirect('/');
   }
 

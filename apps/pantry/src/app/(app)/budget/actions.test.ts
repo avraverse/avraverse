@@ -1,3 +1,4 @@
+import { membership } from '@/test/membership';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   getBudgetSummaryAction,
@@ -9,6 +10,7 @@ import {
   deleteProductAction,
   updateManualTransactionAction,
 } from './actions';
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 
 vi.mock('@/lib/supabase/server');
@@ -95,7 +97,7 @@ describe('getBudgetSummaryAction', () => {
 
   it('returns error when budget query returns DB error (line 65)', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },      // membership OK
+      { data: [membership('hh-1')], error: null },      // membership OK
       { data: null, error: { message: 'DB error on budget' } }, // budgetError
     ]);
     const result = await getBudgetSummaryAction();
@@ -103,21 +105,21 @@ describe('getBudgetSummaryAction', () => {
   });
 
   it('handles null aggData gracefully — returns empty transactions (line 78: aggData ?? [])', async () => {
-    // Supabase returns { data: null, error: null } for shopping_transactions query
+    // Supabase returns { data: null, error: null } for purchases query
     // aggData ?? [] fallback fires → transactions = []
     const budget = {
       id: 'b-1',
-      household_id: 'hh-1',
+      family_group_id: 'hh-1',
       amount: 200,
-      period_type: 'monthly',
-      start_date: '2026-05-01',
-      end_date: '2026-05-31',
+      period: 'monthly',
+      starts_on: '2026-05-01',
+      ends_on: '2026-05-31',
       is_active: true,
       created_at: '2026-05-01T00:00:00Z',
       updated_at: '2026-05-01T00:00:00Z',
     };
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: budget, error: null },
       { data: null, error: null }, // null aggData → fallback to []
     ]);
@@ -130,17 +132,17 @@ describe('getBudgetSummaryAction', () => {
   it('returns error when transactions query returns DB error (line 76)', async () => {
     const budget = {
       id: 'b-1',
-      household_id: 'hh-1',
+      family_group_id: 'hh-1',
       amount: 200,
-      period_type: 'monthly',
-      start_date: '2026-05-01',
-      end_date: '2026-05-31',
+      period: 'monthly',
+      starts_on: '2026-05-01',
+      ends_on: '2026-05-31',
       is_active: true,
       created_at: '2026-05-01T00:00:00Z',
       updated_at: '2026-05-01T00:00:00Z',
     };
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: budget, error: null },
       { data: null, error: { message: 'transactions query failed' } }, // aggError
     ]);
@@ -150,7 +152,7 @@ describe('getBudgetSummaryAction', () => {
 
   it('returns { data: undefined } when no active budget exists', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null }, // membership
+      { data: [membership('hh-1')], error: null }, // membership
       { data: null, error: null },                       // no active budget
     ]);
     const result = await getBudgetSummaryAction();
@@ -161,17 +163,17 @@ describe('getBudgetSummaryAction', () => {
   it('returns BudgetSummary with 0 transactions when budget exists but no transactions', async () => {
     const budget = {
       id: 'b-1',
-      household_id: 'hh-1',
+      family_group_id: 'hh-1',
       amount: 200,
-      period_type: 'monthly',
-      start_date: '2026-05-01',
-      end_date: '2026-05-31',
+      period: 'monthly',
+      starts_on: '2026-05-01',
+      ends_on: '2026-05-31',
       is_active: true,
       created_at: '2026-05-01T00:00:00Z',
       updated_at: '2026-05-01T00:00:00Z',
     };
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null }, // membership
+      { data: [membership('hh-1')], error: null }, // membership
       { data: budget, error: null },                     // active budget
       { data: [], error: null },                         // transactions: empty
     ]);
@@ -187,19 +189,19 @@ describe('getBudgetSummaryAction', () => {
   it('computes spent, remaining, percentage correctly with 2 transactions', async () => {
     const budget = {
       id: 'b-1',
-      household_id: 'hh-1',
+      family_group_id: 'hh-1',
       amount: 200,
-      period_type: 'monthly',
-      start_date: '2026-05-01',
-      end_date: '2026-05-31',
+      period: 'monthly',
+      starts_on: '2026-05-01',
+      ends_on: '2026-05-31',
       is_active: true,
       created_at: '2026-05-01T00:00:00Z',
       updated_at: '2026-05-01T00:00:00Z',
     };
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: budget, error: null },
-      { data: [{ total_amount: 100, id: 't-1' }, { total_amount: 50, id: 't-2' }], error: null },
+      { data: [{ total: 100, id: 't-1' }, { total: 50, id: 't-2' }], error: null },
     ]);
     const result = await getBudgetSummaryAction();
     expect(result.data!.spent).toBe(150);
@@ -211,19 +213,19 @@ describe('getBudgetSummaryAction', () => {
   it('clamps percentage to 100 when overspent', async () => {
     const budget = {
       id: 'b-1',
-      household_id: 'hh-1',
+      family_group_id: 'hh-1',
       amount: 100,
-      period_type: 'monthly',
-      start_date: '2026-05-01',
-      end_date: '2026-05-31',
+      period: 'monthly',
+      starts_on: '2026-05-01',
+      ends_on: '2026-05-31',
       is_active: true,
       created_at: '2026-05-01T00:00:00Z',
       updated_at: '2026-05-01T00:00:00Z',
     };
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: budget, error: null },
-      { data: [{ total_amount: 120, id: 't-1' }], error: null },
+      { data: [{ total: 120, id: 't-1' }], error: null },
     ]);
     const result = await getBudgetSummaryAction();
     expect(result.data!.percentage).toBe(100);
@@ -251,23 +253,23 @@ describe('createBudgetAction', () => {
     expect(result.error).toBeDefined();
   });
 
-  it('returns error when period_type is invalid', async () => {
+  it('returns error when period is invalid', async () => {
     setupSupabaseMock([]);
     const fd = makeFormData({ amount: '200', period_type: 'weekly', start_date: '2026-05-01' });
     const result = await createBudgetAction(undefined, fd);
     expect(result.error).toBeDefined();
   });
 
-  it('returns error when start_date is missing', async () => {
+  it('returns error when starts_on is missing', async () => {
     setupSupabaseMock([]);
     const fd = makeFormData({ amount: '200', period_type: 'monthly', start_date: '' });
     const result = await createBudgetAction(undefined, fd);
     expect(result.error).toBeDefined();
   });
 
-  it('calculates end_date correctly for monthly period', async () => {
+  it('calculates ends_on correctly for monthly period', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },       // membership
+      { data: [membership('hh-1')], error: null },       // membership
       { data: null, error: null },                            // deactivate previous (update)
       { data: { id: 'b-new' }, error: null },                 // insert
     ]);
@@ -278,9 +280,9 @@ describe('createBudgetAction', () => {
     expect(result.budgetId).toBe('b-new');
   });
 
-  it('calculates end_date correctly for biweekly period (start + 14 days)', async () => {
+  it('calculates ends_on correctly for biweekly period (start + 14 days)', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: null, error: null },
       { data: { id: 'b-new' }, error: null },
     ]);
@@ -292,7 +294,7 @@ describe('createBudgetAction', () => {
 
   it('returns error when budget insert fails (line 179)', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },  // membership
+      { data: [membership('hh-1')], error: null },  // membership
       { data: null, error: null },                        // deactivate previous
       { data: null, error: { message: 'budget insert failed' } }, // insert error
     ]);
@@ -339,11 +341,12 @@ describe('createBudgetAction', () => {
           }),
           eq: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
+            if (table === 'family_members') {
+              return Promise.resolve(resolve({ data: [membership('hh-1')], error: null }));
             }
             if (table === 'budgets' && updateCalled && !capturedInsert) {
               return Promise.resolve(resolve({ data: null, error: null }));
@@ -379,6 +382,7 @@ describe('createBudgetAction — period rollover (T-017)', () => {
           update: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           insert: vi.fn().mockImplementation((data: unknown) => {
@@ -386,8 +390,8 @@ describe('createBudgetAction — period rollover (T-017)', () => {
             return qb;
           }),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
+            if (table === 'family_members') {
+              return Promise.resolve(resolve({ data: [membership('hh-1')], error: null }));
             }
             return Promise.resolve(resolve({ data: { id: 'b-new' }, error: null }));
           }),
@@ -397,7 +401,7 @@ describe('createBudgetAction — period rollover (T-017)', () => {
     } as any);
   }
 
-  it('calculates end_date as start_date + 1 month exactly for monthly period', async () => {
+  it('calculates ends_on as starts_on + 1 month exactly for monthly period', async () => {
     let capturedInsert: Record<string, unknown> | undefined;
     setupMockWithInsertCapture((data) => {
       capturedInsert = data as Record<string, unknown>;
@@ -407,10 +411,10 @@ describe('createBudgetAction — period rollover (T-017)', () => {
     await createBudgetAction(undefined, fd);
 
     expect(capturedInsert).toBeDefined();
-    expect(capturedInsert!.end_date).toBe('2026-06-01');
+    expect(capturedInsert!.ends_on).toBe('2026-06-01');
   });
 
-  it('calculates end_date as start_date + 14 days for biweekly period', async () => {
+  it('calculates ends_on as starts_on + 14 days for biweekly period', async () => {
     let capturedInsert: Record<string, unknown> | undefined;
     setupMockWithInsertCapture((data) => {
       capturedInsert = data as Record<string, unknown>;
@@ -420,7 +424,7 @@ describe('createBudgetAction — period rollover (T-017)', () => {
     await createBudgetAction(undefined, fd);
 
     expect(capturedInsert).toBeDefined();
-    expect(capturedInsert!.end_date).toBe('2026-05-18');
+    expect(capturedInsert!.ends_on).toBe('2026-05-18');
   });
 
   it('correctly rolls over December → January for monthly period', async () => {
@@ -434,7 +438,7 @@ describe('createBudgetAction — period rollover (T-017)', () => {
 
     expect(capturedInsert).toBeDefined();
     // December + 1 month = January of the following year
-    expect(capturedInsert!.end_date).toBe('2027-01-01');
+    expect(capturedInsert!.ends_on).toBe('2027-01-01');
   });
 });
 
@@ -461,17 +465,17 @@ describe('getTransactionsForBudgetAction', () => {
 
   it('returns error when budget not found (wrong household)', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null }, // membership
+      { data: [membership('hh-1')], error: null }, // membership
       { data: null, error: null },                       // budget not found (RLS)
     ]);
     const result = await getTransactionsForBudgetAction('b-other');
     expect(result.error).toBe('Budget no encontrado');
   });
 
-  it('returns error when shopping_transactions query fails (lines 229-230)', async () => {
+  it('returns error when purchases query fails (lines 229-230)', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
-      { data: { start_date: '2026-05-01', end_date: '2026-05-31' }, error: null },
+      { data: [membership('hh-1')], error: null },
+      { data: { starts_on: '2026-05-01', ends_on: '2026-05-31' }, error: null },
       { data: null, error: { message: 'transactions query error' } },
     ]);
     const result = await getTransactionsForBudgetAction('b-1');
@@ -481,8 +485,8 @@ describe('getTransactionsForBudgetAction', () => {
   it('returns empty array when transactions query returns null data (line 230: data ?? [])', async () => {
     // data is null but no error → { data: data ?? [] } → []
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
-      { data: { start_date: '2026-05-01', end_date: '2026-05-31' }, error: null },
+      { data: [membership('hh-1')], error: null },
+      { data: { starts_on: '2026-05-01', ends_on: '2026-05-31' }, error: null },
       { data: null, error: null }, // null data → fallback to []
     ]);
     const result = await getTransactionsForBudgetAction('b-1');
@@ -492,8 +496,8 @@ describe('getTransactionsForBudgetAction', () => {
 
   it('returns empty array when budget has no transactions', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
-      { data: { start_date: '2026-05-01', end_date: '2026-05-31' }, error: null },
+      { data: [membership('hh-1')], error: null },
+      { data: { starts_on: '2026-05-01', ends_on: '2026-05-31' }, error: null },
       { data: [], error: null },
     ]);
     const result = await getTransactionsForBudgetAction('b-1');
@@ -503,13 +507,13 @@ describe('getTransactionsForBudgetAction', () => {
 
   it('returns transactions for the budget period ordered by date desc', async () => {
     const transactions = [
-      { id: 't-3', transaction_date: '2026-05-10', total_amount: 300 },
-      { id: 't-2', transaction_date: '2026-05-05', total_amount: 200 },
-      { id: 't-1', transaction_date: '2026-05-01', total_amount: 100 },
+      { id: 't-3', purchased_on: '2026-05-10', total: 300 },
+      { id: 't-2', purchased_on: '2026-05-05', total: 200 },
+      { id: 't-1', purchased_on: '2026-05-01', total: 100 },
     ];
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
-      { data: { start_date: '2026-05-01', end_date: '2026-05-31' }, error: null },
+      { data: [membership('hh-1')], error: null },
+      { data: { starts_on: '2026-05-01', ends_on: '2026-05-31' }, error: null },
       { data: transactions, error: null },
     ]);
     const result = await getTransactionsForBudgetAction('b-1');
@@ -534,7 +538,7 @@ describe('getTransactionItemsAction', () => {
 
   it('returns empty array when transaction has no items', async () => {
     setupSupabaseMock([
-      { data: [], error: null }, // transaction_items query
+      { data: [], error: null }, // purchase_lines query
     ]);
     const result = await getTransactionItemsAction('tx-1');
     expect(result.error).toBeUndefined();
@@ -543,8 +547,8 @@ describe('getTransactionItemsAction', () => {
 
   it('returns all items for the transaction', async () => {
     const items = [
-      { id: 'i-1', transaction_id: 'tx-1', product_id: 'p-1', product_name: 'Leche', quantity: 2, unit_price: 75, line_total: 150 },
-      { id: 'i-2', transaction_id: 'tx-1', product_id: null, product_name: 'Cereal', quantity: 1, unit_price: 120, line_total: 120 },
+      { id: 'i-1', purchase_id: 'tx-1', item_id: 'p-1', name: 'Leche', quantity: 2, unit_price: 75, total: 150 },
+      { id: 'i-2', purchase_id: 'tx-1', item_id: null, name: 'Cereal', quantity: 1, unit_price: 120, total: 120 },
     ];
     setupSupabaseMock([
       { data: items, error: null },
@@ -552,13 +556,13 @@ describe('getTransactionItemsAction', () => {
     const result = await getTransactionItemsAction('tx-1');
     expect(result.data).toHaveLength(2);
     expect(result.data![0].product_name).toBe('Leche');
-    // Item with null product_id is still returned
+    // Item with null item_id is still returned
     expect(result.data![1].product_id).toBeNull();
   });
 
-  it('returns item with product_id=null when product does not exist', async () => {
+  it('returns item with item_id=null when product does not exist', async () => {
     setupSupabaseMock([
-      { data: [{ id: 'i-1', transaction_id: 'tx-1', product_id: null, product_name: 'Producto Raro', quantity: 1, unit_price: 50, line_total: 50 }], error: null },
+      { data: [{ id: 'i-1', purchase_id: 'tx-1', item_id: null, name: 'Producto Raro', quantity: 1, unit_price: 50, total: 50 }], error: null },
     ]);
     const result = await getTransactionItemsAction('tx-1');
     expect(result.data![0].product_id).toBeNull();
@@ -566,16 +570,16 @@ describe('getTransactionItemsAction', () => {
   });
 
   it('returns error when DB query fails (line 311)', async () => {
-    // getTransactionItemsAction: user authenticated, but transaction_items query returns error
+    // getTransactionItemsAction: user authenticated, but purchase_lines query returns error
     setupSupabaseMock([
-      { data: null, error: { message: 'permission denied' } }, // transaction_items query fails
+      { data: null, error: { message: 'permission denied' } }, // purchase_lines query fails
     ]);
     const result = await getTransactionItemsAction('tx-1');
     expect(result.error).toBe('permission denied');
     expect(result.data).toBeUndefined();
   });
 
-  it('returns empty array when transaction_items query returns null data (line 312: data ?? [])', async () => {
+  it('returns empty array when purchase_lines query returns null data (line 312: data ?? [])', async () => {
     // data is null but no error → { data: data ?? [] } → []
     setupSupabaseMock([
       { data: null, error: null }, // null data → fallback to []
@@ -587,7 +591,7 @@ describe('getTransactionItemsAction', () => {
 });
 
 // ---------------------------------------------------------------------------
-// T-022: Data integrity — item_count, total_amount, line_total consistency
+// T-022: Data integrity — item_count, total, total consistency
 // ---------------------------------------------------------------------------
 
 describe('T-022: Data integrity — getBudgetSummaryAction total computation', () => {
@@ -595,21 +599,21 @@ describe('T-022: Data integrity — getBudgetSummaryAction total computation', (
 
   /**
    * These tests verify that getBudgetSummaryAction correctly aggregates
-   * total_amount from shopping_transactions, which should equal the sum
-   * of all line_total values from the corresponding transaction_items.
+   * total from purchases, which should equal the sum
+   * of all total values from the corresponding purchase_lines.
    *
-   * The invariant: SUM(transactions.total_amount) === SUM(items.line_total)
+   * The invariant: SUM(transactions.total) === SUM(items.total)
    * is preserved by importTicketItemsAction (best-effort budget tracking).
    */
 
-  it('spent equals sum of all transaction total_amounts (3 transactions)', async () => {
+  it('spent equals sum of all transaction totals (3 transactions)', async () => {
     const budget = {
       id: 'b-1',
-      household_id: 'hh-1',
+      family_group_id: 'hh-1',
       amount: 1000,
-      period_type: 'monthly',
-      start_date: '2026-05-01',
-      end_date: '2026-05-31',
+      period: 'monthly',
+      starts_on: '2026-05-01',
+      ends_on: '2026-05-31',
       is_active: true,
       created_at: '2026-05-01T00:00:00Z',
       updated_at: '2026-05-01T00:00:00Z',
@@ -617,13 +621,13 @@ describe('T-022: Data integrity — getBudgetSummaryAction total computation', (
 
     // 3 items: $100, $50, $25 — total should be $175
     const transactions = [
-      { id: 'tx-1', total_amount: 100 },
-      { id: 'tx-2', total_amount: 50 },
-      { id: 'tx-3', total_amount: 25 },
+      { id: 'tx-1', total: 100 },
+      { id: 'tx-2', total: 50 },
+      { id: 'tx-3', total: 25 },
     ];
 
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: budget, error: null },
       { data: transactions, error: null },
     ]);
@@ -631,7 +635,7 @@ describe('T-022: Data integrity — getBudgetSummaryAction total computation', (
     const result = await getBudgetSummaryAction();
 
     expect(result.data).toBeDefined();
-    // SUM(total_amount) = 100 + 50 + 25 = 175
+    // SUM(total) = 100 + 50 + 25 = 175
     expect(result.data!.spent).toBe(175);
     // remaining = 1000 - 175 = 825
     expect(result.data!.remaining).toBe(825);
@@ -639,17 +643,17 @@ describe('T-022: Data integrity — getBudgetSummaryAction total computation', (
     expect(result.data!.transactionCount).toBe(3);
   });
 
-  it('total_amount equals line_total sum: verifies math invariant on returned items', async () => {
+  it('total equals total sum: verifies math invariant on returned items', async () => {
     /**
      * Simulates the invariant:
-     *   transaction.total_amount === SUM(transaction_items.line_total)
+     *   transaction.total === SUM(purchase_lines.total)
      *
-     * Mock: a transaction with total_amount=270 was created by importTicketItemsAction
+     * Mock: a transaction with total=270 was created by importTicketItemsAction
      * with items: [Leche: 2×75=150, Pan: 1×120=120] → sum = 270 ✓
      */
     const items = [
-      { id: 'i-1', transaction_id: 'tx-1', product_id: 'p-1', product_name: 'Leche', quantity: 2, unit_price: 75, line_total: 150, created_at: '' },
-      { id: 'i-2', transaction_id: 'tx-1', product_id: null, product_name: 'Pan', quantity: 1, unit_price: 120, line_total: 120, created_at: '' },
+      { id: 'i-1', purchase_id: 'tx-1', item_id: 'p-1', name: 'Leche', quantity: 2, unit_price: 75, total: 150, created_at: '' },
+      { id: 'i-2', purchase_id: 'tx-1', item_id: null, name: 'Pan', quantity: 1, unit_price: 120, total: 120, created_at: '' },
     ];
 
     setupSupabaseMock([
@@ -662,34 +666,34 @@ describe('T-022: Data integrity — getBudgetSummaryAction total computation', (
     expect(result.data).toHaveLength(2);
 
     const sumOfLineTotals = result.data!.reduce((acc, item) => acc + item.line_total, 0);
-    // SUM(line_total) = 150 + 120 = 270
+    // SUM(total) = 150 + 120 = 270
     expect(sumOfLineTotals).toBe(270);
 
     // item_count from the transaction (2 items inserted) matches data length
     expect(result.data!.length).toBe(2);
   });
 
-  it('total_amount computation handles decimal line_totals without floating-point errors', async () => {
+  it('total computation handles decimal totals without floating-point errors', async () => {
     /**
      * Edge case: multiple items with decimal prices.
      * e.g.: 3×33.33 = 99.99 (not 100.0 due to floating point)
      */
     const budget = {
       id: 'b-1',
-      household_id: 'hh-1',
+      family_group_id: 'hh-1',
       amount: 500,
-      period_type: 'monthly',
-      start_date: '2026-05-01',
-      end_date: '2026-05-31',
+      period: 'monthly',
+      starts_on: '2026-05-01',
+      ends_on: '2026-05-31',
       is_active: true,
       created_at: '2026-05-01T00:00:00Z',
       updated_at: '2026-05-01T00:00:00Z',
     };
 
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: budget, error: null },
-      { data: [{ id: 'tx-1', total_amount: 99.99 }], error: null },
+      { data: [{ id: 'tx-1', total: 99.99 }], error: null },
     ]);
 
     const result = await getBudgetSummaryAction();
@@ -718,6 +722,7 @@ describe('createBudgetAction — currency (Cambio 1)', () => {
           update: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           insert: vi.fn().mockImplementation((data: unknown) => {
@@ -725,8 +730,8 @@ describe('createBudgetAction — currency (Cambio 1)', () => {
             return qb;
           }),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
+            if (table === 'family_members') {
+              return Promise.resolve(resolve({ data: [membership('hh-1')], error: null }));
             }
             return Promise.resolve(resolve({ data: { id: 'b-new' }, error: null }));
           }),
@@ -813,16 +818,17 @@ describe('createManualTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           insert: vi.fn().mockImplementation((data: unknown) => {
-            if (table === 'shopping_transactions' && onInsert) onInsert(data);
+            if (table === 'purchases' && onInsert) onInsert(data);
             return qb;
           }),
           eq: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
+            if (table === 'family_members') {
+              return Promise.resolve(resolve({ data: [membership('hh-1')], error: null }));
             }
             return Promise.resolve(resolve({ data: { id: 'tx-new' }, error: null }));
           }),
@@ -845,7 +851,7 @@ describe('createManualTransactionAction', () => {
     expect(capturedInsert).toBeDefined();
     expect(capturedInsert!.source).toBe('manual');
     expect(capturedInsert!.item_count).toBe(0);
-    expect(capturedInsert!.total_amount).toBe(150);
+    expect(capturedInsert!.total).toBe(150);
   });
 
   it('uses description as store_name when provided', async () => {
@@ -896,7 +902,7 @@ describe('createManualTransactionAction', () => {
     await createManualTransactionAction(undefined, fd);
 
     const today = new Date().toISOString().split('T')[0];
-    expect(capturedInsert!.transaction_date).toBe(today);
+    expect(capturedInsert!.purchased_on).toBe(today);
   });
 
   it('returns error when user is not authenticated (line 260)', async () => {
@@ -927,15 +933,15 @@ describe('createManualTransactionAction', () => {
     expect(result.error).toBe('No se encontró el hogar');
   });
 
-  it('returns error when shopping_transactions insert fails (line 282)', async () => {
+  it('returns error when purchases insert fails (line 282)', async () => {
     // All setup OK but final insert returns error
     vi.mocked(createClient).mockResolvedValue({
       auth: {
         getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
       },
       from: vi.fn().mockImplementation((table: string) => {
-        if (table === 'household_members') {
-          return makeQueryBuilder({ data: { household_id: 'hh-1' }, error: null });
+        if (table === 'family_members') {
+          return makeQueryBuilder({ data: [membership('hh-1')], error: null });
         }
         return makeQueryBuilder({ data: null, error: { message: 'insert failed' } });
       }),
@@ -1013,11 +1019,11 @@ describe('getBudgetSummaryAction — manual vs auto breakdown (Cambio 3)', () =>
 
   const baseBudget = {
     id: 'b-1',
-    household_id: 'hh-1',
+    family_group_id: 'hh-1',
     amount: 500,
-    period_type: 'monthly',
-    start_date: '2026-05-01',
-    end_date: '2026-05-31',
+    period: 'monthly',
+    starts_on: '2026-05-01',
+    ends_on: '2026-05-31',
     is_active: true,
     currency: 'EUR',
     created_at: '2026-05-01T00:00:00Z',
@@ -1026,13 +1032,13 @@ describe('getBudgetSummaryAction — manual vs auto breakdown (Cambio 3)', () =>
 
   it('computes auto_amount and manual_amount separately from mixed transactions', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: baseBudget, error: null },
       {
         data: [
-          { id: 't-1', total_amount: 100, source: 'ocr' },
-          { id: 't-2', total_amount: 50, source: 'ocr' },
-          { id: 't-3', total_amount: 30, source: 'manual' },
+          { id: 't-1', total: 100, source: 'ticket' },
+          { id: 't-2', total: 50, source: 'ticket' },
+          { id: 't-3', total: 30, source: 'manual' },
         ],
         error: null,
       },
@@ -1049,11 +1055,11 @@ describe('getBudgetSummaryAction — manual vs auto breakdown (Cambio 3)', () =>
 
   it('sets has_manual=false when all transactions are ocr', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: baseBudget, error: null },
       {
         data: [
-          { id: 't-1', total_amount: 200, source: 'ocr' },
+          { id: 't-1', total: 200, source: 'ticket' },
         ],
         error: null,
       },
@@ -1068,7 +1074,7 @@ describe('getBudgetSummaryAction — manual vs auto breakdown (Cambio 3)', () =>
 
   it('sets has_manual=false when there are no transactions', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: baseBudget, error: null },
       { data: [], error: null },
     ]);
@@ -1082,7 +1088,7 @@ describe('getBudgetSummaryAction — manual vs auto breakdown (Cambio 3)', () =>
 
   it('exposes currency from the budget in the summary', async () => {
     setupSupabaseMock([
-      { data: { household_id: 'hh-1' }, error: null },
+      { data: [membership('hh-1')], error: null },
       { data: { ...baseBudget, currency: 'ARS' }, error: null },
       { data: [], error: null },
     ]);
@@ -1094,16 +1100,24 @@ describe('getBudgetSummaryAction — manual vs auto breakdown (Cambio 3)', () =>
 });
 
 // ---------------------------------------------------------------------------
-// FEAT-2 — softDeleteTransactionAction
+// softDeleteTransactionAction. `supabase/tests` checks what happens to the stock.
 // ---------------------------------------------------------------------------
 
 describe('softDeleteTransactionAction', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  function setupRemoval(error: { message: string } | null = null) {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error });
+    vi.mocked(createClient).mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }) },
+      from: () => makeQueryBuilder({ data: [membership('hh-1')], error: null }),
+      rpc,
+    } as any);
+    return rpc;
+  }
+
   it('returns error when transactionId is empty', async () => {
-    setupSupabaseMock([]);
     const result = await softDeleteTransactionAction('', false);
-    expect(result.error).toBeDefined();
     expect(result.error).toMatch(/id/i);
   });
 
@@ -1114,347 +1128,69 @@ describe('softDeleteTransactionAction', () => {
   });
 
   it('returns error when membership not found', async () => {
-    setupSupabaseMock([
-      { data: null, error: null }, // no membership
-    ]);
+    setupSupabaseMock([{ data: null, error: null }]);
     const result = await softDeleteTransactionAction('tx-1', false);
     expect(result.error).toBe('No se encontró el hogar');
   });
 
-  it('soft-deletes transaction via rpc(soft_delete_transaction) with t_id', async () => {
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation(() => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) =>
-            Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null })),
-          ),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', false);
-    expect(result.error).toBeUndefined();
-    expect(rpc).toHaveBeenCalledWith('soft_delete_transaction', { t_id: 'tx-1' });
+  it('removes the purchase and its stock in one call, and refreshes every screen with stock', async () => {
+    const rpc = setupRemoval();
+    expect(await softDeleteTransactionAction('tx-1', true)).toEqual({});
+    expect(rpc.mock.calls).toEqual([
+      ['remove_purchase', { p_purchase_id: 'tx-1', p_take_out_stock: true }],
+    ]);
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual([
+      ['/budget', 'layout'],
+      ['/dashboard'],
+      ['/'],
+    ]);
   });
 
-  it('calls revalidatePath on success', async () => {
-    const { revalidatePath } = await import('next/cache');
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation(() => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) =>
-            Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null })),
-          ),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    await softDeleteTransactionAction('tx-1', false);
-    expect(revalidatePath).toHaveBeenCalledWith('/budget', 'layout');
-  });
-
-  it('does NOT query transaction_items when removeStock is false', async () => {
-    const fromCalls: string[] = [];
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        fromCalls.push(table);
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          update: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
-            }
-            return Promise.resolve(resolve({ data: null, error: null }));
-          }),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    await softDeleteTransactionAction('tx-1', false);
-    expect(fromCalls).not.toContain('transaction_items');
-    expect(fromCalls).not.toContain('products');
-  });
-
-  it('returns error when rpc(soft_delete_transaction) fails', async () => {
-    const rpc = vi.fn().mockResolvedValue({ error: { message: 'rpc failed' } });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation(() => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) =>
-            Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null })),
-          ),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', false);
-    expect(result.error).toBe('rpc failed');
-  });
-
-  // ---------------------------------------------------------------------------
-  // Cache revalidation — stale mobile fix
-  // ---------------------------------------------------------------------------
-
-  it('revalidates /budget, /dashboard and / when removeStock=true', async () => {
-    const { revalidatePath } = await import('next/cache');
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          update: vi.fn().mockReturnThis(),
-          order: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
-            }
-            if (table === 'transaction_items') {
-              return Promise.resolve(resolve({ data: [], error: null }));
-            }
-            return Promise.resolve(resolve({ data: null, error: null }));
-          }),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    await softDeleteTransactionAction('tx-1', true);
-
-    expect(revalidatePath).toHaveBeenCalledWith('/budget', 'layout');
-    expect(revalidatePath).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePath).toHaveBeenCalledWith('/');
-  });
-
-  it('revalidates only /budget when removeStock=false — regression guard', async () => {
-    const { revalidatePath } = await import('next/cache');
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation((table: string) => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) =>
-            Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null })),
-          ),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    await softDeleteTransactionAction('tx-1', false);
-
-    expect(revalidatePath).toHaveBeenCalledWith('/budget', 'layout');
-    expect(revalidatePath).toHaveBeenCalledTimes(1);
-  });
-
-  it('maps RPC error "Transaction not found or not authorized" to friendly Spanish message + code', async () => {
-    const rpc = vi.fn().mockResolvedValue({
-      error: { message: 'Transaction not found or not authorized' },
+  it('leaves the stock alone, and refreshes only the budget, when removeStock is false', async () => {
+    const rpc = setupRemoval();
+    expect(await softDeleteTransactionAction('tx-1', false)).toEqual({});
+    expect(rpc).toHaveBeenCalledWith('remove_purchase', {
+      p_purchase_id: 'tx-1',
+      p_take_out_stock: false,
     });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn().mockImplementation(() => {
-        const qb: any = {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockReturnThis(),
-          maybeSingle: vi.fn().mockReturnThis(),
-          single: vi.fn().mockReturnThis(),
-          then: vi.fn((resolve: (v: unknown) => unknown) =>
-            Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null })),
-          ),
-        };
-        return qb;
-      }),
-      rpc,
-    } as any);
-
-    const result = await softDeleteTransactionAction('tx-1', false);
-    expect(result.error).toBe('Este gasto ya no existe. Refrescá la pantalla.');
-    expect(result.code).toBe('transaction_gone');
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual([['/budget', 'layout']]);
   });
 
-  // ---------------------------------------------------------------------------
-  // removeStock: takes the amount bought out of the stock and keeps the products
-  // ---------------------------------------------------------------------------
-
-  describe('with removeStock', () => {
-    /** A purchase of 2 milk (5 in stock), 3 bread (1 in stock) and something that is not in the pantry. */
-    function setupPurchase(failingProduct?: string) {
-      const rpc = vi.fn().mockResolvedValue({ error: null });
-      const stockUpdates: Record<string, number> = {};
-      const tables: Record<string, unknown> = {
-        household_members: { household_id: 'hh-1' },
-        transaction_items: [
-          { id: 'i-1', product_id: 'p-1', product_name: 'Leche', quantity: 2 },
-          { id: 'i-2', product_id: 'p-2', product_name: 'Pan', quantity: 3 },
-          { id: 'i-3', product_id: null, product_name: 'Producto Raro', quantity: 1 },
-        ],
-        products: [
-          { id: 'p-1', name: 'Leche', category: 'frescos', current_stock: 5 },
-          { id: 'p-2', name: 'Pan', category: 'despensa', current_stock: 1 },
-          { id: 'p-9', name: 'Arroz', category: 'despensa', current_stock: 4 },
-        ],
-      };
-      vi.mocked(createClient).mockResolvedValue({
-        auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }) },
-        from: vi.fn().mockImplementation((table: string) => {
-          const qb = makeQueryBuilder({ data: tables[table], error: null });
-          qb.update = vi.fn((change: { current_stock: number }) => {
-            const update: any = {
-              eq: vi.fn((column: string, value: string) => {
-                if (column === 'id') update.id = value;
-                return update;
-              }),
-              then: (resolve: (v: unknown) => unknown) => {
-                if (update.id === failingProduct) {
-                  return Promise.resolve(resolve({ data: null, error: { message: 'update failed' } }));
-                }
-                stockUpdates[update.id] = change.current_stock;
-                return Promise.resolve(resolve({ data: null, error: null }));
-              },
-            };
-            return update;
-          });
-          return qb;
-        }),
-        rpc,
-      } as any);
-      return { rpc, stockUpdates };
-    }
-
-    it('takes out only the amount bought, never below zero, and deletes no product', async () => {
-      const { rpc, stockUpdates } = setupPurchase();
-      expect(await softDeleteTransactionAction('tx-1', true)).toEqual({});
-      expect(stockUpdates).toEqual({ 'p-1': 3, 'p-2': 0 });
-      expect(rpc.mock.calls).toEqual([['soft_delete_transaction', { t_id: 'tx-1' }]]);
+  it('says when another phone already removed it', async () => {
+    setupRemoval({ message: 'purchase-not-found' });
+    expect(await softDeleteTransactionAction('tx-1', true)).toEqual({
+      error: 'Este gasto ya no existe. Refrescá la pantalla.',
+      code: 'transaction_gone',
     });
+  });
 
-    it('names the products whose stock did not change, and still updates the others', async () => {
-      const { stockUpdates } = setupPurchase('p-1');
-      const result = await softDeleteTransactionAction('tx-1', true);
-      expect(result.code).toBe('stock_update_failed');
-      expect(result.error).toBe(
-        'El gasto se eliminó, pero no se pudo descontar el stock de: Leche',
-      );
-      expect(stockUpdates).toEqual({ 'p-2': 0 });
-    });
-
-    it('leaves the stock alone when removeStock is false', async () => {
-      const { stockUpdates } = setupPurchase();
-      await softDeleteTransactionAction('tx-1', false);
-      expect(stockUpdates).toEqual({});
-    });
+  it('returns the reason when the database fails', async () => {
+    setupRemoval({ message: 'rpc failed' });
+    expect(await softDeleteTransactionAction('tx-1', true)).toEqual({ error: 'rpc failed' });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 
 // ---------------------------------------------------------------------------
-// BUG-1.3 Fase 2 — deleteProductAction
+// deleteProductAction
 // ---------------------------------------------------------------------------
 
 describe('deleteProductAction', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('returns ok:true and revalidates paths on success', async () => {
-    const { revalidatePath } = await import('next/cache');
-    const rpc = vi.fn().mockResolvedValue({ error: null });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn(),
-      rpc,
-    } as any);
-
-    const result = await deleteProductAction('p-123');
-    expect(result.ok).toBe(true);
-    expect(rpc).toHaveBeenCalledWith('soft_delete_product', { p_id: 'p-123' });
+  it('hides the product and refreshes the screens', async () => {
+    setupSupabaseMock([{ data: [membership('hh-1')], error: null }]);
+    expect(await deleteProductAction('p-123')).toEqual({ ok: true });
     expect(revalidatePath).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePath).toHaveBeenCalledWith('/');
   });
 
-  it('returns ok:false with error message on rpc failure', async () => {
-    const rpc = vi.fn().mockResolvedValue({ error: { message: 'rpc delete error' } });
-
-    vi.mocked(createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } } }),
-      },
-      from: vi.fn(),
-      rpc,
-    } as any);
-
-    const result = await deleteProductAction('p-456');
-    expect(result.ok).toBe(false);
-    expect((result as any).error).toBe('rpc delete error');
+  it('returns ok:false with the reason when the database fails', async () => {
+    setupSupabaseMock([
+      { data: [membership('hh-1')], error: null },
+      { data: null, error: { message: 'update failed' } },
+    ]);
+    expect(await deleteProductAction('p-456')).toEqual({ ok: false, error: 'update failed' });
   });
 });
 
@@ -1473,7 +1209,7 @@ describe('updateManualTransactionAction', () => {
   };
 
   function setupUpdateMock({
-    transactionRow = { id: 'tx-1', household_id: 'hh-1', source: 'manual' } as Record<string, unknown> | null,
+    transactionRow = { id: 'tx-1', family_group_id: 'hh-1', source: 'manual' } as Record<string, unknown> | null,
     updateError = null as { message: string } | null,
   } = {}) {
     vi.mocked(createClient).mockResolvedValue({
@@ -1486,13 +1222,14 @@ describe('updateManualTransactionAction', () => {
           update: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
+          order: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
-            if (table === 'household_members') {
-              return Promise.resolve(resolve({ data: { household_id: 'hh-1' }, error: null }));
+            if (table === 'family_members') {
+              return Promise.resolve(resolve({ data: [membership('hh-1')], error: null }));
             }
-            if (table === 'shopping_transactions') {
+            if (table === 'purchases') {
               // First call: fetch (select/maybeSingle) → transactionRow
               // Second call: update → updateError
               if (qb._updateCalled) {
@@ -1521,7 +1258,7 @@ describe('updateManualTransactionAction', () => {
   });
 
   it('returns transaction_not_editable if source is not manual', async () => {
-    setupUpdateMock({ transactionRow: { id: 'tx-1', household_id: 'hh-1', source: 'ocr' } });
+    setupUpdateMock({ transactionRow: { id: 'tx-1', family_group_id: 'hh-1', source: 'ticket' } });
     const result = await updateManualTransactionAction('tx-1', validData);
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -1557,7 +1294,6 @@ describe('updateManualTransactionAction', () => {
   });
 
   it('calls revalidatePath on success', async () => {
-    const { revalidatePath } = await import('next/cache');
     setupUpdateMock();
     await updateManualTransactionAction('tx-1', validData);
     expect(revalidatePath).toHaveBeenCalledWith('/budget');
