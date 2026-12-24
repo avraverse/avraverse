@@ -5,9 +5,9 @@ export type BuildInfo = {
   readonly deployedAt: string;
 };
 
-/** "23 Dec 2026, 18:44", always in Spain time, summer or winter. */
-export const formatDeployTime = (deployedAt: string): string =>
-  new Intl.DateTimeFormat("en-GB", {
+/** "23 Dec 2026, 18:44" in the given language ("en" is written the British way), always in Spain time, summer or winter. */
+export const formatDeployTime = (deployedAt: string, locale = "en"): string =>
+  new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
     timeZone: "Europe/Madrid",
     day: "numeric",
     month: "short",

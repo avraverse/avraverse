@@ -7,6 +7,7 @@ import {
   UnknownStepError,
 } from "@avraverse/routines";
 import { renderContact } from "../contact";
+import { renderLanguageChoice } from "../language-choice";
 
 /** Turns a step word into its id ("Brush teeth" → "brush-teeth"). */
 const stepId = (word: string): string =>
@@ -157,7 +158,7 @@ export const renderEditRoutine = (
 
   const view = document.createElement("div");
   view.className = "edit-routine";
-  view.append(title, list, message, form, back, renderContact());
+  view.append(title, list, message, form, back, renderLanguageChoice(), renderContact());
   renderList();
   return view;
 };

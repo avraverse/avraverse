@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { t } from "@avraverse/platform/i18n";
-import { describe, expect, it } from "vitest";
+import { locales, setLocale, t, textIn } from "@avraverse/platform/i18n";
+import { afterEach, describe, expect, it } from "vitest";
 import { mountMyDay } from "./my-day";
 import { morningRoutine } from "./my-day/sample-routine";
 
@@ -22,38 +22,42 @@ const usedKeys = [
 
 const keepOrder = <T>(items: readonly T[]): T[] => [...items];
 
-describe("i18n: the real English locale", () => {
+afterEach(() => setLocale("en"));
+
+describe("i18n: the real locales", () => {
   it("finds the keys the app uses", () => {
     expect(usedKeys).toEqual(expect.arrayContaining(["myDay.progress", "editRoutine.purpose"]));
   });
 
-  it.each(usedKeys)("has a text for %s", (key) => {
-    expect(() => t(key)).not.toThrow();
+  it.each(usedKeys)("has a text for %s in every language", (key) => {
+    for (const locale of locales) expect(() => textIn(locale, key)).not.toThrow();
   });
 
-  it("renders the kids' view and the whole parent editor without a missing text", () => {
+  it.each(locales)("renders the kids' view and the whole parent editor in %s without a missing text", (locale) => {
+    setLocale(locale);
+    const wakeUp = t("sampleRoutine.wakeUp.word");
     const screen = document.createElement("div");
-    mountMyDay(screen, morningRoutine, (routine, stepId) => routine.complete(stepId), keepOrder);
+    mountMyDay(screen, morningRoutine(), (routine, stepId) => routine.complete(stepId), keepOrder);
 
     const forParents = Array.from(screen.querySelectorAll("button")).find(
-      (button) => button.textContent === "For parents",
+      (button) => button.textContent === t("myDay.forParents"),
     );
     expect(forParents).toBeDefined();
     forParents?.click();
 
     // A purpose that names its step, so the error message renders too.
     const purposeOfWakeUp = Array.from(screen.querySelectorAll("label"))
-      .find((label) => label.textContent?.startsWith("What Wake up is for"))
+      .find((label) => label.textContent?.startsWith(t("editRoutine.purposeOf", { word: wakeUp })))
       ?.querySelector("input");
     expect(purposeOfWakeUp).toBeDefined();
     if (!purposeOfWakeUp) return;
-    purposeOfWakeUp.value = "wake your body";
+    purposeOfWakeUp.value = `${wakeUp} your body`;
     purposeOfWakeUp.dispatchEvent(new Event("change", { bubbles: true }));
 
     const text = screen.textContent ?? "";
-    expect(text).toContain("Edit routine");
-    expect(text).toContain("What is it for? (optional)");
-    expect(text).toContain('"What is it for?" can\'t use the words of "Wake up"');
-    expect(text).not.toMatch(/\b(myDay|editRoutine)\.\w+/);
+    expect(text).toContain(t("editRoutine.title"));
+    expect(text).toContain(t("editRoutine.purpose"));
+    expect(text).toContain(t("editRoutine.errors.purposeNamesStep", { word: wakeUp }));
+    expect(text).not.toMatch(/\b(myDay|editRoutine|sampleRoutine|language)\.\w+/);
   });
 });
