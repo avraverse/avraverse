@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { logoutAction } from '../actions';
+import { useTranslate } from '@/i18n/client';
 
 export default function LogoutButton() {
+  const t = useTranslate();
   const [loading, setLoading] = useState(false);
 
   async function handleClick() {
@@ -22,7 +24,7 @@ export default function LogoutButton() {
         <polyline points="16 17 21 12 16 7" />
         <line x1="21" y1="12" x2="9" y2="12" />
       </svg>
-      <span>{loading ? 'Saliendo...' : 'Cerrar sesión'}</span>
+      <span>{loading ? t('Saliendo...') : t('Cerrar sesión')}</span>
     </button>
   );
 }

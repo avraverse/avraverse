@@ -20,7 +20,7 @@ export type Category = (typeof CATEGORIES)[number]['key'];
 
 const _categoryMap = new Map(CATEGORIES.map((c) => [c.key, c]));
 
-export function categoryLabel(key: Category): string {
+export function categoryLabel(key: Category): (typeof CATEGORIES)[number]['label'] {
   return _categoryMap.get(key)!.label;
 }
 

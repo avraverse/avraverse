@@ -3,28 +3,31 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import type { Translate } from '@/i18n';
+import { getTranslate } from '@/i18n/server';
 
 export type OnboardingState = { error: string } | undefined;
 
-const onboardingSchema = z.object({
+const onboardingSchema = (t: Translate) => z.object({
   name: z
     .string()
     .trim()
-    .min(1, { error: 'Ponele un nombre a tu hogar.' })
-    .max(80, { error: 'El nombre es demasiado largo (máximo 80 caracteres).' }),
+    .min(1, { error: t('Ponele un nombre a tu hogar.') })
+    .max(80, { error: t('El nombre es demasiado largo (máximo 80 caracteres).') }),
 });
 
 export async function createHouseholdAction(
   _prevState: OnboardingState,
   formData: FormData,
 ): Promise<OnboardingState> {
-  const parsed = onboardingSchema.safeParse({
+  const t = await getTranslate();
+  const parsed = onboardingSchema(t).safeParse({
     name: formData.get('name'),
   });
 
   if (!parsed.success) {
     const firstError =
-      parsed.error.flatten().fieldErrors.name?.[0] ?? 'Datos inválidos.';
+      parsed.error.flatten().fieldErrors.name?.[0] ?? t('Datos inválidos.');
     return { error: firstError };
   }
 
@@ -37,7 +40,7 @@ export async function createHouseholdAction(
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return { error: 'Tenés que iniciar sesión para continuar.' };
+    return { error: t('Tenés que iniciar sesión para continuar.') };
   }
 
   // Defense in depth: if the user already has a household, skip creation.
@@ -53,7 +56,7 @@ export async function createHouseholdAction(
 
   if (membershipError) {
     console.error('[onboarding] failed to check existing membership', membershipError);
-    return { error: 'No se pudo verificar tu hogar. Intentá de nuevo.' };
+    return { error: t('No se pudo verificar tu hogar. Intentá de nuevo.') };
   }
 
   if (existingMembership) {
@@ -71,7 +74,7 @@ export async function createHouseholdAction(
 
   if (rpcError || !householdId) {
     console.error('[onboarding] RPC create_household failed', rpcError);
-    return { error: 'No se pudo crear el hogar. Intentá de nuevo.' };
+    return { error: t('No se pudo crear el hogar. Intentá de nuevo.') };
   }
 
   redirect('/');

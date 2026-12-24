@@ -2,6 +2,7 @@
 
 import { useTransition, useState } from 'react';
 import { consumeProductAction } from '../actions';
+import { useTranslate } from '@/i18n/client';
 
 interface Props {
   productId: string;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function ConsumeButton({ productId, currentStock }: Props) {
+  const t = useTranslate();
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -18,7 +20,7 @@ export default function ConsumeButton({ productId, currentStock }: Props) {
     startTransition(async () => {
       const result = await consumeProductAction(productId);
       if (result.error) {
-        setErrorMsg(result.error ?? 'Error desconocido');
+        setErrorMsg(result.error ?? t('Error desconocido'));
         setTimeout(() => setErrorMsg(null), 3000);
       }
     });
@@ -30,7 +32,7 @@ export default function ConsumeButton({ productId, currentStock }: Props) {
         onClick={handleConsume}
         disabled={isPending || currentStock <= 0}
         className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-50"
-        aria-label="Consumir una unidad"
+        aria-label={t('Consumir una unidad')}
       >
         {isPending ? (
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent" />

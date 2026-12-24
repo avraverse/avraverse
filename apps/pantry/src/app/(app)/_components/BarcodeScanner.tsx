@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useBarcodeScanner } from '@/lib/barcode/use-barcode-scanner';
+import { useTranslate } from '@/i18n/client';
 
 interface Props {
   onScanned: (barcode: string) => void;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function BarcodeScanner({ onScanned, onClose }: Props) {
+  const t = useTranslate();
   const { videoRef, startScan, stopScan } = useBarcodeScanner(onScanned);
   const onCloseRef = useRef(onClose);
 
@@ -41,7 +43,7 @@ export default function BarcodeScanner({ onScanned, onClose }: Props) {
 
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className="h-60 w-60 rounded-lg border-2 border-white" />
-        <p className="mt-4 text-sm text-white">Apuntá la cámara al código de barras</p>
+        <p className="mt-4 text-sm text-white">{t('Apuntá la cámara al código de barras')}</p>
       </div>
 
       <div className="absolute bottom-8 left-0 right-0 flex justify-center">
@@ -50,7 +52,7 @@ export default function BarcodeScanner({ onScanned, onClose }: Props) {
           onClick={handleCancel}
           className="rounded-full bg-white px-8 py-3 font-medium text-black"
         >
-          Cancelar
+          {t('Cancelar')}
         </button>
       </div>
     </div>

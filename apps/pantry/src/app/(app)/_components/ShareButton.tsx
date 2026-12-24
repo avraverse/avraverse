@@ -1,19 +1,21 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslate } from '@/i18n/client';
 
 interface ShareButtonProps {
   text: string;
 }
 
 export default function ShareButton({ text }: ShareButtonProps) {
+  const t = useTranslate();
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Lista de la Compra - Family Pantry',
+          title: t('Lista de la Compra - Family Pantry'),
           text: text,
         });
       } catch (err) {
@@ -50,7 +52,7 @@ export default function ShareButton({ text }: ShareButtonProps) {
         <polyline points="16 6 12 2 8 6" />
         <line x1="12" y1="2" x2="12" y2="15" />
       </svg>
-      {copied ? '¡Copiado!' : 'Compartir Lista'}
+      {copied ? t('¡Copiado!') : t('Compartir Lista')}
     </button>
   );
 }

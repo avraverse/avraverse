@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ParsedTicketItem } from '@/lib/parsers/types';
+import { useTranslate } from '@/i18n/client';
 
 interface OcrResult {
   items: ParsedTicketItem[];
@@ -26,6 +27,7 @@ interface ParseTicketTextResponse {
 }
 
 export function useOcr(): OcrResult & OcrActions {
+  const t = useTranslate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function useOcr(): OcrResult & OcrActions {
         // parser is populated only when auto-detection matched (no hint was sent)
         detectedSupermarket = result.parser ?? null;
       } catch {
-        const err = 'Error al contactar el servidor. Intentá de nuevo.';
+        const err = t('Error al contactar el servidor. Intentá de nuevo.');
         setError(err);
         return { items: [], rawText: data.text, error: err, detectedSupermarket: null };
       }
@@ -88,7 +90,7 @@ export function useOcr(): OcrResult & OcrActions {
       setItems(parsed);
       return { items: parsed, rawText: data.text, error: null, detectedSupermarket };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error desconocido al procesar la imagen';
+      const msg = err instanceof Error ? err.message : t('Error desconocido al procesar la imagen');
       setError(msg);
       return { items: [], rawText: null, error: msg, detectedSupermarket: null };
     } finally {
@@ -99,7 +101,7 @@ export function useOcr(): OcrResult & OcrActions {
 
   async function retryWithHint(hint: string): Promise<{ items: ParsedTicketItem[]; error: string | null }> {
     if (!rawText) {
-      return { items: [], error: 'No hay texto OCR disponible para reintentar.' };
+      return { items: [], error: t('No hay texto OCR disponible para reintentar.') };
     }
 
     setIsProcessing(true);
@@ -120,7 +122,7 @@ export function useOcr(): OcrResult & OcrActions {
       const parsed = result.items ?? [];
 
       if (parsed.length === 0) {
-        const err = 'No se encontraron productos para este supermercado.';
+        const err = t('No se encontraron productos para este supermercado.');
         setError(err);
         return { items: [], error: err };
       }
@@ -128,7 +130,7 @@ export function useOcr(): OcrResult & OcrActions {
       setItems(parsed);
       return { items: parsed, error: null };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error al reintentar el análisis';
+      const msg = err instanceof Error ? err.message : t('Error al reintentar el análisis');
       setError(msg);
       return { items: [], error: msg };
     } finally {

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CATEGORIES, categoryLabel, type Category } from '@/lib/types';
 import type { Product, PriceHistoryEntry } from '@/lib/types';
 import { updateProductAction } from '../../../actions';
+import { useTranslate } from '@/i18n/client';
 
 interface Props {
   product: Product;
@@ -13,6 +14,7 @@ interface Props {
 }
 
 function SubmitButton({ disabled }: { disabled?: boolean }) {
+  const t = useTranslate();
   const { pending } = useFormStatus();
   return (
     <button
@@ -26,14 +28,15 @@ function SubmitButton({ disabled }: { disabled?: boolean }) {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
           </svg>
-          Guardando...
+          {t('Guardando...')}
         </>
-      ) : 'Guardar cambios'}
+      ) : t('Guardar cambios')}
     </button>
   );
 }
 
 export default function EditForm({ product, priceHistory = [] }: Props) {
+  const t = useTranslate();
   const router = useRouter();
   const [name, setName] = useState(product.name);
   const [selectedCategory, setSelectedCategory] = useState<Category>(product.category);
@@ -71,7 +74,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
 
       <div className="mb-4">
         <label htmlFor="edit-name" className="mb-1 block text-sm font-medium text-gray-700">
-          Nombre del producto
+          {t('Nombre del producto')}
         </label>
         <input
           id="edit-name"
@@ -86,7 +89,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
 
       <div className="mb-4">
         <label htmlFor="edit-brand" className="mb-1 block text-sm font-medium text-gray-700">
-          Marca
+          {t('Marca')}
         </label>
         <input
           id="edit-brand"
@@ -98,7 +101,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
       </div>
 
       <div className="mb-4">
-        <p className="mb-2 text-sm font-medium text-gray-700">Categoría</p>
+        <p className="mb-2 text-sm font-medium text-gray-700">{t('Categoría')}</p>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat.key;
@@ -114,7 +117,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
                     : 'bg-gray-100 text-gray-700'
                 }`}
               >
-                {categoryLabel(cat.key as Category)}
+                {t(categoryLabel(cat.key as Category))}
               </button>
             );
           })}
@@ -123,7 +126,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
 
       <div className="mb-4">
         <label htmlFor="edit-unit" className="mb-1 block text-sm font-medium text-gray-700">
-          Unidad
+          {t('Unidad')}
         </label>
         <input
           id="edit-unit"
@@ -135,11 +138,11 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
       </div>
 
       <div className="mb-4">
-        <p className="mb-2 text-sm font-medium text-gray-700">Stock actual</p>
+        <p className="mb-2 text-sm font-medium text-gray-700">{t('Stock actual')}</p>
         <div className="flex items-center gap-4">
           <button
             type="button"
-            aria-label="Decrementar cantidad actual"
+            aria-label={t('Decrementar cantidad actual')}
             onClick={() => setStock((s) => Math.max(0, s - 1))}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-xl font-bold text-gray-700"
           >
@@ -150,7 +153,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
           </span>
           <button
             type="button"
-            aria-label="Incrementar cantidad actual"
+            aria-label={t('Incrementar cantidad actual')}
             onClick={() => setStock((s) => s + 1)}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-xl font-bold text-gray-700"
           >
@@ -160,11 +163,11 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
       </div>
 
       <div className="mb-4">
-        <p className="mb-2 text-sm font-medium text-gray-700">Stock mínimo</p>
+        <p className="mb-2 text-sm font-medium text-gray-700">{t('Stock mínimo')}</p>
         <div className="flex items-center gap-4">
           <button
             type="button"
-            aria-label="Decrementar stock mínimo"
+            aria-label={t('Decrementar stock mínimo')}
             onClick={() => setMinStock((s) => Math.max(0, s - 1))}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-xl font-bold text-gray-700"
           >
@@ -175,7 +178,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
           </span>
           <button
             type="button"
-            aria-label="Incrementar stock mínimo"
+            aria-label={t('Incrementar stock mínimo')}
             onClick={() => setMinStock((s) => s + 1)}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-xl font-bold text-gray-700"
           >
@@ -186,7 +189,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
 
       <div className="mb-4">
         <label htmlFor="edit-price" className="mb-1 block text-sm font-medium text-gray-700">
-          Precio
+          {t('Precio')}
         </label>
         <input
           id="edit-price"
@@ -201,12 +204,12 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
 
       <div className="mb-6">
         <p className="mb-1 block text-sm font-medium text-gray-700">
-          Fecha de vencimiento <span className="font-normal text-gray-400">(opcional)</span>
+          {t('Fecha de vencimiento')} <span className="font-normal text-gray-400">{t('(opcional)')}</span>
         </p>
         <div className="flex gap-2">
           <input type="number" min={1} max={31} placeholder="DD" value={expiresDay} onChange={e => setExpiresDay(e.target.value)} className="w-16 rounded-lg border border-gray-300 px-2 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]" />
           <input type="number" min={1} max={12} placeholder="MM" value={expiresMonth} onChange={e => setExpiresMonth(e.target.value)} className="w-16 rounded-lg border border-gray-300 px-2 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]" />
-          <input type="number" min={2024} max={2099} placeholder="AAAA" value={expiresYear} onChange={e => setExpiresYear(e.target.value)} className="flex-1 rounded-lg border border-gray-300 px-2 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]" />
+          <input type="number" min={2024} max={2099} placeholder={t('AAAA')} value={expiresYear} onChange={e => setExpiresYear(e.target.value)} className="flex-1 rounded-lg border border-gray-300 px-2 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]" />
         </div>
         {expiresAt && <input type="hidden" name="expires_at" value={expiresAt} />}
       </div>
@@ -221,7 +224,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
           onClick={() => router.push('/')}
           className="flex-1 rounded-xl border border-gray-300 py-3 font-medium text-gray-700"
         >
-          Cancelar
+          {t('Cancelar')}
         </button>
         <SubmitButton disabled={!canSubmit} />
       </div>
@@ -229,7 +232,7 @@ export default function EditForm({ product, priceHistory = [] }: Props) {
 
     {priceHistory.length >= 2 && (
       <section className="mt-8">
-        <h2 className="mb-3 text-base font-semibold text-gray-800">Historial de precios</h2>
+        <h2 className="mb-3 text-base font-semibold text-gray-800">{t('Historial de precios')}</h2>
         <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
           {priceHistory.map((entry) => {
             const date = new Date(entry.recorded_at);

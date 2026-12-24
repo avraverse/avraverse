@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AddProductSheet from './AddProductSheet';
+import type { MessageKey } from '@/i18n';
+import { useTranslate } from '@/i18n/client';
 
 const SCAN_ICON = (
   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -53,9 +55,10 @@ const ACTIONS = [
     icon: ADD_ICON,
     type: 'sheet' as const,
   },
-] satisfies { id: string; label: string; icon: React.ReactNode; type: 'navigate' | 'sheet'; href?: string }[];
+] satisfies { id: string; label: MessageKey; icon: React.ReactNode; type: 'navigate' | 'sheet'; href?: string }[];
 
 export default function FabSpeedDial() {
+  const t = useTranslate();
   const router = useRouter();
   const [dialOpen, setDialOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -108,13 +111,13 @@ export default function FabSpeedDial() {
             >
               {/* Label pill */}
               <span className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-sm font-medium text-gray-800 shadow-md">
-                {action.label}
+                {t(action.label)}
               </span>
 
               {/* Icon button */}
               <button
                 type="button"
-                aria-label={action.label}
+                aria-label={t(action.label)}
                 onClick={() => handleActionClick(action)}
                 className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[var(--color-brand)] shadow-md active:scale-95"
               >
@@ -127,7 +130,7 @@ export default function FabSpeedDial() {
         {/* Main FAB */}
         <button
           type="button"
-          aria-label={dialOpen ? 'Cerrar menú' : 'Abrir menú de acciones'}
+          aria-label={dialOpen ? t('Cerrar menú') : t('Abrir menú de acciones')}
           aria-expanded={dialOpen}
           onClick={handleFabClick}
           className={`flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand)] text-2xl font-bold text-white shadow-lg transition-transform duration-200 ${

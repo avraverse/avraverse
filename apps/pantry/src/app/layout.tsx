@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Nunito } from 'next/font/google';
 import './globals.css';
+import { LocaleProvider } from '@/i18n/client';
+import { getLocale } from '@/i18n/server';
 import SWRegistration from './_components/SWRegistration';
 
 const nunito = Nunito({
@@ -23,11 +25,13 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+
   return (
-    <html lang="es" className={nunito.variable}>
+    <html lang={locale} className={nunito.variable}>
       <body className="font-sans bg-app text-foreground antialiased">
-        {children}
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
         <SWRegistration />
       </body>
     </html>

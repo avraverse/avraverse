@@ -2,6 +2,7 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { type ReactNode } from 'react';
+import { useTranslate } from '@/i18n/client';
 
 export const Dialog = RadixDialog.Root;
 
@@ -12,6 +13,7 @@ interface DialogContentProps {
 }
 
 export function DialogContent({ children, onClose, className }: DialogContentProps) {
+  const t = useTranslate();
   return (
     <RadixDialog.Portal>
       <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
@@ -20,7 +22,7 @@ export function DialogContent({ children, onClose, className }: DialogContentPro
       >
         {onClose && (
           <RadixDialog.Close
-            aria-label="Cerrar"
+            aria-label={t('Cerrar')}
             className="absolute right-4 top-4 text-gray-400 hover:text-gray-600"
           >
             ✕

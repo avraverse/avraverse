@@ -8,6 +8,7 @@ import { addProductAction } from '../actions';
 import { lookupBarcode } from '@/lib/barcode/open-food-facts';
 import { useBarcodeScanner } from '@/lib/barcode/use-barcode-scanner';
 import BarcodeScanner from './BarcodeScanner';
+import { useTranslate } from '@/i18n/client';
 
 interface AddProductSheetProps {
   open?: boolean;
@@ -15,6 +16,7 @@ interface AddProductSheetProps {
 }
 
 function SubmitButton({ disabled }: { disabled?: boolean }) {
+  const t = useTranslate();
   const { pending } = useFormStatus();
   return (
     <button
@@ -28,14 +30,15 @@ function SubmitButton({ disabled }: { disabled?: boolean }) {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
           </svg>
-          Guardando...
+          {t('Guardando...')}
         </>
-      ) : 'Guardar'}
+      ) : t('Guardar')}
     </button>
   );
 }
 
 export default function AddProductSheet({ open: openProp, onClose }: AddProductSheetProps = {}) {
+  const t = useTranslate();
   const router = useRouter();
   const isControlled = openProp !== undefined;
   const [openInternal, setOpenInternal] = useState(false);
@@ -142,7 +145,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
       {!isControlled && (
         <button
           type="button"
-          aria-label="Agregar producto"
+          aria-label={t('Agregar producto')}
           onClick={() => setOpenInternal(true)}
           className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand)] text-2xl font-bold text-white shadow-lg"
         >
@@ -155,7 +158,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
           <button
             type="button"
             className="fixed inset-0 bg-black/40"
-            aria-label="Cerrar"
+            aria-label={t('Cerrar')}
             onClick={handleClose}
           />
 
@@ -174,7 +177,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
 
               {autoSaveCountdown !== null && (
                 <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between rounded-t-2xl bg-[var(--color-brand)] px-4 py-2 text-white">
-                  <span className="text-sm font-medium">Guardando automáticamente...</span>
+                  <span className="text-sm font-medium">{t('Guardando automáticamente...')}</span>
                   <span className="text-2xl font-bold">{autoSaveCountdown}</span>
                 </div>
               )}
@@ -186,11 +189,11 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
                     onClick={() => setScannerOpen(true)}
                     className="mb-3 flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700"
                   >
-                    📷 Escanear código
+                    {t('📷 Escanear código')}
                   </button>
                 )}
                 <label htmlFor="product-name" className="mb-1 block text-sm font-medium text-gray-700">
-                  Nombre del producto
+                  {t('Nombre del producto')}
                 </label>
                 <input
                   id="product-name"
@@ -205,7 +208,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
 
               <div className="mb-4">
                 <label htmlFor="product-brand" className="mb-1 block text-sm font-medium text-gray-700">
-                  Marca <span className="font-normal text-gray-400">(opcional)</span>
+                  {t('Marca')} <span className="font-normal text-gray-400">{t('(opcional)')}</span>
                 </label>
                 <input
                   id="product-brand"
@@ -213,13 +216,13 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
                   type="text"
                   value={brand}
                   onChange={(e) => setBrand(e.target.value)}
-                  placeholder="Marca (opcional)"
+                  placeholder={t('Marca (opcional)')}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]"
                 />
               </div>
 
               <div className="mb-4">
-                <p className="mb-2 text-sm font-medium text-gray-700">Categoría</p>
+                <p className="mb-2 text-sm font-medium text-gray-700">{t('Categoría')}</p>
                 <div className="flex flex-wrap gap-2">
                   {CATEGORIES.map((cat) => {
                     const isSelected = selectedCategory === cat.key;
@@ -235,7 +238,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
                             : 'bg-gray-100 text-gray-700'
                         }`}
                       >
-                        {categoryLabel(cat.key as Category)}
+                        {t(categoryLabel(cat.key as Category))}
                       </button>
                     );
                   })}
@@ -243,11 +246,11 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
               </div>
 
               <div className="mb-4">
-                <p className="mb-2 text-sm font-medium text-gray-700">Cantidad inicial</p>
+                <p className="mb-2 text-sm font-medium text-gray-700">{t('Cantidad inicial')}</p>
                 <div className="flex items-center gap-4">
                   <button
                     type="button"
-                    aria-label="Decrementar cantidad"
+                    aria-label={t('Decrementar cantidad')}
                     onClick={() => setStock((s) => Math.max(1, s - 1))}
                     className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-xl font-bold text-gray-700"
                   >
@@ -258,7 +261,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
                   </span>
                   <button
                     type="button"
-                    aria-label="Incrementar cantidad"
+                    aria-label={t('Incrementar cantidad')}
                     onClick={() => setStock((s) => s + 1)}
                     className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-xl font-bold text-gray-700"
                   >
@@ -269,7 +272,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
 
               <div className="mb-4">
                 <label htmlFor="product-price" className="mb-1 block text-sm font-medium text-gray-700">
-                  Precio <span className="font-normal text-gray-400">(opcional)</span>
+                  {t('Precio')} <span className="font-normal text-gray-400">{t('(opcional)')}</span>
                 </label>
                 <input
                   id="product-price"
@@ -286,7 +289,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
 
               <div className="mb-6">
                 <p className="mb-1 block text-sm font-medium text-gray-700">
-                  Fecha de vencimiento <span className="font-normal text-gray-400">(opcional)</span>
+                  {t('Fecha de vencimiento')} <span className="font-normal text-gray-400">{t('(opcional)')}</span>
                 </p>
                 <input
                   type="date"
@@ -306,7 +309,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
                   onClick={handleClose}
                   className="flex-1 rounded-xl border border-gray-300 py-3 font-medium text-gray-700"
                 >
-                  Cancelar
+                  {t('Cancelar')}
                 </button>
                 <SubmitButton disabled={!canSubmit} />
               </div>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { deleteProductAction } from '../actions';
+import { useTranslate } from '@/i18n/client';
 
 interface Props {
   productId: string;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function DeleteProductButton({ productId, productName }: Props) {
+  const t = useTranslate();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,9 +41,9 @@ export default function DeleteProductButton({ productId, productName }: Props) {
         type="button"
         onClick={() => { setError(null); setOpen(true); }}
         className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-        aria-label="Eliminar"
+        aria-label={t('Eliminar')}
       >
-        Eliminar
+        {t('Eliminar')}
       </button>
 
       {open && (
@@ -52,9 +54,9 @@ export default function DeleteProductButton({ productId, productName }: Props) {
         >
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
             <p className="mb-2 text-base font-semibold">
-              {`\u00BFEliminar ${productName}?`}
+              {t('¿Eliminar {name}?', { name: productName })}
             </p>
-            <p className="mb-5 text-sm text-gray-500">No se puede deshacer.</p>
+            <p className="mb-5 text-sm text-gray-500">{t('No se puede deshacer.')}</p>
             {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
             <div className="flex gap-3">
               <button
@@ -62,7 +64,7 @@ export default function DeleteProductButton({ productId, productName }: Props) {
                 onClick={() => setOpen(false)}
                 className="flex-1 rounded-xl border border-gray-300 py-3 font-medium text-gray-700"
               >
-                Cancelar
+                {t('Cancelar')}
               </button>
               <button
                 type="button"
@@ -76,9 +78,9 @@ export default function DeleteProductButton({ productId, productName }: Props) {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
                     </svg>
-                    Eliminando...
+                    {t('Eliminando...')}
                   </>
-                ) : 'Eliminar'}
+                ) : t('Eliminar')}
               </button>
             </div>
           </div>

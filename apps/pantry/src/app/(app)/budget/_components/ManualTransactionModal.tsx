@@ -13,8 +13,10 @@ import {
   type ShoppingTransaction,
   type ShoppingTransactionTag,
 } from '@/lib/types';
+import type { MessageKey } from '@/i18n';
+import { useTranslate } from '@/i18n/client';
 
-const TAG_LABELS: Record<ShoppingTransactionTag, string> = {
+const TAG_LABELS: Record<ShoppingTransactionTag, MessageKey> = {
   mensual: 'Mensual',
   semanal: 'Semanal',
   diaria: 'Diaria',
@@ -37,6 +39,7 @@ export default function ManualTransactionModal({
   mode,
   transaction,
 }: ManualTransactionModalProps) {
+  const t = useTranslate();
   const initialTag: ShoppingTransactionTag =
     mode === 'edit' && transaction?.tag ? transaction.tag : DEFAULT_TAG;
 
@@ -53,7 +56,7 @@ export default function ManualTransactionModal({
       ? transaction.transaction_date
       : today;
 
-  const title = mode === 'edit' ? 'Editar gasto manual' : 'Registrar gasto manual';
+  const title = mode === 'edit' ? t('Editar gasto manual') : t('Registrar gasto manual');
   const isPending = mode === 'edit' ? isEditPending : isCreatePending;
   const errorMessage = mode === 'edit' ? editError : createState.error;
 
@@ -111,7 +114,7 @@ export default function ManualTransactionModal({
           <div className="flex gap-2">
             <div className="flex w-28 shrink-0 flex-col gap-1">
               <label htmlFor="modal-amount" className="text-xs font-medium text-gray-600">
-                Monto
+                {t('Monto')}
               </label>
               <input
                 id="modal-amount"
@@ -128,13 +131,13 @@ export default function ManualTransactionModal({
 
             <div className="flex flex-1 flex-col gap-1">
               <label htmlFor="modal-description" className="text-xs font-medium text-gray-600">
-                Descripción (opcional)
+                {t('Descripción (opcional)')}
               </label>
               <input
                 id="modal-description"
                 name="description"
                 type="text"
-                placeholder="Ej: Farmacia"
+                placeholder={t('Ej: Farmacia')}
                 defaultValue={defaultDescription}
                 className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
               />
@@ -142,22 +145,22 @@ export default function ManualTransactionModal({
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-gray-600">Tipo de compra</span>
-            <div role="group" aria-label="Tipo de compra" className="flex flex-wrap gap-2">
-              {SHOPPING_TRANSACTION_TAGS.map((t) => {
-                const selected = tag === t;
+            <span className="text-xs font-medium text-gray-600">{t('Tipo de compra')}</span>
+            <div role="group" aria-label={t('Tipo de compra')} className="flex flex-wrap gap-2">
+              {SHOPPING_TRANSACTION_TAGS.map((option) => {
+                const selected = tag === option;
                 const className = selected
                   ? 'rounded-lg border border-[var(--color-brand)] bg-[var(--color-brand)] px-3 py-1.5 text-xs font-semibold text-white'
                   : 'rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700';
                 return (
                   <button
-                    key={t}
+                    key={option}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => setTag(t)}
+                    onClick={() => setTag(option)}
                     className={className}
                   >
-                    {TAG_LABELS[t]}
+                    {t(TAG_LABELS[option])}
                   </button>
                 );
               })}
@@ -168,7 +171,7 @@ export default function ManualTransactionModal({
           <div className="flex items-end gap-2">
             <div className="flex flex-1 flex-col gap-1">
               <label htmlFor="modal-date" className="text-xs font-medium text-gray-600">
-                Fecha
+                {t('Fecha')}
               </label>
               <input
                 id="modal-date"
@@ -185,8 +188,8 @@ export default function ManualTransactionModal({
               className="rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
             >
               {isPending
-                ? mode === 'edit' ? 'Guardando...' : 'Registrando...'
-                : mode === 'edit' ? 'Guardar' : 'Registrar'}
+                ? mode === 'edit' ? t('Guardando...') : t('Registrando...')
+                : mode === 'edit' ? t('Guardar') : t('Registrar')}
             </button>
           </div>
         </form>

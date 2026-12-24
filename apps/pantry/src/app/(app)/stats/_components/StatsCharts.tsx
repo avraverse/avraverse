@@ -12,6 +12,7 @@ import {
   Cell,
   Legend,
 } from 'recharts';
+import { useTranslate } from '@/i18n/client';
 
 const BRAND = '#FF6B35';
 const BRAND_2 = '#F7931E';
@@ -41,15 +42,16 @@ interface Props {
 }
 
 export default function StatsCharts({ topProducts, byCategory }: Props) {
+  const t = useTranslate();
   return (
     <div className="space-y-8">
       {/* Top 5 más consumidos */}
       <section className="rounded-[var(--radius-card)] bg-white p-5 shadow-[var(--shadow-card)]">
         <h2 className="mb-4 text-base font-bold text-[var(--color-foreground)]">
-          Top 5 más consumidos
+          {t('Top 5 más consumidos')}
         </h2>
         {topProducts.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">Sin datos de consumo aún</p>
+          <p className="py-6 text-center text-sm text-gray-400">{t('Sin datos de consumo aún')}</p>
         ) : (
           <ResponsiveContainer width="100%" height={200}>
             <BarChart
@@ -70,7 +72,7 @@ export default function StatsCharts({ topProducts, byCategory }: Props) {
                 contentStyle={{ borderRadius: 8, fontSize: 12 }}
                 cursor={{ fill: '#FFF0E6' }}
               />
-              <Bar dataKey="total" name="Consumido" fill={BRAND} radius={[0, 4, 4, 0]} />
+              <Bar dataKey="total" name={t('Consumido')} fill={BRAND} radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -79,10 +81,10 @@ export default function StatsCharts({ topProducts, byCategory }: Props) {
       {/* Consumo por categoría */}
       <section className="rounded-[var(--radius-card)] bg-white p-5 shadow-[var(--shadow-card)]">
         <h2 className="mb-4 text-base font-bold text-[var(--color-foreground)]">
-          Consumo por categoría
+          {t('Consumo por categoría')}
         </h2>
         {byCategory.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-400">Sin datos de consumo aún</p>
+          <p className="py-6 text-center text-sm text-gray-400">{t('Sin datos de consumo aún')}</p>
         ) : (
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
@@ -107,7 +109,7 @@ export default function StatsCharts({ topProducts, byCategory }: Props) {
               </Pie>
               <Tooltip
                 contentStyle={{ borderRadius: 8, fontSize: 12 }}
-                formatter={(value) => [value ?? 0, 'Consumido']}
+                formatter={(value) => [value ?? 0, t('Consumido')]}
               />
               <Legend wrapperStyle={{ fontSize: 12 }} />
             </PieChart>

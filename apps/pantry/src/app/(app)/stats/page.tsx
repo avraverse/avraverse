@@ -3,10 +3,12 @@ import { CATEGORIES, isLowStock } from '@/lib/types';
 import StatsCharts from './_components/StatsCharts';
 import { PageHeader } from '@/app/(app)/_components/PageHeader';
 import StatCard from '@/components/StatCard';
+import { getTranslate } from '@/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
 export default async function StatsPage() {
+  const t = await getTranslate();
   const supabase = await createClient();
 
   const {
@@ -87,7 +89,7 @@ export default async function StatsPage() {
     categoryTotals.set(cat, (categoryTotals.get(cat) ?? 0) + log.qty);
   }
 
-  const categoryLabelMap = new Map(CATEGORIES.map((c) => [c.key, c.label]));
+  const categoryLabelMap = new Map(CATEGORIES.map((c) => [c.key, t(c.label)]));
   const byCategory = Array.from(categoryTotals.entries())
     .map(([key, total]) => ({
       category: categoryLabelMap.get(key as never) ?? key,
@@ -99,14 +101,14 @@ export default async function StatsPage() {
     <main className="mx-auto max-w-[480px] px-5 py-8">
       <PageHeader
         breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
-        title="Estadísticas"
+        title={t('Estadísticas')}
       />
 
       {/* Summary cards */}
       <div className="mb-8 grid grid-cols-3 gap-3">
-        <StatCard label="Total productos" value={totalProducts} />
-        <StatCard label="Stock bajo" value={lowStockCount} emphasis="orange" />
-        <StatCard label="Consumos este mes" value={consumptionsThisMonth ?? 0} />
+        <StatCard label={t('Total productos')} value={totalProducts} />
+        <StatCard label={t('Stock bajo')} value={lowStockCount} emphasis="orange" />
+        <StatCard label={t('Consumos este mes')} value={consumptionsThisMonth ?? 0} />
       </div>
 
       {/* Charts (client component) */}

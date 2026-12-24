@@ -2,12 +2,14 @@
 
 import { useTransition, useState } from 'react';
 import { restockProductAction } from '../actions';
+import { useTranslate } from '@/i18n/client';
 
 interface Props {
   productId: string;
 }
 
 export default function RestockButton({ productId }: Props) {
+  const t = useTranslate();
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -15,7 +17,7 @@ export default function RestockButton({ productId }: Props) {
     startTransition(async () => {
       const result = await restockProductAction(productId);
       if (result.error) {
-        setErrorMsg(result.error ?? 'Error desconocido');
+        setErrorMsg(result.error ?? t('Error desconocido'));
         setTimeout(() => setErrorMsg(null), 3000);
       }
     });
@@ -27,7 +29,7 @@ export default function RestockButton({ productId }: Props) {
         onClick={handleRestock}
         disabled={isPending}
         className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-50"
-        aria-label="Agregar una unidad"
+        aria-label={t('Agregar una unidad')}
       >
         {isPending ? (
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent" />
