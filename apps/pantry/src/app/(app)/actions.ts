@@ -100,8 +100,8 @@ export async function consumeProductAction(productId: string): Promise<ActionRes
   const t = await getTranslate();
   if (!productId) return { error: t('ID del producto es obligatorio.') };
   try {
-    const { supabase, userId, familyGroupId, ports } = await openFamilyPantry();
-    const notifier = new PushLowStockNotifier(supabase, userId, t);
+    const { supabase, familyGroupId, ports } = await openFamilyPantry();
+    const notifier = new PushLowStockNotifier(supabase, familyGroupId, t);
     await consumeItem({ ...ports, notifier }, familyGroupId, productId);
   } catch (error) {
     return { error: errorMessage(error, t) };

@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "supabase"
   # Imported Next.js app with its own lockfile until its migration (ROADMAP Phase 2).
   - "!apps/pantry"
 

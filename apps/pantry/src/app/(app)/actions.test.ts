@@ -42,6 +42,7 @@ const mockQueryBuilder: any = {
   then: mockThen,
 };
 
+const mockRpc = vi.fn();
 const mockFrom = vi.fn().mockReturnValue(mockQueryBuilder);
 
 function setupSupabaseMock(user: object | null = { id: 'user-1' }) {
@@ -50,6 +51,7 @@ function setupSupabaseMock(user: object | null = { id: 'user-1' }) {
       getUser: vi.fn().mockResolvedValue({ data: { user } }),
     },
     from: mockFrom,
+    rpc: mockRpc,
   } as any);
 }
 
@@ -481,15 +483,17 @@ describe('consumeProductAction — additional branches', () => {
   }
   const subscription = { endpoint: 'https://push.example/1', p256dh: 'key', auth: 'secret' };
 
-  it('sends a push to the signed-in person when the stock drops below the minimum', async () => {
+  it('sends a push to the family when the stock drops below the minimum', async () => {
     consumeFrom({ current_stock: 2, min_stock: 2 });
-    mockThen.mockImplementationOnce((resolve) => resolve({ data: [subscription], error: null }));
+    mockRpc.mockResolvedValue({ data: [subscription], error: null });
     sendNotification.mockResolvedValue({ statusCode: 201 });
 
     expect(await consumeProductAction('p-1')).toEqual({});
     await Promise.all(afterResponse);
 
-    expect(mockQueryBuilder.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(mockRpc).toHaveBeenCalledWith('family_push_subscriptions', {
+      p_family_group_id: 'hh-1',
+    });
     expect(sendNotification).toHaveBeenCalledOnce();
     const [target, payload] = sendNotification.mock.calls[0];
     expect(target).toEqual({
@@ -506,8 +510,7 @@ describe('consumeProductAction — additional branches', () => {
   it('still consumes the product when the push cannot be sent', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     consumeFrom({ current_stock: 2, min_stock: 2 });
-    mockThen.mockImplementationOnce((resolve) =>
-      resolve({ data: null, error: { message: 'no table' } }));
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'no function' } });
 
     expect(await consumeProductAction('p-1')).toEqual({});
     await expect(Promise.all(afterResponse)).resolves.toBeDefined();

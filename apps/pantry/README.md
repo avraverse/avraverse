@@ -4,7 +4,7 @@ A home inventory app: stock, shopping list, ticket import, budget and statistics
 
 ## Status
 
-- **There is no database setup in this folder yet, so you cannot log in or save anything.** The app expects a Supabase project with the tables and functions described in `src/lib/database.types.ts`. The migrations for a new database are the next step.
+- **There is no database setup in this folder yet, so you cannot log in or save anything.** The app expects a Supabase project with the tables and functions described in `src/lib/database.types.ts`. The new database is written in [`supabase`](../../supabase/README.md), with new names, and this app does not use it yet.
 - The rules, use cases and storage live in [`packages/pantry`](../../packages/pantry/README.md), in the layers from `CLAUDE.md`. The screens are still the original ones and will be rebuilt on the shared base later.
 - The screens use the names of the database columns. `src/lib/pantry/screen-data.ts` turns the domain types into them, and goes away with these screens.
 
@@ -16,11 +16,6 @@ The app is in Spanish and English. It starts in the browser's language, or in En
 - Client components get `t` from `useTranslate()` (`src/i18n/client.tsx`); pages and server actions from `await getTranslate()` (`src/i18n/server.ts`).
 - Saved data is never translated: product names, units, shops, and the keys of categories and types of purchase. The ticket parsers read Spanish tickets in both languages.
 - This app is outside the pnpm workspace, so it cannot import `@avraverse/platform/i18n` yet.
-
-## Rules for the new database
-
-- `create_household(p_name)` creates a household and makes the signed-in user (`auth.uid()`) its owner. Only signed-in users may run it.
-- Every table needs row level security scoped to the household.
 
 ## Run it
 
