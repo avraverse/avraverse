@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import html from "../../../../apps/workout/index.html?raw";
 
 type Vec = [number, number, number];
-type Pose = { kb: number; handWorld: number; lHand: Vec; rHand: Vec };
+type Pose = { kb: number; spinePitch: number; handWorld: number; lHand: Vec; rHand: Vec };
 type Skeleton = Record<string, Vec>;
 type Move = { p: number; low?: boolean; eval(u: number, cyc: number, rev: boolean): Pose };
-type Custom = { mobEx: string[]; animalEx: string[]; animalSec: number; animalRest: number };
+type Custom = { mobEx: string[]; animalEx: string[]; animalSec: number; animalRest: number; strengthEx: string[]; strengthRounds: number };
 
 /** The workout is one static page, so its data and its pose maths are read from the script in it. */
 const between = (start: string, end: string) => {
@@ -17,11 +17,14 @@ const between = (start: string, end: string) => {
 const app = new Function(
   `${between("const DEFAULT_CUSTOM = {", "let CFG = ")}
    ${between("const V = {", "/* Camera & interactive orbit state */")}
-   return { DEFAULT_CUSTOM, normCustom, ANIMAL_POOL, ANIM, buildSkeleton };`,
+   return { DEFAULT_CUSTOM, normCustom, ANIMAL_POOL, STRENGTH_POOL, KB_POOL, ARMS_POOL, ANIM, buildSkeleton };`,
 )() as {
   DEFAULT_CUSTOM: Custom;
   normCustom(raw: unknown): Custom;
   ANIMAL_POOL: [string, string][];
+  STRENGTH_POOL: string[][];
+  KB_POOL: string[][];
+  ARMS_POOL: string[][];
   ANIM: Record<string, Move>;
   buildSkeleton(pose: Pose): Skeleton;
 };
@@ -110,5 +113,52 @@ describe("Animal Moves", () => {
         expect(step / (p / frames.length), `${name}: ${part}`).toBeLessThan(150);
       }
     });
+  });
+});
+
+describe("Full-Body Strength", () => {
+  const strength = app.DEFAULT_CUSTOM.strengthEx;
+
+  it("trains hips, legs, back and shoulders, in that order", () => {
+    expect(strength).toEqual(["Deadlift", "Goblet Squat", "Bent-over Row", "Reverse Lunge", "Press"]);
+  });
+
+  it("offers the same exercises in every kettlebell routine, each with its own animation and letter", () => {
+    const pool = app.STRENGTH_POOL.map(([name]) => name ?? "");
+    expect(new Set(pool).size).toBe(pool.length);
+    expect(new Set(app.STRENGTH_POOL.map(([, chip]) => chip)).size).toBe(pool.length);
+    // R and r stand for the rests in the list of steps
+    expect(app.STRENGTH_POOL.map(([, chip]) => chip)).not.toContain("R");
+    expect(pool.filter((name) => !app.ANIM[name])).toEqual([]);
+    for (const other of [app.KB_POOL, app.ARMS_POOL]) {
+      expect(other.map(([name]) => name).sort()).toEqual([...pool].sort());
+    }
+  });
+
+  it("gives older saved settings the new routine", () => {
+    const saved = app.normCustom({ armsRounds: 4 });
+    expect(saved.strengthEx).toEqual(strength);
+    expect(saved.strengthRounds).toBe(app.DEFAULT_CUSTOM.strengthRounds);
+  });
+
+  it.each(strength)("%s holds the kettlebell with both hands, above the floor", (name) => {
+    for (const pose of poses(name)) {
+      expect(pose.kb).toBe(1);
+      const skeleton = app.buildSkeleton(pose);
+      const [left, right] = [joint(skeleton, "lHand"), joint(skeleton, "rHand")];
+      expect(Math.hypot(...left.map((v, i) => v - (right[i] ?? 0)))).toBeLessThan(22);
+      // The bottom of the bell is 26 cm from the grip
+      const lowest = joint(skeleton, "kbGrip")[1] + Math.min(0, joint(skeleton, "kbDirW")[1]) * 26;
+      expect(lowest, name).toBeGreaterThan(0);
+      for (const part of ["lKnee", "rKnee", "lAnkle", "rAnkle"]) {
+        expect(joint(skeleton, part)[1], `${name}: ${part}`).toBeGreaterThan(4);
+      }
+    }
+  });
+
+  it("brings the deadlift down to the floor, and keeps the back still in the row", () => {
+    const grips = poses("Deadlift").map((pose) => joint(app.buildSkeleton(pose), "kbGrip")[1]);
+    expect(Math.min(...grips)).toBeLessThan(33);
+    expect(new Set(poses("Bent-over Row").map((pose) => pose.spinePitch)).size).toBe(1);
   });
 });
