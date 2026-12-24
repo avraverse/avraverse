@@ -195,7 +195,7 @@ describe("a helper", () => {
     expect(await count(helper, "family_groups")).toBe(0);
   });
 
-  it("gets no notifications for the family, and cannot reach its browsers", async () => {
+  it("can notify the adults, but gets no notifications and cannot turn theirs off", async () => {
     await help("kitchen");
     const save = ({ run }: Person, endpoint: string) =>
       run("select save_push_subscription($1, 'key', 'secret')", [endpoint]);
@@ -203,7 +203,9 @@ describe("a helper", () => {
     await save(helper, "helper-phone");
     const browsers = "select endpoint from family_push_subscriptions($1)";
     expect(await ana.run(browsers, [anaFamily])).toEqual([{ endpoint: "ana-phone" }]);
-    expect(await helper.run(browsers, [anaFamily])).toEqual([]);
+    // When a helper uses the last of something, the adults hear about it.
+    expect(await helper.run(browsers, [anaFamily])).toEqual([{ endpoint: "ana-phone" }]);
+    expect(await berta.run(browsers, [anaFamily])).toEqual([]);
     const forget = "select forget_push_subscriptions($1, '{ana-phone,helper-phone}')";
     await helper.run(forget, [anaFamily]);
     expect(await count(ana, "push_subscriptions")).toBe(1);
