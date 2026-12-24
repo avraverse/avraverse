@@ -1,0 +1,14 @@
+{
+  "name": "Escaping Letters",
+  "short_name": "Escaping Letters",
+  "description": "A word game for kids: help the letters escape in the right order.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f1e8",
+  "theme_color": "#2f7d6d",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

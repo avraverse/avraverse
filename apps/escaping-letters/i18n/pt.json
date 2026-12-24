@@ -1,0 +1,61 @@
+{
+  "name": "Português",
+  "speech": "pt-PT",
+  "ui": {
+    "title": "Escaping Letters",
+    "how": "Toque nos bichinhos na ordem da palavra. Cada um sai para o lado que olha, se o caminho estiver livre.",
+    "level": "Nível",
+    "next": "Próximo",
+    "retry": "Tentar de novo",
+    "wrong": "Essa letra ainda não!",
+    "blocked": "Tem alguém no caminho. Libere primeiro!",
+    "trap": "Quase! Tente a outra",
+    "win": "Muito bem! Você escreveu",
+    "lost": "Sem corações. Vamos de novo!",
+    "lang": "Idioma",
+    "privacy": "Este jogo não recolhe dados pessoais. O progresso fica só neste dispositivo.",
+    "speak": "Ouvir"
+  },
+  "words": [
+    {
+      "word": "livro",
+      "emoji": "📚"
+    },
+    {
+      "word": "gato",
+      "emoji": "🐱"
+    },
+    {
+      "word": "flor",
+      "emoji": "🌸"
+    },
+    {
+      "word": "sapato",
+      "emoji": "👞"
+    },
+    {
+      "word": "barco",
+      "emoji": "⛵"
+    },
+    {
+      "word": "girafa",
+      "emoji": "🦒"
+    },
+    {
+      "word": "raposa",
+      "emoji": "🦊"
+    },
+    {
+      "word": "zebra",
+      "emoji": "🦓"
+    },
+    {
+      "word": "bolo",
+      "emoji": "🎂"
+    },
+    {
+      "word": "bola",
+      "emoji": "⚽"
+    }
+  ]
+}
