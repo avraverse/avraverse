@@ -2,7 +2,7 @@
 
 A family app, built in public by a dad and developer in Spain.
 
-Avraverse is a small universe of apps for children and their parents. Daily routines, help in the kitchen, and little learning games are meant to live together in one installable app. The name comes from *avra* ("I create as I speak") and *verse* (universe).
+Avraverse is a small universe of apps for children and their parents. Daily routines, help in the kitchen, and little learning games each get a small app that works on its own, and a main Avraverse app will later bring them together. The name comes from *avra* ("I create as I speak") and *verse* (universe).
 
 Kid-friendly, private by default, and no ads. Spanish is the reference language.
 
