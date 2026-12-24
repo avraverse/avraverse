@@ -5,7 +5,6 @@ import theme from "@avraverse/platform/ui/theme.css?raw";
 import { afterEach, describe, expect, it } from "vitest";
 import myDayIcon from "../../web/public/icon.svg?raw";
 import workoutIcon from "../../workout/icon.svg?raw";
-import escapingLettersIcon from "../../escaping-letters/icons/icon.svg?raw";
 import { type AppEntry, apps } from "./apps";
 import css from "./home.css?raw";
 import { renderHome } from "./home";
@@ -78,7 +77,6 @@ describe("the look of the home screen", () => {
   it.each([
     ["my-day", myDayIcon],
     ["workout", workoutIcon],
-    ["escaping-letters", escapingLettersIcon],
   ])("shows the same icon as the %s app itself", (name, original) => {
     expect(iconCopies[`../public/app-icons/${name}.svg`]).toBe(original);
   });

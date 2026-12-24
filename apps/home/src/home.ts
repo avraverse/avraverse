@@ -16,11 +16,6 @@ const element = <K extends keyof HTMLElementTagNameMap>(
 };
 
 const renderIcon = (icon: string): HTMLElement => {
-  if (!icon.startsWith("/")) {
-    const emoji = element("span", "app-card__icon app-card__icon--emoji", icon);
-    emoji.setAttribute("aria-hidden", "true");
-    return emoji;
-  }
   const image = element("img", "app-card__icon");
   image.src = icon;
   image.alt = "";

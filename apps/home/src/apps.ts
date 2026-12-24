@@ -6,7 +6,7 @@ export type AppEntry = {
   /** Read when the screen is drawn, because some names change with the language. */
   readonly name: () => string;
   readonly about: () => string;
-  /** The app's own icon ("/app-icons/..."), or an emoji until it has one. */
+  /** The app's own icon, from `public/app-icons/`. */
   readonly icon: string;
   readonly audience: "family" | "grownUps";
   /** Missing until the app is online; its card then says it is not ready yet. */
@@ -27,21 +27,21 @@ export const apps: readonly AppEntry[] = [
     id: "escaping-letters",
     name: () => appNames.escapingLetters,
     about: () => t("home.apps.escapingLetters.about"),
-    icon: "/app-icons/escaping-letters.svg",
+    icon: "/app-icons/escaping-letters.png",
     audience: "family",
   },
   {
     id: "exam-practice",
     name: () => t("home.apps.examPractice.name"),
     about: () => t("home.apps.examPractice.about"),
-    icon: "📝",
+    icon: "/app-icons/exam-practice.png",
     audience: "family",
   },
   {
     id: "family-pantry",
     name: () => appNames.familyPantry,
     about: () => t("home.apps.familyPantry.about"),
-    icon: "🥫",
+    icon: "/app-icons/family-pantry.png",
     audience: "family",
   },
   {

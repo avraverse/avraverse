@@ -20,7 +20,7 @@ There is no parental gate on the cards, because they only open our own apps. Any
 2. Use it as the app's `url` in `src/apps.ts`.
 3. Update the list of links in `src/home.test.ts`.
 
-To add a new app, add an entry to `src/apps.ts`, its texts under `home.apps` in every `packages/platform/i18n/locales/<lang>.json`, and its icon in `public/app-icons/` and in `public/sw.js`. An emoji works until the app has an icon.
+To add a new app, add an entry to `src/apps.ts`, its texts under `home.apps` in every `packages/platform/i18n/locales/<lang>.json`, and its icon in `public/app-icons/` and in `public/sw.js`.
 
 ## Languages
 

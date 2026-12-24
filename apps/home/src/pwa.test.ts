@@ -33,7 +33,13 @@ const publicPng = (name: string): string => {
   return match[1];
 };
 
+const appIcons = Object.keys(import.meta.glob("../public/app-icons/*"));
+
 describe("Avraverse PWA", () => {
+  it("has the icon file of every card", () => {
+    for (const { icon } of apps) expect(appIcons).toContain(`../public${icon}`);
+  });
+
   it("names the installable app after the brand", () => {
     const manifest = JSON.parse(manifestText) as {
       name: string;
@@ -94,7 +100,7 @@ describe("Avraverse PWA", () => {
     expect(worker).toContain('const CACHE_NAME = "avraverse-home-v1"');
     expect(worker).toContain("/manifest.webmanifest");
     expect(worker).toContain("networkFirst");
-    for (const { icon } of apps) if (icon.startsWith("/")) expect(worker).toContain(`"${icon}"`);
+    for (const { icon } of apps) expect(worker).toContain(`"${icon}"`);
     expect(headers).toContain("/sw.js");
     expect(headers).toContain("Cache-Control: no-cache");
     expect(headers).toContain("/manifest.webmanifest");

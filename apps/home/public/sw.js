@@ -10,7 +10,9 @@ const PRECACHE = [
   "/apple-touch-icon.png",
   "/favicon.ico",
   "/app-icons/my-day.svg",
-  "/app-icons/escaping-letters.svg",
+  "/app-icons/escaping-letters.png",
+  "/app-icons/exam-practice.png",
+  "/app-icons/family-pantry.png",
   "/app-icons/workout.svg",
 ];
 
