@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@avraverse/family':
+        specifier: link:../../packages/family
+        version: link:../../packages/family
       '@avraverse/pantry':
         specifier: link:../../packages/pantry
         version: link:../../packages/pantry

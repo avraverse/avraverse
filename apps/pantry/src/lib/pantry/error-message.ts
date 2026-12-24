@@ -1,3 +1,4 @@
+import { StorageError as FamilyStorageError } from '@avraverse/family';
 import { PantryError, StorageError, type PantryErrorCode } from '@avraverse/pantry';
 import type { MessageKey, Translate } from '@/i18n';
 import { AccessError } from './session';
@@ -24,6 +25,6 @@ const MESSAGES: Record<PantryErrorCode | AccessError['code'], MessageKey> = {
 /** The text for an error the family can understand. Throws any other error again. */
 export function errorMessage(error: unknown, t: Translate): string {
   if (error instanceof PantryError || error instanceof AccessError) return t(MESSAGES[error.code]);
-  if (error instanceof StorageError) return error.message;
+  if (error instanceof StorageError || error instanceof FamilyStorageError) return error.message;
   throw error;
 }

@@ -8,9 +8,10 @@ import { useTranslate } from '@/i18n/client';
 
 interface Props {
   products: Product[];
+  isHelper?: boolean;
 }
 
-export default function ProductFilters({ products }: Props) {
+export default function ProductFilters({ products, isHelper }: Props) {
   const t = useTranslate();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
@@ -107,7 +108,7 @@ export default function ProductFilters({ products }: Props) {
         ))}
       </div>
 
-      <ProductList products={filtered} />
+      <ProductList products={filtered} isHelper={isHelper} />
     </div>
   );
 }

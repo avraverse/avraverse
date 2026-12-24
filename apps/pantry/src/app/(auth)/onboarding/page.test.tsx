@@ -1,3 +1,4 @@
+import { membership } from '@/test/membership';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import OnboardingPage from './page';
 import { createClient } from '@/lib/supabase/server';
@@ -10,19 +11,18 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/supabase/server');
 
-const mockMaybeSingle = vi.fn();
+const mockMemberships = vi.fn();
 
 const mockQueryBuilder = {
   select: vi.fn().mockReturnThis(),
   eq: vi.fn().mockReturnThis(),
-  limit: vi.fn().mockReturnThis(),
-  maybeSingle: mockMaybeSingle,
+  order: mockMemberships,
 };
 
 const mockFrom = vi.fn().mockReturnValue(mockQueryBuilder);
 
-function buildSupabaseMock(user: object | null, membershipData: object | null) {
-  mockMaybeSingle.mockResolvedValue({ data: membershipData });
+function buildSupabaseMock(user: object | null, memberships: object[] | null) {
+  mockMemberships.mockResolvedValue({ data: memberships });
   vi.mocked(createClient).mockResolvedValue({
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user } }),
@@ -41,10 +41,10 @@ describe('OnboardingPage', () => {
   });
 
   it('redirects to / if user already has a household membership', async () => {
-    buildSupabaseMock({ id: 'user-1' }, { household_id: 'hh-1' });
+    buildSupabaseMock({ id: 'user-1' }, [membership('hh-1')]);
 
     await expect(OnboardingPage()).rejects.toThrow('NEXT_REDIRECT:/');
-    expect(mockFrom).toHaveBeenCalledWith('household_members');
+    expect(mockFrom).toHaveBeenCalledWith('family_members');
   });
 
   it('renders OnboardingForm if user has no household membership', async () => {

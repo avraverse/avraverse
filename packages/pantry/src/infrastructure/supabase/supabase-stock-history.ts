@@ -3,45 +3,33 @@ import type { StockHistory } from "../../application";
 import type { Consumption } from "../../domain";
 import { check } from "./check";
 
-/** Consumption and restocking share a table: a `type` of null means consumption. */
+/** Consumption and restocking share a table. The database functions write it. */
 export class SupabaseStockHistory implements StockHistory {
   constructor(private readonly supabase: SupabaseClient) {}
 
-  recordConsumption(itemId: string, quantity: number): Promise<void> {
-    return this.record(itemId, quantity, null);
-  }
-
-  recordRestock(itemId: string, quantity: number): Promise<void> {
-    return this.record(itemId, quantity, "restock");
-  }
-
   async consumptions(itemIds: readonly string[], since?: Date): Promise<Consumption[]> {
     const all = this.supabase
-      .from("consumption_logs")
-      .select("product_id, qty, date")
-      .in("product_id", itemIds)
-      .is("type", null);
-    const { data } = check(await (since ? all.gte("date", since.toISOString()) : all));
+      .from("stock_changes")
+      .select("item_id, quantity, changed_at")
+      .in("item_id", itemIds)
+      .eq("kind", "consumed");
+    const { data } = check(await (since ? all.gte("changed_at", since.toISOString()) : all));
     return (data ?? []).map((row) => ({
-      itemId: row.product_id,
-      quantity: Number(row.qty),
-      date: row.date,
+      itemId: row.item_id,
+      quantity: Number(row.quantity),
+      date: row.changed_at,
     }));
   }
 
-  async countConsumptions(since: Date): Promise<number> {
-    // The logs have no family group column: row level security keeps the other families' out.
+  async countConsumptions(familyGroupId: string, since: Date): Promise<number> {
     const { count } = check(
       await this.supabase
-        .from("consumption_logs")
+        .from("stock_changes")
         .select("id", { count: "exact", head: true })
-        .is("type", null)
-        .gte("created_at", since.toISOString()),
+        .eq("family_group_id", familyGroupId)
+        .eq("kind", "consumed")
+        .gte("changed_at", since.toISOString()),
     );
     return count ?? 0;
-  }
-
-  private async record(itemId: string, qty: number, type: "restock" | null): Promise<void> {
-    check(await this.supabase.from("consumption_logs").insert({ product_id: itemId, qty, type }));
   }
 }

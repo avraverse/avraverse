@@ -1,15 +1,16 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState } from 'react';
-import { loginAction, type LoginState } from './actions';
 import { useTranslate } from '@/i18n/client';
+import { type LoginState, signInWithGoogleAction } from './actions';
 
-const initialState: LoginState = undefined;
-
-export default function LoginForm() {
+/** `failed`: the person came back from Google without a session. */
+export default function LoginForm({ failed = false }: { failed?: boolean }) {
   const t = useTranslate();
-  const [state, formAction, pending] = useActionState(loginAction, initialState);
+  const [state, formAction, pending] = useActionState<LoginState>(
+    signInWithGoogleAction,
+    failed ? { error: t('No se pudo ingresar con Google. Intentá de nuevo.') } : undefined,
+  );
 
   return (
     <div className="rounded-[var(--radius-card)] bg-white p-8 shadow-[var(--shadow-card)]">
@@ -20,50 +21,10 @@ export default function LoginForm() {
         {t('Ingresá a tu cuenta para continuar.')}
       </p>
 
-      <form action={formAction} noValidate>
-        <div className="mb-4">
-          <label
-            htmlFor="email"
-            className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
-          >
-            {t('Email')}
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            aria-describedby={state?.error ? 'form-error' : undefined}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/20"
-            placeholder={t('vos@ejemplo.com')}
-          />
-        </div>
-
-        <div className="mb-6">
-          <label
-            htmlFor="password"
-            className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
-          >
-            {t('Contraseña')}
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            aria-describedby={state?.error ? 'form-error' : undefined}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/20"
-            placeholder="••••••••"
-          />
-        </div>
-
+      <form action={formAction}>
         {state?.error && (
           <p
-            id="form-error"
             role="alert"
-            aria-live="assertive"
             className="mb-4 rounded-lg border border-[var(--color-warn-border)] bg-red-50 px-4 py-2 text-sm text-[var(--color-warn-text)]"
           >
             {state.error}
@@ -75,19 +36,9 @@ export default function LoginForm() {
           disabled={pending}
           className="w-full rounded-[var(--radius-button)] bg-[var(--color-brand)] px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {pending ? t('Ingresando…') : t('Ingresar')}
+          {pending ? t('Ingresando…') : t('Continuar con Google')}
         </button>
       </form>
-
-      <p className="mt-6 text-center text-sm text-gray-500">
-        {t('¿No tenés cuenta?')}{' '}
-        <Link
-          href="/signup"
-          className="font-medium text-[var(--color-brand)] hover:underline"
-        >
-          {t('Registrate')}
-        </Link>
-      </p>
     </div>
   );
 }

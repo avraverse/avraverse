@@ -1,0 +1,19 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import LoginForm from './login-form';
+
+vi.mock('./actions', () => ({ signInWithGoogleAction: vi.fn() }));
+
+describe('LoginForm', () => {
+  it('has one way in, and no password', () => {
+    const { container } = render(<LoginForm />);
+    expect(screen.getByRole('button', { name: 'Continuar con Google' })).toBeEnabled();
+    expect(container.querySelector('input')).toBeNull();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says so when the person comes back from Google without a session', () => {
+    render(<LoginForm failed />);
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo ingresar con Google');
+  });
+});

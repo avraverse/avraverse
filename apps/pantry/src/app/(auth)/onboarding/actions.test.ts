@@ -15,34 +15,11 @@ import { createClient } from '@/lib/supabase/server';
 
 // ---------- mock primitives ----------
 
-const mockGetUser = vi.fn();
-const mockMaybeSingle = vi.fn();
 const mockRpc = vi.fn();
 
-const mockQueryBuilder = {
-  select: vi.fn().mockReturnThis(),
-  eq: vi.fn().mockReturnThis(),
-  limit: vi.fn().mockReturnThis(),
-  maybeSingle: mockMaybeSingle,
-};
-
-function setupSupabaseMock({
-  user = { id: 'user-1' } as object | null,
-  userError = null as object | null,
-  membershipData = null as object | null,
-  membershipError = null as object | null,
-  rpcData = 'hh-new' as string | null,
-  rpcError = null as object | null,
-} = {}) {
-  mockGetUser.mockResolvedValue({ data: { user }, error: userError });
-  mockMaybeSingle.mockResolvedValue({ data: membershipData, error: membershipError });
-  mockRpc.mockResolvedValue({ data: rpcData, error: rpcError });
-
-  vi.mocked(createClient).mockResolvedValue({
-    auth: { getUser: mockGetUser },
-    from: vi.fn().mockReturnValue(mockQueryBuilder),
-    rpc: mockRpc,
-  } as never);
+function setupSupabaseMock(rpcError: object | null = null) {
+  mockRpc.mockResolvedValue({ data: rpcError ? null : 'family-1', error: rpcError });
+  vi.mocked(createClient).mockResolvedValue({ rpc: mockRpc } as never);
 }
 
 function makeFormData(name: string): FormData {
@@ -85,84 +62,33 @@ describe('createHouseholdAction — validation', () => {
   });
 });
 
-describe('createHouseholdAction — auth guard', () => {
-  it('returns error when getUser returns no user', async () => {
-    setupSupabaseMock({ user: null });
-    const result = await createHouseholdAction(undefined, makeFormData('Mi Casa'));
-    expect(result).toEqual({ error: 'Tenés que iniciar sesión para continuar.' });
-  });
-
-  it('returns error when getUser returns an error', async () => {
-    setupSupabaseMock({ userError: { message: 'jwt expired' } });
-    const result = await createHouseholdAction(undefined, makeFormData('Mi Casa'));
-    expect(result).toEqual({ error: 'Tenés que iniciar sesión para continuar.' });
-  });
-});
-
-describe('createHouseholdAction — existing membership', () => {
-  it('redirects to / when user already has a household', async () => {
-    setupSupabaseMock({ membershipData: { household_id: 'hh-existing' } });
-
-    await expect(
-      createHouseholdAction(undefined, makeFormData('Mi Casa')),
-    ).rejects.toThrow('NEXT_REDIRECT:/');
-  });
-
-  it('returns error when membership check fails', async () => {
-    setupSupabaseMock({ membershipError: { message: 'db error' } });
-
-    const result = await createHouseholdAction(undefined, makeFormData('Mi Casa'));
-    expect(result).toEqual({ error: 'No se pudo verificar tu hogar. Intentá de nuevo.' });
-  });
-
-  it('does NOT call rpc when membership check fails', async () => {
-    setupSupabaseMock({ membershipError: { message: 'db error' } });
-    await createHouseholdAction(undefined, makeFormData('Mi Casa'));
-    expect(mockRpc).not.toHaveBeenCalled();
-  });
-});
-
-describe('createHouseholdAction — RPC / happy path', () => {
-  it('calls rpc create_household with the trimmed name only', async () => {
+describe('createHouseholdAction — creating the household', () => {
+  it('sends the trimmed name to the database and opens the app', async () => {
     setupSupabaseMock();
-
     await expect(
       createHouseholdAction(undefined, makeFormData('  Mi Casa  ')),
     ).rejects.toThrow('NEXT_REDIRECT:/');
-
-    expect(mockRpc).toHaveBeenCalledWith('create_household', {
-      p_name: 'Mi Casa',
-    });
-  });
-
-  it('redirects to / after successful household creation', async () => {
-    setupSupabaseMock();
-
-    await expect(
-      createHouseholdAction(undefined, makeFormData('Mi Casa')),
-    ).rejects.toThrow('NEXT_REDIRECT:/');
-  });
-
-  it('returns error when rpc returns an error', async () => {
-    setupSupabaseMock({ rpcError: { message: 'rpc failed' } });
-
-    const result = await createHouseholdAction(undefined, makeFormData('Mi Casa'));
-    expect(result).toEqual({ error: 'No se pudo crear el hogar. Intentá de nuevo.' });
-  });
-
-  it('returns error when rpc returns null householdId', async () => {
-    setupSupabaseMock({ rpcData: null });
-
-    const result = await createHouseholdAction(undefined, makeFormData('Mi Casa'));
-    expect(result).toEqual({ error: 'No se pudo crear el hogar. Intentá de nuevo.' });
+    expect(mockRpc).toHaveBeenCalledWith('create_family_group', { p_name: 'Mi Casa' });
   });
 
   it('accepts a name exactly 80 characters long (boundary)', async () => {
     setupSupabaseMock();
-    const maxName = 'a'.repeat(80);
-
     await expect(
-      createHouseholdAction(undefined, makeFormData(maxName)),
+      createHouseholdAction(undefined, makeFormData('a'.repeat(80))),
     ).rejects.toThrow('NEXT_REDIRECT:/');
+  });
+
+  it('says when the email may not start a household', async () => {
+    setupSupabaseMock({ message: 'email-not-allowed' });
+    const result = await createHouseholdAction(undefined, makeFormData('Mi Casa'));
+    expect(result).toEqual({ error: 'Acceso no autorizado.' });
+  });
+
+  it('returns error when the database fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    setupSupabaseMock({ message: 'rpc failed' });
+    const result = await createHouseholdAction(undefined, makeFormData('Mi Casa'));
+    expect(result).toEqual({ error: 'No se pudo crear el hogar. Intentá de nuevo.' });
+    consoleError.mockRestore();
   });
 });

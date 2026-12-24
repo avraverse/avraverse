@@ -7,6 +7,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${t('Ingresar')} — Family Pantry` };
 }
 
-export default function LoginPage() {
-  return <LoginForm />;
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  return <LoginForm failed={(await searchParams).error !== undefined} />;
 }

@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { loginAction } from '@/app/(auth)/login/actions';
+import { createHouseholdAction } from '@/app/(auth)/onboarding/actions';
 import ProductList from '@/app/(app)/_components/ProductList';
 import type { Product } from '@/lib/types';
 import { LocaleProvider } from './client';
@@ -44,9 +44,10 @@ describe('the app in English', () => {
       get: () => ({ name: 'avraverse.locale', value: 'en' }),
     } as unknown as Awaited<ReturnType<typeof cookies>>);
     const form = new FormData();
-    form.set('email', 'not an email');
-    form.set('password', '123456');
+    form.set('name', ' ');
 
-    expect(await loginAction(undefined, form)).toEqual({ error: 'Enter a valid email.' });
+    expect(await createHouseholdAction(undefined, form)).toEqual({
+      error: 'Give your household a name.',
+    });
   });
 });

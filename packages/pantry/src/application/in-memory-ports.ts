@@ -1,19 +1,19 @@
 import {
   type Budget,
+  type CalendarDate,
   type Consumption,
   PantryError,
   PantryItem,
   type PantryItemProps,
   type Purchase,
-  type PurchaseLine,
 } from "../domain";
 import type {
   BudgetRepository,
-  NewPurchaseLine,
   PantryItemRepository,
   PriceHistory,
   PurchaseRepository,
   StockHistory,
+  TicketLine,
 } from "./ports";
 import { StorageError } from "./storage-error";
 
@@ -44,11 +44,9 @@ export const inMemoryPorts = (start: { items?: PantryItem[]; purchases?: Purchas
   const stored = new Map((start.items ?? []).map((item) => [item.id, item]));
   const purchased = new Map((start.purchases ?? []).map((purchase) => [purchase.id, purchase]));
   const saved = {
-    restocks: [] as { itemId: string; quantity: number }[],
     consumptions: [] as Consumption[],
     prices: [] as { itemId: string; price: number }[],
-    tickets: [] as { total: number; lines: readonly NewPurchaseLine[] }[],
-    bought: new Map<string, PurchaseLine[]>(),
+    tickets: [] as { date: CalendarDate; lines: readonly TicketLine[] }[],
   };
 
   const items: PantryItemRepository = {
@@ -70,41 +68,37 @@ export const inMemoryPorts = (start: { items?: PantryItem[]; purchases?: Purchas
       const item = stored.get(id);
       if (item) stored.set(id, new PantryItem({ ...item, ...details }));
     },
-    async updateStock(_family, id, stock, price) {
-      guard("items.updateStock");
-      const item = stored.get(id);
-      if (item) stored.set(id, new PantryItem({ ...item, stock, price: price ?? item.price }));
+    async changeStock(id, quantity) {
+      guard("items.changeStock");
+      const item = stored.get(id)?.changeStock(quantity);
+      if (!item) throw new PantryError("item-not-found");
+      stored.set(id, item);
+      if (quantity < 0) {
+        saved.consumptions.push({ itemId: id, quantity: -quantity, date: new Date().toISOString() });
+      }
+      return item;
     },
     async remove(_family, ids) {
       for (const id of ids) stored.delete(id);
     },
-    async archive(id) {
-      guard("items.archive");
+    async archive(_family, id) {
       stored.delete(id);
     },
   };
 
   const history: StockHistory = {
-    async recordConsumption(itemId, quantity) {
-      guard("history.record");
-      saved.consumptions.push({ itemId, quantity, date: new Date().toISOString() });
-    },
-    async recordRestock(itemId, quantity) {
-      guard("history.record");
-      saved.restocks.push({ itemId, quantity });
-    },
     async consumptions(ids, since) {
       return saved.consumptions.filter(
         ({ itemId, date }) => ids.includes(itemId) && (!since || new Date(date) >= since),
       );
     },
-    async countConsumptions(since) {
+    async countConsumptions(_family, since) {
       return saved.consumptions.filter(({ date }) => new Date(date) >= since).length;
     },
   };
 
   const prices: PriceHistory = {
-    async record(itemId, price) {
+    async record(_family, itemId, price) {
       guard("prices.record");
       saved.prices.push({ itemId, price });
     },
@@ -135,9 +129,9 @@ export const inMemoryPorts = (start: { items?: PantryItem[]; purchases?: Purchas
       if (family !== FAMILY) return [];
       return [...purchased.values()].filter(({ date }) => from <= date && date <= to);
     },
-    async addTicket(_family, total, lines) {
-      guard("purchases.addTicket");
-      saved.tickets.push({ total, lines });
+    async importTicket(_family, date, lines) {
+      guard("purchases.importTicket");
+      saved.tickets.push({ date, lines });
     },
     async addManual() {},
     async updateManual(_family, id, expense) {
@@ -147,9 +141,8 @@ export const inMemoryPorts = (start: { items?: PantryItem[]; purchases?: Purchas
     async remove(id) {
       if (!purchased.delete(id)) throw new PantryError("purchase-not-found");
     },
-    async lines(id) {
-      guard("purchases.lines");
-      return saved.bought.get(id) ?? [];
+    async lines() {
+      return [];
     },
   };
 

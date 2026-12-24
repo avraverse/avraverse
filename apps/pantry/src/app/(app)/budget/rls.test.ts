@@ -5,6 +5,7 @@
  * calls an action using a budget/transaction belonging to household B, the mock
  * returns empty/null (simulating what Postgres RLS would return in production).
  */
+import { membership } from '@/test/membership';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   getBudgetSummaryAction,
@@ -39,7 +40,7 @@ function makeQueryBuilder(resolveValue: unknown): any {
 
 /**
  * Sets up a mock where every `from()` call returns a sequentially-resolved value.
- * Simulates RLS by returning empty/null when household_id doesn't match.
+ * Simulates RLS by returning empty/null when family_group_id doesn't match.
  */
 function setupSupabaseMock(userId: string, householdId: string, responses: unknown[]) {
   let callIndex = 0;
@@ -68,7 +69,7 @@ describe('T-016: RLS — getBudgetSummaryAction cross-household isolation', () =
     // User B is authenticated with their own household (hh-B).
     // RLS filters: the budgets query returns null because no budget belongs to hh-B.
     setupSupabaseMock('user-b', 'hh-B', [
-      { data: { household_id: 'hh-B' }, error: null }, // membership for user-B → hh-B
+      { data: [membership('hh-B')], error: null }, // membership for user-B → hh-B
       { data: null, error: null },                       // budgets query → RLS returns null (no budget for hh-B)
     ]);
 
@@ -80,11 +81,11 @@ describe('T-016: RLS — getBudgetSummaryAction cross-household isolation', () =
   });
 
   it('does not return household A budget when user belongs to household B', async () => {
-    // Even if we pass household_id of A to the query, RLS filters it out.
+    // Even if we pass family_group_id of A to the query, RLS filters it out.
     // This simulates the case where both households exist but user B has their own membership.
     setupSupabaseMock('user-b', 'hh-B', [
-      { data: { household_id: 'hh-B' }, error: null }, // membership → hh-B
-      // RLS: Postgres filters WHERE is_household_member(household_id) — returns null
+      { data: [membership('hh-B')], error: null }, // membership → hh-B
+      // RLS: Postgres filters WHERE is_household_member(family_group_id) — returns null
       { data: null, error: null },
     ]);
 
@@ -105,10 +106,10 @@ describe('T-016: RLS — getTransactionsForBudgetAction cross-household isolatio
 
   it('returns "Budget no encontrado" when user B requests a budget belonging to household A', async () => {
     // User B's membership is hh-B.
-    // The budget query for budget_id='budget-of-A' filtered by household_id='hh-B' → null (RLS).
+    // The budget query for budget_id='budget-of-A' filtered by family_group_id='hh-B' → null (RLS).
     setupSupabaseMock('user-b', 'hh-B', [
-      { data: { household_id: 'hh-B' }, error: null }, // membership → hh-B
-      { data: null, error: null },                       // budget lookup: .eq('household_id','hh-B') → null because budget belongs to hh-A
+      { data: [membership('hh-B')], error: null }, // membership → hh-B
+      { data: null, error: null },                       // budget lookup: .eq('family_group_id','hh-B') → null because budget belongs to hh-A
     ]);
 
     const result = await getTransactionsForBudgetAction('budget-of-A');
@@ -121,9 +122,9 @@ describe('T-016: RLS — getTransactionsForBudgetAction cross-household isolatio
   it('returns empty array when user B has a budget but no transactions match', async () => {
     // User B has their own budget but it has no transactions.
     setupSupabaseMock('user-b', 'hh-B', [
-      { data: { household_id: 'hh-B' }, error: null },
-      { data: { start_date: '2026-05-01', end_date: '2026-05-31' }, error: null },
-      // RLS on shopping_transactions: only returns rows with household_id = hh-B → empty
+      { data: [membership('hh-B')], error: null },
+      { data: { starts_on: '2026-05-01', ends_on: '2026-05-31' }, error: null },
+      // RLS on purchases: only returns rows with family_group_id = hh-B → empty
       { data: [], error: null },
     ]);
 
@@ -135,19 +136,19 @@ describe('T-016: RLS — getTransactionsForBudgetAction cross-household isolatio
 });
 
 // ---------------------------------------------------------------------------
-// T-016-C: getTransactionItemsAction — Transitive RLS via shopping_transactions
+// T-016-C: getTransactionItemsAction — Transitive RLS via purchases
 // ---------------------------------------------------------------------------
 
 describe('T-016: RLS — getTransactionItemsAction transitive isolation', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns empty array when user B requests items of a transaction from household A', async () => {
-    // getTransactionItemsAction queries transaction_items WHERE transaction_id = X.
-    // RLS policy on transaction_items uses subquery:
-    //   USING (transaction_id IN (SELECT id FROM shopping_transactions WHERE is_household_member(household_id)))
+    // getTransactionItemsAction queries purchase_lines WHERE transaction_id = X.
+    // RLS policy on purchase_lines uses subquery:
+    //   USING (transaction_id IN (SELECT id FROM purchases WHERE is_household_member(family_group_id)))
     // So if the transaction belongs to hh-A and user is from hh-B → Postgres returns [].
     setupSupabaseMock('user-b', 'hh-B', [
-      // transaction_items query → RLS subquery filters out items from hh-A → []
+      // purchase_lines query → RLS subquery filters out items from hh-A → []
       { data: [], error: null },
     ]);
 

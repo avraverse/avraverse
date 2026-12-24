@@ -1,51 +1,26 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
-import { createClient } from '@/lib/supabase/server';
-import type { Translate } from '@/i18n';
-import { isEmailAllowed } from '@/lib/auth/whitelist';
 import { getTranslate } from '@/i18n/server';
+import { createClient } from '@/lib/supabase/server';
 
 export type LoginState = { error: string } | undefined;
 
-const loginSchema = (t: Translate) => z.object({
-  email: z.email({ error: t('Ingresá un email válido.') }),
-  password: z.string().min(6, { error: t('La contraseña debe tener al menos 6 caracteres.') }),
-});
-
-export async function loginAction(
-  _prevState: LoginState,
-  formData: FormData,
-): Promise<LoginState> {
+/** Sends the person to Google, which sends them back to `/auth/callback`. */
+export async function signInWithGoogleAction(): Promise<LoginState> {
   const t = await getTranslate();
-  const parsed = loginSchema(t).safeParse({
-    email: formData.get('email'),
-    password: formData.get('password'),
-  });
-
-  if (!parsed.success) {
-    const firstError =
-      parsed.error.flatten().fieldErrors.email?.[0] ??
-      parsed.error.flatten().fieldErrors.password?.[0] ??
-      t('Datos inválidos.');
-    return { error: firstError };
-  }
-
-  if (!isEmailAllowed(parsed.data.email)) {
-    return { error: t('Acceso no autorizado.') };
-  }
-
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
+  const origin = (await headers()).get('origin');
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      // Supabase only goes back to the addresses on its own list.
+      redirectTo: `${origin}/auth/callback`,
+      // Family devices often have more than one account.
+      queryParams: { prompt: 'select_account' },
+    },
   });
-
-  if (error) {
-    return { error: t('Email o contraseña incorrectos.') };
-  }
-
-  // Onboarding page redirects to '/' if user already has a household.
-  redirect('/onboarding');
+  if (error || !data.url) return { error: t('No se pudo ingresar con Google. Intentá de nuevo.') };
+  redirect(data.url);
 }

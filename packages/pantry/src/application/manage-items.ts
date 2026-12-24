@@ -1,12 +1,6 @@
-import { type ItemDetails, type PantryItem, PantryError } from "../domain";
+import { type ItemDetails, isLowStock } from "../domain";
 import { bestEffort } from "./best-effort";
-import type {
-  LowStockNotifier,
-  NewItem,
-  PantryItemRepository,
-  PriceHistory,
-  StockHistory,
-} from "./ports";
+import type { LowStockNotifier, NewItem, PantryItemRepository, PriceHistory } from "./ports";
 
 /** Adds an item, and starts its price history when it has a price. */
 export const addItem = async (
@@ -15,7 +9,7 @@ export const addItem = async (
   item: NewItem,
 ): Promise<void> => {
   const id = await ports.items.add(familyGroupId, item);
-  if (id !== undefined && item.price > 0) await bestEffort(ports.prices.record(id, item.price));
+  if (item.price > 0) await bestEffort(ports.prices.record(familyGroupId, id, item.price));
 };
 
 /** Changes an item, and records its price when it is a new one. */
@@ -28,39 +22,20 @@ export const updateItem = async (
   const before = await ports.items.find(familyGroupId, itemId);
   await ports.items.update(familyGroupId, itemId, details);
   if (before && before.price !== details.price) {
-    await bestEffort(ports.prices.record(itemId, details.price));
+    await bestEffort(ports.prices.record(familyGroupId, itemId, details.price));
   }
-};
-
-const existingItem = async (
-  items: PantryItemRepository,
-  familyGroupId: string,
-  itemId: string,
-): Promise<PantryItem> => {
-  const item = await items.find(familyGroupId, itemId);
-  if (!item) throw new PantryError("item-not-found");
-  return item;
 };
 
 /** Uses up one unit, and warns the family when the item gets low. */
 export const consumeItem = async (
-  ports: { items: PantryItemRepository; history: StockHistory; notifier: LowStockNotifier },
-  familyGroupId: string,
+  ports: { items: PantryItemRepository; notifier: LowStockNotifier },
   itemId: string,
 ): Promise<void> => {
-  const item = (await existingItem(ports.items, familyGroupId, itemId)).consumeOne();
-  await ports.items.updateStock(familyGroupId, itemId, item.stock);
-  await bestEffort(ports.history.recordConsumption(itemId, 1));
-  if (item.isLowStock) ports.notifier.notify(item);
+  const item = await ports.items.changeStock(itemId, -1);
+  if (isLowStock(item)) ports.notifier.notify(item);
 };
 
 /** Puts one more unit in the pantry. */
-export const restockItem = async (
-  ports: { items: PantryItemRepository; history: StockHistory },
-  familyGroupId: string,
-  itemId: string,
-): Promise<void> => {
-  const item = (await existingItem(ports.items, familyGroupId, itemId)).restock(1);
-  await ports.items.updateStock(familyGroupId, itemId, item.stock);
-  await bestEffort(ports.history.recordRestock(itemId, 1));
+export const restockItem = async (items: PantryItemRepository, itemId: string): Promise<void> => {
+  await items.changeStock(itemId, 1);
 };

@@ -1,6 +1,6 @@
 # Family
 
-Who is in a family group, and who may do what. It has no screens and no app uses it yet; the login and the child profiles will live here too.
+Who is in a family group, and who may do what. It has no screens yet. `apps/pantry` uses it to know which home to open and what to show; the login and the child profiles will live here too.
 
 | Role | Who | Sees |
 |---|---|---|
@@ -16,7 +16,7 @@ The database enforces these rules ([`supabase/`](../../supabase/README.md)). The
 - `src/application` — the ports. A storage failure throws a `StorageError`.
 - `src/infrastructure/supabase` — the adapters.
 
-One person can help in one home and have their own family group, so an app asks for `memberships` and never assumes there is only one.
+One person can help in one home and have their own family group, so an app asks for `memberships` and never assumes there is only one. `mainMembership` picks which one to open first.
 
 ## Test
 

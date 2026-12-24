@@ -1,75 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { importTicket, type TicketLine } from "./import-ticket";
-import { anItem, FAMILY, inMemoryPorts } from "./in-memory-ports";
+import { importTicket } from "./import-ticket";
+import { FAMILY, inMemoryPorts } from "./in-memory-ports";
 
-const line = (name: string, qty: number, price: number): TicketLine => ({
-  name,
-  qty,
-  price,
-  category: "despensa",
-});
-const setUp = () => inMemoryPorts({ items: [anItem({ id: "milk", name: "Milk", stock: 1 })] });
+const now = new Date("2026-05-04T12:00:00Z");
+const milk = { name: "Milk", qty: 2, price: 1.5, category: "frescos" } as const;
 
+// What happens to the stock is tested against the real database, in `supabase/tests`.
 describe("importTicket", () => {
-  it("adds stock to a known item and creates the others", async () => {
-    const ports = setUp();
-    const result = await importTicket(ports, FAMILY, [line("MILK", 2, 1.5), line("Bread", 1, 1)]);
-    expect(result).toEqual({ imported: 2 });
-    expect(ports.stored.get("milk")).toMatchObject({ stock: 3, price: 1.5 });
-    expect(ports.stored.get("bread")).toMatchObject({ stock: 1, price: 1 });
-    expect(ports.saved.restocks).toEqual([
-      { itemId: "milk", quantity: 2 },
-      { itemId: "bread", quantity: 1 },
-    ]);
+  it("counts as a purchase of today and says how many lines it had", async () => {
+    const { purchases, saved } = inMemoryPorts();
+    expect(await importTicket(purchases, FAMILY, [milk, milk], now)).toBe(2);
+    expect(saved.tickets).toEqual([{ date: "2026-05-04", lines: [milk, milk] }]);
   });
 
-  it("adds up the same product on two lines of one ticket", async () => {
-    const ports = setUp();
-    await importTicket(ports, FAMILY, [line("Bread", 1, 1), line("Bread", 2, 1)]);
-    expect(ports.stored.get("bread")?.stock).toBe(3);
+  it("saves nothing when the ticket is empty", async () => {
+    const { purchases, saved } = inMemoryPorts();
+    expect(await importTicket(purchases, FAMILY, [], now)).toBe(0);
+    expect(saved.tickets).toEqual([]);
   });
 
-  it("counts the ticket as one purchase in the budget", async () => {
-    const ports = setUp();
-    await importTicket(ports, FAMILY, [line("Milk", 2, 75), line("Bread", 1, 120)]);
-    expect(ports.saved.tickets).toHaveLength(1);
-    expect(ports.saved.tickets[0]).toMatchObject({
-      total: 270,
-      lines: [
-        { itemId: "milk", total: 150 },
-        { itemId: "bread", total: 120 },
-      ],
-    });
+  it("leaves out the lines that are not products", async () => {
+    const { purchases, saved } = inMemoryPorts();
+    const lines = [
+      milk,
+      { ...milk, name: " " },
+      { ...milk, qty: 0 },
+      { ...milk, name: "Discount", price: -1 },
+      { ...milk, qty: Number.NaN },
+    ];
+    expect(await importTicket(purchases, FAMILY, lines, now)).toBe(1);
+    expect(saved.tickets).toEqual([{ date: "2026-05-04", lines: [milk] }]);
   });
 
-  it("skips the lines that cannot be saved", async () => {
-    const ports = setUp();
-    ports.failOn("items.add");
-    const result = await importTicket(ports, FAMILY, [line("Milk", 1, 1), line("Bread", 1, 1)]);
-    expect(result.imported).toBe(1);
-  });
-
-  it("saves no purchase when no line was saved", async () => {
-    const ports = setUp();
-    ports.failOn("items.add");
-    expect(await importTicket(ports, FAMILY, [line("Bread", 1, 1)])).toEqual({ imported: 0 });
-    expect(ports.saved.tickets).toEqual([]);
-  });
-
-  it("keeps the import when the purchase cannot be saved, and says why", async () => {
-    const ports = setUp();
-    ports.failOn("purchases.addTicket");
-    const result = await importTicket(ports, FAMILY, [line("Milk", 1, 1)]);
-    expect(result.imported).toBe(1);
-    expect(result.purchaseError).toBeInstanceOf(Error);
-  });
-
-  it("imports nothing when the family's items cannot be read, so none is duplicated", async () => {
-    const ports = setUp();
-    ports.failOn("items.list");
-    await expect(importTicket(ports, FAMILY, [line("Milk", 1, 1)])).rejects.toThrow(
-      "items.list failed",
+  it("fails as a whole when it cannot be saved", async () => {
+    const { purchases, failOn } = inMemoryPorts();
+    failOn("purchases.importTicket");
+    await expect(importTicket(purchases, FAMILY, [milk], now)).rejects.toThrow(
+      "purchases.importTicket failed",
     );
-    expect(ports.stored.size).toBe(1);
   });
 });

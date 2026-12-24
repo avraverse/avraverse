@@ -11,14 +11,12 @@ import {
   manualExpense,
   PantryError,
   planBudget,
-  removePurchase,
-  StockNotTakenOutError,
 } from '@avraverse/pantry';
 import { revalidatePath } from 'next/cache';
 import { getTranslate } from '@/i18n/server';
 import { errorMessage } from '@/lib/pantry/error-message';
 import { toBudgetSummary, toTransaction, toTransactionItem } from '@/lib/pantry/screen-data';
-import { openFamilyPantry, openPantry, openUserPantry } from '@/lib/pantry/session';
+import { openFamilyPantry, openUserPantry } from '@/lib/pantry/session';
 import type { BudgetSummary, ShoppingTransaction, TransactionItem } from '@/lib/types';
 
 // Server actions only read the form, call a use case of `@avraverse/pantry` and answer with a text.
@@ -111,7 +109,7 @@ export async function getTransactionItemsAction(
   }
 }
 
-export type SoftDeleteErrorCode = 'transaction_gone' | 'stock_update_failed';
+export type SoftDeleteErrorCode = 'transaction_gone';
 
 /** Removes a purchase and, with `removeStock`, takes what was bought in it out of the stock. */
 export async function softDeleteTransactionAction(
@@ -124,17 +122,9 @@ export async function softDeleteTransactionAction(
   }
 
   try {
-    const { familyGroupId, ports } = await openFamilyPantry();
-    await removePurchase(ports, familyGroupId, transactionId, { takeOutStock: removeStock });
+    const { ports } = await openFamilyPantry();
+    await ports.purchases.remove(transactionId, { takeOutStock: removeStock });
   } catch (error) {
-    if (error instanceof StockNotTakenOutError) {
-      return {
-        error: t('El gasto se eliminó, pero no se pudo descontar el stock de: {names}', {
-          names: error.itemNames.join(', '),
-        }),
-        code: 'stock_update_failed',
-      };
-    }
     if (error instanceof PantryError && error.code === 'purchase-not-found') {
       return {
         error: t('Este gasto ya no existe. Refrescá la pantalla.'),
@@ -193,14 +183,14 @@ export async function updateManualTransactionAction(
   return { ok: true };
 }
 
-/** Hides one product but keeps its history. The database function checks whose it is. */
+/** Hides one product but keeps its history. */
 export async function deleteProductAction(
   productId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const t = await getTranslate();
   try {
-    const ports = await openPantry();
-    await ports.items.archive(productId);
+    const { familyGroupId, ports } = await openFamilyPantry();
+    await ports.items.archive(familyGroupId, productId);
   } catch (error) {
     return { ok: false, error: errorMessage(error, t) };
   }

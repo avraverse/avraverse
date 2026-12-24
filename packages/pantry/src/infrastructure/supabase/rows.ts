@@ -6,80 +6,81 @@ import type {
   ItemDetails,
   Purchase,
   PurchaseLine,
+  PurchaseSource,
   PurchaseTag,
 } from "../../domain";
-import { DEFAULT_CURRENCY, PantryItem } from "../../domain";
+import { PantryItem } from "../../domain";
 
-// The tables keep their first names: a family group is a `household`, an item is a `product`
-// and a purchase is a `shopping_transaction`. Only this folder knows them.
+// The rows of the tables in `supabase/migrations`.
 
 /** Numeric columns may arrive as text. */
 type Numeric = number | string;
 
-export interface ProductRow {
+export interface ItemRow {
   id: string;
   name: string;
   brand: string | null;
   category: string;
   unit: string | null;
-  current_stock: Numeric;
+  stock: Numeric;
   min_stock: Numeric;
-  price: Numeric;
   barcode: string | null;
   expires_at: string | null;
   created_at: string;
+  /** Null when the item has no price. */
+  item_prices: { price: Numeric } | null;
 }
 
-export const itemFromRow = (row: ProductRow): PantryItem =>
+export const itemFromRow = (row: ItemRow): PantryItem =>
   new PantryItem({
     id: row.id,
     name: row.name,
     brand: row.brand,
     category: row.category as Category,
     unit: row.unit,
-    stock: Number(row.current_stock),
+    stock: Number(row.stock),
     minStock: Number(row.min_stock),
-    price: Number(row.price),
+    price: Number(row.item_prices?.price ?? 0),
     barcode: row.barcode,
     expiresAt: row.expires_at,
     addedAt: row.created_at,
   });
 
+/** All the details except the price, which has its own table. */
 export const rowFromDetails = (details: ItemDetails) => ({
   name: details.name,
   category: details.category,
-  current_stock: details.stock,
+  stock: details.stock,
   min_stock: details.minStock,
   brand: details.brand,
   unit: details.unit,
-  price: details.price,
   expires_at: details.expiresAt,
 });
 
 export interface BudgetRow {
   id: string;
   amount: Numeric;
-  period_type: string;
-  start_date: string;
-  end_date: string;
-  currency: string | null;
+  period: string;
+  starts_on: string;
+  ends_on: string;
+  currency: string;
 }
 
 export const budgetFromRow = (row: BudgetRow): Budget => ({
   id: row.id,
   amount: Number(row.amount),
-  period: row.period_type as BudgetPeriod,
-  startDate: row.start_date,
-  endDate: row.end_date,
-  currency: (row.currency as Currency | null) ?? DEFAULT_CURRENCY,
+  period: row.period as BudgetPeriod,
+  startDate: row.starts_on,
+  endDate: row.ends_on,
+  currency: row.currency as Currency,
 });
 
 export interface PurchaseRow {
   id: string;
   store_name: string | null;
-  total_amount: Numeric;
+  total: Numeric;
   item_count: number;
-  transaction_date: string;
+  purchased_on: string;
   source: string;
   tag: string | null;
 }
@@ -87,27 +88,27 @@ export interface PurchaseRow {
 export const purchaseFromRow = (row: PurchaseRow): Purchase => ({
   id: row.id,
   storeName: row.store_name,
-  total: Number(row.total_amount),
+  total: Number(row.total),
   itemCount: row.item_count,
-  date: row.transaction_date,
-  source: row.source === "manual" ? "manual" : "ticket",
+  date: row.purchased_on,
+  source: row.source as PurchaseSource,
   tag: row.tag as PurchaseTag | null,
 });
 
 export interface PurchaseLineRow {
   id: string;
-  product_id: string | null;
-  product_name: string;
+  item_id: string | null;
+  name: string;
   quantity: Numeric;
   unit_price: Numeric;
-  line_total: Numeric;
+  total: Numeric;
 }
 
 export const purchaseLineFromRow = (row: PurchaseLineRow): PurchaseLine => ({
   id: row.id,
-  itemId: row.product_id,
-  name: row.product_name,
+  itemId: row.item_id,
+  name: row.name,
   quantity: Number(row.quantity),
   unitPrice: Number(row.unit_price),
-  total: Number(row.line_total),
+  total: Number(row.total),
 });

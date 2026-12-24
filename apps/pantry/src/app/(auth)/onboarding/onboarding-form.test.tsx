@@ -6,6 +6,8 @@ vi.mock('./actions', () => ({
   createHouseholdAction: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('@/app/(app)/actions', () => ({ logoutAction: vi.fn() }));
+
 // Mutable ref so each test can control pending and state independently
 const mockUseActionState = vi.hoisted(() =>
   vi.fn().mockReturnValue([undefined, vi.fn(), false]),
@@ -74,5 +76,10 @@ describe('OnboardingForm', () => {
     render(<OnboardingForm />);
     const input = screen.getByLabelText(/nombre del hogar/i);
     expect(input).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('lets someone who chose the wrong account log out', () => {
+    render(<OnboardingForm />);
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeEnabled();
   });
 });

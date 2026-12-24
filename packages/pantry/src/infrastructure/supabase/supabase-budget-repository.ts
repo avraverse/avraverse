@@ -13,7 +13,7 @@ export class SupabaseBudgetRepository implements BudgetRepository {
       .from("budgets")
       .select("*")
       .eq("id", budgetId)
-      .eq("household_id", familyGroupId)
+      .eq("family_group_id", familyGroupId)
       .single();
     return error || !data ? undefined : budgetFromRow(data as BudgetRow);
   }
@@ -23,11 +23,11 @@ export class SupabaseBudgetRepository implements BudgetRepository {
       await this.supabase
         .from("budgets")
         .select("*")
-        .eq("household_id", familyGroupId)
+        .eq("family_group_id", familyGroupId)
         .eq("is_active", true)
-        .lte("start_date", day)
-        .gte("end_date", day)
-        .order("start_date", { ascending: false })
+        .lte("starts_on", day)
+        .gte("ends_on", day)
+        .order("starts_on", { ascending: false })
         .limit(1)
         .maybeSingle(),
     );
@@ -39,18 +39,18 @@ export class SupabaseBudgetRepository implements BudgetRepository {
       await this.supabase
         .from("budgets")
         .update({ is_active: false })
-        .eq("household_id", familyGroupId)
+        .eq("family_group_id", familyGroupId)
         .eq("is_active", true),
     );
     const { data } = check(
       await this.supabase
         .from("budgets")
         .insert({
-          household_id: familyGroupId,
+          family_group_id: familyGroupId,
           amount: plan.amount,
-          period_type: plan.period,
-          start_date: plan.startDate,
-          end_date: plan.endDate,
+          period: plan.period,
+          starts_on: plan.startDate,
+          ends_on: plan.endDate,
           is_active: true,
           currency: plan.currency,
         })

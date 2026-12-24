@@ -14,6 +14,8 @@ import { useLocale, useTranslate } from '@/i18n/client';
 
 interface Props {
   products: Product[];
+  /** A helper only changes how much there is. */
+  isHelper?: boolean;
 }
 
 function getExpiryStatus(expiresAt: string | null, t: Translate, locale: Locale) {
@@ -25,7 +27,7 @@ function getExpiryStatus(expiresAt: string | null, t: Translate, locale: Locale)
   return { label: t('Vence {date}', { date: new Date(expiresAt).toLocaleDateString(dateLocales[locale], { day: '2-digit', month: '2-digit' }) }), color: 'text-green-600 bg-green-50' };
 }
 
-export default function ProductList({ products }: Props) {
+export default function ProductList({ products, isHelper = false }: Props) {
   const t = useTranslate();
   const router = useRouter();
   const locale = useLocale();
@@ -98,18 +100,20 @@ export default function ProductList({ products }: Props) {
         </div>
       )}
 
-      <div className="mb-2 flex items-center gap-2">
-        <input
-          type="checkbox"
-          id="select-all"
-          checked={allSelected}
-          onChange={toggleAll}
-          className="h-4 w-4 rounded border-gray-300 text-[var(--color-brand)]"
-        />
-        <label htmlFor="select-all" className="text-xs text-gray-500 select-none cursor-pointer">
-          {allSelected ? t('Deseleccionar todos') : t('Seleccionar todos')}
-        </label>
-      </div>
+      {!isHelper && (
+        <div className="mb-2 flex items-center gap-2">
+          <input
+            type="checkbox"
+            id="select-all"
+            checked={allSelected}
+            onChange={toggleAll}
+            className="h-4 w-4 rounded border-gray-300 text-[var(--color-brand)]"
+          />
+          <label htmlFor="select-all" className="text-xs text-gray-500 select-none cursor-pointer">
+            {allSelected ? t('Deseleccionar todos') : t('Seleccionar todos')}
+          </label>
+        </div>
+      )}
 
       <ul className="mt-2 space-y-2">
         {products.map((product) => (
@@ -118,14 +122,16 @@ export default function ProductList({ products }: Props) {
             className="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm"
           >
             <div className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                data-product-id={product.id}
-                checked={selectedIds.has(product.id)}
-                onChange={() => toggleProduct(product.id)}
-                className="h-4 w-4 rounded border-gray-300 text-[var(--color-brand)]"
-                aria-label={t('Seleccionar {name}', { name: product.name })}
-              />
+              {!isHelper && (
+                <input
+                  type="checkbox"
+                  data-product-id={product.id}
+                  checked={selectedIds.has(product.id)}
+                  onChange={() => toggleProduct(product.id)}
+                  className="h-4 w-4 rounded border-gray-300 text-[var(--color-brand)]"
+                  aria-label={t('Seleccionar {name}', { name: product.name })}
+                />
+              )}
               <div>
                 <p className="font-medium">{product.name}</p>
                 {product.brand && (
@@ -160,14 +166,18 @@ export default function ProductList({ products }: Props) {
                   {t('stock bajo')}
                 </span>
               )}
-              <Link
-                href={`/products/${product.id}/edit`}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-brand)] hover:bg-blue-50"
-                aria-label={t('Editar {name}', { name: product.name })}
-              >
-                {t('Editar')}
-              </Link>
-              <DeleteProductButton productId={product.id} productName={product.name} />
+              {!isHelper && (
+                <>
+                  <Link
+                    href={`/products/${product.id}/edit`}
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-brand)] hover:bg-blue-50"
+                    aria-label={t('Editar {name}', { name: product.name })}
+                  >
+                    {t('Editar')}
+                  </Link>
+                  <DeleteProductButton productId={product.id} productName={product.name} />
+                </>
+              )}
             </div>
           </li>
         ))}

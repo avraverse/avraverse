@@ -24,15 +24,11 @@ export const POST = async (req: Request) => {
     return NextResponse.json({ error: 'Suscripción incompleta' }, { status: 400 });
   }
 
-  const { error } = await supabase.from('push_subscriptions').upsert(
-    {
-      user_id: user.id,
-      endpoint,
-      p256dh: keys.p256dh,
-      auth: keys.auth,
-    },
-    { onConflict: 'endpoint' },
-  );
+  const { error } = await supabase.rpc('save_push_subscription', {
+    p_endpoint: endpoint,
+    p_p256dh: keys.p256dh,
+    p_auth: keys.auth,
+  });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

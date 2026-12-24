@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { StorageError } from "../../application";
-import { itemDetails } from "../../domain";
+import { itemDetails, PantryError } from "../../domain";
 import { SupabaseBudgetRepository } from "./supabase-budget-repository";
 import { SupabasePantryItemRepository } from "./supabase-pantry-item-repository";
 import { SupabasePriceHistory } from "./supabase-price-history";
@@ -43,15 +43,15 @@ const supabaseWith = (...answers: Answer[]) => {
 };
 
 const failure: Answer = { error: { message: "permission denied" } };
-const productRow = {
+const itemRow = {
   id: "milk",
   name: "Milk",
   brand: null,
   category: "frescos",
   unit: "L",
-  current_stock: "2.5",
+  stock: "2.5",
   min_stock: 1,
-  price: "1.50",
+  item_prices: { price: "1.50" },
   barcode: null,
   expires_at: null,
   created_at: "2026-05-01T00:00:00Z",
@@ -69,79 +69,102 @@ const details = itemDetails({
 
 describe("SupabasePantryItemRepository", () => {
   it("reads the family's items, with numbers that arrive as text", async () => {
-    const { client, calls } = supabaseWith({ data: [productRow] });
+    const { client, calls } = supabaseWith({ data: [itemRow] });
     const [milk] = await new SupabasePantryItemRepository(client).list("family");
     expect(milk).toMatchObject({ id: "milk", stock: 2.5, minStock: 1, price: 1.5, unit: "L" });
-    expect(calls).toContainEqual(["eq", "household_id", "family"]);
+    expect(calls).toContainEqual(["eq", "family_group_id", "family"]);
   });
 
-  it("finds nothing when Supabase answers that there is no row", async () => {
+  it("leaves out the archived items", async () => {
+    const { client, calls } = supabaseWith({ data: [] }, {});
+    const items = new SupabasePantryItemRepository(client);
+    await items.list("family");
+    await items.find("family", "milk");
+    expect(calls.filter(([method]) => method === "is")).toEqual([
+      ["is", "archived_at", null],
+      ["is", "archived_at", null],
+    ]);
+  });
+
+  it("finds nothing when the id is not one", async () => {
     const { client } = supabaseWith(failure);
     expect(await new SupabasePantryItemRepository(client).find("family", "milk")).toBeUndefined();
   });
 
-  it("adds an item to the family and returns its id", async () => {
+  it("adds an item to the family, with its price, and returns its id", async () => {
     const { client, calls } = supabaseWith({ data: { id: "milk" } });
     const items = new SupabasePantryItemRepository(client);
     expect(await items.add("family", { ...details, barcode: "123" })).toBe("milk");
+    const inserted = calls.find(([method]) => method === "insert")?.[1];
+    expect(inserted).toMatchObject({ family_group_id: "family", stock: 2, barcode: "123" });
+    expect(inserted).not.toHaveProperty("price");
     expect(calls).toContainEqual([
-      "insert",
-      expect.objectContaining({ household_id: "family", current_stock: 2, barcode: "123" }),
+      "upsert",
+      { item_id: "milk", family_group_id: "family", price: 1.5 },
+      { onConflict: "item_id" },
     ]);
+  });
+
+  it("does not leave half an item when its price cannot be saved", async () => {
+    const { client, calls } = supabaseWith({ data: { id: "milk" } }, failure);
+    const items = new SupabasePantryItemRepository(client);
+    await expect(items.add("family", { ...details, barcode: null })).rejects.toThrow(StorageError);
+    expect(calls).toContainEqual(["delete"]);
+    expect(calls).toContainEqual(["in", "id", ["milk"]]);
   });
 
   it.each<[string, (items: SupabasePantryItemRepository) => Promise<unknown>]>([
     ["update", (items) => items.update("family", "milk", details)],
-    ["updateStock", (items) => items.updateStock("family", "milk", 3)],
+    ["archive", (items) => items.archive("family", "milk")],
     ["remove", (items) => items.remove("family", ["milk"])],
   ])("%s stays inside the family and reports a failure", async (_, change) => {
-    const { client, calls } = supabaseWith({}, failure);
-    const items = new SupabasePantryItemRepository(client);
-    await change(items);
-    expect(calls).toContainEqual(["eq", "household_id", "family"]);
-    await expect(change(items)).rejects.toThrow(new StorageError("permission denied"));
+    const { client, calls } = supabaseWith();
+    await change(new SupabasePantryItemRepository(client));
+    expect(calls).toContainEqual(["eq", "family_group_id", "family"]);
+    const failing = new SupabasePantryItemRepository(supabaseWith(failure).client);
+    await expect(change(failing)).rejects.toThrow(new StorageError("permission denied"));
   });
 
-  it("changes the price with the stock only when there is one", async () => {
-    const { client, calls } = supabaseWith();
+  it("changes the stock in one call and says how much is left", async () => {
+    const { client, calls } = supabaseWith({ data: itemRow });
     const items = new SupabasePantryItemRepository(client);
-    await items.updateStock("family", "milk", 3);
-    await items.updateStock("family", "milk", 4, 2);
-    expect(calls.filter(([method]) => method === "update")).toEqual([
-      ["update", { current_stock: 3 }],
-      ["update", { current_stock: 4, price: 2 }],
-    ]);
+    expect(await items.changeStock("milk", -1)).toEqual({
+      name: "Milk",
+      unit: "L",
+      stock: 2.5,
+      minStock: 1,
+    });
+    expect(calls).toEqual([["rpc", "change_stock", { p_item_id: "milk", p_quantity: -1 }]]);
   });
+
+  it.each(["item-not-found", "out-of-stock"] as const)(
+    "turns the database's %s into a pantry error",
+    async (code) => {
+      const { client } = supabaseWith({ error: { message: code } });
+      const items = new SupabasePantryItemRepository(client);
+      await expect(items.changeStock("milk", -1)).rejects.toThrow(new PantryError(code));
+    },
+  );
 });
 
 describe("SupabaseStockHistory", () => {
-  it("tells consumption from restocking by the type", async () => {
-    const { client, calls } = supabaseWith();
-    const history = new SupabaseStockHistory(client);
-    await history.recordConsumption("milk", 1);
-    await history.recordRestock("milk", 2);
-    expect(calls.filter(([method]) => method === "insert")).toEqual([
-      ["insert", { product_id: "milk", qty: 1, type: null }],
-      ["insert", { product_id: "milk", qty: 2, type: "restock" }],
-    ]);
-  });
-
   it("reads consumption only, from a date on when it is given", async () => {
-    const row = { product_id: "milk", qty: 2, date: "2026-05-04" };
+    const row = { item_id: "milk", quantity: "2", changed_at: "2026-05-04" };
     const { client, calls } = supabaseWith({ data: [row] }, { data: [] });
     const history = new SupabaseStockHistory(client);
     expect(await history.consumptions(["milk"], new Date("2026-05-01T00:00:00Z"))).toEqual([
       { itemId: "milk", quantity: 2, date: "2026-05-04" },
     ]);
-    expect(calls).toContainEqual(["is", "type", null]);
-    expect(calls).toContainEqual(["gte", "date", "2026-05-01T00:00:00.000Z"]);
+    expect(calls).toContainEqual(["eq", "kind", "consumed"]);
+    expect(calls).toContainEqual(["gte", "changed_at", "2026-05-01T00:00:00.000Z"]);
     await history.consumptions(["milk"]);
     expect(calls.filter(([method]) => method === "gte")).toHaveLength(1);
   });
 
-  it("counts without reading the rows", async () => {
-    const { client } = supabaseWith({ count: 7 });
-    expect(await new SupabaseStockHistory(client).countConsumptions(new Date())).toBe(7);
+  it("counts the family's consumption without reading the rows", async () => {
+    const { client, calls } = supabaseWith({ count: 7 });
+    expect(await new SupabaseStockHistory(client).countConsumptions("family", new Date())).toBe(7);
+    expect(calls).toContainEqual(["eq", "family_group_id", "family"]);
   });
 });
 
@@ -170,7 +193,7 @@ describe("SupabaseBudgetRepository", () => {
     const changes = calls.filter(([method]) => method === "update" || method === "insert");
     expect(changes).toEqual([
       ["update", { is_active: false }],
-      ["insert", expect.objectContaining({ is_active: true, end_date: "2026-06-01" })],
+      ["insert", expect.objectContaining({ is_active: true, ends_on: "2026-06-01" })],
     ]);
   });
 
@@ -187,10 +210,10 @@ describe("SupabasePurchaseRepository", () => {
   const purchaseRow = {
     id: "purchase",
     store_name: null,
-    total_amount: "12.30",
+    total: "12.30",
     item_count: 2,
-    transaction_date: "2026-05-04",
-    source: "ocr",
+    purchased_on: "2026-05-04",
+    source: "ticket",
     tag: null,
   };
 
@@ -201,20 +224,30 @@ describe("SupabasePurchaseRepository", () => {
     expect(purchase).toMatchObject({ source: "ticket", total: 12.3, date: "2026-05-04" });
   });
 
-  it("saves the lines of a ticket under its purchase", async () => {
-    const { client, calls } = supabaseWith({ data: { id: "purchase" } });
-    const line = { itemId: "milk", name: "Milk", quantity: 2, unitPrice: 1.5, total: 3 };
-    await new SupabasePurchaseRepository(client).addTicket("family", 3, [line]);
-    expect(calls).toContainEqual([
-      "insert",
-      [expect.objectContaining({ transaction_id: "purchase", product_id: "milk", line_total: 3 })],
+  it("sends a ticket in one call, so that it is saved whole or not at all", async () => {
+    const { client, calls } = supabaseWith({ data: "purchase" });
+    const line = { name: "Milk", qty: 2, price: 1.5, category: "frescos" } as const;
+    await new SupabasePurchaseRepository(client).importTicket("family", "2026-05-04", [line]);
+    expect(calls).toEqual([
+      [
+        "rpc",
+        "import_ticket",
+        {
+          p_family_group_id: "family",
+          p_purchased_on: "2026-05-04",
+          p_lines: [{ name: "Milk", category: "frescos", quantity: 2, unit_price: 1.5 }],
+        },
+      ],
     ]);
   });
 
   it("tells a purchase that is already gone from a storage failure", async () => {
-    const gone = { error: { message: "Transaction not found or not authorized" } };
+    const gone = { error: { message: "purchase-not-found" } };
     const purchases = new SupabasePurchaseRepository(supabaseWith(gone, failure).client);
-    await expect(purchases.remove("purchase")).rejects.toThrow("purchase-not-found");
-    await expect(purchases.remove("purchase")).rejects.toThrow(StorageError);
+    const options = { takeOutStock: true };
+    await expect(purchases.remove("purchase", options)).rejects.toThrow(
+      new PantryError("purchase-not-found"),
+    );
+    await expect(purchases.remove("purchase", options)).rejects.toThrow(StorageError);
   });
 });

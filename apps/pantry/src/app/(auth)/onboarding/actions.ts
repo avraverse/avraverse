@@ -31,49 +31,14 @@ export async function createHouseholdAction(
     return { error: firstError };
   }
 
+  // One database function creates the household and makes the signed-in person its owner. Someone who
+  // already has a household gets that one back.
   const supabase = await createClient();
+  const { error } = await supabase.rpc('create_family_group', { p_name: parsed.data.name });
 
-  // getUser() validates the JWT server-side via /auth/v1/user — secure.
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError || !user) {
-    return { error: t('Tenés que iniciar sesión para continuar.') };
-  }
-
-  // Defense in depth: if the user already has a household, skip creation.
-  // Uses the Supabase REST API for SELECT — returns empty when no membership exists,
-  // which does not trigger a 403 (RLS SELECT policy on household_members simply
-  // returns no rows when auth.uid() is absent or unmatched).
-  const { data: existingMembership, error: membershipError } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (membershipError) {
-    console.error('[onboarding] failed to check existing membership', membershipError);
-    return { error: t('No se pudo verificar tu hogar. Intentá de nuevo.') };
-  }
-
-  if (existingMembership) {
-    redirect('/');
-  }
-
-  // One database function creates the household and its owner membership together.
-  // The owner is the signed-in user (auth.uid()).
-  const { data: householdId, error: rpcError } = await supabase.rpc(
-    'create_household',
-    {
-      p_name: parsed.data.name,
-    },
-  );
-
-  if (rpcError || !householdId) {
-    console.error('[onboarding] RPC create_household failed', rpcError);
+  if (error?.message === 'email-not-allowed') return { error: t('Acceso no autorizado.') };
+  if (error) {
+    console.error('[onboarding] create_family_group failed', error);
     return { error: t('No se pudo crear el hogar. Intentá de nuevo.') };
   }
 

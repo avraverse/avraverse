@@ -35,19 +35,24 @@ describe("itemDetails", () => {
 });
 
 describe("PantryItem", () => {
-  it("consumes one unit and leaves the original as it was", () => {
-    expect(milk.consumeOne().stock).toBe(1);
+  it("uses some or adds more, and leaves the item it came from as it was", () => {
+    expect(milk.changeStock(-1).stock).toBe(1);
+    expect(milk.changeStock(3).stock).toBe(5);
     expect(milk.stock).toBe(2);
   });
 
-  it("cannot consume what is not there", () => {
-    expect(() => milk.consumeOne().consumeOne().consumeOne()).toThrow("out-of-stock");
+  it("leaves nothing when more is used than there is", () => {
+    expect(milk.changeStock(-5).stock).toBe(0);
+  });
+
+  it("cannot use what is not there", () => {
+    expect(() => milk.changeStock(-2).changeStock(-1)).toThrow("out-of-stock");
   });
 
   it("is low on stock only below the minimum", () => {
     expect(milk.isLowStock).toBe(false);
-    expect(milk.consumeOne().isLowStock).toBe(true);
-    expect(milk.consumeOne().restock(1).isLowStock).toBe(false);
+    expect(milk.changeStock(-1).isLowStock).toBe(true);
+    expect(milk.changeStock(-1).changeStock(1).isLowStock).toBe(false);
   });
 
   it("is never low on stock without a minimum", () => {
