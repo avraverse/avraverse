@@ -21,7 +21,7 @@ PGlite has one connection and only a stand-in for Supabase's users (`tests/datab
 - Tables and functions start with no rights for anyone. A migration grants only what the apps need.
 - Every family table carries `family_group_id`, and links to other tables include it, so a row can never point at another family's data.
 - Functions with extra rights live in `private`, which the API does not reach.
-- Function errors are codes, the same as `PantryError` in `packages/pantry` and `FamilyError` in `packages/family` where there is one.
+- Function errors are codes, the same as `PantryError` in `packages/pantry` and `FamilyError` in `packages/family`, and `ShoppingError` in `packages/shopping` where there is one.
 
 ## Who may start a family group
 
@@ -31,4 +31,4 @@ Everyone else joins with an invitation from the owner, and does not need to be o
 
 ## Not here yet
 
-- The screens to invite people.
+- The screens to invite people, and the ones for the shared shopping list.

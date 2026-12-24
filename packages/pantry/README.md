@@ -15,7 +15,7 @@ An app creates the adapters, finds out who is signed in and which family group t
 
 The code uses the names from `CLAUDE.md`, such as family group and item. Changes that touch several tables, such as importing a ticket, are one function of the [database](../../supabase/README.md), so they are saved whole or not at all. The keys of categories and purchase tags (`despensa`, `mensual`) are saved data, so they stay in Spanish.
 
-The shopping list and the budget are here because both are worked out from the pantry's own data. A list that the family shares and edits belongs to the future `shopping` context.
+The suggested purchases and the budget are here because both are worked out from the pantry's own data. The list that the family shares and edits is in [`packages/shopping`](../shopping/README.md).
 
 ## Test
 
