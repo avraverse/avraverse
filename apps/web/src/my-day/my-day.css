@@ -195,13 +195,13 @@
   justify-items: center;
   margin-top: 2.5rem;
   padding-top: 1rem;
-  border-top: 1px solid #cbd2d9;
+  border-top: 1px solid var(--avra-line);
   font-weight: 600;
 }
 
 .language-choice select {
   min-width: 10rem;
-  min-height: 3rem;
+  min-height: var(--avra-touch-target);
   font: inherit;
   text-align: center;
 }
