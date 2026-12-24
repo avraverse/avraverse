@@ -11,7 +11,7 @@ Single-file interactive exam simulator (`index.html`), a learning subproject ins
 ## Languages
 The exam itself is always in Spanish, because understanding the Spanish instructions is the exercise. The interface around it (timer, highlighter, marking, history, backup) is in Spanish and English. It starts in the device's language (English when the device uses another one), and **Idioma / Language** at the bottom of the page changes it. Saved exams, marks and the CSV file stay in Spanish, so they work in either language.
 
-The file stays single, so it includes a copy of `packages/platform/i18n/standalone/avra-i18n.js`. Tests there check that the copy is the same and that no interface text is missing.
+The app stays in a single file, with only its tab and home-screen icons in `icons/`. It includes a copy of `packages/platform/i18n/standalone/avra-i18n.js`. Tests there check that the copy is the same and that no interface text is missing.
 
 ## Inspiration
 Antonio Margheriti's X article on building an AI tutor for his kids in 15 minutes: https://x.com/0xAMargheriti/status/2135676651614667105
