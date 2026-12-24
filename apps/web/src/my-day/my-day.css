@@ -2,7 +2,7 @@
   max-width: 32rem;
   margin: 0 auto;
   padding: 1rem;
-  font-family: system-ui, sans-serif;
+  font-family: var(--avra-font);
   text-align: center;
 }
 
@@ -29,10 +29,10 @@
   font: inherit;
   font-size: 1.5rem;
   text-align: left;
-  color: #1f2933;
-  background: #ffffff;
-  border: 3px solid #cbd2d9;
-  border-radius: 1rem;
+  color: var(--avra-ink);
+  background: var(--avra-surface);
+  border: 3px solid var(--avra-line);
+  border-radius: var(--avra-radius);
   cursor: pointer;
   transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
 }
@@ -42,8 +42,8 @@
 }
 
 .my-day__step:focus-visible {
-  outline: 4px solid #1d4ed8;
-  outline-offset: 3px;
+  outline: var(--avra-focus-ring);
+  outline-offset: var(--avra-focus-offset);
 }
 
 .my-day__done-steps {
@@ -61,16 +61,16 @@
   padding: 0.5rem 1.25rem;
   font-size: 1.25rem;
   text-align: left;
-  background: #dcfce7;
-  border: 3px solid #15803d;
-  border-radius: 1rem;
+  background: var(--avra-success-surface);
+  border: 3px solid var(--avra-success);
+  border-radius: var(--avra-radius);
 }
 
 .my-day__done-steps li::after {
   content: "✓";
   margin-left: auto;
   font-weight: 700;
-  color: #15803d;
+  color: var(--avra-success);
 }
 
 .my-day__question {
@@ -79,15 +79,15 @@
 }
 
 .my-day__question:focus-visible {
-  outline: 4px solid #1d4ed8;
-  outline-offset: 3px;
+  outline: var(--avra-focus-ring);
+  outline-offset: var(--avra-focus-offset);
 }
 
 .my-day__hint {
   min-height: 2rem;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #9a3412;
+  color: var(--avra-hint);
 }
 
 .my-day__emoji {
@@ -104,7 +104,7 @@
 .my-day__done {
   font-size: 2.5rem;
   font-weight: 800;
-  color: #15803d;
+  color: var(--avra-success);
   margin: 0;
   min-height: 3rem;
 }
@@ -114,7 +114,7 @@
   padding: 0.5rem;
   font: inherit;
   font-size: 0.9rem;
-  color: #52606d;
+  color: var(--avra-ink-soft);
   background: none;
   border: none;
   text-decoration: underline;
@@ -149,8 +149,8 @@
 .edit-routine__action,
 .edit-routine__add button,
 .edit-routine__back {
-  min-width: 3rem;
-  min-height: 3rem;
+  min-width: var(--avra-touch-target);
+  min-height: var(--avra-touch-target);
   font: inherit;
   cursor: pointer;
 }
@@ -162,7 +162,7 @@
 
 .edit-routine__message {
   min-height: 1.5rem;
-  color: #b91c1c;
+  color: var(--avra-error);
   font-weight: 600;
 }
 
@@ -181,7 +181,7 @@
 }
 
 .edit-routine__field input {
-  min-height: 3rem;
+  min-height: var(--avra-touch-target);
   font: inherit;
 }
 
@@ -192,7 +192,7 @@
 .contact {
   margin-top: 2.5rem;
   padding-top: 1rem;
-  border-top: 1px solid #cbd2d9;
+  border-top: 1px solid var(--avra-line);
   line-height: 1.5;
 }
 
@@ -209,13 +209,13 @@
 
 .contact__question input {
   width: 6rem;
-  min-height: 3rem;
+  min-height: var(--avra-touch-target);
   font: inherit;
   text-align: center;
 }
 
 .contact__gate button {
-  min-height: 3rem;
+  min-height: var(--avra-touch-target);
   font: inherit;
   cursor: pointer;
 }
@@ -223,7 +223,7 @@
 .contact__message {
   min-height: 1.5rem;
   margin: 0;
-  color: #b91c1c;
+  color: var(--avra-error);
   font-weight: 600;
 }
 
@@ -232,7 +232,7 @@
 }
 
 .contact a {
-  color: #1f2933;
+  color: var(--avra-ink);
 }
 
 .contact svg {
@@ -245,7 +245,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 3rem;
+  min-height: var(--avra-touch-target);
   font-weight: 600;
 }
 
@@ -263,16 +263,16 @@
 .contact__social a {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: var(--avra-touch-target);
+  height: var(--avra-touch-target);
 }
 
 .build-info {
   padding: 1rem;
-  font-family: system-ui, sans-serif;
+  font-family: var(--avra-font);
   font-size: 0.8rem;
   text-align: center;
-  color: #52606d;
+  color: var(--avra-ink-soft);
   text-wrap: balance;
 }
 
@@ -282,8 +282,8 @@
 .contact input:focus-visible,
 .edit-routine button:focus-visible,
 .edit-routine input:focus-visible {
-  outline: 4px solid #1d4ed8;
-  outline-offset: 3px;
+  outline: var(--avra-focus-ring);
+  outline-offset: var(--avra-focus-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {
