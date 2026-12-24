@@ -41,6 +41,13 @@ body {
   display: grid;
 }
 
+.contact {
+  max-width: 32rem;
+  margin: 2.5rem auto 0;
+  padding: 1rem 1rem 0;
+  border-top: 1px solid var(--avra-line);
+}
+
 .app-card {
   display: flex;
   align-items: center;

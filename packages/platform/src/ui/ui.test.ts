@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../i18n";
-import { renderBuildInfo, renderLanguageChoice } from "./index";
+import { contactEmail, socialLinks } from "../brand";
+import { renderBuildInfo, renderContact, renderLanguageChoice } from "./index";
 import css from "./parts.css?raw";
 import theme from "./theme.css?raw";
 
@@ -22,6 +23,33 @@ describe("language choice", () => {
     select.value = "es";
     select.dispatchEvent(new Event("change"));
     expect(choose).toHaveBeenCalledExactlyOnceWith("es");
+  });
+});
+
+const answer = (section: HTMLElement, text: string) => {
+  const input = section.querySelector("input");
+  if (!input) throw new Error("No question");
+  input.value = text;
+  section.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+};
+
+describe("contact and feedback", () => {
+  it("keeps the links hidden after a wrong answer", () => {
+    const section = renderContact("Avra My Day", () => 0); // 6 × 6
+    answer(section, "35");
+    expect(section.querySelector("a")).toBeNull();
+    expect(section.textContent).toContain("That's not it");
+  });
+
+  it("shows the email, every social link and the thank you after the right answer", () => {
+    const section = renderContact("Avra My Day", () => 0);
+    answer(section, "36");
+    const links = [...section.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    expect(links).toEqual([
+      `mailto:${contactEmail}?subject=Avra%20My%20Day%20feedback`,
+      ...socialLinks.map((link) => link.url),
+    ]);
+    expect(section.textContent).toContain("Thank you in advance!");
   });
 });
 

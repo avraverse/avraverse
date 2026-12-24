@@ -1,7 +1,7 @@
 import { brand } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import { setLocale, startLocale } from "@avraverse/platform/i18n";
-import { renderBuildInfo, renderLanguageChoice } from "@avraverse/platform/ui";
+import { renderBuildInfo, renderContact, renderLanguageChoice } from "@avraverse/platform/ui";
 import { apps } from "./apps";
 import { renderHome } from "./home";
 
@@ -25,7 +25,7 @@ header.append(logo, name);
 
 document
   .querySelector("#app")
-  ?.append(header, renderHome(apps), renderLanguageChoice(), renderBuildInfo(__BUILD_INFO__));
+  ?.append(header, renderHome(apps), renderLanguageChoice(), renderContact(brand.name), renderBuildInfo(__BUILD_INFO__));
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

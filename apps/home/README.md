@@ -12,7 +12,7 @@ It uses the same tools as My Day (Vite and TypeScript, no React), because one sc
 - Apps that are not online yet say "Not ready yet" and have nothing to tap.
 - All the apps are in one list, for the whole family. The ones that open come first.
 
-There is no parental gate on the cards, because they only open our own apps. Anything else that leaves the app needs one.
+There is no parental gate on the cards, because they only open our own apps. The contact email, the social links and the GitHub link are at the bottom of the page, behind a multiplication for grown-ups, as in My Day.
 
 ## Put an app online
 
