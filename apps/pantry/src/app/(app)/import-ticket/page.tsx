@@ -7,7 +7,7 @@ import { PageHeader } from '@/app/(app)/_components/PageHeader';
 import { categoryLabel, type Category } from '@/lib/types';
 import { importTicketItemsAction } from '../actions';
 import { useOcr } from '@/lib/ocr/use-ocr';
-import { lookupBrand } from '@/lib/openfoodfacts';
+import { productCatalog } from '@/lib/product-catalog';
 import { useTranslate } from '@/i18n/client';
 
 function ModeCTA({
@@ -93,7 +93,7 @@ export default function ImportTicketPage() {
     setIsEnrichingBrands(true);
     const results = await Promise.allSettled(
       itemRows.map((row) =>
-        row.brand ? Promise.resolve({ brand: row.brand }) : lookupBrand(row.name),
+        row.brand ? Promise.resolve({ brand: row.brand }) : productCatalog.searchByName(row.name),
       ),
     );
     // Build a name→{ brand?, productName? } map from the settled results to safely merge with current state.

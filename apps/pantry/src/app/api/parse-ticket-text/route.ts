@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { findParser, getParserByName } from '@/lib/parsers';
-import type { ParsedTicketItem } from '@/lib/parsers/types';
+import { findTicketParser, ticketParserOf, type ParsedTicketItem } from '@avraverse/pantry';
 
 export const runtime = 'nodejs';
 
@@ -24,10 +23,10 @@ export const POST = async (req: Request): Promise<NextResponse> => {
   const { text, hint } = body as { text: string; hint?: unknown };
 
   // Validate hint: must be a non-empty string and match a known parser
-  let parser = findParser({ text });
+  let parser = findTicketParser({ text });
 
   if (typeof hint === 'string' && hint.trim() !== '') {
-    const hintedParser = getParserByName(hint.trim());
+    const hintedParser = ticketParserOf(hint.trim());
     if (!hintedParser) {
       return NextResponse.json({ error: `Unknown hint: "${hint}"` }, { status: 400 });
     }
@@ -42,7 +41,7 @@ export const POST = async (req: Request): Promise<NextResponse> => {
   }
 
   try {
-    const items = await parser.parse({ buffer: Buffer.from(text), text });
+    const items = await parser.parse({ text });
     return NextResponse.json({ items, parser: parser.store });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error al parsear el ticket';

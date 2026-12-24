@@ -5,7 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { CATEGORIES, categoryLabel, type Category } from '@/lib/types';
 import { addProductAction } from '../actions';
-import { lookupBarcode } from '@/lib/barcode/open-food-facts';
+import { productCatalog } from '@/lib/product-catalog';
 import { useBarcodeScanner } from '@/lib/barcode/use-barcode-scanner';
 import BarcodeScanner from './BarcodeScanner';
 import { useTranslate } from '@/i18n/client';
@@ -114,7 +114,7 @@ export default function AddProductSheet({ open: openProp, onClose }: AddProductS
     setScannerOpen(false);
     setBarcode(scannedBarcode);
 
-    const product = await lookupBarcode(scannedBarcode);
+    const product = await productCatalog.findByBarcode(scannedBarcode);
     if (product) {
       setName(product.name);
       if (product.brand) setBrand(product.brand);

@@ -38,10 +38,10 @@ vi.mock('react', async (importOriginal) => {
   };
 });
 
-const mockLookupBarcode = vi.hoisted(() => vi.fn().mockResolvedValue(null));
+const mockFindByBarcode = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 
-vi.mock('@/lib/barcode/open-food-facts', () => ({
-  lookupBarcode: mockLookupBarcode,
+vi.mock('@/lib/product-catalog', () => ({
+  productCatalog: { findByBarcode: mockFindByBarcode },
 }));
 
 vi.mock('@/lib/barcode/use-barcode-scanner', () => ({
@@ -277,7 +277,7 @@ describe('AddProductSheet', () => {
     expect(mockBarcodeScanner).toHaveBeenCalled();
   });
 
-  it('lookupBarcode fills name and brand when a product is found after scan', async () => {
+  it('the barcode lookup fills name and brand when a product is found after scan', async () => {
     mockUseBarcodeScanner.mockReturnValue({
       videoRef: { current: null },
       isSupported: true,
@@ -286,7 +286,7 @@ describe('AddProductSheet', () => {
       stopScan: vi.fn(),
     });
 
-    mockLookupBarcode.mockResolvedValue({
+    mockFindByBarcode.mockResolvedValue({
       name: 'Coca Cola',
       brand: 'Coca-Cola',
       category: 'frescos' as Category,
@@ -310,7 +310,7 @@ describe('AddProductSheet', () => {
     expect(screen.getByRole('textbox', { name: /marca/i })).toHaveValue('Coca-Cola');
   });
 
-  it('lookupBarcode returns null — name is not populated', async () => {
+  it('the barcode lookup returns null — name is not populated', async () => {
     mockUseBarcodeScanner.mockReturnValue({
       videoRef: { current: null },
       isSupported: true,
@@ -319,7 +319,7 @@ describe('AddProductSheet', () => {
       stopScan: vi.fn(),
     });
 
-    mockLookupBarcode.mockResolvedValue(null);
+    mockFindByBarcode.mockResolvedValue(null);
 
     let capturedOnScanned: ((code: string) => Promise<void>) | null = null;
     mockBarcodeScanner.mockImplementation(({ onScanned }: { onScanned: (code: string) => Promise<void> }) => {

@@ -5,8 +5,8 @@ import BudgetWidget from '../_components/BudgetWidget';
 import BudgetClientWrapper from './_components/BudgetClientWrapper';
 import StatCard from '@/components/StatCard';
 import { formatAmount } from '@/lib/currency';
-import { computeTagAverages } from './_lib/tag-averages';
 import type { ShoppingTransactionTag } from '@/lib/types';
+import { averageByTag } from '@avraverse/pantry';
 import type { MessageKey } from '@/i18n';
 import { getTranslate } from '@/i18n/server';
 
@@ -60,7 +60,9 @@ export default async function BudgetPage() {
 
   const totalItems = transactions.reduce((acc, t) => acc + t.item_count, 0);
 
-  const tagAverages = computeTagAverages(transactions);
+  const tagAverages = averageByTag(
+    transactions.map(({ tag, total_amount }) => ({ tag, total: total_amount })),
+  );
   const showAggregatedAverage = tagAverages.length === 0;
 
   return (

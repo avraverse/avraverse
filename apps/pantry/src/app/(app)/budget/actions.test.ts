@@ -1132,6 +1132,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) =>
@@ -1160,6 +1161,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) =>
@@ -1189,6 +1191,7 @@ describe('softDeleteTransactionAction', () => {
           select: vi.fn().mockReturnThis(),
           update: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
@@ -1220,6 +1223,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
@@ -1266,6 +1270,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
@@ -1314,6 +1319,7 @@ describe('softDeleteTransactionAction', () => {
             return qb;
           }),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
@@ -1352,6 +1358,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) =>
@@ -1384,6 +1391,7 @@ describe('softDeleteTransactionAction', () => {
           select: vi.fn().mockReturnThis(),
           update: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
@@ -1420,6 +1428,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) =>
@@ -1450,6 +1459,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) =>
@@ -1484,6 +1494,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
@@ -1532,6 +1543,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {
@@ -1579,6 +1591,7 @@ describe('softDeleteTransactionAction', () => {
         const qb: any = {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) =>
@@ -1665,6 +1678,7 @@ describe('updateManualTransactionAction', () => {
           select: vi.fn().mockReturnThis(),
           update: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockReturnThis(),
           then: vi.fn((resolve: (v: unknown) => unknown) => {

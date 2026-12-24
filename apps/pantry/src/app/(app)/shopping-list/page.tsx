@@ -1,7 +1,7 @@
-import { createClient } from '@/lib/supabase/server';
+import { getShoppingList } from '@avraverse/pantry';
+import { openFamilyPantry } from '@/lib/pantry/session';
 import { CATEGORIES } from '@/lib/types';
 import ShareButton from '../_components/ShareButton';
-import { calculateShoppingList } from '@/lib/shopping-list';
 import { PageHeader } from '@/app/(app)/_components/PageHeader';
 import { getTranslate } from '@/i18n/server';
 
@@ -9,62 +9,23 @@ export const dynamic = 'force-dynamic';
 
 export default async function ShoppingListPage() {
   const t = await getTranslate();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { familyGroupId, ports } = await openFamilyPantry();
+  const toBuy = await getShoppingList(ports, familyGroupId, new Date());
 
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user!.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership) return null;
-
-  const householdId = membership.household_id;
-
-  // 1. Fetch products
-  const { data: products } = await supabase
-    .from('products')
-    .select('*')
-    .eq('household_id', householdId);
-
-  if (!products) return null;
-
-  // 2. Fetch logs last 30 days (consumption only, type is null)
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-  const { data: logs } = await supabase
-    .from('consumption_logs')
-    .select('*')
-    .in(
-      'product_id',
-      products.map((p) => p.id),
-    )
-    .gte('date', thirtyDaysAgo.toISOString())
-    .is('type', null);
-
-  // 3. Calculation logic (delegated to helper)
-  const itemsToBuy = calculateShoppingList(products, logs || []);
-
-  // 4. Group by category
   const grouped = CATEGORIES.map((cat) => ({
     ...cat,
-    items: itemsToBuy.filter((item) => item.category === cat.key),
-  })).filter((g) => g.items.length > 0);
+    purchases: toBuy.filter(({ item }) => item.category === cat.key),
+  })).filter((g) => g.purchases.length > 0);
 
-  const totalEstimated = itemsToBuy.reduce((sum, item) => sum + item.estimated_price, 0);
+  const totalEstimated = toBuy.reduce((sum, { estimatedPrice }) => sum + estimatedPrice, 0);
 
   // Prepare plain text for sharing
   const shareText = grouped
     .map((g) => {
-      const items = g.items
-        .map((i) => `- ${i.name}: ${i.qty_to_buy} ${i.unit || t('uds')}`)
+      const lines = g.purchases
+        .map(({ item, quantity }) => `- ${item.name}: ${quantity} ${item.unit || t('uds')}`)
         .join('\n');
-      return `${g.emoji} ${t(g.label)}\n${items}`;
+      return `${g.emoji} ${t(g.label)}\n${lines}`;
     })
     .join('\n\n');
 
@@ -87,11 +48,11 @@ export default async function ShoppingListPage() {
                 <span>{group.emoji}</span> {t(group.label)}
               </h2>
               <div className="overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-card)]">
-                {group.items.map((item, idx) => (
+                {group.purchases.map(({ item, quantity, estimatedPrice }, idx) => (
                   <div
                     key={item.id}
                     className={`flex items-center justify-between p-4 ${
-                      idx !== group.items.length - 1 ? 'border-b border-gray-100' : ''
+                      idx !== group.purchases.length - 1 ? 'border-b border-gray-100' : ''
                     }`}
                   >
                     <div>
@@ -100,9 +61,9 @@ export default async function ShoppingListPage() {
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-[var(--color-brand)]">
-                        {item.qty_to_buy} {item.unit || t('uds')}
+                        {quantity} {item.unit || t('uds')}
                       </div>
-                      <div className="text-xs text-gray-400">~{item.estimated_price.toFixed(2)}€</div>
+                      <div className="text-xs text-gray-400">~{estimatedPrice.toFixed(2)}€</div>
                     </div>
                   </div>
                 ))}

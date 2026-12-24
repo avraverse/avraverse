@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { findParser } from '@/lib/parsers';
+import { findTicketParser } from '@avraverse/pantry';
 
 const isPdf = (filename: string) => filename.toLowerCase().endsWith('.pdf');
 
@@ -32,10 +32,10 @@ export const POST = async (req: Request) => {
     }
   }
 
-  const parser = findParser({ filename: file.name, text });
+  const parser = findTicketParser({ filename: file.name, text });
   if (!parser) {
     return NextResponse.json({ error: 'no parser matched', items: [] }, { status: 422 });
   }
-  const items = await parser.parse({ buffer, text });
+  const items = await parser.parse({ text });
   return NextResponse.json({ store: parser.store, items });
 };

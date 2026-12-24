@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
-import { createClient } from '@/lib/supabase/server';
-import { isLowStock } from '@/lib/types';
-import type { Product } from '@/lib/types';
+import { openFamilyPantry } from '@/lib/pantry/session';
+import { toProduct } from '@/lib/pantry/screen-data';
 import DashboardStats from './_components/DashboardStats';
 import ProductFilters from './_components/ProductFilters';
 import FabSpeedDial from './_components/FabSpeedDial';
@@ -17,27 +16,16 @@ export default async function Home({
   const { imported } = await searchParams;
   const importedCount = imported ? Number(imported) : 0;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: membership } = await supabase
-    .from('household_members')
-    .select('household_id')
-    .eq('user_id', user!.id)
-    .limit(1)
-    .maybeSingle();
-
-  const [{ data: products }, { data: budgetSummary }] = await Promise.all([
-    supabase.from('products').select('*').eq('household_id', membership!.household_id).order('name'),
+  const { familyGroupId, ports } = await openFamilyPantry();
+  const [items, { data: budgetSummary }] = await Promise.all([
+    ports.items.list(familyGroupId),
     getBudgetSummaryAction(),
   ]);
 
-  const list: Product[] = products ?? [];
+  const list = items.map(toProduct);
 
   const total = list.length;
-  const lowStock = list.filter(isLowStock).length;
+  const lowStock = items.filter((item) => item.isLowStock).length;
   const categories = new Set(list.map((p) => p.category)).size;
 
   return (

@@ -11,8 +11,8 @@ vi.mock('next/navigation', () => ({
   useSearchParams: vi.fn(() => ({ get: vi.fn().mockReturnValue(null) })),
 }));
 
-vi.mock('@/lib/openfoodfacts', () => ({
-  lookupBrand: vi.fn().mockResolvedValue({}),
+vi.mock('@/lib/product-catalog', () => ({
+  productCatalog: { searchByName: vi.fn().mockResolvedValue({}) },
 }));
 
 const { importTicketItemsAction } = await import('../actions');
