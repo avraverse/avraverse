@@ -27,6 +27,9 @@ describe('suggestShoppingList', () => {
     item('p3', 'Coke', 10, 5, 2),
   ];
 
+  const quantityOf = (id: string, logs: Consumption[]) =>
+    suggestShoppingList(mockProducts, logs, mockNow).find(i => i.item.id === id)?.quantity;
+
   it('calculates based on the minimum stock if no history', () => {
     const items = suggestShoppingList(mockProducts, [], mockNow);
     
@@ -40,40 +43,27 @@ describe('suggestShoppingList', () => {
     expect(items.find(i => i.item.id === 'p1')?.estimatedPrice).toBe(12);
   });
 
-  it('calculates based on consumption history', () => {
+  it('buys for 30 days at the speed of the last weeks', () => {
     const logs: Consumption[] = [
-      { itemId: 'p1', quantity: 10, date: '2024-05-01T12:00:00Z' },
+      { itemId: 'p1', quantity: 10, date: '2024-04-20T12:00:00Z' },
       { itemId: 'p1', quantity: 10, date: '2024-05-06T12:00:00Z' },
     ];
-    
-    // p1: 
-    // Earliest log: May 1st
-    // Now: May 10th
-    // Days: 9 (ceil(diff / 24h)) -> Wait, the logic used diffTime / (1000*60*60*24)
-    // May 10th 12:00 - May 1st 12:00 = 9.0 days. Ceil = 9.
-    // Total consumed: 20
-    // Avg diario: 20 / 9 = 2.22
-    // Qty to buy: ceil(2.22 * 30) - 2 = 67 - 2 = 65.
-    
-    const items = suggestShoppingList(mockProducts, logs, mockNow);
-    const p1 = items.find(i => i.item.id === 'p1');
-    expect(p1?.quantity).toBe(65);
+    // 20 in 20 days is 30 in 30 days, and there are 2.
+    expect(quantityOf('p1', logs)).toBe(28);
   });
 
-  it('handles min 1 day for consumption history', () => {
-    const logs: Consumption[] = [
-      { itemId: 'p1', quantity: 5, date: '2024-05-10T11:00:00Z' },
-    ];
-    
-    // p1: 
-    // Earliest log: May 10th 11:00
-    // Now: May 10th 12:00
-    // Diff: 1h. Days: ceil(1/24) = 1.
-    // Total: 5. Avg: 5/1 = 5.
-    // Qty to buy: ceil(5 * 30) - 2 = 150 - 2 = 148.
-    
-    const items = suggestShoppingList(mockProducts, logs, mockNow);
-    const p1 = items.find(i => i.item.id === 'p1');
-    expect(p1?.quantity).toBe(148);
+  it('does not predict from the first two weeks of use', () => {
+    // One use today would look like 30 a month.
+    const oneUse = { quantity: 1, date: '2024-05-10T11:00:00Z' };
+    expect(quantityOf('p3', [{ ...oneUse, itemId: 'p3' }])).toBeUndefined();
+    // Until then, the minimum decides.
+    expect(quantityOf('p1', [{ ...oneUse, itemId: 'p1' }])).toBe(8);
+    const twoWeeks: Consumption[] = [{ itemId: 'p3', quantity: 7, date: '2024-04-26T12:00:00Z' }];
+    expect(quantityOf('p3', twoWeeks)).toBe(5);
+  });
+
+  it('buys whole units when part of one is left', () => {
+    const opened = [item('p4', 'Flour', 0.8, 1, 1)];
+    expect(suggestShoppingList(opened, [], mockNow)[0]?.quantity).toBe(2);
   });
 });
