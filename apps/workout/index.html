@@ -218,6 +218,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 
   <div class="plan" role="group" aria-label="Choose routine">
     <button id="r-mob" type="button">Mobility<small id="sub-mob">5 min · morning</small></button>
+    <button id="r-animals" type="button">Animal Moves<small id="sub-animals">5.8 min · qigong and yoga</small></button>
     <button id="r-full" type="button">Swings<small id="sub-full">30 min · 315</small></button>
     <button id="r-arms" type="button">Arms &amp; Core<small id="sub-arms">10 rounds · 300 reps · KB</small></button>
   </div>
@@ -284,6 +285,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   </div>
   <div class="plan" role="group" aria-label="Choose the routine to customize">
     <button id="cr-mob" type="button">Mobility</button>
+    <button id="cr-animals" type="button">Animal Moves</button>
     <button id="cr-full" type="button">Swings</button>
     <button id="cr-arms" type="button">Arms &amp; Core</button>
   </div>
@@ -297,6 +299,16 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
       <div class="custom-sec">Time</div>
       <div class="custom-grid">
         <label class="cfield">Hold each move (s)<input id="c-mobSec" type="number" min="10" max="90" step="5"></label>
+      </div>
+    </div>
+    <div class="cgroup" data-for="animals">
+      <div class="custom-sec">Breaks</div>
+      <div class="custom-grid">
+        <label class="cfield">Rest between moves (s)<input id="c-animalRest" type="number" min="0" max="120" step="5"></label>
+      </div>
+      <div class="custom-sec">Time</div>
+      <div class="custom-grid">
+        <label class="cfield">Hold each move (s)<input id="c-animalSec" type="number" min="10" max="90" step="5"></label>
       </div>
     </div>
     <div class="cgroup" data-for="full">
@@ -449,6 +461,8 @@ const DEFAULT_CUSTOM = {
   swingStart: 5,
   mobSec: 30,
   mobRest: 0,
+  animalSec: 30,
+  animalRest: 10,
   kbRounds: 10,
   kbReps: 10,
   kbRestEx: 30,
@@ -459,6 +473,7 @@ const DEFAULT_CUSTOM = {
   armsRestRound: 60,
   /* Exercises in the routine, in order */
   mobEx: ['Jumping Twists', 'Arm Circles', 'Arm Swings', 'Chiropractors', 'Ragdoll Twists', 'Body Waves', 'Side Bends', 'Lunge Reaches', 'Monk Squats', 'Cossack Squats'],
+  animalEx: ['Lift the Sky', 'Draw the Bow', 'Wise Owl', 'Flying Crane', 'Cat and Cow', 'Downward Dog', 'Cobra', 'Sleepy Mouse', 'Quiet Breaths'],
   /* Optional circuit after the swings; empty means swings only. Saves from before
      this was optional used `kbEx`, which is ignored so those start swings only. */
   swingEx: [],
@@ -486,6 +501,8 @@ function normCustom(raw){
     swingStart: clampInt(r.swingStart, 1, 15, DEFAULT_CUSTOM.swingStart),
     mobSec: clampInt(r.mobSec, 10, 90, DEFAULT_CUSTOM.mobSec),
     mobRest: clampInt(r.mobRest, 0, 120, DEFAULT_CUSTOM.mobRest),
+    animalSec: clampInt(r.animalSec, 10, 90, DEFAULT_CUSTOM.animalSec),
+    animalRest: clampInt(r.animalRest, 0, 120, DEFAULT_CUSTOM.animalRest),
     kbRounds: clampInt(r.kbRounds || DEFAULT_CUSTOM.kbRounds, 1, 20, DEFAULT_CUSTOM.kbRounds),
     kbReps: clampInt(r.kbReps, 1, 30, DEFAULT_CUSTOM.kbReps),
     kbRestEx: clampInt(r.kbRestEx, 0, 180, DEFAULT_CUSTOM.kbRestEx),
@@ -495,6 +512,7 @@ function normCustom(raw){
     armsRestEx: clampInt(r.armsRestEx, 0, 180, DEFAULT_CUSTOM.armsRestEx),
     armsRestRound: clampInt(r.armsRestRound, 0, 240, DEFAULT_CUSTOM.armsRestRound),
     mobEx: normNames(r.mobEx, MOB, DEFAULT_CUSTOM.mobEx),
+    animalEx: normNames(r.animalEx, ANIMAL_POOL, DEFAULT_CUSTOM.animalEx),
     swingEx: normNames(r.swingEx, KB_POOL, DEFAULT_CUSTOM.swingEx),
     armsEx: normNames(r.armsEx, ARMS_POOL, DEFAULT_CUSTOM.armsEx)
   };
@@ -512,6 +530,21 @@ const MOB = [
   ['Monk Squats', 'Deep squat on the balls of your feet, hands together at your chest: short controlled pulses up and down.'],
   ['Cossack Squats', 'Wide stance: sink deep into one hip with the opposite leg straight, then glide low to the other side.']
 ];
+
+/* Slow moves for the whole family, with no weights and no jumps: qigong first, then yoga on the floor. */
+const ANIMALS = [
+  ['Lift the Sky', 'Breathe in, lift your hands up in front of you and stretch tall, as if you could touch the sky. Breathe out and let your arms come down slowly.'],
+  ['Draw the Bow', 'Feet wide and knees a little bent. Stretch one arm to the side and pull the other elbow back, like an archer. Look at your front hand, then change sides.'],
+  ['Wise Owl', 'Stand tall with your arms down. Turn your head slowly to look behind you, like an owl. Come back to the middle and look the other way.'],
+  ['Flying Crane', 'Open your arms like wings and lift one knee, only as high as you can hold it. Put the foot down and change legs. Hold on to a wall if you wobble.'],
+  ['Cat and Cow', 'On your hands and knees. Breathe out and round your back up like a cat. Breathe in, let your belly drop and look up a little, like a cow.'],
+  ['Downward Dog', 'Hands and feet on the floor, bottom up high, like a dog stretching. Bend one knee and then the other, as if you were walking on the spot.'],
+  ['Cobra', 'Lie on your belly with your hands next to your chest. Lift your head and chest a little, like a snake looking around, and come down slowly. Keep your belly on the floor.'],
+  ['Sleepy Mouse', 'Sit back on your heels, stretch your arms in front of you and rest your forehead near the floor. Feel your back grow when you breathe in.'],
+  ['Quiet Breaths', 'Stand up slowly. Breathe in and let your hands float up to your chest. Breathe out and let them float down.']
+];
+/* The gentle Daily Mobility moves can be added too. */
+const ANIMAL_POOL = ANIMALS.concat(MOB.filter(x=> ['Arm Circles', 'Arm Swings', 'Ragdoll Twists', 'Body Waves', 'Side Bends'].includes(x[0])));
 
 /* Swing ladder for interval m. swingTarget() moves the whole ladder up or down
    so that the first interval matches the chosen start. */
@@ -572,6 +605,7 @@ function makeCircuit(rounds, reps, restEx, restRound, EX){
 
 let CFG = Object.assign({}, DEFAULT_CUSTOM);
 let ROUTINES = {};
+const ROUTINE_IDS = ['mob', 'animals', 'full', 'arms'];
 
 const HALF_MOVES = ['Arm Circles', 'Chiropractors'];
 function listNames(a){
@@ -579,20 +613,27 @@ function listNames(a){
   if(!names.length) return last;
   return names.length === 1 ? tr('{a} and {b}', {a: names[0], b: last}) : tr('{list}, and {last}', {list: names.join(', '), last});
 }
-function makeMobility(){
+function makeMoves(names, pool, secs, rest){
   const out = [];
-  pick(CFG.mobEx, MOB).forEach(([n, c], j)=>{
-    if(j && CFG.mobRest > 0) out.push({secs: CFG.mobRest, k: 'rest', big: 'Rest', cue: tr('{s} s rest. Breathe — or tap Skip rest.', {s: CFG.mobRest})});
-    out.push({secs: CFG.mobSec, big: n, cue: tr(c), half: HALF_MOVES.includes(n)});
+  pick(names, pool).forEach(([n, c], j)=>{
+    if(j && rest > 0) out.push({secs: rest, k: 'rest', big: 'Rest', cue: tr('{s} s rest. Breathe — or tap Skip rest.', {s: rest})});
+    out.push({secs, big: n, cue: tr(c), half: HALF_MOVES.includes(n)});
   });
   return out;
 }
+/* "10 × 30 s, no rest. Double beep at halfway on ..." */
+function movesTips(names, secs, rest){
+  const halves = names.filter(n=> HALF_MOVES.includes(n));
+  return moveCount(names.length) + ' × ' + secs + ' s, ' +
+    (rest ? tr('{s} s rest between moves.', {s: rest}) : tr('no rest.')) +
+    (halves.length ? ' ' + tr('Double beep at halfway on {names}.', {names: listNames(halves)}) : '');
+}
+function movesMin(names, secs, rest){ return Math.round((names.length * secs + (names.length - 1) * rest) / 60 * 10) / 10; }
 function moveCount(n){ return n === 1 ? tr('1 move') : tr('{n} moves', {n}); }
 function hasCircuit(){ return CFG.swingEx.length > 0; }
 function armsTotalReps(){ return CFG.armsRounds * CFG.armsEx.length * CFG.armsReps; }
 
 function buildRoutines(){
-  const halves = CFG.mobEx.filter(n=> HALF_MOVES.includes(n));
   const push = makeCircuit(CFG.kbRounds, CFG.kbReps, CFG.kbRestEx, CFG.kbRestRound, pick(CFG.swingEx, KB_POOL));
   const arms = makeCircuit(CFG.armsRounds, CFG.armsReps, CFG.armsRestEx, CFG.armsRestRound, pick(CFG.armsEx, ARMS_POOL));
   const swingCue = tr('Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.');
@@ -602,10 +643,14 @@ function buildRoutines(){
   ROUTINES = {
     mob: {
       title: 'Daily Mobility', kind: 'move',
-      segs: makeMobility(),
-      tips: tr('Every morning') + ' · ' + moveCount(CFG.mobEx.length) + ' × ' + CFG.mobSec + ' s, ' +
-        (CFG.mobRest ? tr('{s} s rest between moves.', {s: CFG.mobRest}) : tr('no rest.')) +
-        (halves.length ? ' ' + tr('Double beep at halfway on {names}.', {names: listNames(halves)}) : '')
+      segs: makeMoves(CFG.mobEx, MOB, CFG.mobSec, CFG.mobRest),
+      tips: tr('Every morning') + ' · ' + movesTips(CFG.mobEx, CFG.mobSec, CFG.mobRest)
+    },
+    animals: {
+      title: 'Animal Moves', kind: 'move',
+      segs: makeMoves(CFG.animalEx, ANIMAL_POOL, CFG.animalSec, CFG.animalRest),
+      tips: tr('Qigong and yoga, slow and gentle') + ' · ' + movesTips(CFG.animalEx, CFG.animalSec, CFG.animalRest) +
+        ' ' + tr('Use a mat or a rug, and stop if something hurts.')
     },
     full: {
       title: 'Swings EMOM', kind: 'reps', segs: swings.concat(push),
@@ -622,13 +667,13 @@ function buildRoutines(){
 }
 
 function updatePlanSubtitles(){
-  const mobMin = Math.round((CFG.mobEx.length * CFG.mobSec + (CFG.mobEx.length - 1) * CFG.mobRest) / 60 * 10) / 10;
   const swingMin = Math.round((CFG.swingSets * CFG.emomSec) / 60 * 10) / 10;
   const targets = Array.from({length: CFG.swingSets}, (_,i)=> swingTarget(i + 1));
   const swingTot = targets.reduce((a,b)=> a + b, 0);
   const armsTot = armsTotalReps();
   const sm = $('sub-mob'), sf = $('sub-full'), sa = $('sub-arms');
-  if(sm) sm.textContent = tr('{min} min · morning', {min: mobMin});
+  if(sm) sm.textContent = tr('{min} min · morning', {min: movesMin(CFG.mobEx, CFG.mobSec, CFG.mobRest)});
+  $('sub-animals').textContent = tr('{min} min · qigong and yoga', {min: movesMin(CFG.animalEx, CFG.animalSec, CFG.animalRest)});
   if(sf) sf.textContent = swingMin + ' min · ' + swingTot + (hasCircuit() ? ' + ' + tr('kettlebell') : '');
   $('swingSummary').textContent = tr('{min} min · {total} swings in total. Starts at {first} and goes up to {max} per interval.',
     {min: swingMin, total: swingTot, first: targets[0], max: Math.max(...targets)});
@@ -859,16 +904,19 @@ function solveIK3D(A, B, L1, L2, pole){
 const BASE_POSE = {
   pelvis: [0, 91, 0],
   pelvisYaw: 0,
+  pelvisPitch: 0,   /* tips the whole body forward from the hips: PI/2 = on all fours or lying face down */
   spinePitch: 0,    /* + leans forward toward +z */
   spineRoll: 0,     /* + leans right toward +x */
   torsoYaw: 0,      /* + twists torso right */
   twist: 0,         /* + turns the chest right around the spine itself, also when leaning */
   headPitch: 0,
+  headYaw: 0,       /* + looks right */
   lFoot: [-14, 5, 0],
   rFoot: [14, 5, 0],
   heel: 0,
+  footPitch: null,  /* tips both feet: PI/2 = toes down, PI = on the top of the foot, sole up; null = standing on them */
   air: 0,           /* height of the whole foot off the floor while jumping */
-  /* Hands in torso-chest-relative coordinates (or world if handWorld=1) */
+  /* Hands in torso-chest-relative coordinates (or world if handWorld=1, for hands planted on the floor) */
   lHand: [-23, -38, 6],
   rHand: [23, -38, 6],
   lElbowPole: [-0.6, -0.2, -0.8],
@@ -920,9 +968,9 @@ function loopCurve(times, values, u){
 }
 
 /* =====================================================================
-   TREVOR INSTINCTS 3D EXERCISE ANIMATIONS (all 14 exercises!)
+   TREVOR INSTINCTS 3D EXERCISE ANIMATIONS
    ===================================================================== */
-/* close: nothing goes overhead or far out, so the 3D camera can stand closer */
+/* close: nothing goes overhead or far out, so the 3D camera can stand closer. low: the move is on the floor */
 const ANIM = {
   /* 1. Kettlebell Swing (Trevor Instincts: crisp hip hinge, vertical shins, high hike, glute snap, chest-height float) */
   swing: {
@@ -1282,6 +1330,198 @@ const ANIM = {
         lElbowPole: [-0.8, -0.4, 0.2], rElbowPole: [0.8, -0.4, 0.2]
       });
     }
+  },
+
+  /* ---- Animal Moves: slow, one breath per cycle ---- */
+
+  /* 16. Lift the Sky (qigong) — hands rise in front of the body, turn over and push the sky */
+  'Lift the Sky': {
+    p: 7,
+    defaultCam: 'threeq',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * PI * 2); /* 0 = hands low, 1 = overhead */
+      const top = swingArm(1, PI, 9);
+      const x = 15 - s * 6;
+      const y = -34 + s * (top[1] + 34);
+      const z = 14 * (1 - s) + Math.sin(s * PI) * 17; /* the path clears the face */
+      const over = smooth((s - 0.5) / 0.4);
+      const palm = [0, 1, 0];
+      return P({
+        pelvis: [0, 89 + s * 2, 0],
+        headPitch: -0.3 * over,
+        lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
+        lHand: [-x, y, z], rHand: [x, y, z],
+        lPalm: palm, rPalm: palm,
+        lElbowPole: [-1, -0.3 + over * 0.3, 0], rElbowPole: [1, -0.3 + over * 0.3, 0]
+      });
+    }
+  },
+
+  /* 17. Draw the Bow (qigong) — low wide stance, one arm long to the side, the other elbow pulls back */
+  'Draw the Bow': {
+    p: 8,
+    defaultCam: 'front',
+    eval(u){
+      const w = Math.cos(u * PI * 2); /* +1 = bow to the right, 0 = hands together at the chest, -1 = to the left */
+      const d = smooth(Math.abs(w) * 1.15);
+      const bow = side => V.lerp([side * 5, 2, 25], aimArm(side, [1 * side, 0.02, 0.12], 55), d);
+      const string = side => V.lerp([side * 5, 2, 25], [side * 17, 9, 17], d);
+      const right = w >= 0;
+      return P({
+        pelvis: [0, 80 - d * 5, -4],
+        headYaw: Math.sign(w) * d * 1.15,
+        lFoot: [-33, 5, 0], rFoot: [33, 5, 0],
+        lKneePole: [-0.5, 0.1, 1.0], rKneePole: [0.5, 0.1, 1.0],
+        lHand: right ? string(-1) : bow(-1), rHand: right ? bow(1) : string(1),
+        lElbowPole: [-1, -0.35 + d * 0.3, -d * 0.4], rElbowPole: [1, -0.35 + d * 0.3, -d * 0.4]
+      });
+    }
+  },
+
+  /* 18. Wise Owl (qigong) — arms down, the head turns to look behind and the chest follows a little */
+  'Wise Owl': {
+    close: true,
+    p: 8,
+    defaultCam: 'front',
+    eval(u){
+      const w = Math.cos(u * PI * 2);
+      const s = (w + Math.sin(PI / 2 * w)) / 2; /* lingers at each side */
+      return P({
+        pelvis: [0, 90, 0],
+        twist: s * 0.3,
+        headYaw: s * 1.2,
+        lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
+        lHand: aimArm(-1, [-0.3, -1, 0.02], 55), rHand: aimArm(1, [0.3, -1, 0.02], 55),
+        lPalm: [0, 0, 0.8], rPalm: [0, 0, 0.8]
+      });
+    }
+  },
+
+  /* 19. Flying Crane (qigong) — the arms open like wings while one knee lifts, one leg and then the other */
+  'Flying Crane': {
+    p: 8,
+    defaultCam: 'threeq',
+    eval(u){
+      const w = Math.cos(u * PI * 2);
+      const side = w >= 0 ? 1 : -1; /* the leg that lifts */
+      const d = smooth(Math.abs(w) * 1.6 - 0.35);
+      const wing = 0.25 + smooth(Math.abs(w)) * 1.45; /* 0 = arms down, PI/2 = level */
+      const hand = s => aimArm(s, [s * Math.sin(wing), -Math.cos(wing), 0.08], 56);
+      const lifted = [side * (11 - d * 2), 5 + d * 34, d * 6];
+      const standing = [-side * 11, 5, 0];
+      const lean = smooth(Math.abs(w) * 1.4);
+      return P({
+        pelvis: [-side * lean * 9, 90, 0],
+        lFoot: side < 0 ? lifted : standing, rFoot: side < 0 ? standing : lifted,
+        lHand: hand(-1), rHand: hand(1),
+        lPalm: [0, -1, 0], rPalm: [0, -1, 0],
+        lElbowPole: [0, -0.5, -1], rElbowPole: [0, -0.5, -1]
+      });
+    }
+  },
+
+  /* 20. Cat and Cow (yoga) — on hands and knees, the back rounds up and then sinks */
+  'Cat and Cow': {
+    low: true,
+    p: 6,
+    defaultCam: 'side',
+    eval(u){
+      const c = 0.5 + 0.5 * Math.cos(u * PI * 2); /* 1 = cat, 0 = cow */
+      const mix = (cow, cat) => cow + (cat - cow) * c;
+      return P({
+        pelvis: [0, 50, -24],
+        pelvisPitch: mix(1.72, 0.45), spinePitch: mix(-0.5, 1.5),
+        headPitch: mix(-0.75, 0.1),
+        lFoot: [-12, 8, -64], rFoot: [12, 8, -64],
+        footPitch: 2.9,
+        lKneePole: [0, -1, 1], rKneePole: [0, -1, 1],
+        handWorld: 1,
+        lHand: [-20, 5, 25], rHand: [20, 5, 25],
+        lElbowPole: [-0.5, 0, 1], rElbowPole: [0.5, 0, 1]
+      });
+    }
+  },
+
+  /* 21. Downward Dog (yoga) — hips high, long arms and back; one knee bends and then the other */
+  'Downward Dog': {
+    low: true,
+    p: 5,
+    defaultCam: 'side',
+    eval(u){
+      const w = Math.cos(u * PI * 2);
+      const bend = x => smooth(Math.max(0, x)); /* the heel comes up as the knee bends */
+      const foot = (side, b) => [side * 13, 6 + b * 11, -56 + b * 9];
+      return P({
+        pelvis: [w * 1.5, 79, -13],
+        pelvisPitch: 2.3,
+        headPitch: 0.1,
+        lFoot: foot(-1, bend(-w)), rFoot: foot(1, bend(w)),
+        handWorld: 1,
+        lHand: [-20, 5, 60], rHand: [20, 5, 60],
+        lElbowPole: [-1, 0.2, 0], rElbowPole: [1, 0.2, 0]
+      });
+    }
+  },
+
+  /* 22. Cobra (yoga) — lying face down, the head and chest lift a little; the hips stay on the floor */
+  Cobra: {
+    low: true,
+    p: 7,
+    defaultCam: 'side',
+    eval(u){
+      const s = 0.5 + 0.5 * Math.cos(u * PI * 2); /* 1 = chest up */
+      return P({
+        pelvis: [0, 13, 13],
+        pelvisPitch: 1.55, spinePitch: -0.08 - s * 0.85,
+        headPitch: -0.25 - s * 0.35,
+        lFoot: [-11, 8, -72], rFoot: [11, 8, -72],
+        footPitch: 3.0,
+        lKneePole: [0, -1, 0], rKneePole: [0, -1, 0],
+        handWorld: 1,
+        lHand: [-25, 5, 47], rHand: [25, 5, 47],
+        lElbowPole: [-0.5, 0, -1], rElbowPole: [0.5, 0, -1]
+      });
+    }
+  },
+
+  /* 23. Sleepy Mouse (yoga, child's pose) — sitting on the heels, folded forward with long arms; only the breath moves */
+  'Sleepy Mouse': {
+    low: true,
+    p: 6,
+    defaultCam: 'side',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * PI * 2); /* 1 = breathing in */
+      return P({
+        pelvis: [0, 29 + s, -36],
+        pelvisPitch: 1.45 - s * 0.06, spinePitch: 0.42 + s * 0.05,
+        headPitch: 0.1,
+        lFoot: [-10, 8, -43], rFoot: [10, 8, -43],
+        footPitch: 3.0,
+        lKneePole: [-0.45, 0, 1], rKneePole: [0.45, 0, 1],
+        handWorld: 1,
+        lHand: [-19, 5, 62], rHand: [19, 5, 62],
+        lElbowPole: [-1, 0.3, 0], rElbowPole: [1, 0.3, 0]
+      });
+    }
+  },
+
+  /* 24. Quiet Breaths (qigong) — the hands float up to the chest and down again */
+  'Quiet Breaths': {
+    close: true,
+    p: 8,
+    defaultCam: 'threeq',
+    eval(u){
+      const s = 0.5 - 0.5 * Math.cos(u * PI * 2);
+      const up = Math.sin(u * PI * 2); /* palms up on the way up, down on the way down */
+      const palm = [0, up, 0];
+      return P({
+        pelvis: [0, 87 + s * 3, 0],
+        lFoot: [-16, 5, 0], rFoot: [16, 5, 0],
+        lHand: [-17, -32 + s * 32, 22 + Math.sin(s * PI) * 4], rHand: [17, -32 + s * 32, 22 + Math.sin(s * PI) * 4],
+        lPalm: palm, rPalm: palm,
+        lElbowPole: [-0.6, -0.8, -0.4], rElbowPole: [0.6, -0.8, -0.4]
+      });
+    }
   }
 };
 
@@ -1298,7 +1538,7 @@ function buildSkeleton(pose){
   const rotTorso = (v, frac, twist = pose.twist)=>{
     let q = V.rotY(v, twist * frac);
     q = V.rotZ(q, -pose.spineRoll * frac);
-    q = V.rotX(q, pose.spinePitch * frac);
+    q = V.rotX(q, pose.pelvisPitch + pose.spinePitch * frac);
     q = V.rotY(q, pose.pelvisYaw + pose.torsoYaw * frac);
     return q;
   };
@@ -1306,8 +1546,8 @@ function buildSkeleton(pose){
   const chest = V.add(waist, rotTorso([0, 22, 0], 0.72));
   const neck  = V.add(chest, rotTorso([0, 17, 0], 1.0));
   /* The head keeps facing ahead when the chest twists, and nods with headPitch */
-  const headFwd = V.rotX(rotTorso([0, 0, 1], 1.0, 0), pose.headPitch);
-  const headR = rotTorso([1, 0, 0], 1.0, 0);
+  const headFwd = V.rotX(rotTorso(V.rotY([0, 0, 1], pose.headYaw), 1.0, 0), pose.headPitch);
+  const headR = rotTorso(V.rotY([1, 0, 0], pose.headYaw), 1.0, 0);
   const headU = V.rotX(rotTorso([0, 1, 0], 1.0), pose.headPitch);
   const head  = V.add(neck, V.mul(headU, 16));
 
@@ -1331,9 +1571,13 @@ function buildSkeleton(pose){
   const [lKnee, lAnkle] = solveIK3D(lHip, pose.lFoot, 44, 42, V.rotY(pose.lKneePole, pose.pelvisYaw));
   const [rKnee, rAnkle] = solveIK3D(rHip, pose.rFoot, 44, 42, V.rotY(pose.rKneePole, pose.pelvisYaw));
 
+  /* Toes rest on the floor, hang below a lifted foot, or point where footPitch says */
   const footFwd = V.mul(pF, 12);
-  const lToe = [lAnkle[0] + footFwd[0], 3 + pose.air, lAnkle[2] + footFwd[2]];
-  const rToe = [rAnkle[0] + footFwd[0], 3 + pose.air, rAnkle[2] + footFwd[2]];
+  const toe = ankle => pose.footPitch === null
+    ? [ankle[0] + footFwd[0], Math.max(3 + pose.air, ankle[1] - 12), ankle[2] + footFwd[2]]
+    : V.add(ankle, V.rotX([0, 0, 12], pose.footPitch));
+  const lToe = toe(lAnkle);
+  const rToe = toe(rAnkle);
 
   const kbGrip = V.mul(V.add(lHand, rHand), 0.5);
   const kbDirW = toWorldDir(pose.kbDir);
@@ -1421,10 +1665,10 @@ function setCamMode(mode){
 })();
 
 /* Project 3D world point -> 2D canvas + depth */
-function makeProjector(W, H, yaw){
+function makeProjector(W, H, yaw, low){
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cp = Math.cos(CAM_PITCH), sp = Math.sin(CAM_PITCH);
-  const centerY = 96; /* look at chest/pelvis midpoint */
+  const centerY = low ? 62 : 96; /* look at chest/pelvis midpoint, or lower for the moves on the floor */
   const camDist = 355;
   const fov = 720;
   return function proj(pt){
@@ -1495,11 +1739,11 @@ function drawFig(tOverride){
   const stick = showsStick();
   $('fig').hidden = !stick;
   $('fig3d').hidden = stick;
-  if(stick) drawStick(sk, yaw);
-  else if(figure3d) figure3d.render({ close: anim.close, pose, sk, yaw, lineColor: getComputedStyle(document.documentElement).getPropertyValue('--line').trim() });
+  if(stick) drawStick(sk, yaw, anim.low);
+  else if(figure3d) figure3d.render({ framing: anim.low ? 'low' : anim.close ? 'close' : 'full', pose, sk, yaw, lineColor: getComputedStyle(document.documentElement).getPropertyValue('--line').trim() });
 }
 
-function drawStick(sk, yaw){
+function drawStick(sk, yaw, low){
   const cv = $('fig');
   const g = cv.getContext('2d');
   const W = cv.width, H = cv.height;
@@ -1512,7 +1756,7 @@ function drawStick(sk, yaw){
   const darkTheme = (document.documentElement.dataset.theme === 'dark') ||
     (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 
-  const proj = makeProjector(W, H, yaw);
+  const proj = makeProjector(W, H, yaw, low);
 
   /* --- 1. 3D Perspective Floor Ring & Shadow --- */
   g.save();
@@ -1687,7 +1931,7 @@ function buildSeq(){
     ? tr('{n} rounds · {reps} reps · your pace', {n: CFG.armsRounds, reps: armsTotalReps()}) + wTxt
     : R.kind === 'reps'
       ? tr('{n} swings', {n: totalReps()}) + ' · ~' + mins + ' min' + (hasCircuit() ? ' + ' + tr('circuit') : '') + wTxt
-      : moveCount(CFG.mobEx.length) + ' · ' + mins + ' min';
+      : moveCount(R.segs.filter(s=> s.k !== 'rest').length) + ' · ' + mins + ' min';
   $('tips').textContent = R.tips;
   $('mobCredit').hidden = key !== 'mob';
   $('pageTitle').textContent = document.title = tr(R.title);
@@ -1734,9 +1978,7 @@ function idleView(){
   $('next').textContent = (startIdx ? tr('Starting here.') + ' ' : '') +
     (CFG.prep > 0 ? tr('Tap Start: {s} s to get ready.', {s: CFG.prep}) : tr('Tap Start.')) + ' ' +
     tr('You can also tap any step below to start from there.');
-  paint(startIdx - 1);
-  const it = $('items') && $('items').children[startIdx];
-  if(it) it.className = 'now';
+  paint(startIdx);
 }
 
 /* =====================================================================
@@ -1956,7 +2198,7 @@ function setBtn(t){
 let planLocked = false;
 function lockPlan(b){
   planLocked = b;
-  ['mob','full','arms'].forEach(id=>{ $('r-' + id).disabled = b; $('cr-' + id).disabled = b; });
+  ROUTINE_IDS.forEach(id=>{ $('r-' + id).disabled = b; $('cr-' + id).disabled = b; });
   CUSTOM_FIELDS.forEach(([id])=> $(id).disabled = b);
   $('customReset').disabled = b;
   $('generalReset').disabled = b;
@@ -1970,7 +2212,7 @@ function lockPlan(b){
 function setRoutine(k){
   if(!ROUTINES[k]) k = 'full';
   key = k; R = ROUTINES[k];
-  ['mob','full','arms'].forEach(id=>{ $('r-' + id).classList.toggle('sel', k === id); $('cr-' + id).classList.toggle('sel', k === id); });
+  ROUTINE_IDS.forEach(id=>{ $('r-' + id).classList.toggle('sel', k === id); $('cr-' + id).classList.toggle('sel', k === id); });
   document.querySelectorAll('.cgroup').forEach(g=>{ g.hidden = !g.dataset.for.split(' ').includes(k); });
   try{ localStorage.setItem('emomRoutine', k); }catch(e){}
   if(STORE.data.settings.routine !== k) setSetting('routine', k);
@@ -2314,6 +2556,7 @@ function hmsg(t, bad){
    ===================================================================== */
 const CUSTOM_FIELDS = [
   ['c-kbWeight','kbWeight'], ['c-prep','prep'], ['c-emomSec','emomSec'], ['c-swingSets','swingSets'], ['c-swingStart','swingStart'], ['c-mobSec','mobSec'], ['c-mobRest','mobRest'],
+  ['c-animalSec','animalSec'], ['c-animalRest','animalRest'],
   ['c-kbRounds','kbRounds'], ['c-kbReps','kbReps'], ['c-kbRestEx','kbRestEx'], ['c-kbRestRound','kbRestRound'],
   ['c-armsRounds','armsRounds'], ['c-armsReps','armsReps'], ['c-armsRestEx','armsRestEx'], ['c-armsRestRound','armsRestRound']
 ];
@@ -2336,7 +2579,7 @@ function applyCustom(patch){
 
 /* Which exercises are in the current routine, and in what order */
 const EX_SOURCE = {
-  mob: ['mobEx', MOB], full: ['swingEx', KB_POOL], arms: ['armsEx', ARMS_POOL]
+  mob: ['mobEx', MOB], animals: ['animalEx', ANIMAL_POOL], full: ['swingEx', KB_POOL], arms: ['armsEx', ARMS_POOL]
 };
 function exButton(text, label, disabled, onClick){
   const b = document.createElement('button');
@@ -2413,13 +2656,13 @@ $('settingsBtn').addEventListener('click', ()=> openView('settings'));
 document.querySelectorAll('[data-open]').forEach(b=> b.addEventListener('click', ()=> openView(b.dataset.open)));
 document.querySelectorAll('[data-back]').forEach(b=> b.addEventListener('click', goBack));
 
-['mob','full','arms'].forEach(k=> $('cr-' + k).addEventListener('click', ()=> setRoutine(k)));
+ROUTINE_IDS.forEach(k=> $('cr-' + k).addEventListener('click', ()=> setRoutine(k)));
 CUSTOM_FIELDS.forEach(([id, k])=> $(id).addEventListener('change', ev=> applyCustom({[k]: ev.target.value})));
 
 const defaultsOf = keys=> Object.fromEntries(keys.map(k=> [k, DEFAULT_CUSTOM[k]]));
 const SWING_KEYS = ['emomSec','swingSets','swingStart','kbRounds','kbReps','kbRestEx','kbRestRound','swingEx'];
 const ROUTINE_KEYS = {
-  mob: ['mobSec','mobRest','mobEx'], full: SWING_KEYS,
+  mob: ['mobSec','mobRest','mobEx'], animals: ['animalSec','animalRest','animalEx'], full: SWING_KEYS,
   arms: ['armsRounds','armsReps','armsRestEx','armsRestRound','armsEx']
 };
 $('customReset').addEventListener('click', ()=> applyCustom(defaultsOf(ROUTINE_KEYS[key])));
@@ -2453,9 +2696,7 @@ $('seq').addEventListener('click', ev=>{
   else jumpTo(i);
 });
 
-$('r-mob').addEventListener('click', ()=> setRoutine('mob'));
-$('r-full').addEventListener('click', ()=> setRoutine('full'));
-$('r-arms').addEventListener('click', ()=> setRoutine('arms'));
+ROUTINE_IDS.forEach(k=> $('r-' + k).addEventListener('click', ()=> setRoutine(k)));
 
 $('hexport').addEventListener('click', exportData);
 $('himport').addEventListener('change', ev=>{ importFile(ev.target.files[0]); ev.target.value = ''; });

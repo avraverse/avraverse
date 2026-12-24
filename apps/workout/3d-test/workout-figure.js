@@ -27,7 +27,7 @@ const HORN_HEIGHT = 0.045; // from the sides of the kettlebell handle to its top
 const PALM_REACH = 0.09; // from the wrist to the middle of the palm
 
 const CAMERA = { pitch: 0.16, fov: 39.7, shiftY: 0.06 };
-const FRAMING = { full: { distance: 3.8, targetY: 1.06 }, close: { distance: 3.05, targetY: 0.86 } };
+const FRAMING = { full: { distance: 3.8, targetY: 1.06 }, close: { distance: 3.05, targetY: 0.86 }, low: { distance: 3.2, targetY: 0.52 } };
 
 const SIDES = [
   { key: "r", suffix: "_l", sign: 1 },
@@ -58,7 +58,7 @@ const turn = (axis, angle) => new THREE.Quaternion().setFromAxisAngle(axis, angl
 function torsoRotation(pose, { pitch, leanBack, roll, turn: share }) {
   const pitchShare = pose.spinePitch < 0 ? leanBack : pitch;
   return turn(Y, pose.pelvisYaw + pose.torsoYaw * share)
-    .multiply(turn(X, pose.spinePitch * pitchShare))
+    .multiply(turn(X, pose.pelvisPitch + pose.spinePitch * pitchShare))
     .multiply(turn(Z, -pose.spineRoll * roll))
     .multiply(turn(Y, pose.twist * share));
 }
@@ -221,6 +221,10 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
     const pole = at(`thigh${suffix}`).lerp(ankle, 0.5).add(kneeOut);
     solveTwoBoneIK(bones[`thigh${suffix}`], bones[`calf${suffix}`], bones[`foot${suffix}`], ankle, pole);
 
+    if (pose.footPitch !== null) {
+      turnFromRest(`foot${suffix}`, turn(Y, pose.pelvisYaw).multiply(turn(X, pose.footPitch)));
+      return;
+    }
     // When the heel is up, tip the shoe forward until its toe touches the floor.
     const lifted = at(`foot${suffix}`).y - pose.air * CM;
     const toeAngle = Math.atan2(ANKLE_HEIGHT, TOE_REACH);
@@ -255,6 +259,17 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
     return palm;
   }
 
+  /** A hand flat on the floor, fingers ahead. The arm ends at the wrist, which stands just above the palm. */
+  function plantHand(sk, side, handCm) {
+    const { suffix, sign } = side;
+    const wrist = new THREE.Vector3(handCm[0] * CM, handCm[1] * CM, handCm[2] * CM + HIP_Z);
+    const pole = at(`upperarm${suffix}`).lerp(wrist, 0.5);
+    const middle = vec(sk[`${side.key}Shoulder`]).add(vec(sk[`${side.key}Hand`])).multiplyScalar(0.5);
+    pole.add(vec(sk[`${side.key}Elbow`]).sub(middle).normalize());
+    solveTwoBoneIK(bones[`upperarm${suffix}`], bones[`lowerarm${suffix}`], bones[`hand${suffix}`], wrist, pole);
+    turnFromRest(`hand${suffix}`, turn(Y, (-sign * Math.PI) / 2));
+  }
+
   /** Rolls the forearm and hand around the arm so that `atRest` (palm or thumb side) turns to `wanted`. */
   function rollHand({ suffix }, atRest, wanted, amount = 1) {
     const axis = at(`hand${suffix}`).sub(at(`lowerarm${suffix}`)).normalize();
@@ -282,6 +297,11 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
 
   function poseArms(pose, sk, chest) {
     for (const side of SIDES) raiseShoulder(chest, sk, side);
+    if (pose.handWorld) {
+      for (const side of SIDES) plantHand(sk, side, pose[`${side.key}Hand`]);
+      bell.visible = false;
+      return;
+    }
     // Hands keep the timer's distance from the shoulders. Two hands on one bell must move as a pair.
     const shift = SIDES.map(({ key, suffix }) => at(`upperarm${suffix}`).sub(vec(sk[`${key}Shoulder`]).multiplyScalar(0.01)));
     const chestForward = Z.clone().applyQuaternion(chest);
@@ -330,8 +350,8 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
 
   return {
     setLook: outfit.setLook,
-    /** Draws one frame. `yaw` is the camera angle, `lineColor` the colour of the floor ring, `close` the tighter framing. */
-    render({ pose, sk, yaw, lineColor, close }) {
+    /** Draws one frame. `yaw` is the camera angle, `lineColor` the colour of the floor ring, `framing` a key of FRAMING. */
+    render({ pose, sk, yaw, lineColor, framing = "full" }) {
       if (!resize()) return;
       for (const { bone, position, quaternion } of rest) {
         bone.position.copy(position);
@@ -342,7 +362,7 @@ export async function createWorkoutFigure(canvas, { look } = {}) {
       for (const side of SIDES) poseLeg(pose, sk, side);
       poseArms(pose, sk, chest);
 
-      const { distance, targetY } = close ? FRAMING.close : FRAMING.full;
+      const { distance, targetY } = FRAMING[framing];
       const flat = Math.cos(CAMERA.pitch) * distance;
       camera.position.set(Math.sin(yaw) * flat, targetY + Math.sin(CAMERA.pitch) * distance, Math.cos(yaw) * flat);
       camera.lookAt(0, targetY, 0);

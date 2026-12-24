@@ -1,10 +1,11 @@
 # Avra Workout
 
-A standalone kettlebell and mobility timer. The workout UI lives in static files with no build step, so it still opens from a phone file manager. On static hosting such as Cloudflare Pages it is also an installable PWA: Android Chrome can mint a WebAPK, and iOS can add it to the home screen.
+A standalone timer for the family's exercise: kettlebell, mobility, and gentle qigong and yoga. The workout UI lives in static files with no build step, so it still opens from a phone file manager. On static hosting such as Cloudflare Pages it is also an installable PWA: Android Chrome can mint a WebAPK, and iOS can add it to the home screen.
 
 Routines included:
 
 - Daily Mobility
+- Animal Moves: slow qigong and yoga for the whole family, children included, with no weights and no jumps (Lift the Sky, Draw the Bow, Wise Owl, Flying Crane, Cat and Cow, Downward Dog, Cobra, Sleepy Mouse, which is the child's pose, and Quiet Breaths)
 - Swings EMOM
 - Arms & Core
 
@@ -87,6 +88,6 @@ The 3D test page is separate from the workout timer. Open `/swing-3d-test.html` 
 
 ## Test
 
-This app has no package scripts; `pnpm test` checks its translations and contact links. After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer, with the 3D character, after going offline.
+This app has no package scripts; `pnpm test` checks its translations, its contact links, and the Animal Moves poses (nothing goes through the floor, planted hands stay planted, and every move is slow). After changing the files, open it in a browser and check that a routine starts, history appears after a session, and Export / Import still work. On `http://localhost:8080`, confirm the manifest loads, `/sw.js` registers, and a reload still opens the timer, with the 3D character, after going offline.
 
 For the 3D swing test, open `http://localhost:8080/swing-3d-test.html`. Confirm the character and kettlebell load with no console errors, Play / Pause and the phase scrubber work, and a second visit still opens the page after going offline.
