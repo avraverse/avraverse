@@ -10,6 +10,7 @@ import {
 } from "@avraverse/routines";
 import { type ApplyEdit, renderEditRoutine } from "./edit-routine";
 import { type Shuffle, shuffleRandomly } from "./shuffle";
+import "@avraverse/platform/ui/theme.css";
 import "./my-day.css";
 
 let questionCount = 0;

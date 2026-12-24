@@ -1,0 +1,21 @@
+/* The design every Avraverse app starts from. An app may change a value on its own root element. */
+:root {
+  --avra-font: system-ui, sans-serif;
+
+  --avra-ink: #1f2933;
+  --avra-ink-soft: #52606d;
+  --avra-surface: #ffffff;
+  --avra-line: #cbd2d9;
+
+  --avra-success: #15803d;
+  --avra-success-surface: #dcfce7;
+  --avra-hint: #9a3412;
+  --avra-error: #b91c1c;
+
+  --avra-radius: 1rem;
+  --avra-touch-target: 3rem;
+
+  --avra-focus: #1d4ed8;
+  --avra-focus-ring: 4px solid var(--avra-focus);
+  --avra-focus-offset: 3px;
+}
