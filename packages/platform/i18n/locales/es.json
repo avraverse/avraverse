@@ -65,5 +65,29 @@
       "word": "Desayunar",
       "purpose": "tener energía para el cole"
     }
+  },
+  "home": {
+    "intro": "Elige una app para abrirla.",
+    "forFamily": "Para la familia",
+    "forGrownUps": "Para mayores",
+    "notReady": "Todavía no está lista",
+    "apps": {
+      "myDay": {
+        "about": "Tu rutina diaria, paso a paso."
+      },
+      "escapingLetters": {
+        "about": "Libera las letras en el orden correcto para formar la palabra."
+      },
+      "examPractice": {
+        "name": "Simulacro de examen",
+        "about": "Practica un examen del cole, en pantalla o en papel."
+      },
+      "familyPantry": {
+        "about": "Lo que hay en casa y lo que falta comprar."
+      },
+      "workout": {
+        "about": "Un temporizador para ejercicios con kettlebell y de movilidad."
+      }
+    }
   }
 }

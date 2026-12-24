@@ -9,10 +9,15 @@
     "./build-info": "./src/build-info/index.ts",
     "./parental-gate": "./src/parental-gate/index.ts",
     "./i18n": "./i18n/index.ts",
+    "./ui": "./src/ui/index.ts",
+    "./ui/parts.css": "./src/ui/parts.css",
     "./ui/theme.css": "./src/ui/theme.css"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4"
   }
 }

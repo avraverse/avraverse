@@ -1,11 +1,11 @@
-import { getLocale, type Locale, localeNames, locales, saveLocale, t } from "@avraverse/platform/i18n";
+import { getLocale, type Locale, localeNames, locales, saveLocale, t } from "../../i18n";
 
-/** Saves the language and opens the app again in it; routines and ticks are already saved. */
+/** Saves the language and opens the app again in it, so apps must save their own data as it changes. */
 const saveAndReload = (locale: Locale): void => {
   if (saveLocale(window.localStorage, locale)) window.location.reload();
 };
 
-/** The parents' language choice. Each language is written in its own words. */
+/** The language choice. Each language is written in its own words. */
 export const renderLanguageChoice = (choose: (locale: Locale) => void = saveAndReload): HTMLElement => {
   const select = document.createElement("select");
   select.append(

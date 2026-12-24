@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { contactEmail, socialLinks } from "@avraverse/platform/brand";
 import { describe, expect, it } from "vitest";
-import { renderBuildInfo } from "./build-info";
 import { renderContact } from "./contact";
 import { mountMyDay } from "./my-day";
 import { morningRoutine } from "./my-day/sample-routine";
@@ -41,13 +40,5 @@ describe("contact and feedback", () => {
       ...socialLinks.map((link) => link.url),
     ]);
     expect(section.textContent).toContain("Thank you in advance!");
-  });
-});
-
-describe("version line", () => {
-  it("shows the version and the deployment time in Spain", () => {
-    expect(renderBuildInfo({ version: "a0310e1", deployedAt: "2026-12-23T17:44:52Z" }).textContent).toBe(
-      "Version a0310e1 · Last updated 23 Dec 2026, 18:44 (Spain time)",
-    );
   });
 });

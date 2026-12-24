@@ -2,7 +2,7 @@
 
 A family app, built in public by a dad and developer in Spain.
 
-Avraverse is a small universe of apps for children and their parents. Daily routines, help in the kitchen, and little learning games each get a small app that works on its own, and a main Avraverse app will later bring them together. The name comes from *avra* ("I create as I speak") and *verse* (universe).
+Avraverse is a small universe of apps for children and their parents. Daily routines, help in the kitchen, and little learning games each get a small app that works on its own, and a main Avraverse app brings them together. The name comes from *avra* ("I create as I speak") and *verse* (universe).
 
 Kid-friendly, private by default, and no ads. Spanish is the reference language.
 
@@ -17,6 +17,7 @@ What is in the repository today:
 - `packages/pantry` — the Family Pantry rules, use cases and storage, with tests.
 - `packages/platform` — the shared brand (the name and the logo).
 - `apps/web` — the installable Avra My Day PWA: daily routines, brand logo, and home-screen icons.
+- `apps/home` — the main Avraverse app: a home screen that opens the small apps.
 - `apps/workout` — the installable Avra Workout PWA: kettlebell and mobility timer.
 - `apps/escaping-letters` — the Escaping Letters word game, a prototype with no build step.
 - `apps/pantry` — Family Pantry, an existing Next.js app added as the starting point for the pantry migration. Its logic is now in `packages/pantry`; its screens come next.
