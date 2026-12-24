@@ -21,7 +21,7 @@ describe("sample routine", () => {
     const saved = morningRoutine().moveStep("breakfast", 0);
     setLocale("es");
     const shown = inCurrentLanguage(saved);
-    expect(shown.name).toBe("Mañana");
+    expect(shown.name).toBe("Por la mañana");
     expect(words(shown)).toEqual(["Desayunar", "Despertarse", "Lavarse los dientes", "Vestirse"]);
     expect(shown.steps[0]?.purpose).toBe("tener energía para el cole");
     setLocale("en");

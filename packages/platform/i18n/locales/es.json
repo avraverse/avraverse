@@ -48,7 +48,7 @@
     "label": "Idioma"
   },
   "sampleRoutine": {
-    "name": "Mañana",
+    "name": "Por la mañana",
     "wakeUp": {
       "word": "Despertarse",
       "purpose": "abrir los ojos y empezar el día"
