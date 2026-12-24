@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avraverse">
+  <rect width="512" height="512" rx="114" fill="#0a1432"/>
+  <rect x="22" y="22" width="468" height="468" rx="92" fill="none" stroke="#f2c14e" stroke-width="20"/>
+  <g transform="translate(76 76) scale(1.40625)"><g transform="translate(-22.0,-22.0) scale(0.2930)"><circle cx="512.0" cy="512.0" r="409.6" fill="#F6F1E3"/><circle cx="307.2" cy="368.64" r="46.08" fill="#D9D2EE"/><circle cx="737.28" cy="675.84" r="61.44" fill="#D9D2EE"/><circle cx="696.32" cy="307.2" r="25.6" fill="#D9D2EE"/><path d="M512.00,270.34 L714.75,712.70 L616.45,712.70 L512.00,454.66 L407.55,712.70 L309.25,712.70 Z" fill="#0B0D2B" stroke="#0B0D2B" stroke-width="12.29" stroke-linejoin="round"/><path d="M512.00,574.46 L522.44,616.24 L564.22,626.69 L522.44,637.13 L512.00,678.91 L501.56,637.13 L459.78,626.69 L501.56,616.24Z" fill="#0B0D2B"/></g></g>
+</svg>

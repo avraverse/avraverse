@@ -1,0 +1,28 @@
+/* The look of the parts in `@avraverse/platform/ui`. Each app adds the space around them. */
+.language-choice {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  font-weight: 600;
+}
+
+.language-choice select {
+  min-width: 10rem;
+  min-height: var(--avra-touch-target);
+  font: inherit;
+  text-align: center;
+}
+
+.language-choice select:focus-visible {
+  outline: var(--avra-focus-ring);
+  outline-offset: var(--avra-focus-offset);
+}
+
+.build-info {
+  padding: 1rem;
+  font-family: var(--avra-font);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--avra-ink-soft);
+  text-wrap: balance;
+}

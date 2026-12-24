@@ -198,6 +198,19 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2))
 
+  apps/home:
+    dependencies:
+      '@avraverse/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+    devDependencies:
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      vite:
+        specifier: ^8.4.0
+        version: 8.4.0(@types/node@26.6.11)(esbuild@0.28.2)
+
   apps/web:
     dependencies:
       '@avraverse/platform':
@@ -214,7 +227,11 @@ importers:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@26.6.11)(esbuild@0.28.2)
 
-  packages/platform: {}
+  packages/platform:
+    devDependencies:
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
 
   packages/routines: {}
 

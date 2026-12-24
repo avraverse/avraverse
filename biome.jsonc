@@ -79,7 +79,7 @@
       // visible brand name, so screen readers skip them and never read a <title>.
       // A <title> would also put one-language text inside an asset, against the
       // i18n rule in CLAUDE.md. Accessible text belongs on the <img>, not in the file.
-      "includes": ["packages/platform/src/brand/**/*.svg", "apps/escaping-letters/icons/*.svg"],
+      "includes": ["packages/platform/src/brand/**/*.svg", "apps/escaping-letters/icons/*.svg", "apps/home/public/app-icons/*.svg"],
       "linter": {
         "rules": {
           "a11y": {

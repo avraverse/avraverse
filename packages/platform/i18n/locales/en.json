@@ -65,5 +65,29 @@
       "word": "Breakfast",
       "purpose": "have energy for school"
     }
+  },
+  "home": {
+    "intro": "Pick an app to open it.",
+    "forFamily": "For the family",
+    "forGrownUps": "For grown-ups",
+    "notReady": "Not ready yet",
+    "apps": {
+      "myDay": {
+        "about": "Your daily routine, step by step."
+      },
+      "escapingLetters": {
+        "about": "Free the letters in the right order to spell the word."
+      },
+      "examPractice": {
+        "name": "Exam practice",
+        "about": "Practise a school exam, on screen or on paper."
+      },
+      "familyPantry": {
+        "about": "What is at home and what to buy."
+      },
+      "workout": {
+        "about": "A timer for kettlebell and mobility exercises."
+      }
+    }
   }
 }

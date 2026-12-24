@@ -1,6 +1,7 @@
 import { appNames } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import { setLocale, startLocale } from "@avraverse/platform/i18n";
+import { renderBuildInfo } from "@avraverse/platform/ui";
 import {
   completeStep,
   editRoutine,
@@ -10,7 +11,6 @@ import {
   restoreProgress,
   restoreRoutine,
 } from "@avraverse/routines";
-import { renderBuildInfo } from "./build-info";
 import { mountMyDay } from "./my-day";
 import { inCurrentLanguage, morningRoutine } from "./my-day/sample-routine";
 import { pageTitle } from "./page-title";

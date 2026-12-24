@@ -6,10 +6,18 @@ export const brand = {
   tagline: "A little universe of family apps — built in public",
 } as const;
 
-/** Home-screen and browser names. Each public app name starts with "Avra". */
+/** Home-screen and browser names, the same in every language. Published apps start with "Avra". */
 export const appNames = {
   myDay: "Avra My Day",
   workout: "Avra Workout",
+  escapingLetters: "Escaping Letters",
+  familyPantry: "Family Pantry",
+} as const;
+
+/** Where each published app lives. An app that is not online yet has no address here. */
+export const appUrls = {
+  myDay: "https://avraverse-myday.pages.dev/",
+  workout: "https://workout.avraverse.app/",
 } as const;
 
 export const withBrand = (text: string): string =>

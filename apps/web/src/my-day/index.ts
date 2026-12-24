@@ -11,6 +11,7 @@ import {
 import { type ApplyEdit, renderEditRoutine } from "./edit-routine";
 import { type Shuffle, shuffleRandomly } from "./shuffle";
 import "@avraverse/platform/ui/theme.css";
+import "@avraverse/platform/ui/parts.css";
 import "./my-day.css";
 
 let questionCount = 0;
