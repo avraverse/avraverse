@@ -1,0 +1,83 @@
+/* Avra language support for the apps with no build step.
+   The original is packages/platform/i18n/standalone/avra-i18n.js. Each app has its own copy, so it
+   works alone; a test there keeps the copies the same.
+
+   The app is written in one language, `source`. `messages` holds the others, and each text is its own
+   key: {es: {"Start": "Empezar"}}. A text with no translation stays in the source language. */
+(function (global) {
+  'use strict';
+
+  var STORAGE_KEY = 'avraverse.locale'; /* the same as packages/platform/i18n/locale.ts */
+  var NAMES = { en: 'English', es: 'Español' };
+  var FALLBACK = 'en';
+  var ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'data-label'];
+
+  /* The language chosen in the app or, until then, the device's; English when the app has neither. */
+  function startLocale(locales, storage, preferred) {
+    try {
+      var saved = storage().getItem(STORAGE_KEY);
+      if (locales.indexOf(saved) !== -1) return saved;
+    } catch (e) { /* Storage can be blocked; the device's language still works. */ }
+    for (var i = 0; i < preferred.length; i++) {
+      var language = preferred[i].toLowerCase().split('-')[0];
+      if (locales.indexOf(language) !== -1) return language;
+    }
+    return FALLBACK;
+  }
+
+  function saveLocale(storage, locale) {
+    try { storage().setItem(STORAGE_KEY, locale); return true; } catch (e) { return false; }
+  }
+
+  function create(source, messages) {
+    var locales = Object.keys(NAMES).filter(function (l) { return l === source || messages[l]; });
+    var storage = function () { return global.localStorage; };
+    var locale = startLocale(locales, storage, global.navigator.languages || [global.navigator.language || '']);
+    var texts = locale === source ? {} : messages[locale];
+
+    function has(text) { return Object.prototype.hasOwnProperty.call(texts, text); }
+
+    /* tr('Round {r} of {n}', {r: 1, n: 10}) */
+    function tr(text, params) {
+      return (has(text) ? texts[text] : text).replace(/\{(\w+)\}/g, function (whole, name) {
+        return params && name in params ? String(params[name]) : whole;
+      });
+    }
+
+    /* Translates the texts and labels written in the HTML. Call it before the app adds its own. */
+    function translatePage(root) {
+      global.document.documentElement.lang = locale;
+      if (locale === source) return;
+      var walker = global.document.createTreeWalker(root, 4 /* text */);
+      for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (/^(SCRIPT|STYLE)$/.test(node.parentNode.nodeName)) continue;
+        var key = node.data.trim().replace(/\s+/g, ' ');
+        if (key && has(key)) node.data = node.data.match(/^\s*/)[0] + texts[key] + node.data.match(/\s*$/)[0];
+      }
+      root.querySelectorAll('[' + ATTRIBUTES.join('],[') + ']').forEach(function (element) {
+        ATTRIBUTES.forEach(function (name) {
+          var value = element.getAttribute(name);
+          if (value && has(value)) element.setAttribute(name, texts[value]);
+        });
+      });
+    }
+
+    /* Fills a <select> with the languages, each in its own words. A change opens the app again in it. */
+    function bindSelect(select) {
+      locales.forEach(function (l) {
+        var option = global.document.createElement('option');
+        option.value = option.lang = l;
+        option.textContent = NAMES[l];
+        select.appendChild(option);
+      });
+      select.value = locale;
+      select.addEventListener('change', function () {
+        if (saveLocale(storage, select.value)) global.location.reload();
+      });
+    }
+
+    return { locale: locale, tr: tr, translatePage: translatePage, bindSelect: bindSelect };
+  }
+
+  global.AvraI18n = { create: create };
+})(window);

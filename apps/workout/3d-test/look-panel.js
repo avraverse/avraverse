@@ -2,6 +2,8 @@ import { LOOK_COLORS, normalizeLook } from "./outfit.js";
 
 // Kept apart from "avraverse.workout", so workout history and backups are never touched.
 const LOOK_KEY = "avraverse.workout.figure-look";
+// The timer sets AVRA_TR to translate; the test page has no other languages.
+const tr = (text) => (globalThis.AVRA_TR ? globalThis.AVRA_TR(text) : text);
 const PART_NAMES = { shirt: "Shirt", shorts: "Shorts", shoes: "Shoes", hair: "Hair" };
 
 export function loadLook() {
@@ -31,7 +33,7 @@ export function createLookPanel(startLook, onChange) {
   let look = startLook;
 
   const shirtButtons = [true, false].map((shirtOn) => {
-    const button = element("button", { type: "button", textContent: shirtOn ? "Shirt on" : "Shirt off" });
+    const button = element("button", { type: "button", textContent: tr(shirtOn ? "Shirt on" : "Shirt off") });
     button.dataset.shirt = shirtOn ? "on" : "off";
     button.addEventListener("click", () => change({ shirtOn }));
     return button;
@@ -42,21 +44,21 @@ export function createLookPanel(startLook, onChange) {
     const group = element("div", { className: "swatches" });
     group.dataset.part = part;
     group.setAttribute("role", "group");
-    group.setAttribute("aria-label", `${PART_NAMES[part]} colour`);
+    group.setAttribute("aria-label", tr(`${PART_NAMES[part]} colour`));
     for (const { id, name, hex } of colors) {
-      const button = element("button", { type: "button", className: "swatch", title: name });
+      const button = element("button", { type: "button", className: "swatch", title: tr(name) });
       button.dataset.color = id;
       button.style.setProperty("--swatch", hex);
-      button.setAttribute("aria-label", name);
+      button.setAttribute("aria-label", tr(name));
       // Picking a shirt colour also puts the shirt back on.
       button.addEventListener("click", () => change({ [part]: id, ...(part === "shirt" && { shirtOn: true }) }));
       swatches.push({ button, part, id });
       group.append(button);
     }
-    return element("div", { className: "look-row" }, element("span", { className: "look-name", textContent: PART_NAMES[part] }), group);
+    return element("div", { className: "look-row" }, element("span", { className: "look-name", textContent: tr(PART_NAMES[part]) }), group);
   });
 
-  const reset = element("button", { type: "button", className: "look-reset", textContent: "Reset look" });
+  const reset = element("button", { type: "button", className: "look-reset", textContent: tr("Reset look") });
   reset.addEventListener("click", () => change(normalizeLook(null)));
 
   function show() {
