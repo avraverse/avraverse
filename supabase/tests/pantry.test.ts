@@ -237,17 +237,26 @@ describe("remove_purchase", () => {
 });
 
 describe("push subscriptions", () => {
-  const save = ({ run }: Person) =>
-    run("select save_push_subscription('https://push.example/1', 'key', 'secret')");
-
-  it("are private to the person, even inside the family", async () => {
+  const save = ({ run }: Person, endpoint = "https://push.example/1") =>
+    run("select save_push_subscription($1, 'key', 'secret')", [endpoint]);
+  const joinAnaFamily = async (name: string) => {
+    const person = await database.addPerson(`${name}@example.com`);
     await database.db.query("insert into family_members values ($1, $2, 'member')", [
       anaFamily,
-      berta.id,
+      person.id,
     ]);
+    return person;
+  };
+  const browsersOf = async (person: Person, family: string) =>
+    (
+      await person.run("select endpoint from family_push_subscriptions($1) order by 1", [family])
+    ).map(({ endpoint }) => endpoint);
+
+  it("are private to the person, even inside the family", async () => {
+    const carla = await joinAnaFamily("carla");
     await save(ana);
     expect(await count(ana, "push_subscriptions")).toBe(1);
-    expect(await count(berta, "push_subscriptions")).toBe(0);
+    expect(await count(carla, "push_subscriptions")).toBe(0);
   });
 
   it("move to the next adult who turns notifications on in the same browser", async () => {
@@ -255,6 +264,28 @@ describe("push subscriptions", () => {
     await save(berta);
     expect(await count(ana, "push_subscriptions")).toBe(0);
     expect(await count(berta, "push_subscriptions")).toBe(1);
+  });
+
+  it("can be reached for the whole family, but not by another one", async () => {
+    const carla = await joinAnaFamily("carla");
+    await save(ana, "ana-phone");
+    await save(carla, "carla-phone");
+    await save(berta, "berta-phone");
+    expect(await browsersOf(ana, anaFamily)).toEqual(["ana-phone", "carla-phone"]);
+    expect(await browsersOf(carla, anaFamily)).toEqual(["ana-phone", "carla-phone"]);
+    expect(await browsersOf(berta, anaFamily)).toEqual([]);
+  });
+
+  it("are forgotten only inside the family", async () => {
+    const carla = await joinAnaFamily("carla");
+    await save(carla, "carla-phone");
+    const forget = (person: Person, family: string) =>
+      person.run("select forget_push_subscriptions($1, $2)", [family, ["carla-phone"]]);
+    await forget(berta, anaFamily);
+    await forget(berta, bertaFamily);
+    expect(await count(carla, "push_subscriptions")).toBe(1);
+    await forget(ana, anaFamily);
+    expect(await count(carla, "push_subscriptions")).toBe(0);
   });
 });
 

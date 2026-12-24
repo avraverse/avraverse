@@ -11,16 +11,16 @@ export interface PushMessage {
 /** What a push service answers when the browser no longer has the subscription. */
 const GONE = [404, 410];
 
-/** Sends a message to every browser where the person turned notifications on. */
+/** Sends a message to every browser where someone in the family turned notifications on. */
 export async function sendPush(
   supabase: SupabaseClient,
-  userId: string,
+  familyGroupId: string,
   message: PushMessage,
 ): Promise<void> {
-  const { data, error } = await supabase
-    .from('push_subscriptions')
-    .select('endpoint, p256dh, auth')
-    .eq('user_id', userId);
+  // Database functions, because each person's subscriptions are private to them.
+  const { data, error } = await supabase.rpc('family_push_subscriptions', {
+    p_family_group_id: familyGroupId,
+  });
   if (error) throw new Error(error.message);
   const subscriptions = (data ?? []) as { endpoint: string; p256dh: string; auth: string }[];
   if (subscriptions.length === 0) return;
@@ -41,10 +41,10 @@ export async function sendPush(
   );
 
   if (gone.length > 0) {
-    const { error: deleteError } = await supabase
-      .from('push_subscriptions')
-      .delete()
-      .in('endpoint', gone);
-    if (deleteError) throw new Error(deleteError.message);
+    const { error: forgetError } = await supabase.rpc('forget_push_subscriptions', {
+      p_family_group_id: familyGroupId,
+      p_endpoints: gone,
+    });
+    if (forgetError) throw new Error(forgetError.message);
   }
 }

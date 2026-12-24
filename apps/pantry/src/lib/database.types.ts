@@ -390,6 +390,14 @@ export type Database = {
         Args: { p_name: string }
         Returns: string
       }
+      family_push_subscriptions: {
+        Args: { p_family_group_id: string }
+        Returns: { auth: string; endpoint: string; p256dh: string }[]
+      }
+      forget_push_subscriptions: {
+        Args: { p_endpoints: string[]; p_family_group_id: string }
+        Returns: undefined
+      }
       is_household_member: { Args: { h_id: string }; Returns: boolean }
       is_household_owner: { Args: { h_id: string }; Returns: boolean }
       soft_delete_product: { Args: { p_id: string }; Returns: undefined }

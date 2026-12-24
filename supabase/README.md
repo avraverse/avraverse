@@ -28,5 +28,5 @@ PGlite has one connection and only a stand-in for Supabase's users (`tests/datab
 
 ## Not here yet
 
-- A way for a second adult to join a family group. The app has none either.
+- A way for a second adult to join a family group. The app has none either. It waits for the plan of who may do what (for example, a cleaner).
 - The apps still use the names of the old database. `apps/pantry` and `packages/pantry` change in the next step.

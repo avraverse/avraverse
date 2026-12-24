@@ -283,10 +283,49 @@ returns void
 language sql security invoker set search_path = ''
 as $$ select private.save_push_subscription(p_endpoint, p_p256dh, p_auth) $$;
 
+-- Where to send a notification for the whole family: the browsers of everyone in it. The rows are
+-- private to each person, so this needs extra rights. Sending also needs the app's secret key, so
+-- knowing a browser is not enough to write to it. Nothing says whose browser it is.
+create function private.family_push_subscriptions(p_family_group_id uuid)
+returns table (endpoint text, p256dh text, auth text)
+language sql stable security definer set search_path = ''
+as $$
+  select s.endpoint, s.p256dh, s.auth
+  from public.push_subscriptions s
+  join public.family_members m on m.user_id = s.user_id
+  where m.family_group_id = p_family_group_id
+    and p_family_group_id in (select private.my_family_groups())
+$$;
+create function public.family_push_subscriptions(p_family_group_id uuid)
+returns table (endpoint text, p256dh text, auth text)
+language sql stable security invoker set search_path = ''
+as $$ select * from private.family_push_subscriptions(p_family_group_id) $$;
+
+-- Forgets browsers of the family that no longer take notifications.
+create function private.forget_push_subscriptions(p_family_group_id uuid, p_endpoints text[])
+returns void
+language sql security definer set search_path = ''
+as $$
+  delete from public.push_subscriptions s
+  using public.family_members m
+  where m.user_id = s.user_id
+    and m.family_group_id = p_family_group_id
+    and p_family_group_id in (select private.my_family_groups())
+    and s.endpoint = any (p_endpoints)
+$$;
+create function public.forget_push_subscriptions(p_family_group_id uuid, p_endpoints text[])
+returns void
+language sql security invoker set search_path = ''
+as $$ select private.forget_push_subscriptions(p_family_group_id, p_endpoints) $$;
+
 grant execute on function
   public.change_stock(uuid, numeric),
   public.import_ticket(uuid, date, jsonb),
   public.remove_purchase(uuid, boolean),
   private.save_push_subscription(text, text, text),
-  public.save_push_subscription(text, text, text)
+  public.save_push_subscription(text, text, text),
+  private.family_push_subscriptions(uuid),
+  public.family_push_subscriptions(uuid),
+  private.forget_push_subscriptions(uuid, text[]),
+  public.forget_push_subscriptions(uuid, text[])
 to authenticated;
