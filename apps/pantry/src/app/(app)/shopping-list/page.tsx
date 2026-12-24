@@ -3,10 +3,12 @@ import { CATEGORIES } from '@/lib/types';
 import ShareButton from '../_components/ShareButton';
 import { calculateShoppingList } from '@/lib/shopping-list';
 import { PageHeader } from '@/app/(app)/_components/PageHeader';
+import { getTranslate } from '@/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ShoppingListPage() {
+  const t = await getTranslate();
   const supabase = await createClient();
   const {
     data: { user },
@@ -60,9 +62,9 @@ export default async function ShoppingListPage() {
   const shareText = grouped
     .map((g) => {
       const items = g.items
-        .map((i) => `- ${i.name}: ${i.qty_to_buy} ${i.unit || 'uds'}`)
+        .map((i) => `- ${i.name}: ${i.qty_to_buy} ${i.unit || t('uds')}`)
         .join('\n');
-      return `${g.emoji} ${g.label}\n${items}`;
+      return `${g.emoji} ${t(g.label)}\n${items}`;
     })
     .join('\n\n');
 
@@ -70,19 +72,19 @@ export default async function ShoppingListPage() {
     <main className="mx-auto max-w-[480px] px-5 py-8 pb-32">
       <PageHeader
         breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
-        title="Lista de Compra"
+        title={t('Lista de Compra')}
       />
 
       {grouped.length === 0 ? (
         <div className="py-12 text-center">
-          <p className="text-gray-500">¡Tu despensa está al día! No necesitas comprar nada.</p>
+          <p className="text-gray-500">{t('¡Tu despensa está al día! No necesitas comprar nada.')}</p>
         </div>
       ) : (
         <div className="space-y-8">
           {grouped.map((group) => (
             <section key={group.key}>
               <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
-                <span>{group.emoji}</span> {group.label}
+                <span>{group.emoji}</span> {t(group.label)}
               </h2>
               <div className="overflow-hidden rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-card)]">
                 {group.items.map((item, idx) => (
@@ -98,7 +100,7 @@ export default async function ShoppingListPage() {
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-[var(--color-brand)]">
-                        {item.qty_to_buy} {item.unit || 'uds'}
+                        {item.qty_to_buy} {item.unit || t('uds')}
                       </div>
                       <div className="text-xs text-gray-400">~{item.estimated_price.toFixed(2)}€</div>
                     </div>
@@ -110,7 +112,7 @@ export default async function ShoppingListPage() {
 
           <div className="rounded-[var(--radius-card)] bg-[var(--color-brand)] p-6 text-white shadow-lg">
             <div className="flex items-center justify-between">
-              <span className="text-lg font-medium">Total Estimado</span>
+              <span className="text-lg font-medium">{t('Total Estimado')}</span>
               <span className="text-2xl font-extrabold">{totalEstimated.toFixed(2)}€</span>
             </div>
           </div>

@@ -2,12 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getBudgetSummaryAction } from '../actions';
 import BudgetForm from '../_components/BudgetForm';
+import { getTranslate } from '@/i18n/server';
 
-export const metadata: Metadata = {
-  title: 'Configurar presupuesto | Family Pantry',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
+  return { title: `${t('Configurar presupuesto')} | Family Pantry` };
+}
 
 export default async function BudgetSettingsPage() {
+  const t = await getTranslate();
   const { data: summary } = await getBudgetSummaryAction();
   const activeBudget = summary?.budget;
 
@@ -16,18 +19,18 @@ export default async function BudgetSettingsPage() {
       <div className="mb-6">
         <div className="mb-1 flex items-center gap-2 text-xs text-gray-400">
           <Link href="/budget" className="hover:underline">
-            Presupuesto
+            {t('Presupuesto')}
           </Link>
           <span>/</span>
-          <span>Configurar</span>
+          <span>{t('Configurar')}</span>
         </div>
         <h2 className="text-2xl font-extrabold text-gray-800">
-          {activeBudget ? 'Editar presupuesto' : 'Crear presupuesto'}
+          {activeBudget ? t('Editar presupuesto') : t('Crear presupuesto')}
         </h2>
         <p className="text-sm text-gray-500">
           {activeBudget
-            ? 'Actualizá el monto o período de tu presupuesto activo.'
-            : 'Configurá tu presupuesto mensual para seguir tus gastos de supermercado.'}
+            ? t('Actualizá el monto o período de tu presupuesto activo.')
+            : t('Configurá tu presupuesto mensual para seguir tus gastos de supermercado.')}
         </p>
       </div>
 

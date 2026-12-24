@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import LanguageSelect from '@/components/LanguageSelect';
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -7,7 +8,12 @@ interface AuthLayoutProps {
 export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
-      <div className="w-full max-w-sm">{children}</div>
+      <div className="w-full max-w-sm">
+        {children}
+        <div className="mt-4 flex justify-center">
+          <LanguageSelect />
+        </div>
+      </div>
     </div>
   );
 }

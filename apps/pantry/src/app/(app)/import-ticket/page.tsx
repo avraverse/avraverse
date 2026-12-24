@@ -4,16 +4,18 @@ import { useRef, useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/app/(app)/_components/PageHeader';
-import type { Category } from '@/lib/types';
+import { categoryLabel, type Category } from '@/lib/types';
 import { importTicketItemsAction } from '../actions';
 import { useOcr } from '@/lib/ocr/use-ocr';
 import { lookupBrand } from '@/lib/openfoodfacts';
+import { useTranslate } from '@/i18n/client';
 
 function ModeCTA({
   inputRef,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
+  const t = useTranslate();
   const searchParams = useSearchParams();
   const mode = searchParams.get('mode');
 
@@ -23,7 +25,7 @@ function ModeCTA({
         onClick={() => inputRef.current?.click()}
         className="w-full rounded-xl bg-[var(--color-brand)] mb-4 py-4 text-lg font-bold text-white active:opacity-80"
       >
-        {mode === 'photo' ? '📷 Toca aquí para abrir la cámara' : '📎 Toca aquí para adjuntar el ticket'}
+        {mode === 'photo' ? t('📷 Toca aquí para abrir la cámara') : t('📎 Toca aquí para adjuntar el ticket')}
       </button>
     );
   }
@@ -55,6 +57,7 @@ const HINT_BUTTONS: { label: string; value: SupermarketHint }[] = [
 const COUNTDOWN_START = 3;
 
 export default function ImportTicketPage() {
+  const t = useTranslate();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ItemRow[]>([]);
@@ -219,7 +222,7 @@ export default function ImportTicketPage() {
       const errBody = await res.json().catch(() => ({})) as { error?: string };
       setAnalyzing(false);
       setAnalyzingSource(null);
-      setAnalyzeError(errBody.error ?? 'Error al analizar el PDF. Intentá de nuevo.');
+      setAnalyzeError(errBody.error ?? t('Error al analizar el PDF. Intentá de nuevo.'));
       return;
     }
 
@@ -343,7 +346,7 @@ export default function ImportTicketPage() {
       const items = data.items ?? [];
 
       if (items.length === 0) {
-        setImportError('No se encontraron productos en el texto ingresado.');
+        setImportError(t('No se encontraron productos en el texto ingresado.'));
         return;
       }
 
@@ -354,7 +357,7 @@ export default function ImportTicketPage() {
       setAutoDetected(false);
       void enrichItemsWithBrands(newRows);
     } catch {
-      setImportError('Error al procesar el texto. Intentá de nuevo.');
+      setImportError(t('Error al procesar el texto. Intentá de nuevo.'));
     }
   }
 
@@ -394,6 +397,8 @@ export default function ImportTicketPage() {
     setIsCollapsed(false);
   }
 
+  const [beforeSeconds, afterSeconds] = t('Importando en {seconds}...').split('{seconds}');
+
   if (imported !== null) {
     router.push(`/?imported=${imported}`);
     return null;
@@ -406,7 +411,7 @@ export default function ImportTicketPage() {
       </Suspense>
       <PageHeader
         breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
-        title="Importar ticket"
+        title={t('Importar ticket')}
       />
 
       <label className="cursor-pointer rounded-lg border-2 border-dashed border-[var(--color-brand)] px-4 py-6 text-center font-semibold text-[var(--color-brand)] flex flex-col items-center justify-center gap-2">
@@ -421,7 +426,7 @@ export default function ImportTicketPage() {
         >
           <path strokeLinecap="round" strokeLinejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
         </svg>
-        Adjuntar ticket (PDF o imagen)
+        {t('Adjuntar ticket (PDF o imagen)')}
         <input
           ref={inputRef}
           type="file"
@@ -435,9 +440,9 @@ export default function ImportTicketPage() {
         <p className="text-sm text-gray-500">
           {analyzingSource === 'photo'
             ? ocr.progress > 0
-              ? `Procesando imagen... ${ocr.progress}%`
-              : 'Cargando motor OCR...'
-            : 'Analizando PDF...'}
+              ? t('Procesando imagen... {progress}%', { progress: ocr.progress })
+              : t('Cargando motor OCR...')
+            : t('Analizando PDF...')}
         </p>
       )}
 
@@ -447,14 +452,14 @@ export default function ImportTicketPage() {
 
       {noDetection && (
         <p className="text-sm text-amber-600">
-          No se detectaron productos. ¿El PDF es de Mercadona?
+          {t('No se detectaron productos. ¿El PDF es de Mercadona?')}
         </p>
       )}
 
       {showHintSelector && (
         <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-800">
-            No se reconoció el supermercado automáticamente. ¿De qué tienda es el ticket?
+            {t('No se reconoció el supermercado automáticamente. ¿De qué tienda es el ticket?')}
           </p>
           <div className="flex flex-wrap gap-2">
             {HINT_BUTTONS.map(({ label, value }) => (
@@ -469,25 +474,25 @@ export default function ImportTicketPage() {
                     : 'border-[var(--color-brand)] text-[var(--color-brand)] hover:bg-[var(--color-brand)] hover:text-white',
                 ].join(' ')}
               >
-                {label}
+                {value === 'otro' ? t('Otro') : label}
               </button>
             ))}
           </div>
 
           {ocr.isProcessing && (
-            <p className="text-xs text-amber-700">Reintentando con el parser seleccionado...</p>
+            <p className="text-xs text-amber-700">{t('Reintentando con el parser seleccionado...')}</p>
           )}
 
           {selectedHint === 'otro' && (
             <div className="flex flex-col gap-2">
               <p className="text-xs text-amber-700">
-                Ingresá las líneas del ticket (una por línea). Formato sugerido: nombre, cantidad, precio.
+                {t('Ingresá las líneas del ticket (una por línea). Formato sugerido: nombre, cantidad, precio.')}
               </p>
               <textarea
                 value={manualText}
                 onChange={(e) => setManualText(e.target.value)}
                 rows={6}
-                placeholder={'Leche entera 1L x2 1.49\nPan de molde x1 1.25\n...'}
+                placeholder={t('Leche entera 1L x2 1.49\nPan de molde x1 1.25\n...')}
                 className="w-full rounded-lg border border-gray-300 p-2 text-sm font-mono focus:border-[var(--color-brand)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
               />
               <button
@@ -495,7 +500,7 @@ export default function ImportTicketPage() {
                 disabled={!manualText.trim()}
                 className="self-end rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
-                Procesar texto
+                {t('Procesar texto')}
               </button>
             </div>
           )}
@@ -507,7 +512,7 @@ export default function ImportTicketPage() {
       {ocr.rawText && rows.length === 0 && (showHintSelector || importError) && (
         <details className="mt-4 rounded-lg border border-gray-300 bg-gray-50 p-3">
           <summary className="cursor-pointer text-sm font-medium text-gray-700">
-            Ver texto OCR (debug)
+            {t('Ver texto OCR (debug)')}
           </summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs text-gray-600">
             {ocr.rawText}
@@ -518,27 +523,29 @@ export default function ImportTicketPage() {
       {rows.length > 0 && (
         <>
           {isEnrichingBrands && (
-            <p className="text-xs text-gray-400">Buscando marcas...</p>
+            <p className="text-xs text-gray-400">{t('Buscando marcas...')}</p>
           )}
 
           {/* Countdown banner — only when autoDetected and countdown is active */}
           {countdown !== null && (
             <div className="flex items-center justify-between rounded-xl border border-orange-300 bg-orange-100 px-4 py-3">
               <p className="text-sm font-semibold text-orange-800">
-                Importando en <span className="text-xl font-extrabold tabular-nums">{countdown}</span>...
+                {beforeSeconds}
+                <span className="text-xl font-extrabold tabular-nums">{countdown}</span>
+                {afterSeconds}
               </p>
               <div className="flex gap-2">
                 <button
                   onClick={handleExpandAndCancel}
                   className="rounded-lg border border-orange-400 px-3 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-200"
                 >
-                  Ver y editar
+                  {t('Ver y editar')}
                 </button>
                 <button
                   onClick={handleCancelCountdown}
                   className="rounded-lg bg-orange-500 px-3 py-1 text-xs font-semibold text-white hover:bg-orange-600"
                 >
-                  Cancelar
+                  {t('Cancelar')}
                 </button>
               </div>
             </div>
@@ -552,8 +559,14 @@ export default function ImportTicketPage() {
                   {rows.length}
                 </span>
                 <span className="text-sm font-medium text-gray-700">
-                  {rows.length === 1 ? 'producto' : 'productos'}
-                  {detectedStore ? ` de ${capitalize(detectedStore)}` : ''} listos para importar
+                  {detectedStore
+                    ? t(
+                        rows.length === 1
+                          ? 'producto de {store} listos para importar'
+                          : 'productos de {store} listos para importar',
+                        { store: capitalize(detectedStore) },
+                      )
+                    : t(rows.length === 1 ? 'producto listos para importar' : 'productos listos para importar')}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -568,9 +581,9 @@ export default function ImportTicketPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
                       </svg>
-                      Importando...
+                      {t('Importando...')}
                     </>
-                  ) : 'Importar todo'}
+                  ) : t('Importar todo')}
                 </button>
                 <button
                   onClick={() => {
@@ -579,7 +592,7 @@ export default function ImportTicketPage() {
                   }}
                   className="rounded-lg border border-[var(--color-brand)] px-3 py-2 text-sm font-semibold text-[var(--color-brand)] hover:bg-[var(--color-brand)] hover:text-white"
                 >
-                  Ver y editar
+                  {t('Ver y editar')}
                 </button>
               </div>
             </div>
@@ -588,14 +601,14 @@ export default function ImportTicketPage() {
             <>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-500">
-                  {rows.length} {rows.length === 1 ? 'producto' : 'productos'}
+                  {t(rows.length === 1 ? '{count} producto' : '{count} productos', { count: rows.length })}
                   {detectedStore ? ` · ${capitalize(detectedStore)}` : ''}
                 </span>
                 <button
                   onClick={() => setIsCollapsed(true)}
                   className="text-xs font-semibold text-[var(--color-brand)] hover:opacity-75"
                 >
-                  Colapsar
+                  {t('Colapsar')}
                 </button>
               </div>
 
@@ -612,12 +625,12 @@ export default function ImportTicketPage() {
                       {row.name}
                       {isEnrichingBrands ? null : row.brand
                         ? <span className="ml-1 text-xs font-normal text-gray-400">{row.brand}</span>
-                        : <span className="ml-1 text-xs font-normal text-gray-300">sin marca</span>
+                        : <span className="ml-1 text-xs font-normal text-gray-300">{t('sin marca')}</span>
                       }
                     </span>
                     <span className="text-xs text-gray-500">x{row.qty}</span>
                     <span className="text-xs text-gray-500">{row.price.toFixed(2)} €</span>
-                    <span className="text-xs text-gray-400">{row.category}</span>
+                    <span className="text-xs text-gray-400">{t(categoryLabel(row.category))}</span>
                   </li>
                 ))}
               </ul>
@@ -633,9 +646,9 @@ export default function ImportTicketPage() {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
                     </svg>
-                    Importando...
+                    {t('Importando...')}
                   </>
-                ) : 'Importar seleccionados'}
+                ) : t('Importar seleccionados')}
               </button>
             </>
           )}

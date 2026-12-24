@@ -2,21 +2,23 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslate } from '@/i18n/client'
 
 interface ImportSuccessToastProps {
   count: number
 }
 
 export function ImportSuccessToast({ count }: ImportSuccessToastProps) {
+  const t = useTranslate()
   const [visible, setVisible] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setVisible(false)
       router.replace('/')
     }, 3000)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [router])
 
   if (!visible) return null
@@ -35,7 +37,7 @@ export function ImportSuccessToast({ count }: ImportSuccessToastProps) {
         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
       </svg>
       <span className="text-sm font-semibold whitespace-nowrap">
-        {count} producto{count !== 1 ? 's' : ''} importado{count !== 1 ? 's' : ''}
+        {t(count === 1 ? '{count} producto importado' : '{count} productos importados', { count })}
       </span>
     </div>
   )

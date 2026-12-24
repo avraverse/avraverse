@@ -3,19 +3,21 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { signupAction, type SignupState } from './actions';
+import { useTranslate } from '@/i18n/client';
 
 const initialState: SignupState = undefined;
 
 export default function SignupForm() {
+  const t = useTranslate();
   const [state, formAction, pending] = useActionState(signupAction, initialState);
 
   return (
     <div className="rounded-[var(--radius-card)] bg-white p-8 shadow-[var(--shadow-card)]">
       <h1 className="mb-2 text-2xl font-bold text-[var(--color-foreground)]">
-        Crear cuenta
+        {t('Crear cuenta')}
       </h1>
       <p className="mb-6 text-sm text-gray-500">
-        Registrate para gestionar tu despensa familiar.
+        {t('Registrate para gestionar tu despensa familiar.')}
       </p>
 
       <form action={formAction} noValidate>
@@ -24,7 +26,7 @@ export default function SignupForm() {
             htmlFor="email"
             className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
           >
-            Email
+            {t('Email')}
           </label>
           <input
             id="email"
@@ -34,7 +36,7 @@ export default function SignupForm() {
             required
             aria-describedby={state?.error ? 'form-error' : undefined}
             className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/20"
-            placeholder="vos@ejemplo.com"
+            placeholder={t('vos@ejemplo.com')}
           />
         </div>
 
@@ -43,7 +45,7 @@ export default function SignupForm() {
             htmlFor="password"
             className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
           >
-            Contraseña
+            {t('Contraseña')}
           </label>
           <input
             id="password"
@@ -53,7 +55,7 @@ export default function SignupForm() {
             required
             aria-describedby={state?.error ? 'form-error' : undefined}
             className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/20"
-            placeholder="Mínimo 6 caracteres"
+            placeholder={t('Mínimo 6 caracteres')}
           />
         </div>
 
@@ -73,17 +75,17 @@ export default function SignupForm() {
           disabled={pending}
           className="w-full rounded-[var(--radius-button)] bg-[var(--color-brand)] px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {pending ? 'Creando cuenta…' : 'Crear cuenta'}
+          {pending ? t('Creando cuenta…') : t('Crear cuenta')}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-gray-500">
-        ¿Ya tenés cuenta?{' '}
+        {t('¿Ya tenés cuenta?')}{' '}
         <Link
           href="/login"
           className="font-medium text-[var(--color-brand)] hover:underline"
         >
-          Ingresá
+          {t('Ingresá')}
         </Link>
       </p>
     </div>

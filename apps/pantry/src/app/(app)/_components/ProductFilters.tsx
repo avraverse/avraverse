@@ -4,12 +4,14 @@ import { useState, useMemo } from 'react';
 import { CATEGORIES, categoryEmoji } from '@/lib/types';
 import type { Product, Category } from '@/lib/types';
 import ProductList from './ProductList';
+import { useTranslate } from '@/i18n/client';
 
 interface Props {
   products: Product[];
 }
 
 export default function ProductFilters({ products }: Props) {
+  const t = useTranslate();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
 
@@ -52,14 +54,14 @@ export default function ProductFilters({ products }: Props) {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Buscar producto..."
+          placeholder={t('Buscar producto...')}
           className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-9 text-sm shadow-sm focus:border-[var(--color-brand)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            aria-label="Limpiar búsqueda"
+            aria-label={t('Limpiar búsqueda')}
             className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600"
           >
             <svg
@@ -87,7 +89,7 @@ export default function ProductFilters({ products }: Props) {
               : 'bg-white text-gray-600 shadow-sm'
           }`}
         >
-          Todos
+          {t('Todos')}
         </button>
         {CATEGORIES.map((cat) => (
           <button
@@ -100,7 +102,7 @@ export default function ProductFilters({ products }: Props) {
                 : 'bg-white text-gray-600 shadow-sm'
             }`}
           >
-            {categoryEmoji(cat.key as Category)} {cat.label}
+            {categoryEmoji(cat.key as Category)} {t(cat.label)}
           </button>
         ))}
       </div>

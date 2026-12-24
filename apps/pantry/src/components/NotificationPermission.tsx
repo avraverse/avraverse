@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslate } from '@/i18n/client';
 
 type PermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
 
@@ -16,6 +17,7 @@ function urlBase64ToArrayBuffer(base64String: string): ArrayBuffer {
 }
 
 export default function NotificationPermission() {
+  const t = useTranslate();
   const [permission, setPermission] = useState<PermissionState>('default');
   const [loading, setLoading] = useState(false);
 
@@ -90,7 +92,7 @@ export default function NotificationPermission() {
       <button
         onClick={handleDisable}
         disabled={loading}
-        title="Las notificaciones están activas. Hacé clic para desactivarlas."
+        title={t('Las notificaciones están activas. Hacé clic para desactivarlas.')}
         className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-500 hover:border-red-300 hover:text-red-500 disabled:opacity-50 transition-colors"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
@@ -100,7 +102,7 @@ export default function NotificationPermission() {
           <path d="M18 8a6 6 0 0 0-9.33-5" />
           <line x1="1" y1="1" x2="23" y2="23" />
         </svg>
-        <span>{loading ? 'Desactivando...' : 'Notificaciones activas'}</span>
+        <span>{loading ? t('Desactivando...') : t('Notificaciones activas')}</span>
       </button>
     );
   }
@@ -109,14 +111,14 @@ export default function NotificationPermission() {
     return (
       <button
         disabled
-        title="Notificaciones bloqueadas. Para activarlas, habilitá los permisos en la configuración de tu navegador."
+        title={t('Notificaciones bloqueadas. Para activarlas, habilitá los permisos en la configuración de tu navegador.')}
         className="flex items-center gap-2 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-400 opacity-60 cursor-not-allowed"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
         </svg>
-        <span>Notificaciones bloqueadas</span>
+        <span>{t('Notificaciones bloqueadas')}</span>
       </button>
     );
   }
@@ -131,7 +133,7 @@ export default function NotificationPermission() {
         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
-      <span>{loading ? 'Activando...' : 'Activar notificaciones'}</span>
+      <span>{loading ? t('Activando...') : t('Activar notificaciones')}</span>
     </button>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslate } from '@/i18n/client';
 
 interface Breadcrumb {
   label: string;
@@ -14,6 +15,7 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ breadcrumbs, title }: PageHeaderProps) {
+  const t = useTranslate();
   const router = useRouter();
 
   return (
@@ -37,7 +39,7 @@ export function PageHeader({ breadcrumbs, title }: PageHeaderProps) {
       </div>
       <button
         onClick={() => router.back()}
-        aria-label="Cerrar"
+        aria-label={t('Cerrar')}
         className="p-2 text-gray-400 hover:text-gray-700 rounded-md"
       >
         <svg

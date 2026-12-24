@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { CATEGORIES, isLowStock, type Category } from '@/lib/types';
+import { getTranslate } from '@/i18n/server';
 
 const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.key));
 
@@ -17,6 +18,7 @@ export async function addProductAction(
   _prevState: unknown,
   formData: FormData,
 ): Promise<{ error?: string }> {
+  const t = await getTranslate();
   const name = (formData.get('name') as string | null)?.trim() ?? '';
   const categoryRaw = (formData.get('category') as string | null) ?? '';
   const stockRaw = formData.get('current_stock');
@@ -28,11 +30,11 @@ export async function addProductAction(
   const expires_at = expiresAtRaw ? new Date(expiresAtRaw).toISOString() : null;
 
   if (!name) {
-    return { error: 'El nombre del producto es obligatorio.' };
+    return { error: t('El nombre del producto es obligatorio.') };
   }
 
   if (!VALID_CATEGORIES.has(categoryRaw)) {
-    return { error: 'Categoría inválida.' };
+    return { error: t('Categoría inválida.') };
   }
 
   const category = categoryRaw as Category;
@@ -43,7 +45,7 @@ export async function addProductAction(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: 'No autenticado' };
+    return { error: t('No autenticado') };
   }
 
   const { data: membership } = await supabase
@@ -86,6 +88,7 @@ export async function updateProductAction(
   _prevState: unknown,
   formData: FormData,
 ): Promise<{ error?: string }> {
+  const t = await getTranslate();
   const id = (formData.get('id') as string | null)?.trim() ?? '';
   const name = (formData.get('name') as string | null)?.trim() ?? '';
   const categoryRaw = (formData.get('category') as string | null) ?? '';
@@ -98,15 +101,15 @@ export async function updateProductAction(
   const expires_at = expiresAtRaw ? new Date(expiresAtRaw).toISOString() : null;
 
   if (!id) {
-    return { error: 'ID del producto es obligatorio.' };
+    return { error: t('ID del producto es obligatorio.') };
   }
 
   if (!name) {
-    return { error: 'El nombre del producto es obligatorio.' };
+    return { error: t('El nombre del producto es obligatorio.') };
   }
 
   if (!VALID_CATEGORIES.has(categoryRaw)) {
-    return { error: 'Categoría inválida.' };
+    return { error: t('Categoría inválida.') };
   }
 
   const category = categoryRaw as Category;
@@ -117,7 +120,7 @@ export async function updateProductAction(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: 'No autenticado' };
+    return { error: t('No autenticado') };
   }
 
   const { data: membership } = await supabase
@@ -155,6 +158,7 @@ export async function updateProductAction(
 export async function importTicketItemsAction(
   items: Array<{ name: string; qty: number; price: number; category: Category }>,
 ): Promise<{ error?: string; imported: number }> {
+  const t = await getTranslate();
   if (items.length === 0) return { imported: 0 };
 
   const supabase = await createClient();
@@ -162,7 +166,7 @@ export async function importTicketItemsAction(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { error: 'No autenticado', imported: 0 };
+  if (!user) return { error: t('No autenticado'), imported: 0 };
 
   const { data: membership } = await supabase
     .from('household_members')
@@ -171,7 +175,7 @@ export async function importTicketItemsAction(
     .limit(1)
     .maybeSingle();
 
-  if (!membership) return { error: 'No se encontró el hogar', imported: 0 };
+  if (!membership) return { error: t('No se encontró el hogar'), imported: 0 };
 
   // Fetch all existing products for this household for deduplication
   const { data: existingProducts } = await supabase
@@ -299,8 +303,9 @@ export async function importTicketItemsAction(
 }
 
 export async function consumeProductAction(productId: string): Promise<{ error?: string }> {
+  const t = await getTranslate();
   if (!productId) {
-    return { error: 'ID del producto es obligatorio.' };
+    return { error: t('ID del producto es obligatorio.') };
   }
 
   const supabase = await createClient();
@@ -309,7 +314,7 @@ export async function consumeProductAction(productId: string): Promise<{ error?:
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: 'No autenticado' };
+    return { error: t('No autenticado') };
   }
 
   const { data: membership } = await supabase
@@ -320,7 +325,7 @@ export async function consumeProductAction(productId: string): Promise<{ error?:
     .maybeSingle();
 
   if (!membership) {
-    return { error: 'No se encontró el hogar' };
+    return { error: t('No se encontró el hogar') };
   }
 
   // 1. Fetch current product to check stock
@@ -332,11 +337,11 @@ export async function consumeProductAction(productId: string): Promise<{ error?:
     .single();
 
   if (fetchError || !product) {
-    return { error: 'Producto no encontrado' };
+    return { error: t('Producto no encontrado') };
   }
 
   if (product.current_stock <= 0) {
-    return { error: 'No hay stock disponible' };
+    return { error: t('No hay stock disponible') };
   }
 
   // 2. Decrement stock
@@ -359,7 +364,7 @@ export async function consumeProductAction(productId: string): Promise<{ error?:
   // 4. Send low-stock push notification if stock dropped below min_stock
   const newStock = product.current_stock - 1;
   if (isLowStock({ ...product, current_stock: newStock })) {
-    const unitLabel = product.unit ?? 'unidades';
+    const unitLabel = product.unit ?? t('unidades');
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
     // Fire-and-forget — don't block the action on notification delivery
     fetch(`${appUrl}/api/push/send`, {
@@ -368,8 +373,12 @@ export async function consumeProductAction(productId: string): Promise<{ error?:
       body: JSON.stringify({
         userId: user.id,
         payload: {
-          title: 'Stock bajo',
-          body: `${product.name} está por agotarse (${newStock} ${unitLabel} restantes)`,
+          title: t('Stock bajo'),
+          body: t('{name} está por agotarse ({count} {unit} restantes)', {
+            name: product.name,
+            count: newStock,
+            unit: unitLabel,
+          }),
           url: '/products',
         },
       }),
@@ -383,8 +392,9 @@ export async function consumeProductAction(productId: string): Promise<{ error?:
 }
 
 export async function restockProductAction(productId: string): Promise<{ error?: string }> {
+  const t = await getTranslate();
   if (!productId) {
-    return { error: 'ID del producto es obligatorio.' };
+    return { error: t('ID del producto es obligatorio.') };
   }
 
   const supabase = await createClient();
@@ -393,7 +403,7 @@ export async function restockProductAction(productId: string): Promise<{ error?:
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: 'No autenticado' };
+    return { error: t('No autenticado') };
   }
 
   const { data: membership } = await supabase
@@ -404,7 +414,7 @@ export async function restockProductAction(productId: string): Promise<{ error?:
     .maybeSingle();
 
   if (!membership) {
-    return { error: 'No se encontró el hogar' };
+    return { error: t('No se encontró el hogar') };
   }
 
   // 1. Fetch current product
@@ -416,7 +426,7 @@ export async function restockProductAction(productId: string): Promise<{ error?:
     .single();
 
   if (fetchError || !product) {
-    return { error: 'Producto no encontrado' };
+    return { error: t('Producto no encontrado') };
   }
 
   // 2. Increment stock
@@ -441,8 +451,9 @@ export async function restockProductAction(productId: string): Promise<{ error?:
 }
 
 export async function deleteProductAction(productId: string): Promise<{ error?: string }> {
+  const t = await getTranslate();
   if (!productId) {
-    return { error: 'ID del producto es obligatorio.' };
+    return { error: t('ID del producto es obligatorio.') };
   }
 
   const supabase = await createClient();
@@ -451,7 +462,7 @@ export async function deleteProductAction(productId: string): Promise<{ error?: 
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: 'No autenticado' };
+    return { error: t('No autenticado') };
   }
 
   const { data: membership } = await supabase
@@ -476,8 +487,9 @@ export async function deleteProductAction(productId: string): Promise<{ error?: 
 }
 
 export async function bulkDeleteProductsAction(productIds: string[]): Promise<{ error?: string }> {
+  const t = await getTranslate();
   if (!productIds || productIds.length === 0) {
-    return { error: 'Se requiere al menos un producto para eliminar.' };
+    return { error: t('Se requiere al menos un producto para eliminar.') };
   }
 
   const supabase = await createClient();
@@ -486,7 +498,7 @@ export async function bulkDeleteProductsAction(productIds: string[]): Promise<{ 
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: 'No autenticado' };
+    return { error: t('No autenticado') };
   }
 
   const { data: membership } = await supabase
@@ -497,7 +509,7 @@ export async function bulkDeleteProductsAction(productIds: string[]): Promise<{ 
     .maybeSingle();
 
   if (!membership) {
-    return { error: 'No se encontró el hogar' };
+    return { error: t('No se encontró el hogar') };
   }
 
   const { error } = await supabase

@@ -13,6 +13,7 @@ import type {
   TransactionItem,
 } from '@/lib/types';
 import { SHOPPING_TRANSACTION_TAGS } from '@/lib/types';
+import { getTranslate } from '@/i18n/server';
 
 const VALID_CURRENCIES: BudgetCurrency[] = ['EUR', 'USD', 'ARS'];
 
@@ -45,12 +46,13 @@ function computeEndDate(startDate: string, periodType: 'monthly' | 'biweekly'): 
  *  2. SELECT SUM via bulk transactions fetch
  */
 export async function getBudgetSummaryAction(): Promise<{ data?: BudgetSummary; error?: string }> {
+  const t = await getTranslate();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { error: 'No autenticado' };
+  if (!user) return { error: t('No autenticado') };
 
   const { data: membership } = await supabase
     .from('household_members')
@@ -59,7 +61,7 @@ export async function getBudgetSummaryAction(): Promise<{ data?: BudgetSummary; 
     .limit(1)
     .maybeSingle();
 
-  if (!membership) return { error: 'No se encontró el hogar' };
+  if (!membership) return { error: t('No se encontró el hogar') };
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -128,6 +130,7 @@ export async function createBudgetAction(
   _prevState: unknown,
   formData: FormData,
 ): Promise<{ error?: string; budgetId?: string }> {
+  const t = await getTranslate();
   const amountRaw = formData.get('amount');
   const periodType = formData.get('period_type') as 'monthly' | 'biweekly' | null;
   const startDate = (formData.get('start_date') as string | null)?.trim() ?? '';
@@ -135,15 +138,15 @@ export async function createBudgetAction(
 
   const amount = Number(amountRaw);
 
-  if (!amount || amount <= 0) return { error: 'El monto debe ser mayor a 0.' };
+  if (!amount || amount <= 0) return { error: t('El monto debe ser mayor a 0.') };
   if (!periodType || !['monthly', 'biweekly'].includes(periodType)) {
-    return { error: 'Período inválido.' };
+    return { error: t('Período inválido.') };
   }
   if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-    return { error: 'Fecha de inicio inválida.' };
+    return { error: t('Fecha de inicio inválida.') };
   }
   if (!VALID_CURRENCIES.includes(currencyRaw as BudgetCurrency)) {
-    return { error: 'Moneda inválida.' };
+    return { error: t('Moneda inválida.') };
   }
 
   const currency = currencyRaw as BudgetCurrency;
@@ -154,7 +157,7 @@ export async function createBudgetAction(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { error: 'No autenticado' };
+  if (!user) return { error: t('No autenticado') };
 
   const { data: membership } = await supabase
     .from('household_members')
@@ -163,7 +166,7 @@ export async function createBudgetAction(
     .limit(1)
     .maybeSingle();
 
-  if (!membership) return { error: 'No se encontró el hogar' };
+  if (!membership) return { error: t('No se encontró el hogar') };
 
   // Deactivate previous active budget
   await supabase
@@ -204,12 +207,13 @@ export async function createBudgetAction(
 export async function getTransactionsForBudgetAction(
   budgetId: string,
 ): Promise<{ data?: ShoppingTransaction[]; error?: string }> {
+  const t = await getTranslate();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { error: 'No autenticado' };
+  if (!user) return { error: t('No autenticado') };
 
   const { data: membership } = await supabase
     .from('household_members')
@@ -218,7 +222,7 @@ export async function getTransactionsForBudgetAction(
     .limit(1)
     .maybeSingle();
 
-  if (!membership) return { error: 'No se encontró el hogar' };
+  if (!membership) return { error: t('No se encontró el hogar') };
 
   // Verify ownership before reading transactions
   const { data: budget } = await supabase
@@ -228,7 +232,7 @@ export async function getTransactionsForBudgetAction(
     .eq('household_id', membership.household_id)
     .single();
 
-  if (!budget) return { error: 'Budget no encontrado' };
+  if (!budget) return { error: t('Budget no encontrado') };
 
   const { data, error } = await supabase
     .from('shopping_transactions')
@@ -253,6 +257,7 @@ export async function createManualTransactionAction(
   _prevState: unknown,
   formData: FormData,
 ): Promise<{ error?: string }> {
+  const t = await getTranslate();
   const amountRaw = formData.get('amount');
   const description = (formData.get('description') as string | null)?.trim() ?? '';
   const dateRaw = (formData.get('date') as string | null)?.trim() ?? '';
@@ -260,7 +265,7 @@ export async function createManualTransactionAction(
 
   const amount = Number(amountRaw);
 
-  if (!amount || amount <= 0) return { error: 'El monto debe ser mayor a 0.' };
+  if (!amount || amount <= 0) return { error: t('El monto debe ser mayor a 0.') };
 
   // Defense in depth: validate tag at the action boundary in addition to the DB CHECK.
   let tag: ShoppingTransactionTag;
@@ -269,7 +274,7 @@ export async function createManualTransactionAction(
   } else if (SHOPPING_TRANSACTION_TAGS.includes(tagRaw as ShoppingTransactionTag)) {
     tag = tagRaw as ShoppingTransactionTag;
   } else {
-    return { error: 'Tag inválido.' };
+    return { error: t('Tag inválido.') };
   }
 
   const today = new Date().toISOString().split('T')[0];
@@ -280,7 +285,7 @@ export async function createManualTransactionAction(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { error: 'No autenticado' };
+  if (!user) return { error: t('No autenticado') };
 
   const { data: membership } = await supabase
     .from('household_members')
@@ -289,7 +294,7 @@ export async function createManualTransactionAction(
     .limit(1)
     .maybeSingle();
 
-  if (!membership) return { error: 'No se encontró el hogar' };
+  if (!membership) return { error: t('No se encontró el hogar') };
 
   const insert: ShoppingTransactionInsert = {
     household_id: membership.household_id,
@@ -319,12 +324,13 @@ export async function createManualTransactionAction(
 export async function getTransactionItemsAction(
   transactionId: string,
 ): Promise<{ data?: TransactionItem[]; error?: string }> {
+  const t = await getTranslate();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { error: 'No autenticado' };
+  if (!user) return { error: t('No autenticado') };
 
   const { data, error } = await supabase
     .from('transaction_items')
@@ -353,8 +359,9 @@ export async function softDeleteTransactionAction(
   transactionId: string,
   removeStock: boolean,
 ): Promise<{ ok?: never; error?: string; code?: SoftDeleteErrorCode } | { ok: false; code: 'product_delete_failed'; error: string }> {
+  const t = await getTranslate();
   if (!transactionId || transactionId.trim() === '') {
-    return { error: 'El id de la transacción es requerido' };
+    return { error: t('El id de la transacción es requerido') };
   }
 
   const supabase = await createClient();
@@ -362,7 +369,7 @@ export async function softDeleteTransactionAction(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { error: 'No autenticado' };
+  if (!user) return { error: t('No autenticado') };
 
   const { data: membership } = await supabase
     .from('household_members')
@@ -370,7 +377,7 @@ export async function softDeleteTransactionAction(
     .eq('user_id', user.id)
     .maybeSingle();
 
-  if (!membership) return { error: 'No se encontró el hogar' };
+  if (!membership) return { error: t('No se encontró el hogar') };
 
   // Soft-delete via SECURITY DEFINER RPC: bypasses the RLS UPDATE-policy bug
   // where USING + WITH CHECK clauses on shopping_transactions were rejecting
@@ -384,7 +391,7 @@ export async function softDeleteTransactionAction(
     // Map known RPC errors to friendly Spanish messages.
     if (deleteError.message === 'Transaction not found or not authorized') {
       return {
-        error: 'Este gasto ya no existe. Refrescá la pantalla.',
+        error: t('Este gasto ya no existe. Refrescá la pantalla.'),
         code: 'transaction_gone',
       };
     }
@@ -451,15 +458,16 @@ export async function updateManualTransactionAction(
     tag: string;
   },
 ): Promise<{ ok: true } | { ok: false; code: UpdateTransactionErrorCode; error: string }> {
+  const t = await getTranslate();
   // --- Validation (before any DB call) ---
   if (!data.date || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
-    return { ok: false, code: 'validation_failed', error: 'La fecha es inválida.' };
+    return { ok: false, code: 'validation_failed', error: t('La fecha es inválida.') };
   }
   if (!data.total || data.total <= 0) {
-    return { ok: false, code: 'validation_failed', error: 'El monto debe ser mayor a 0.' };
+    return { ok: false, code: 'validation_failed', error: t('El monto debe ser mayor a 0.') };
   }
   if (!data.tag || data.tag.trim() === '') {
-    return { ok: false, code: 'validation_failed', error: 'El tag es requerido.' };
+    return { ok: false, code: 'validation_failed', error: t('El tag es requerido.') };
   }
 
   const supabase = await createClient();
@@ -467,7 +475,7 @@ export async function updateManualTransactionAction(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { ok: false, code: 'update_failed', error: 'No autenticado' };
+  if (!user) return { ok: false, code: 'update_failed', error: t('No autenticado') };
 
   // Defense in depth: verify household membership before touching any row.
   const { data: membership } = await supabase
@@ -476,7 +484,7 @@ export async function updateManualTransactionAction(
     .eq('user_id', user.id)
     .maybeSingle();
 
-  if (!membership) return { ok: false, code: 'update_failed', error: 'No se encontró el hogar' };
+  if (!membership) return { ok: false, code: 'update_failed', error: t('No se encontró el hogar') };
 
   // Fetch the transaction — ownership is verified via household_id match.
   const { data: transaction } = await supabase
@@ -487,14 +495,14 @@ export async function updateManualTransactionAction(
     .maybeSingle();
 
   if (!transaction) {
-    return { ok: false, code: 'transaction_not_found', error: 'La transacción no existe.' };
+    return { ok: false, code: 'transaction_not_found', error: t('La transacción no existe.') };
   }
 
   if (transaction.source !== 'manual') {
     return {
       ok: false,
       code: 'transaction_not_editable',
-      error: 'Solo se pueden editar gastos manuales.',
+      error: t('Solo se pueden editar gastos manuales.'),
     };
   }
 

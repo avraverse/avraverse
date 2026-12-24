@@ -3,20 +3,23 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import type { Translate } from '@/i18n';
 import { isEmailAllowed } from '@/lib/auth/whitelist';
+import { getTranslate } from '@/i18n/server';
 
 export type LoginState = { error: string } | undefined;
 
-const loginSchema = z.object({
-  email: z.email({ error: 'Ingresá un email válido.' }),
-  password: z.string().min(6, { error: 'La contraseña debe tener al menos 6 caracteres.' }),
+const loginSchema = (t: Translate) => z.object({
+  email: z.email({ error: t('Ingresá un email válido.') }),
+  password: z.string().min(6, { error: t('La contraseña debe tener al menos 6 caracteres.') }),
 });
 
 export async function loginAction(
   _prevState: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
-  const parsed = loginSchema.safeParse({
+  const t = await getTranslate();
+  const parsed = loginSchema(t).safeParse({
     email: formData.get('email'),
     password: formData.get('password'),
   });
@@ -25,12 +28,12 @@ export async function loginAction(
     const firstError =
       parsed.error.flatten().fieldErrors.email?.[0] ??
       parsed.error.flatten().fieldErrors.password?.[0] ??
-      'Datos inválidos.';
+      t('Datos inválidos.');
     return { error: firstError };
   }
 
   if (!isEmailAllowed(parsed.data.email)) {
-    return { error: 'Acceso no autorizado.' };
+    return { error: t('Acceso no autorizado.') };
   }
 
   const supabase = await createClient();
@@ -40,7 +43,7 @@ export async function loginAction(
   });
 
   if (error) {
-    return { error: 'Email o contraseña incorrectos.' };
+    return { error: t('Email o contraseña incorrectos.') };
   }
 
   // Onboarding page redirects to '/' if user already has a household.

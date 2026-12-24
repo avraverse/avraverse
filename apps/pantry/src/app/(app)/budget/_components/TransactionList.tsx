@@ -5,6 +5,7 @@ import type { BudgetCurrency, ShoppingTransaction, TransactionItem } from '@/lib
 import { formatAmount } from '@/lib/currency';
 import { getTransactionItemsAction } from '../actions';
 import DeleteTransactionButton from './DeleteTransactionButton';
+import { useTranslate } from '@/i18n/client';
 
 interface TransactionListProps {
   transactions: ShoppingTransaction[];
@@ -13,6 +14,7 @@ interface TransactionListProps {
 }
 
 export default function TransactionList({ transactions, currency, onEditTransaction }: TransactionListProps) {
+  const t = useTranslate();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [itemsCache, setItemsCache] = useState<Map<string, TransactionItem[]>>(new Map());
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export default function TransactionList({ transactions, currency, onEditTransact
   if (transactions.length === 0) {
     return (
       <div className="rounded-xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
-        Sin compras registradas en este período.
+        {t('Sin compras registradas en este período.')}
       </div>
     );
   }
@@ -51,10 +53,10 @@ export default function TransactionList({ transactions, currency, onEditTransact
       <table className="w-full text-sm">
         <thead className="bg-gray-50 text-xs uppercase text-gray-500">
           <tr>
-            <th className="px-4 py-3 text-left">Fecha</th>
-            <th className="px-4 py-3 text-left">Tienda</th>
-            <th className="px-4 py-3 text-right">Total</th>
-            <th className="px-4 py-3 text-right">Items</th>
+            <th className="px-4 py-3 text-left">{t('Fecha')}</th>
+            <th className="px-4 py-3 text-left">{t('Tienda')}</th>
+            <th className="px-4 py-3 text-right">{t('Total')}</th>
+            <th className="px-4 py-3 text-right">{t('Items')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
@@ -70,7 +72,7 @@ export default function TransactionList({ transactions, currency, onEditTransact
               >
                 <td className="px-4 py-3 text-gray-600">{tx.transaction_date}</td>
                 <td className="px-4 py-3 font-medium text-gray-800">
-                  {tx.store_name ?? '(Sin tienda)'}
+                  {tx.store_name ?? t('(Sin tienda)')}
                 </td>
                 <td className="px-4 py-3 text-right font-semibold text-gray-800">
                   {formatAmount(tx.total_amount, currency)}
@@ -81,9 +83,9 @@ export default function TransactionList({ transactions, currency, onEditTransact
                 <tr key={`${tx.id}-detail`}>
                   <td colSpan={4} className="bg-gray-50 px-4 py-3">
                     {loadingId === tx.id ? (
-                      <p className="text-xs text-gray-400">Cargando items...</p>
+                      <p className="text-xs text-gray-400">{t('Cargando items...')}</p>
                     ) : errorCache.has(tx.id) ? (
-                      <p className="text-sm text-red-500">Error al cargar items</p>
+                      <p className="text-sm text-red-500">{t('Error al cargar items')}</p>
                     ) : (
                       <ItemsDetail items={itemsCache.get(tx.id) ?? []} currency={currency} />
                     )}
@@ -91,7 +93,7 @@ export default function TransactionList({ transactions, currency, onEditTransact
                       {tx.source === 'manual' && onEditTransaction && (
                         <button
                           type="button"
-                          aria-label="Editar gasto"
+                          aria-label={t('Editar gasto')}
                           onClick={(e) => { e.stopPropagation(); onEditTransaction(tx); }}
                           className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-300 text-gray-500 hover:border-[var(--color-brand)] hover:text-[var(--color-brand)]"
                         >
@@ -131,8 +133,9 @@ export default function TransactionList({ transactions, currency, onEditTransact
 }
 
 function ItemsDetail({ items, currency }: { items: TransactionItem[]; currency: BudgetCurrency }) {
+  const t = useTranslate();
   if (items.length === 0) {
-    return <p className="text-xs text-gray-400">Sin items registrados.</p>;
+    return <p className="text-xs text-gray-400">{t('Sin items registrados.')}</p>;
   }
 
   return (
@@ -142,7 +145,7 @@ function ItemsDetail({ items, currency }: { items: TransactionItem[]; currency: 
           <span>
             {item.product_name}
             {item.product_id === null && (
-              <span className="ml-1 text-gray-400">(Producto desconocido)</span>
+              <span className="ml-1 text-gray-400">{t('(Producto desconocido)')}</span>
             )}
           </span>
           <span className="font-medium">

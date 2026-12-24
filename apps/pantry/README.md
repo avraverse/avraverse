@@ -5,8 +5,16 @@ A home inventory app: stock, shopping list, ticket import, budget and statistics
 ## Status
 
 - **There is no database setup in this folder yet, so you cannot log in or save anything.** The app expects a Supabase project with the tables and functions described in `src/lib/database.types.ts`. The migrations for a new database are the next step.
-- The interface is in Spanish only and its texts are in the components. Moving them to the shared i18n files is part of the migration.
 - The code does not follow the `domain` / `application` / `infrastructure` layers from `CLAUDE.md` yet.
+
+## Languages
+
+The app is in Spanish and English. It starts in the browser's language, or in English when the browser asks for neither. The choice in the menu and on the login screens is kept in the `avraverse.locale` cookie, which holds nothing else.
+
+- Texts are written in Spanish in the code, inside `t('…')`. That Spanish text is the key of its English translation in `src/i18n/locales/en.json`, and a text without one fails `pnpm typecheck`.
+- Client components get `t` from `useTranslate()` (`src/i18n/client.tsx`); pages and server actions from `await getTranslate()` (`src/i18n/server.ts`).
+- Saved data is never translated: product names, units, shops, and the keys of categories and types of purchase. The ticket parsers read Spanish tickets in both languages.
+- This app is outside the pnpm workspace, so it cannot import `@avraverse/platform/i18n` yet.
 
 ## Rules for the new database
 

@@ -6,6 +6,7 @@ import { Trash2 } from 'lucide-react';
 import { formatAmount } from '@/lib/currency';
 import type { BudgetCurrency } from '@/lib/types';
 import { softDeleteTransactionAction } from '../actions';
+import { useTranslate } from '@/i18n/client';
 
 interface Props {
   transactionId: string;
@@ -20,6 +21,7 @@ export default function DeleteTransactionButton({
   totalAmount,
   currency,
 }: Props) {
+  const t = useTranslate();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export default function DeleteTransactionButton({
     }
   }
 
-  const subtitle = `${storeName ?? '(Sin tienda)'} — ${formatAmount(totalAmount, currency)}`;
+  const subtitle = `${storeName ?? t('(Sin tienda)')} — ${formatAmount(totalAmount, currency)}`;
 
   return (
     <>
@@ -66,7 +68,7 @@ export default function DeleteTransactionButton({
         type="button"
         onClick={handleOpen}
         className="flex h-11 w-11 items-center justify-center text-red-500 hover:text-red-600"
-        aria-label="Eliminar gasto"
+        aria-label={t('Eliminar gasto')}
       >
         <Trash2 className="h-4 w-4" />
       </button>
@@ -78,7 +80,7 @@ export default function DeleteTransactionButton({
           role="dialog"
         >
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <p className="mb-1 text-base font-semibold">¿Eliminar este gasto?</p>
+            <p className="mb-1 text-base font-semibold">{t('¿Eliminar este gasto?')}</p>
             <p className="mb-4 text-sm text-gray-500">{subtitle}</p>
 
             <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-gray-700">
@@ -88,7 +90,7 @@ export default function DeleteTransactionButton({
                 onChange={(e) => setRemoveStock(e.target.checked)}
                 className="h-4 w-4 rounded border-gray-300"
               />
-              También quitar los productos del stock
+              {t('También quitar los productos del stock')}
             </label>
 
             {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
@@ -99,7 +101,7 @@ export default function DeleteTransactionButton({
                 onClick={() => setOpen(false)}
                 className="flex-1 rounded-xl border border-gray-300 py-3 font-medium text-gray-700"
               >
-                Cancelar
+                {t('Cancelar')}
               </button>
               <button
                 type="button"
@@ -107,7 +109,7 @@ export default function DeleteTransactionButton({
                 disabled={isPending}
                 className="flex-1 rounded-xl bg-red-600 py-3 font-medium text-white disabled:opacity-60"
               >
-                {isPending ? 'Eliminando...' : 'Eliminar'}
+                {isPending ? t('Eliminando...') : t('Eliminar')}
               </button>
             </div>
           </div>

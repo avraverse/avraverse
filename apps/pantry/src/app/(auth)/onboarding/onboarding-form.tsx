@@ -2,10 +2,12 @@
 
 import { useActionState } from 'react';
 import { createHouseholdAction, type OnboardingState } from './actions';
+import { useTranslate } from '@/i18n/client';
 
 const initialState: OnboardingState = undefined;
 
 export default function OnboardingForm() {
+  const t = useTranslate();
   const [state, formAction, pending] = useActionState(
     createHouseholdAction,
     initialState,
@@ -14,10 +16,10 @@ export default function OnboardingForm() {
   return (
     <div className="rounded-[var(--radius-card)] bg-white p-8 shadow-[var(--shadow-card)]">
       <h1 className="mb-2 text-2xl font-bold text-[var(--color-foreground)]">
-        Creá tu hogar
+        {t('Creá tu hogar')}
       </h1>
       <p className="mb-6 text-sm text-gray-500">
-        Ponele un nombre para empezar a gestionar tu despensa.
+        {t('Ponele un nombre para empezar a gestionar tu despensa.')}
       </p>
 
       <form action={formAction} noValidate>
@@ -26,7 +28,7 @@ export default function OnboardingForm() {
             htmlFor="name"
             className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
           >
-            Nombre del hogar
+            {t('Nombre del hogar')}
           </label>
           <input
             id="name"
@@ -37,7 +39,7 @@ export default function OnboardingForm() {
             required
             aria-describedby={state?.error ? 'form-error' : undefined}
             className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/20"
-            placeholder="Casa familia García"
+            placeholder={t('Casa familia García')}
           />
         </div>
 
@@ -57,7 +59,7 @@ export default function OnboardingForm() {
           disabled={pending}
           className="w-full rounded-[var(--radius-button)] bg-[var(--color-brand)] px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {pending ? 'Creando hogar…' : 'Crear hogar'}
+          {pending ? t('Creando hogar…') : t('Crear hogar')}
         </button>
       </form>
     </div>

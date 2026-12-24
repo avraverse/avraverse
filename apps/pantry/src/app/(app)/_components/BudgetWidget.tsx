@@ -1,6 +1,10 @@
+'use client';
+
 import Link from 'next/link';
 import type { BudgetSummary } from '@/lib/types';
 import { formatAmount } from '@/lib/currency';
+import { dateLocales } from '@/i18n';
+import { useLocale, useTranslate } from '@/i18n/client';
 
 interface BudgetWidgetProps {
   summary: BudgetSummary | null;
@@ -14,16 +18,19 @@ function getBarColor(percentage: number): string {
 }
 
 export default function BudgetWidget({ summary, showDetailButton = true }: BudgetWidgetProps) {
+  const t = useTranslate();
+  const locale = useLocale();
+
   if (!summary) {
     return (
       <div className="rounded-xl border border-[var(--color-brand)]/20 bg-white p-4 shadow-sm">
-        <p className="text-sm font-semibold text-gray-700">Configurá tu presupuesto mensual</p>
-        <p className="mt-1 text-xs text-gray-500">Empezá a trackear tus gastos de supermercado</p>
+        <p className="text-sm font-semibold text-gray-700">{t('Configurá tu presupuesto mensual')}</p>
+        <p className="mt-1 text-xs text-gray-500">{t('Empezá a trackear tus gastos de supermercado')}</p>
         <Link
           href="/budget/settings"
           className="mt-3 inline-block rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-white"
         >
-          Crear presupuesto
+          {t('Crear presupuesto')}
         </Link>
       </div>
     );
@@ -33,7 +40,7 @@ export default function BudgetWidget({ summary, showDetailButton = true }: Budge
   const clampedPercentage = Math.min(100, percentage);
   const barColor = getBarColor(clampedPercentage);
 
-  const monthName = new Date(budget.start_date + 'T12:00:00').toLocaleString('es-AR', {
+  const monthName = new Date(budget.start_date + 'T12:00:00').toLocaleString(dateLocales[locale], {
     month: 'long',
     year: 'numeric',
   });
@@ -42,7 +49,7 @@ export default function BudgetWidget({ summary, showDetailButton = true }: Budge
     <div className="rounded-xl border border-[var(--color-brand)]/20 bg-white p-4 shadow-sm">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-gray-700 capitalize">
-          Presupuesto {monthName}
+          {t('Presupuesto {month}', { month: monthName })}
         </h3>
         <span className="text-xs font-medium text-gray-500">{clampedPercentage}%</span>
       </div>
@@ -57,30 +64,33 @@ export default function BudgetWidget({ summary, showDetailButton = true }: Budge
           aria-valuemin={0}
           aria-valuemax={100}
           role="progressbar"
-          aria-label={`${clampedPercentage}% del presupuesto gastado`}
+          aria-label={t('{percentage}% del presupuesto gastado', { percentage: clampedPercentage })}
         />
       </div>
 
       {/* Manual badge */}
       {has_manual && (
         <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-          ⚠ Incluye {formatAmount(manual_amount, currency)} ingresado manualmente
+          {t('⚠ Incluye {amount} ingresado manualmente', { amount: formatAmount(manual_amount, currency) })}
         </p>
       )}
 
       <div className="flex items-center justify-between text-sm">
         <div>
           <p className="font-medium text-gray-800">
-            Gastaste {formatAmount(spent, currency)} de {formatAmount(Number(budget.amount), currency)}
+            {t('Gastaste {spent} de {total}', {
+              spent: formatAmount(spent, currency),
+              total: formatAmount(Number(budget.amount), currency),
+            })}
           </p>
-          <p className="text-xs text-gray-500">Te quedan {formatAmount(remaining, currency)}</p>
+          <p className="text-xs text-gray-500">{t('Te quedan {amount}', { amount: formatAmount(remaining, currency) })}</p>
         </div>
         {showDetailButton && (
           <Link
             href="/budget"
             className="text-xs font-semibold text-[var(--color-brand)] hover:underline"
           >
-            Ver detalle
+            {t('Ver detalle')}
           </Link>
         )}
       </div>

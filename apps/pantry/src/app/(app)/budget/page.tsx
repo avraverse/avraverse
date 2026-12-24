@@ -7,12 +7,15 @@ import StatCard from '@/components/StatCard';
 import { formatAmount } from '@/lib/currency';
 import { computeTagAverages } from './_lib/tag-averages';
 import type { ShoppingTransactionTag } from '@/lib/types';
+import type { MessageKey } from '@/i18n';
+import { getTranslate } from '@/i18n/server';
 
-export const metadata: Metadata = {
-  title: 'Presupuesto | Family Pantry',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
+  return { title: `${t('Presupuesto')} | Family Pantry` };
+}
 
-const TAG_LABELS: Record<ShoppingTransactionTag, string> = {
+const TAG_LABELS: Record<ShoppingTransactionTag, MessageKey> = {
   mensual: 'Mensual',
   semanal: 'Semanal',
   diaria: 'Diaria',
@@ -20,22 +23,23 @@ const TAG_LABELS: Record<ShoppingTransactionTag, string> = {
 };
 
 export default async function BudgetPage() {
+  const t = await getTranslate();
   const { data: summary } = await getBudgetSummaryAction();
 
   if (!summary) {
     return (
       <main className="pb-8">
         <div className="mb-6">
-          <h2 className="text-2xl font-extrabold text-gray-800">Presupuesto</h2>
-          <p className="text-sm text-gray-500">Seguí tus gastos de supermercado</p>
+          <h2 className="text-2xl font-extrabold text-gray-800">{t('Presupuesto')}</h2>
+          <p className="text-sm text-gray-500">{t('Seguí tus gastos de supermercado')}</p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-8 text-center">
-          <p className="mb-4 text-gray-500">No tenés ningún presupuesto activo.</p>
+          <p className="mb-4 text-gray-500">{t('No tenés ningún presupuesto activo.')}</p>
           <Link
             href="/budget/settings"
             className="inline-block rounded-lg bg-[var(--color-brand)] px-6 py-2 text-sm font-semibold text-white"
           >
-            Crear presupuesto
+            {t('Crear presupuesto')}
           </Link>
         </div>
       </main>
@@ -63,14 +67,14 @@ export default async function BudgetPage() {
     <main className="pb-8">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-extrabold text-gray-800">Presupuesto</h2>
-          <p className="text-sm text-gray-500">Período activo</p>
+          <h2 className="text-2xl font-extrabold text-gray-800">{t('Presupuesto')}</h2>
+          <p className="text-sm text-gray-500">{t('Período activo')}</p>
         </div>
         <Link
           href="/budget/settings"
           className="rounded-lg border border-[var(--color-brand)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand)]"
         >
-          Editar presupuesto
+          {t('Editar presupuesto')}
         </Link>
       </div>
 
@@ -83,37 +87,40 @@ export default async function BudgetPage() {
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-gray-200 bg-white p-3 text-center">
           <p className="text-lg font-bold text-gray-800">{transactions.length}</p>
-          <p className="text-xs text-gray-500">Compras</p>
+          <p className="text-xs text-gray-500">{t('Compras')}</p>
         </div>
         {showAggregatedAverage && (
           <div className="rounded-xl border border-gray-200 bg-white p-3 text-center">
             <p className="text-lg font-bold text-gray-800">
               {formatAmount(Math.round(avgTicket), summary.currency)}
             </p>
-            <p className="text-xs text-gray-500">Ticket promedio</p>
+            <p className="text-xs text-gray-500">{t('Ticket promedio')}</p>
           </div>
         )}
         <div className="rounded-xl border border-gray-200 bg-white p-3 text-center">
           <p className="text-lg font-bold text-gray-800">
             {formatAmount(Number(maxTransaction?.total_amount ?? 0), summary.currency)}
           </p>
-          <p className="text-xs text-gray-500">Compra más cara</p>
+          <p className="text-xs text-gray-500">{t('Compra más cara')}</p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-3 text-center">
           <p className="text-lg font-bold text-gray-800">{totalItems}</p>
-          <p className="text-xs text-gray-500">Items totales</p>
+          <p className="text-xs text-gray-500">{t('Items totales')}</p>
         </div>
       </div>
 
       {/* Per-tag averages */}
       {tagAverages.length > 0 && (
         <section className="mb-4">
-          <h3 className="mb-2 text-sm font-semibold text-gray-600">Por tipo de compra</h3>
+          <h3 className="mb-2 text-sm font-semibold text-gray-600">{t('Por tipo de compra')}</h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {tagAverages.map((row) => (
               <StatCard
                 key={row.tag}
-                label={`${TAG_LABELS[row.tag]} · ${row.count} ticket${row.count === 1 ? '' : 's'}`}
+                label={t(row.count === 1 ? '{tag} · {count} ticket' : '{tag} · {count} tickets', {
+                  tag: t(TAG_LABELS[row.tag]),
+                  count: row.count,
+                })}
                 value={formatAmount(row.average, summary.currency)}
               />
             ))}

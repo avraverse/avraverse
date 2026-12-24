@@ -9,29 +9,33 @@ import DeleteProductButton from './DeleteProductButton';
 import ConsumeButton from './ConsumeButton';
 import RestockButton from './RestockButton';
 import { bulkDeleteProductsAction } from '../actions';
+import { dateLocales, type Locale, type Translate } from '@/i18n';
+import { useLocale, useTranslate } from '@/i18n/client';
 
 interface Props {
   products: Product[];
 }
 
-function getExpiryStatus(expiresAt: string | null) {
+function getExpiryStatus(expiresAt: string | null, t: Translate, locale: Locale) {
   if (!expiresAt) return null;
   const days = Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000);
-  if (days < 0) return { label: 'Vencido', color: 'text-red-600 bg-red-50' };
-  if (days <= 3) return { label: `Vence en ${days}d`, color: 'text-orange-600 bg-orange-50' };
-  if (days <= 7) return { label: `Vence en ${days}d`, color: 'text-yellow-600 bg-yellow-50' };
-  return { label: `Vence ${new Date(expiresAt).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}`, color: 'text-green-600 bg-green-50' };
+  if (days < 0) return { label: t('Vencido'), color: 'text-red-600 bg-red-50' };
+  if (days <= 3) return { label: t('Vence en {days}d', { days }), color: 'text-orange-600 bg-orange-50' };
+  if (days <= 7) return { label: t('Vence en {days}d', { days }), color: 'text-yellow-600 bg-yellow-50' };
+  return { label: t('Vence {date}', { date: new Date(expiresAt).toLocaleDateString(dateLocales[locale], { day: '2-digit', month: '2-digit' }) }), color: 'text-green-600 bg-green-50' };
 }
 
 export default function ProductList({ products }: Props) {
+  const t = useTranslate();
   const router = useRouter();
+  const locale = useLocale();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isPending, startTransition] = useTransition();
   const [bulkError, setBulkError] = useState<string | null>(null);
 
   if (products.length === 0) {
     return (
-      <p className="mt-6 text-center text-sm text-gray-400">Sin productos</p>
+      <p className="mt-6 text-center text-sm text-gray-400">{t('Sin productos')}</p>
     );
   }
 
@@ -76,7 +80,9 @@ export default function ProductList({ products }: Props) {
       {selectedIds.size > 0 && (
         <div className="mb-3 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3">
           <span className="text-sm font-medium text-red-700">
-            {selectedIds.size} {selectedIds.size === 1 ? 'producto seleccionado' : 'productos seleccionados'}
+            {t(selectedIds.size === 1 ? '{count} producto seleccionado' : '{count} productos seleccionados', {
+              count: selectedIds.size,
+            })}
           </span>
           <div className="flex items-center gap-2">
             {bulkError && <span className="text-xs text-red-600">{bulkError}</span>}
@@ -86,7 +92,7 @@ export default function ProductList({ products }: Props) {
               disabled={isPending}
               className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
             >
-              {isPending ? 'Eliminando...' : `Eliminar seleccionados (${selectedIds.size})`}
+              {isPending ? t('Eliminando...') : t('Eliminar seleccionados ({count})', { count: selectedIds.size })}
             </button>
           </div>
         </div>
@@ -101,7 +107,7 @@ export default function ProductList({ products }: Props) {
           className="h-4 w-4 rounded border-gray-300 text-[var(--color-brand)]"
         />
         <label htmlFor="select-all" className="text-xs text-gray-500 select-none cursor-pointer">
-          {allSelected ? 'Deseleccionar todos' : 'Seleccionar todos'}
+          {allSelected ? t('Deseleccionar todos') : t('Seleccionar todos')}
         </label>
       </div>
 
@@ -118,24 +124,25 @@ export default function ProductList({ products }: Props) {
                 checked={selectedIds.has(product.id)}
                 onChange={() => toggleProduct(product.id)}
                 className="h-4 w-4 rounded border-gray-300 text-[var(--color-brand)]"
-                aria-label={`Seleccionar ${product.name}`}
+                aria-label={t('Seleccionar {name}', { name: product.name })}
               />
               <div>
                 <p className="font-medium">{product.name}</p>
                 {product.brand && (
                   <p className="text-xs text-gray-400">{product.brand}</p>
                 )}
-                <p className="text-xs text-gray-500">{categoryLabel(product.category)}</p>
+                <p className="text-xs text-gray-500">{t(categoryLabel(product.category))}</p>
                 <p className="text-xs text-gray-400">
-                  Agregado el{' '}
-                  {new Date(product.created_at).toLocaleDateString('es-ES', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
+                  {t('Agregado el {date}', {
+                    date: new Date(product.created_at).toLocaleDateString(dateLocales[locale], {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    }),
                   })}
                 </p>
                 {(() => {
-                  const expiry = getExpiryStatus(product.expires_at);
+                  const expiry = getExpiryStatus(product.expires_at, t, locale);
                   return expiry ? (
                     <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${expiry.color}`}>
                       {expiry.label}
@@ -150,15 +157,15 @@ export default function ProductList({ products }: Props) {
               <RestockButton productId={product.id} />
               {isLowStock(product) && (
                 <span className="inline-flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium leading-none text-orange-600">
-                  stock bajo
+                  {t('stock bajo')}
                 </span>
               )}
               <Link
                 href={`/products/${product.id}/edit`}
                 className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-brand)] hover:bg-blue-50"
-                aria-label={`Editar ${product.name}`}
+                aria-label={t('Editar {name}', { name: product.name })}
               >
-                Editar
+                {t('Editar')}
               </Link>
               <DeleteProductButton productId={product.id} productName={product.name} />
             </div>

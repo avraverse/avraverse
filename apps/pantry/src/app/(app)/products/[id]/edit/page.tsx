@@ -3,12 +3,14 @@ import { createClient } from '@/lib/supabase/server';
 import type { PriceHistoryEntry } from '@/lib/types';
 import EditForm from './edit-form';
 import { PageHeader } from '@/app/(app)/_components/PageHeader';
+import { getTranslate } from '@/i18n/server';
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
 export default async function EditProductPage({ params }: Props) {
+  const t = await getTranslate();
   const { id } = await params;
 
   const supabase = await createClient();
@@ -53,7 +55,7 @@ export default async function EditProductPage({ params }: Props) {
     <div className="max-w-[480px] mx-auto px-5 py-8">
       <PageHeader
         breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
-        title="Editar producto"
+        title={t('Editar producto')}
       />
       <EditForm product={product} priceHistory={(priceHistory ?? []) as PriceHistoryEntry[]} />
     </div>
