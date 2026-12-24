@@ -129,16 +129,4 @@ export class SupabasePurchaseRepository implements PurchaseRepository {
     );
     return ((data ?? []) as PurchaseLineRow[]).map(purchaseLineFromRow);
   }
-
-  async itemIds(purchaseId: string): Promise<string[]> {
-    const { data } = check(
-      await this.supabase
-        .from("transaction_items")
-        .select("product_id")
-        .eq("transaction_id", purchaseId),
-    );
-    return ((data ?? []) as Pick<PurchaseLineRow, "product_id">[]).flatMap(({ product_id }) =>
-      product_id === null ? [] : [product_id],
-    );
-  }
 }

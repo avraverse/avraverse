@@ -217,9 +217,4 @@ describe("SupabasePurchaseRepository", () => {
     await expect(purchases.remove("purchase")).rejects.toThrow("purchase-not-found");
     await expect(purchases.remove("purchase")).rejects.toThrow(StorageError);
   });
-
-  it("leaves out the lines that are not in the pantry", async () => {
-    const { client } = supabaseWith({ data: [{ product_id: null }, { product_id: "milk" }] });
-    expect(await new SupabasePurchaseRepository(client).itemIds("purchase")).toEqual(["milk"]);
-  });
 });

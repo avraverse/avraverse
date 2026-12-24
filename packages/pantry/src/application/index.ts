@@ -19,6 +19,6 @@ export {
   editManualExpense,
   getBudgetPurchases,
   getBudgetSummary,
-  ItemsNotRemovedError,
   removePurchase,
+  StockNotTakenOutError,
 } from "./track-spending";

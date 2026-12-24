@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Budget, Purchase } from "../domain";
+import type { Budget, Purchase, PurchaseLine } from "../domain";
 import { anItem, FAMILY, inMemoryPorts } from "./in-memory-ports";
 import {
   editManualExpense,
   getBudgetPurchases,
   getBudgetSummary,
-  ItemsNotRemovedError,
   removePurchase,
+  StockNotTakenOutError,
 } from "./track-spending";
 
 const budget: Budget = {
@@ -84,36 +84,79 @@ describe("editManualExpense", () => {
 });
 
 describe("removePurchase", () => {
-  const withBoughtItems = () => {
-    const ports = setUp();
-    ports.saved.bought.set("ticket", ["milk"]);
+  const line = (itemId: string | null, quantity: number): PurchaseLine => ({
+    id: `line-${itemId}`,
+    itemId,
+    name: itemId ?? "unknown",
+    quantity,
+    unitPrice: 1,
+    total: quantity,
+  });
+  const withBought = (...lines: PurchaseLine[]) => {
+    const ports = inMemoryPorts({
+      items: [anItem({ id: "milk", stock: 5 }), anItem({ id: "bread", stock: 1 })],
+      purchases: [purchase("ticket", { source: "ticket" })],
+    });
+    ports.saved.bought.set("ticket", lines);
     return ports;
   };
+  const stockOf = (ports: ReturnType<typeof withBought>) =>
+    Object.fromEntries([...ports.stored.values()].map(({ id, stock }) => [id, stock]));
+  const takeOutStock = { takeOutStock: true };
 
-  it("keeps the items unless the family asks to remove them", async () => {
-    const ports = withBoughtItems();
-    await removePurchase(ports, "ticket", { withItems: false });
+  it("keeps the stock unless the family asks to take it out", async () => {
+    const ports = withBought(line("milk", 2));
+    await removePurchase(ports, FAMILY, "ticket", { takeOutStock: false });
     expect(ports.purchased.has("ticket")).toBe(false);
-    expect([...ports.stored.keys()]).toEqual(["milk", "bread"]);
+    expect(stockOf(ports)).toEqual({ milk: 5, bread: 1 });
   });
 
-  it("removes the items that were bought in it", async () => {
-    const ports = withBoughtItems();
-    await removePurchase(ports, "ticket", { withItems: true });
-    expect([...ports.stored.keys()]).toEqual(["bread"]);
+  it("takes out only the amount that was bought, and keeps the item", async () => {
+    const ports = withBought(line("milk", 2));
+    await removePurchase(ports, FAMILY, "ticket", takeOutStock);
+    expect(stockOf(ports)).toEqual({ milk: 3, bread: 1 });
   });
 
-  it("says that the items are still there when they cannot be removed", async () => {
-    const ports = withBoughtItems();
-    ports.failOn("items.archive");
-    await expect(removePurchase(ports, "ticket", { withItems: true })).rejects.toThrow(
-      ItemsNotRemovedError,
-    );
+  it("adds up the lines of the same item", async () => {
+    const ports = withBought(line("milk", 2), line("milk", 1));
+    await removePurchase(ports, FAMILY, "ticket", takeOutStock);
+    expect(stockOf(ports).milk).toBe(2);
   });
 
-  it("says when the purchase is already gone", async () => {
-    await expect(removePurchase(setUp(), "gone", { withItems: true })).rejects.toThrow(
+  it("stops at zero when the family already used some of it", async () => {
+    const ports = withBought(line("bread", 3));
+    await removePurchase(ports, FAMILY, "ticket", takeOutStock);
+    expect(stockOf(ports).bread).toBe(0);
+  });
+
+  it("skips lines whose item is not in the pantry", async () => {
+    const ports = withBought(line(null, 1), line("deleted", 1), line("milk", 1));
+    await removePurchase(ports, FAMILY, "ticket", takeOutStock);
+    expect(stockOf(ports)).toEqual({ milk: 4, bread: 1 });
+  });
+
+  it("names every item whose stock could not change", async () => {
+    const ports = withBought(line("milk", 1), line("bread", 1));
+    ports.failOn("items.updateStock");
+    const error = await removePurchase(ports, FAMILY, "ticket", takeOutStock).catch((e) => e);
+    expect(error).toBeInstanceOf(StockNotTakenOutError);
+    expect(error.itemNames).toEqual(["milk", "bread"]);
+  });
+
+  it.each(["purchases.lines", "items.list"])("changes nothing when %s fails", async (method) => {
+    const ports = withBought(line("milk", 1));
+    ports.failOn(method);
+    await expect(removePurchase(ports, FAMILY, "ticket", takeOutStock)).rejects.toThrow(method);
+    expect(ports.purchased.has("ticket")).toBe(true);
+    expect(stockOf(ports).milk).toBe(5);
+  });
+
+  it("does not take the stock out twice", async () => {
+    const ports = withBought(line("milk", 2));
+    await removePurchase(ports, FAMILY, "ticket", takeOutStock);
+    await expect(removePurchase(ports, FAMILY, "ticket", takeOutStock)).rejects.toThrow(
       "purchase-not-found",
     );
+    expect(stockOf(ports).milk).toBe(3);
   });
 });
