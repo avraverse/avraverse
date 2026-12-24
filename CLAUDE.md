@@ -38,7 +38,8 @@ avraverse/
 ├── apps/
 │   ├── portal/          Astro — public showcase, SEO, parents/legal pages
 │   ├── <small app>/     one folder per small app; goal: each an installable PWA
-│   │                    today: web/ (My Day), workout/, learning/ (exam simulator)
+│   │                    today: web/ (My Day), workout/, learning/ (exam simulator),
+│   │                    escaping-letters/, pantry/ (existing Next.js app)
 │   ├── app/             (planned) React + Vite PWA — main Avraverse app, home for the small apps
 │   └── api/             (when needed) Hono on Cloudflare Workers — server-side logic
 ├── packages/
