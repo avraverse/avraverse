@@ -43,7 +43,7 @@ Operating principles:
 
 ### Phase 2 — Rewards and pantry
 - **Rewards:** completing tasks earns time for games/TV. Fully configurable per family (which tasks, how many minutes, daily caps). Parents approve. *Highest family value, low ops cost.*
-- **Pantry migration** from `mi-despensa-familiar` (domain first, then UI).
+- **Pantry migration** from `mi-despensa-familiar` (domain first, then UI). Starting point: the existing app in `apps/pantry`.
 - Shared family group data across devices (Supabase + RLS by family group).
 - **Exit:** pantry parity reached, old Next.js app retired; rewards used daily at home.
 

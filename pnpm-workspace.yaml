@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+  # Imported Next.js app with its own lockfile until its migration (ROADMAP Phase 2).
+  - "!apps/pantry"
 
 # Dependency build scripts are denied by default; esbuild comes with Vite and is not needed to build.
 allowBuilds:

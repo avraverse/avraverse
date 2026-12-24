@@ -1,0 +1,6 @@
+# Dependency build scripts are denied; the app works without them.
+allowBuilds:
+  esbuild: false
+  sharp: false
+  tesseract.js: false
+  unrs-resolver: false

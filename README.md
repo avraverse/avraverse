@@ -18,6 +18,7 @@ What is in the repository today:
 - `apps/web` — the installable Avra My Day PWA: daily routines, brand logo, and home-screen icons.
 - `apps/workout` — the installable Avra Workout PWA: kettlebell and mobility timer.
 - `apps/escaping-letters` — the Escaping Letters word game, a prototype with no build step.
+- `apps/pantry` — Family Pantry, an existing Next.js app added as the starting point for the pantry migration.
 - GitHub Actions that run `pnpm lint`, `pnpm typecheck` and `pnpm test` on every push (`.github/workflows/ci.yml`).
 
 Cooking, the pantry, learning modules, and the public portal are later phases. They are described in the roadmap and are not in this tree yet.

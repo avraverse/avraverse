@@ -87,6 +87,13 @@
       "linter": {
         "enabled": false
       }
+    },
+    {
+      // Imported Next.js app with its own ESLint setup, not migrated yet.
+      "includes": ["apps/pantry/**"],
+      "linter": {
+        "enabled": false
+      }
     }
   ]
 }
