@@ -68,8 +68,6 @@
   },
   "home": {
     "intro": "Elige una app para abrirla.",
-    "forFamily": "Para la familia",
-    "forGrownUps": "Para mayores",
     "notReady": "Todavía no está lista",
     "apps": {
       "myDay": {

@@ -10,7 +10,7 @@ It uses the same tools as My Day (Vite and TypeScript, no React), because one sc
 
 - Apps that are online open with a tap.
 - Apps that are not online yet say "Not ready yet" and have nothing to tap.
-- Workout is in its own "For grown-ups" group.
+- All the apps are in one list, for the whole family. The ones that open come first.
 
 There is no parental gate on the cards, because they only open our own apps. Anything else that leaves the app needs one.
 
@@ -43,4 +43,4 @@ pnpm --filter @avraverse/home typecheck
 
 ## Publish
 
-It is not published yet. On Cloudflare Pages, set the build command to `pnpm --filter @avraverse/home build` and the output directory to `apps/home/dist`. After the first visit it also opens offline.
+It is online at https://avraverse.app, on Cloudflare Pages, with the build command `pnpm --filter @avraverse/home build` and the output directory `apps/home/dist`. After the first visit it also opens offline.
