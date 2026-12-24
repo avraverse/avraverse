@@ -37,8 +37,8 @@ describe('what a helper sees', () => {
   });
 
   it.each([
-    [true, 2],
-    [false, 4],
+    [true, 3],
+    [false, 5],
   ])('shows the budget and the statistics to adults only (helper: %s)', (isHelper, links) => {
     render(<AppHeader isHelper={isHelper} />);
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
@@ -46,5 +46,11 @@ describe('what a helper sees', () => {
     expect(screen.queryAllByRole('link', { name: 'Presupuesto' })).toHaveLength(isHelper ? 0 : 1);
     expect(screen.queryAllByText('notifications')).toHaveLength(isHelper ? 0 : 1);
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+  });
+
+  it('shows the menu only to whoever cooks', () => {
+    render(<AppHeader isHelper hasMenu={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
+    expect(screen.queryByRole('link', { name: 'Menú' })).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,14 @@
+{
+  "name": "@avraverse/cooking",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.104.1"
+  }
+}

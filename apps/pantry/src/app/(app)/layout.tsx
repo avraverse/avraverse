@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { canSeeMenu } from '@avraverse/family';
 import { findMembership } from '@/lib/pantry/session';
 import { createClient } from '@/lib/supabase/server';
 import AppHeader from './_components/AppHeader';
@@ -24,7 +25,7 @@ export default async function AppLayout({
 
   return (
     <div className="relative mx-auto max-w-[480px] px-5 pt-8">
-      <AppHeader isHelper={membership.role === 'helper'} />
+      <AppHeader isHelper={membership.role === 'helper'} hasMenu={canSeeMenu(membership)} />
       {children}
     </div>
   );

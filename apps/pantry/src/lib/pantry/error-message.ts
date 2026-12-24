@@ -1,4 +1,9 @@
 import {
+  CookingError,
+  type CookingErrorCode,
+  StorageError as CookingStorageError,
+} from '@avraverse/cooking';
+import {
   FamilyError,
   type FamilyErrorCode,
   StorageError as FamilyStorageError,
@@ -12,7 +17,12 @@ import {
 import type { MessageKey, Translate } from '@/i18n';
 import { AccessError } from './session';
 
-type ErrorCode = PantryErrorCode | FamilyErrorCode | ShoppingErrorCode | AccessError['code'];
+type ErrorCode =
+  | PantryErrorCode
+  | FamilyErrorCode
+  | ShoppingErrorCode
+  | CookingErrorCode
+  | AccessError['code'];
 
 const MESSAGES: Record<ErrorCode, MessageKey> = {
   'not-signed-in': 'No autenticado',
@@ -39,6 +49,16 @@ const MESSAGES: Record<ErrorCode, MessageKey> = {
   'invitation-other-email': 'Esta invitación es para otro correo. Usá la cuenta de Google que invitaron.',
   'quantity-not-positive': 'La cantidad debe ser mayor a 0.',
   'not-an-adult': 'Solo los adultos del hogar pueden hacer esto.',
+  'recipe-name-missing': 'Ponele un nombre a la receta.',
+  'ingredient-name-missing': 'A un ingrediente le falta el nombre.',
+  'ingredient-amount-invalid': 'Revisá las cantidades: tienen que ser números mayores a 0.',
+  'servings-invalid': 'Las porciones van de 1 a 100.',
+  'meal-invalid': 'Elegí una receta y un día.',
+  'recipe-not-found': 'Esta receta ya no existe.',
+  'meal-not-found': 'Esta comida ya no está en el menú.',
+  'meal-already-confirmed': 'Alguien ya confirmó esta comida.',
+  'meal-not-confirmed': 'Esta comida no está confirmada.',
+  'product-not-found': 'Un producto ya no está en la despensa. Refrescá la pantalla.',
   'nothing-ticked': 'No hay nada marcado en la lista.',
 };
 
@@ -48,6 +68,7 @@ export function errorMessage(error: unknown, t: Translate): string {
     error instanceof PantryError ||
     error instanceof FamilyError ||
     error instanceof ShoppingError ||
+    error instanceof CookingError ||
     error instanceof AccessError
   ) {
     return t(MESSAGES[error.code]);
@@ -55,7 +76,8 @@ export function errorMessage(error: unknown, t: Translate): string {
   if (
     error instanceof StorageError ||
     error instanceof FamilyStorageError ||
-    error instanceof ShoppingStorageError
+    error instanceof ShoppingStorageError ||
+    error instanceof CookingStorageError
   ) {
     return error.message;
   }

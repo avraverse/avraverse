@@ -1,7 +1,8 @@
-import type { LowStockNotifier, PantryItem } from '@avraverse/pantry';
+import type { LowStockNotifier, StockLevel } from '@avraverse/pantry';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { after } from 'next/server';
 import type { Translate } from '@/i18n';
+import { roundAmount } from '@/lib/round-amount';
 import { sendPush } from '@/lib/send-push';
 
 /**
@@ -16,13 +17,13 @@ export class PushLowStockNotifier implements LowStockNotifier {
     private readonly t: Translate,
   ) {}
 
-  notify(item: PantryItem): void {
+  notify(item: StockLevel): void {
     const { supabase, familyGroupId, t } = this;
     const message = {
       title: t('Stock bajo'),
       body: t('{name} está por agotarse ({count} {unit} restantes)', {
         name: item.name,
-        count: item.stock,
+        count: roundAmount(item.stock),
         unit: item.unit ?? t('unidades'),
       }),
       url: '/',

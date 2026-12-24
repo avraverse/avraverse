@@ -28,4 +28,7 @@ export interface FamilyPerson {
 
 /** Prices, purchases and the budget are only for the adults of the family. */
 export const canSeeMoney = ({ role }: Pick<Membership, "role">): boolean => role !== "helper";
+/** The menu and its recipes are for whoever cooks. */
+export const canSeeMenu = ({ role, areas }: Pick<Membership, "role" | "areas">): boolean =>
+  role !== "helper" || areas.includes("kitchen");
 export const canManagePeople = ({ role }: Pick<Membership, "role">): boolean => role === "owner";

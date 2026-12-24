@@ -7,6 +7,7 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@avraverse/cooking": "workspace:*",
     "@avraverse/family": "workspace:*",
     "@avraverse/pantry": "workspace:*",
     "@electric-sql/pglite": "0.6.4",

@@ -227,6 +227,12 @@ importers:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@26.6.11)(esbuild@0.28.2)
 
+  packages/cooking:
+    devDependencies:
+      '@supabase/supabase-js':
+        specifier: 2.104.1
+        version: 2.104.1
+
   packages/family:
     devDependencies:
       '@supabase/supabase-js':
@@ -255,6 +261,9 @@ importers:
 
   supabase:
     devDependencies:
+      '@avraverse/cooking':
+        specifier: workspace:*
+        version: link:../packages/cooking
       '@avraverse/family':
         specifier: workspace:*
         version: link:../packages/family

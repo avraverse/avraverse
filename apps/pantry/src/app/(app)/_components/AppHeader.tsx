@@ -9,8 +9,14 @@ import LogoutButton from './LogoutButton';
 import pkg from '../../../../package.json';
 import { useTranslate } from '@/i18n/client';
 
+interface Props {
+  isHelper?: boolean;
+  /** False for someone who only helps with the cleaning. */
+  hasMenu?: boolean;
+}
+
 /** A helper sees only the links to the shared screens, and gets no notifications. */
-export default function AppHeader({ isHelper = false }: { isHelper?: boolean }) {
+export default function AppHeader({ isHelper = false, hasMenu = true }: Props) {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -93,7 +99,7 @@ export default function AppHeader({ isHelper = false }: { isHelper?: boolean }) 
           className="absolute right-0 top-[72px] z-50 w-fit min-w-max rounded-xl border border-[var(--color-brand)]/20 bg-white px-5 py-3 shadow-lg"
         >
           <nav className="flex flex-col gap-1">
-            <NavLinks isHelper={isHelper} onClick={() => setOpen(false)} />
+            <NavLinks isHelper={isHelper} hasMenu={hasMenu} onClick={() => setOpen(false)} />
             <hr className="my-1 border-[var(--color-brand)]/20" />
             <LanguageSelect />
             {!isHelper && <NotificationPermission />}
@@ -105,7 +111,7 @@ export default function AppHeader({ isHelper = false }: { isHelper?: boolean }) 
   );
 }
 
-function NavLinks({ isHelper, onClick }: { isHelper: boolean; onClick?: () => void }) {
+function NavLinks({ isHelper, hasMenu, onClick }: Required<Props> & { onClick?: () => void }) {
   const t = useTranslate();
   const linkClass =
     'flex items-center gap-2 rounded-lg border border-[var(--color-brand)] px-3 py-2 text-sm font-semibold text-[var(--color-brand)] md:py-1.5';
@@ -138,6 +144,14 @@ function NavLinks({ isHelper, onClick }: { isHelper: boolean; onClick?: () => vo
         </svg>
         <span>{t('Lista compra')}</span>
       </Link>
+      {hasMenu && (
+        <Link href="/menu" className={linkClass} onClick={onClick}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+            <path d="M6 3v7a3 3 0 0 0 6 0V3M9 3v18M18 3c-2 2-3 4-3 7v3h3zM18 13v8" />
+          </svg>
+          <span>{t('Menú')}</span>
+        </Link>
+      )}
       <Link href="/people" className={linkClass} onClick={onClick}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
           <circle cx="9" cy="8" r="4" />

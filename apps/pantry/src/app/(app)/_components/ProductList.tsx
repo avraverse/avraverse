@@ -9,6 +9,7 @@ import DeleteProductButton from './DeleteProductButton';
 import ConsumeButton from './ConsumeButton';
 import RestockButton from './RestockButton';
 import { bulkDeleteProductsAction } from '../actions';
+import { roundAmount } from '@/lib/round-amount';
 import { dateLocales, type Locale, type Translate } from '@/i18n';
 import { useLocale, useTranslate } from '@/i18n/client';
 
@@ -159,7 +160,7 @@ export default function ProductList({ products, isHelper = false }: Props) {
             </div>
             <div className="flex items-center gap-2">
               <ConsumeButton productId={product.id} currentStock={product.current_stock} />
-              <span className="text-sm font-semibold">{product.current_stock}</span>
+              <span className="text-sm font-semibold">{roundAmount(product.current_stock)}</span>
               <RestockButton productId={product.id} />
               {isLowStock(product) && (
                 <span className="inline-flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium leading-none text-orange-600">

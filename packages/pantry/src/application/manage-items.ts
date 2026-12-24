@@ -1,6 +1,6 @@
 import { type ItemDetails, isLowStock } from "../domain";
 import { bestEffort } from "./best-effort";
-import type { LowStockNotifier, NewItem, PantryItemRepository, PriceHistory } from "./ports";
+import type { LowStockNotifier, NewItem, PantryItemRepository, PriceHistory, StockLevel } from "./ports";
 
 /** Adds an item, and starts its price history when it has a price. */
 export const addItem = async (
@@ -26,13 +26,20 @@ export const updateItem = async (
   }
 };
 
+/** Warns the family about those that are low, after something used them. */
+export const warnAboutLowStock = (
+  notifier: LowStockNotifier,
+  items: readonly StockLevel[],
+): void => {
+  for (const item of items.filter(isLowStock)) notifier.notify(item);
+};
+
 /** Uses up one unit, and warns the family when the item gets low. */
 export const consumeItem = async (
   ports: { items: PantryItemRepository; notifier: LowStockNotifier },
   itemId: string,
 ): Promise<void> => {
-  const item = await ports.items.changeStock(itemId, -1);
-  if (isLowStock(item)) ports.notifier.notify(item);
+  warnAboutLowStock(ports.notifier, [await ports.items.changeStock(itemId, -1)]);
 };
 
 /** Puts one more unit in the pantry. */

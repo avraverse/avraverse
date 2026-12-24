@@ -10,8 +10,8 @@ import {
   saveBaseListItemAction,
   tickAction,
 } from './actions';
+import AddMissingButton from '../_components/AddMissingButton';
 import AddItemForm from './AddItemForm';
-import AddMissingButton from './base/AddMissingButton';
 import BaseList from './base/BaseList';
 import FinishShopping from './FinishShopping';
 import ShoppingList from './ShoppingList';
@@ -129,13 +129,13 @@ describe('the base list', () => {
   });
 
   it('says how many products were missing', async () => {
-    render(<AddMissingButton />);
+    render(<AddMissingButton action={addBaseListAction} nothing="No falta nada." />);
     const button = screen.getByRole('button');
     fireEvent.click(button);
     expect(await screen.findByRole('status')).toHaveTextContent('2');
     vi.mocked(addBaseListAction).mockResolvedValueOnce({ added: 0 });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
-    expect(await screen.findByText('No falta nada de tu lista base.')).toBeInTheDocument();
+    expect(await screen.findByText('No falta nada.')).toBeInTheDocument();
   });
 });

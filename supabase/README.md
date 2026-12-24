@@ -17,11 +17,11 @@ PGlite has one connection and only a stand-in for Supabase's users (`tests/datab
 ## Rules
 
 - An adult sees and changes only the rows of their own family group. Someone who is not signed in gets nothing.
-- A helper is someone from outside the family. They see and use only the products of their areas (kitchen, cleaning), and never prices, purchases, budgets, history or the other people. A rule for a new table uses `private.my_family_groups()`, which means adults only, so a helper stays out unless a rule lets them in.
+- A helper is someone from outside the family. They see and use only the products of their areas (kitchen, cleaning), and never prices, purchases, budgets, history or the other people. A rule for a new table uses `private.my_family_groups()`, which means adults only, so a helper stays out unless a rule lets them in. A kitchen helper also reads the recipes and the menu, and confirms a meal.
 - Tables and functions start with no rights for anyone. A migration grants only what the apps need.
 - Every family table carries `family_group_id`, and links to other tables include it, so a row can never point at another family's data.
 - Functions with extra rights live in `private`, which the API does not reach.
-- Function errors are codes, the same as `PantryError` in `packages/pantry` and `FamilyError` in `packages/family`, and `ShoppingError` in `packages/shopping` where there is one.
+- Function errors are codes, the same as `PantryError` in `packages/pantry`, `FamilyError` in `packages/family`, `ShoppingError` in `packages/shopping` and `CookingError` in `packages/cooking` where there is one.
 
 ## Who may start a family group
 

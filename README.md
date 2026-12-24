@@ -17,6 +17,7 @@ What is in the repository today:
 - `packages/pantry` — the Family Pantry rules, use cases and storage, with tests.
 - `packages/family` — who is in a family group, helpers from outside it, and invitations, with tests.
 - `packages/shopping` — the shared shopping list and the base list of what a family buys almost every month, with tests.
+- `packages/cooking` — recipes, the menu of the week, and what a cooked meal takes out of the pantry, with tests.
 - `packages/platform` — the shared brand (the name and the logo).
 - `apps/web` — the installable Avra My Day PWA: daily routines, brand logo, and home-screen icons.
 - `apps/home` — the main Avraverse app: a home screen that opens the small apps.

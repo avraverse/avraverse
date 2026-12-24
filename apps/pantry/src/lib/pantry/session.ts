@@ -1,4 +1,9 @@
 import {
+  SupabaseMenuRepository,
+  SupabaseProductRepository,
+  SupabaseRecipeRepository,
+} from '@avraverse/cooking';
+import {
   mainMembership,
   type Membership,
   SupabaseFamilyRepository,
@@ -32,6 +37,9 @@ const createPorts = (supabase: SupabaseServerClient) => ({
   shoppingList: new SupabaseShoppingListRepository(supabase),
   baseList: new SupabaseBaseListRepository(supabase),
   restocks: new SupabaseRestockHistory(supabase),
+  recipes: new SupabaseRecipeRepository(supabase),
+  menu: new SupabaseMenuRepository(supabase),
+  food: new SupabaseProductRepository(supabase),
 });
 
 /** Nobody is signed in, or the person has no family group yet. */

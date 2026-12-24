@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@avraverse/cooking':
+        specifier: link:../../packages/cooking
+        version: link:../../packages/cooking
       '@avraverse/family':
         specifier: link:../../packages/family
         version: link:../../packages/family

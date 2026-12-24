@@ -1,5 +1,5 @@
 export { importTicket } from "./import-ticket";
-export { addItem, consumeItem, restockItem, updateItem } from "./manage-items";
+export { addItem, consumeItem, restockItem, updateItem, warnAboutLowStock } from "./manage-items";
 export { getPantryStats, getShoppingList, type PantryStats } from "./pantry-reports";
 export type {
   BudgetRepository,
