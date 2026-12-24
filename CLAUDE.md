@@ -10,7 +10,7 @@ Avraverse is a suite of family apps for kids (6–12) and their parents, plus a 
 
 - **Small apps:** each one (My Day, Family Pantry, Escaping Letters, Workout…) is its own installable PWA and works without the others.
 - **Main Avraverse app:** a home that brings the small apps and the common features (family, profiles, shared progress) together.
-  My Day is one of the small apps, not the main one. The main app comes later and is not built yet.
+  My Day is one of the small apps, not the main one. The main app is `apps/home`. Today it is a screen that opens the small apps; the common features come later.
 
 | App | Bounded context(s) | Status |
 |---|---|---|
@@ -40,7 +40,7 @@ avraverse/
 │   ├── <small app>/     one folder per small app; goal: each an installable PWA
 │   │                    today: web/ (My Day), workout/, learning/ (exam simulator),
 │   │                    escaping-letters/, pantry/ (existing Next.js app)
-│   ├── app/             (planned) React + Vite PWA — main Avraverse app, home for the small apps
+│   ├── home/            Vite + TypeScript PWA — main Avraverse app, home for the small apps (public name: Avraverse)
 │   └── api/             (when needed) Hono on Cloudflare Workers — server-side logic
 ├── packages/
 │   ├── pantry/          inventory, products, cooked-food portions
@@ -201,7 +201,7 @@ pnpm build            # static output for Cloudflare Pages
 2. Migrate `pantry` domain out of `mi-despensa-familiar` (keep the Next.js app live until parity).
 3. `learning` module (Escaping Letters).
 4. Portal + Cloudflare Pages deploy.
-5. Main Avraverse app (`apps/app`): a home for the small apps, once the family login and at least two small apps are ready.
+5. Main Avraverse app (`apps/home`): the first screen, which opens the small apps, is started. Shared profiles and progress come once the family login is ready.
 6. Backlog: cooked-food portions, shared family group data, AI assistant, premium, ads.
 
 ## 11. Working rhythm (applies to every Claude session)

@@ -1,4 +1,5 @@
 import { t } from "@avraverse/platform/i18n";
+import { renderLanguageChoice } from "@avraverse/platform/ui";
 import {
   DuplicateStepError,
   PositionOutOfRangeError,
@@ -7,7 +8,6 @@ import {
   UnknownStepError,
 } from "@avraverse/routines";
 import { renderContact } from "../contact";
-import { renderLanguageChoice } from "../language-choice";
 
 /** Turns a step word into its id ("Brush teeth" → "brush-teeth"). */
 const stepId = (word: string): string =>

@@ -61,7 +61,7 @@ Operating principles:
   - Personal progress ("you beat your own record"), never public child rankings.
   - **Family constellation:** every achievement adds a star to the family group sky. Cooperative goals across all apps = the "global ranking", but for the family, not against others.
   - **Powers by level** that *grow* the child: create your own routine, design a character, record your own voice for a task, teach a sibling. No pay-to-win, no punishments for broken streaks.
-- **Main Avraverse app, first version:** a simple home that opens the small apps and shows the family's shared profiles and progress. It needs the family login (Phase 0) and shared data (Phase 2).
+- **Main Avraverse app (`apps/home`), shared features:** the family's shared profiles and progress. The home screen that opens the small apps was started earlier, on 2026-12-24, because it needs no login or database. This part needs the family login (Phase 0) and shared data (Phase 2).
 - **Exit:** both kids play learning modules weekly; progress feels motivating (ask them).
 
 ### Phase 4 — Community light (ready for other families)
@@ -96,7 +96,7 @@ Operating principles:
 
 | Idea | Context / adapter |
 |---|---|
-| Main Avraverse app | `apps/app`, composing the small apps' packages |
+| Main Avraverse app | `apps/home`, composing the small apps' packages |
 | Common features (language, design, login, profiles) | `platform` + `family` |
 | Rewards, screen time | `routines` (rules) + `progress` |
 | Global ranking, levels, powers, constellation | new context `progress` |
