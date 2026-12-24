@@ -16,17 +16,20 @@ PGlite has one connection and only a stand-in for Supabase's users (`tests/datab
 
 ## Rules
 
-- A person sees and changes only the rows of their own family group. Someone who is not signed in gets nothing.
+- An adult sees and changes only the rows of their own family group. Someone who is not signed in gets nothing.
+- A helper is someone from outside the family. They see and use only the products of their areas (kitchen, cleaning), and never prices, purchases, budgets, history or the other people. A rule for a new table uses `private.my_family_groups()`, which means adults only, so a helper stays out unless a rule lets them in.
 - Tables and functions start with no rights for anyone. A migration grants only what the apps need.
 - Every family table carries `family_group_id`, and links to other tables include it, so a row can never point at another family's data.
 - Functions with extra rights live in `private`, which the API does not reach.
-- Function errors are codes, the same as `PantryError` in `packages/pantry` where there is one.
+- Function errors are codes, the same as `PantryError` in `packages/pantry` and `FamilyError` in `packages/family` where there is one.
 
 ## Who may start a family group
 
 `private.allowed_emails` holds the emails, in lower case, of the people who may start a family group. It starts empty, and **empty means nobody**. Add rows in the Supabase dashboard, never in a migration: this repository is public.
 
+Everyone else joins with an invitation from the owner, and does not need to be on that list. An invitation works once, for 7 days, and only for the invited email.
+
 ## Not here yet
 
-- A way for a second adult to join a family group. The app has none either. It waits for the plan of who may do what (for example, a cleaner).
+- The screens to invite people.
 - The apps still use the names of the old database. `apps/pantry` and `packages/pantry` change in the next step.

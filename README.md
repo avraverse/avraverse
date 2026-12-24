@@ -15,6 +15,7 @@ What is in the repository today:
 - A pnpm and Turborepo monorepo.
 - `packages/routines` — the My Day routine domain, with tests.
 - `packages/pantry` — the Family Pantry rules, use cases and storage, with tests.
+- `packages/family` — who is in a family group, helpers from outside it, and invitations, with tests.
 - `packages/platform` — the shared brand (the name and the logo).
 - `apps/web` — the installable Avra My Day PWA: daily routines, brand logo, and home-screen icons.
 - `apps/home` — the main Avraverse app: a home screen that opens the small apps.

@@ -42,7 +42,7 @@ describe("family groups", () => {
     const join = "insert into family_members values ($1, $2, 'owner')";
     await expect(berta.run(join, [anaFamily, berta.id])).rejects.toThrow(denied);
     await expect(berta.run("update family_groups set name = 'x'")).rejects.toThrow(denied);
-    await expect(berta.run("delete from family_members")).rejects.toThrow(denied);
+    await expect(berta.run("update family_members set role = 'owner'")).rejects.toThrow(denied);
     await expect(berta.run("select * from private.allowed_emails")).rejects.toThrow(denied);
   });
 

@@ -4,6 +4,7 @@ import { createDatabase, type Database, one, type Person } from "./database";
 
 const FAMILY_TABLES = [
   "pantry_items",
+  "item_prices",
   "stock_changes",
   "price_history",
   "purchases",
@@ -165,12 +166,12 @@ describe("change_stock", () => {
 
 describe("import_ticket", () => {
   it("adds to the items the family has and creates the rest", async () => {
+    const price =
+      "select price from item_prices join pantry_items i on i.id = item_id where i.name = $1";
     await addItem(ana, anaFamily, "Milk", 1);
     await importTicket(ana, anaFamily, line("MILK", 2, 1.5), line("Eggs", 1, 3), line("eggs", 1, 3));
     expect(await stockOf(ana)).toEqual({ Milk: 3, Eggs: 2 });
-    expect(Number(await one(ana.run("select price from pantry_items where name = 'Milk'")))).toBe(
-      1.5,
-    );
+    expect(Number(await one(ana.run(price, ["Milk"])))).toBe(1.5);
     const purchases = await ana.run("select total::int, item_count, source from purchases");
     expect(purchases).toEqual([{ total: 9, item_count: 3, source: "ticket" }]);
     expect(await count(ana, "purchase_lines")).toBe(3);
