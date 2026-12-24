@@ -81,4 +81,9 @@ export class PantryItem implements PantryItemProps {
   restock(quantity: number): PantryItem {
     return new PantryItem({ ...this, stock: this.stock + quantity });
   }
+
+  /** Takes back what was put in, but never leaves less than nothing. */
+  takeOut(quantity: number): PantryItem {
+    return new PantryItem({ ...this, stock: Math.max(0, this.stock - quantity) });
+  }
 }

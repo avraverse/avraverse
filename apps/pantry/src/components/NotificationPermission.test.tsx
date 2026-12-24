@@ -105,8 +105,8 @@ describe('NotificationPermission', () => {
       expect(mockGetSubscription).toHaveBeenCalled();
       expect(mockUnsubscribe).toHaveBeenCalled();
       expect(global.fetch).toHaveBeenCalledWith(
-        '/api/push/subscribe',
-        expect.objectContaining({ method: 'DELETE' }),
+        '/api/push/unsubscribe',
+        expect.objectContaining({ method: 'POST' }),
       );
     });
   });

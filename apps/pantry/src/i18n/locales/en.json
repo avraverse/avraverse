@@ -221,6 +221,7 @@
   "Budget no encontrado": "Budget not found",
   "Tag inválido.": "That type of purchase is not valid.",
   "El id de la transacción es requerido": "The expense ID is required",
+  "El gasto se eliminó, pero no se pudo descontar el stock de: {names}": "The expense was deleted, but the stock could not be reduced for: {names}",
   "Este gasto ya no existe. Refrescá la pantalla.": "This expense no longer exists. Refresh the screen.",
   "La fecha es inválida.": "That date is not valid.",
   "El tag es requerido.": "Choose a type of purchase.",
