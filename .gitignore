@@ -10,3 +10,11 @@ CLAUDE.local.md
 # video pipeline (private workflow, not part of the app)
 .claude/
 .idea/
+
+# Python (services/avra-ai)
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
