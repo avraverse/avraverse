@@ -3,12 +3,21 @@
 (function (global) {
   'use strict';
 
+  var KEEP_ALIVE_SECONDS = 20;
+  var KEEP_ALIVE_RATE = 8000;
   var audioEl = null;
+  var beepEl = null;
+  var streamEl = null;
   var silentUri = null;
   var wakeLock = null;
   var sessionBound = false;
   var handlers = {};
   var keepAliveWanted = false;
+  var keepAliveBound = false;
+  var heldContext = null;
+  var holdNodes = null;
+  var streamDest = null;
+  var toneCache = {};
 
   function canSpeak() {
     try {
@@ -40,33 +49,91 @@
     }
   }
 
-  function makeSilentWavUri() {
-    if (silentUri) return silentUri;
-    var sampleRate = 8000;
-    var samples = 800; /* 0.1 s of 8-bit mono PCM silence, looped */
-    var bytes = new Uint8Array(44 + samples);
-    var view = new DataView(bytes.buffer);
-    function writeStr(off, s) {
-      for (var i = 0; i < s.length; i++) bytes[off + i] = s.charCodeAt(i);
+  function writeStr(bytes, off, s) {
+    for (var i = 0; i < s.length; i++) bytes[off + i] = s.charCodeAt(i);
+  }
+
+  function bytesToBase64(bytes) {
+    var chunk = 0x8000;
+    var bin = '';
+    for (var i = 0; i < bytes.length; i += chunk) {
+      var slice = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+      bin += String.fromCharCode.apply(null, slice);
     }
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + samples, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
+    return global.btoa(bin);
+  }
+
+  function encodeWav(sampleRate, samples, fillSample) {
+    var dataBytes = samples * 2;
+    var bytes = new Uint8Array(44 + dataBytes);
+    var view = new DataView(bytes.buffer);
+    writeStr(bytes, 0, 'RIFF');
+    view.setUint32(4, 36 + dataBytes, true);
+    writeStr(bytes, 8, 'WAVE');
+    writeStr(bytes, 12, 'fmt ');
     view.setUint32(16, 16, true);
     view.setUint16(20, 1, true);
     view.setUint16(22, 1, true);
     view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate, true);
-    view.setUint16(32, 1, true);
-    view.setUint16(34, 8, true);
-    writeStr(36, 'data');
-    view.setUint32(40, samples, true);
-    bytes.fill(128, 44);
-    var bin = '';
-    for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
-    silentUri = 'data:audio/wav;base64,' + global.btoa(bin);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(bytes, 36, 'data');
+    view.setUint32(40, dataBytes, true);
+    for (var i = 0; i < samples; i++) {
+      view.setInt16(44 + i * 2, fillSample(i), true);
+    }
+    return 'data:audio/wav;base64,' + bytesToBase64(bytes);
+  }
+
+  /* Android Chrome drops a short pure-silence loop, so the keep-alive clip is
+     20 s of 16-bit PCM with ±1 LSB dither. That stays inaudible and still
+     counts as real playback for the Media Session card. */
+  function makeSilentWavUri() {
+    if (silentUri) return silentUri;
+    var samples = KEEP_ALIVE_RATE * KEEP_ALIVE_SECONDS;
+    silentUri = encodeWav(KEEP_ALIVE_RATE, samples, function (i) {
+      return (i & 1) ? 1 : -1;
+    });
     return silentUri;
+  }
+
+  function makeToneWavUri(freq, dur, vol) {
+    var key = String(freq) + '|' + String(dur) + '|' + String(vol);
+    if (toneCache[key]) return toneCache[key];
+    var sampleRate = 8000;
+    var samples = Math.max(1, Math.round(sampleRate * (dur || 0.12)));
+    var amp = Math.max(0.02, Math.min(0.4, vol || 0.18)) * 32767;
+    toneCache[key] = encodeWav(sampleRate, samples, function (i) {
+      var t = i / sampleRate;
+      var env = Math.max(0, 1 - t / (dur || 0.12));
+      return Math.round(Math.sin(2 * Math.PI * freq * t) * amp * env);
+    });
+    return toneCache[key];
+  }
+
+  function bindKeepAliveRecovery(el) {
+    if (keepAliveBound || !el || typeof el.addEventListener !== 'function') return;
+    keepAliveBound = true;
+    el.addEventListener('pause', function () {
+      if (!keepAliveWanted) return;
+      playElement(el);
+    });
+    el.addEventListener('ended', function () {
+      if (!keepAliveWanted) return;
+      try { el.currentTime = 0; } catch (e) {}
+      playElement(el);
+    });
+  }
+
+  function playElement(el) {
+    if (!el) return;
+    try {
+      var playPromise = el.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function () {});
+      }
+    } catch (e) {}
   }
 
   function ensureAudio() {
@@ -83,7 +150,23 @@
     audioEl.preload = 'auto';
     audioEl.controls = false;
     if (!audioEl.getAttribute('src')) audioEl.src = makeSilentWavUri();
+    bindKeepAliveRecovery(audioEl);
     return audioEl;
+  }
+
+  function ensureBeepAudio() {
+    if (beepEl) return beepEl;
+    beepEl = global.document.getElementById('fallbackBeepAudio');
+    if (!beepEl) {
+      beepEl = global.document.createElement('audio');
+      beepEl.id = 'fallbackBeepAudio';
+      beepEl.setAttribute('playsinline', '');
+      beepEl.setAttribute('webkit-playsinline', '');
+      beepEl.preload = 'auto';
+      beepEl.controls = false;
+      if (global.document.body) global.document.body.appendChild(beepEl);
+    }
+    return beepEl;
   }
 
   function setPlaybackState(state) {
@@ -129,18 +212,15 @@
   function startKeepAlive() {
     keepAliveWanted = true;
     var el = ensureAudio();
-    try {
-      var playPromise = el.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(function () {});
-      }
-    } catch (e) {}
+    if (el.paused !== false) playElement(el);
+    playStreamKeepAlive();
     setPlaybackState('playing');
   }
 
   function pauseKeepAlive() {
     keepAliveWanted = false;
     try { if (audioEl) audioEl.pause(); } catch (e) {}
+    try { if (streamEl) streamEl.pause(); } catch (e) {}
     setPlaybackState('paused');
   }
 
@@ -152,6 +232,11 @@
         try { audioEl.currentTime = 0; } catch (e) {}
       }
     } catch (e) {}
+    try {
+      if (streamEl) {
+        streamEl.pause();
+      }
+    } catch (e) {}
     setPlaybackState('none');
     if ('mediaSession' in global.navigator) {
       try { global.navigator.mediaSession.metadata = null; } catch (e) {}
@@ -160,7 +245,178 @@
 
   function resumeKeepAliveIfNeeded() {
     if (!keepAliveWanted) return;
-    startKeepAlive();
+    var el = ensureAudio();
+    if (el.paused !== false) playElement(el);
+    playStreamKeepAlive();
+    setPlaybackState('playing');
+  }
+
+  function resumeAudioContext(ac) {
+    if (!ac || typeof ac.resume !== 'function') return Promise.resolve();
+    if (ac.state !== 'suspended') return Promise.resolve();
+    try {
+      var resumed = ac.resume();
+      if (resumed && typeof resumed.then === 'function') return resumed;
+    } catch (e) {}
+    return Promise.resolve();
+  }
+
+  function ensureStreamAudio() {
+    if (streamEl) return streamEl;
+    streamEl = global.document.getElementById('streamKeepAliveAudio');
+    if (!streamEl) {
+      streamEl = global.document.createElement('audio');
+      streamEl.id = 'streamKeepAliveAudio';
+      streamEl.setAttribute('playsinline', '');
+      streamEl.setAttribute('webkit-playsinline', '');
+      streamEl.preload = 'auto';
+      streamEl.controls = false;
+      streamEl.muted = false;
+      if (global.document.body) global.document.body.appendChild(streamEl);
+    }
+    return streamEl;
+  }
+
+  function playStreamKeepAlive() {
+    if (!keepAliveWanted || !streamEl || !streamEl.srcObject) return;
+    /* One HTML audio player owns the Media Session card. The stream is only
+       a fallback if the WAV keep-alive is not actually playing. */
+    if (audioEl && audioEl.paused === false) {
+      try { if (streamEl.paused === false) streamEl.pause(); } catch (e) {}
+      return;
+    }
+    if (streamEl.paused !== false) playElement(streamEl);
+  }
+
+  function stopHoldNodes() {
+    if (!holdNodes) return;
+    try { if (holdNodes.osc) holdNodes.osc.stop(); } catch (e) {}
+    try { if (holdNodes.osc) holdNodes.osc.disconnect(); } catch (e) {}
+    try { if (holdNodes.gain) holdNodes.gain.disconnect(); } catch (e) {}
+    holdNodes = null;
+  }
+
+  function holdAudioContext(ac) {
+    if (!ac) return;
+    resumeAudioContext(ac);
+    if (heldContext === ac && holdNodes) {
+      playStreamKeepAlive();
+      return;
+    }
+    releaseAudioContext();
+    heldContext = ac;
+    try {
+      var osc = ac.createOscillator();
+      var gain = ac.createGain();
+      osc.frequency.value = 20;
+      gain.gain.value = 0.00001;
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      streamDest = null;
+      if (typeof ac.createMediaStreamDestination === 'function') {
+        try {
+          streamDest = ac.createMediaStreamDestination();
+          gain.connect(streamDest);
+          var streamAudio = ensureStreamAudio();
+          streamAudio.srcObject = streamDest.stream;
+          if (keepAliveWanted) playElement(streamAudio);
+        } catch (e) {
+          streamDest = null;
+        }
+      }
+      osc.start();
+      holdNodes = { osc: osc, gain: gain };
+    } catch (e) {
+      holdNodes = null;
+    }
+  }
+
+  function releaseAudioContext() {
+    stopHoldNodes();
+    heldContext = null;
+    streamDest = null;
+    try {
+      if (streamEl) {
+        streamEl.pause();
+        streamEl.srcObject = null;
+      }
+    } catch (e) {}
+  }
+
+  function beepDestination(ac) {
+    if (streamDest && heldContext === ac) return streamDest;
+    return ac.destination;
+  }
+
+  function synthBeep(ac, freq, dur, vol) {
+    var o = ac.createOscillator();
+    var g = ac.createGain();
+    var t = ac.currentTime;
+    var length = dur || 0.12;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + length);
+    o.connect(g);
+    g.connect(beepDestination(ac));
+    if (beepDestination(ac) !== ac.destination) {
+      try { g.connect(ac.destination); } catch (e) {}
+    }
+    o.start(t);
+    o.stop(t + length);
+  }
+
+  function htmlBeep(freq, dur, vol) {
+    try {
+      var el = ensureBeepAudio();
+      el.src = makeToneWavUri(freq, dur, vol);
+      try { el.currentTime = 0; } catch (e) {}
+      playElement(el);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function playBeep(freq, dur, vol, ac) {
+    var length = dur || 0.12;
+    var level = vol || 0.18;
+    if (!ac) return htmlBeep(freq, length, level);
+    resumeAudioContext(ac);
+    if (ac.state === 'running') {
+      try {
+        synthBeep(ac, freq, length, level);
+        return true;
+      } catch (e) {}
+    }
+    var played = false;
+    var fallback = function () {
+      if (played) return;
+      played = true;
+      if (ac.state === 'running') {
+        try {
+          synthBeep(ac, freq, length, level);
+          return;
+        } catch (e) {}
+      }
+      htmlBeep(freq, length, level);
+    };
+    try {
+      var resumed = resumeAudioContext(ac);
+      if (resumed && typeof resumed.then === 'function') {
+        resumed.then(fallback).catch(function () {
+          if (!played) {
+            played = true;
+            htmlBeep(freq, length, level);
+          }
+        });
+        if (typeof global.setTimeout === 'function') {
+          global.setTimeout(fallback, 80);
+        }
+        return true;
+      }
+    } catch (e) {}
+    fallback();
+    return true;
   }
 
   async function acquireWakeLock() {
@@ -191,6 +447,10 @@
     pauseKeepAlive: pauseKeepAlive,
     stopKeepAlive: stopKeepAlive,
     resumeKeepAliveIfNeeded: resumeKeepAliveIfNeeded,
+    holdAudioContext: holdAudioContext,
+    releaseAudioContext: releaseAudioContext,
+    resumeAudioContext: resumeAudioContext,
+    playBeep: playBeep,
     bindSession: bindSession,
     updateMetadata: updateMetadata,
     setPlaybackState: setPlaybackState,

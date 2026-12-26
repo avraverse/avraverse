@@ -29,7 +29,7 @@ Swings is swings only by default: choose the number of intervals, how long each 
 
 A **Voice** button on the workout screen mutes or unmutes spoken cues without opening settings.
 
-While a workout is running, the timer uses wall-clock time, keeps a silent audio loop for background playback, publishes a Media Session card (exercise, routine progress, and app icons), and requests a screen wake lock. Pause, skip, stop, and finish cancel speech and release those session resources.
+While a workout is running, the timer uses wall-clock time and a background ticker, keeps a quiet audio loop so the Media Session card stays on screen, plays countdown beeps even if the app is in the background, and requests a screen wake lock. Pause, skip, stop, and finish cancel speech and release those session resources.
 
 Daily Mobility shows a credit to Trevor Shan, whose routine it is based on, with links to Trevor's channels.
 
@@ -68,7 +68,7 @@ Publish the whole `apps/workout` directory. On Cloudflare Pages, set the build o
 The install files in this folder are:
 
 - `index.html` — workout timer UI
-- `workout-audio.js` — speech, Media Session, silent keep-alive audio, and wake lock
+- `workout-audio.js` — speech, Media Session, keep-alive audio, background beeps, and wake lock
 - `avra-i18n.js`, `i18n/es.js` — language support and the Spanish texts
 - `swing-3d-test.html` — standalone Three.js kettlebell-swing form test (`/swing-3d-test.html`)
 - `3d-test/` — the 3D character shared by the timer and the test page:

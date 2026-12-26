@@ -740,7 +740,7 @@ let key = 'full', R = null;
 let starts = [], totalMs = 0;
 let phase = 'idle', startIdx = 0;
 let t0 = 0, pausedAt = 0, lastSeg = -1, lastBeep = -1, lastHalf = -1;
-let raf = 0, tickTimer = 0, ticking = false, ac = null;
+let raf = 0, tickTimer = 0, tickWorker = null, tickWorkerUrl = '', ticking = false, ac = null;
 let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '';
 
 const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true };
@@ -854,15 +854,49 @@ function syncMediaSession(){
   else if(phase === 'idle' || phase === 'done') api.setPlaybackState('none');
   else api.setPlaybackState('paused');
 }
+function startIntervalTicker(){
+  if(!tickTimer) tickTimer = setInterval(tick, 200);
+}
+function stopIntervalTicker(){
+  if(tickTimer){ clearInterval(tickTimer); tickTimer = 0; }
+}
+function stopWorkerTicker(){
+  if(tickWorker){
+    try{ tickWorker.postMessage('stop'); }catch(e){}
+    try{ tickWorker.terminate(); }catch(e){}
+    tickWorker = null;
+  }
+  if(tickWorkerUrl){
+    try{ URL.revokeObjectURL(tickWorkerUrl); }catch(e){}
+    tickWorkerUrl = '';
+  }
+}
+function startWorkerTicker(){
+  stopWorkerTicker();
+  try{
+    if(typeof Worker !== 'function' || typeof Blob !== 'function' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
+    const src = 'let t=0;onmessage=function(e){if(e.data==="stop"){if(t){clearInterval(t);t=0;}return;}if(e.data==="start"&&!t)t=setInterval(function(){postMessage(1);},200);};';
+    tickWorkerUrl = URL.createObjectURL(new Blob([src], {type: 'text/javascript'}));
+    tickWorker = new Worker(tickWorkerUrl);
+    tickWorker.onmessage = function(){ tick(); };
+    tickWorker.onerror = function(){ stopWorkerTicker(); startIntervalTicker(); };
+    tickWorker.postMessage('start');
+    return true;
+  }catch(e){
+    stopWorkerTicker();
+    return false;
+  }
+}
 function startTicker(){
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(tick);
-  if(!tickTimer) tickTimer = setInterval(tick, 200);
+  if(!startWorkerTicker()) startIntervalTicker();
 }
 function stopTicker(){
   cancelAnimationFrame(raf);
   raf = 0;
-  if(tickTimer){ clearInterval(tickTimer); tickTimer = 0; }
+  stopWorkerTicker();
+  stopIntervalTicker();
 }
 async function wake(){
   const api = audioApi();
@@ -895,23 +929,48 @@ function figOf(s){ return s.k==='rest' ? null : (R.kind==='reps' && !s.k ? 'swin
 function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
 
 function beep(freq, dur, vol){
+  const api = audioApi();
+  if(api && api.playBeep){
+    api.playBeep(freq, dur, vol, ac);
+    return;
+  }
   if(!ac) return;
-  if(ac.state === 'suspended') ac.resume();
-  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(vol || 0.18, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(ac.destination);
-  o.start(t); o.stop(t + dur);
+  const playNow = ()=>{
+    try{
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(ac.destination);
+      o.start(t); o.stop(t + dur);
+    }catch(e){}
+  };
+  if(ac.state === 'suspended' && ac.resume){
+    try{
+      const resumed = ac.resume();
+      if(resumed && resumed.then) resumed.then(playNow).catch(()=>{});
+      else playNow();
+    }catch(e){}
+    return;
+  }
+  playNow();
+}
+function cueCountdown(s, withBuzz){
+  if(s > 3 || s < 1) return;
+  if(lastBeep !== -1 && s >= lastBeep) return;
+  lastBeep = s;
+  beep(660, 0.12);
+  if(withBuzz) buzz(80);
 }
 function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
 document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState === 'visible' && (phase === 'run' || phase === 'prep')){
-    wake();
+  if(phase === 'run' || phase === 'prep'){
     const api = audioApi();
     if(api) api.resumeKeepAliveIfNeeded();
-    if(ac && ac.state === 'suspended') ac.resume();
+    if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
+    else if(ac && ac.state === 'suspended') ac.resume();
     tick();
+    if(document.visibilityState === 'visible') wake();
   }
 });
 
@@ -2205,8 +2264,7 @@ function tick(){
         $('clock').textContent = tr('Starts in {s}', {s: Math.ceil(left)});
         $('bar').style.width = '0%';
         $('skipRest').hidden = true;
-        const s = Math.ceil(left);
-        if(s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); }
+        cueCountdown(Math.ceil(left), false);
       }
     }
     if(phase === 'run'){
@@ -2222,7 +2280,7 @@ function tick(){
         if(!isSwingMinute(seg)) stopSpeech();
       }
       const s = Math.ceil(left);
-      if(!seg.manual && s <= 3 && s !== lastBeep){ lastBeep = s; beep(660, 0.12); buzz(80); }
+      if(!seg.manual) cueCountdown(s, true);
       figRev = !!(seg.half && into >= dur / 2);
       if(seg.half && into >= dur / 2 && lastHalf !== i){
         lastHalf = i; beep(990, 0.15); setTimeout(()=>beep(990, 0.15), 220); buzz([100, 80, 100]);
@@ -2258,6 +2316,7 @@ function start(){
   if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
   if(ac && ac.state === 'suspended') ac.resume();
   const api = audioApi();
+  if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
   if(phase === 'idle' || phase === 'done'){
     if(api) api.startKeepAlive();
     wake();
@@ -2276,6 +2335,7 @@ function start(){
     stopTicker(); setBtn('Resume');
     stopSpeech();
     if(api) api.pauseKeepAlive();
+    if(api && api.releaseAudioContext) api.releaseAudioContext();
     releaseWake();
     $('next').textContent = tr('Paused. Tap Resume when ready.');
     syncMediaSession();
@@ -2296,6 +2356,7 @@ function finish(){
   stopSpeech();
   const api = audioApi();
   if(api) api.stopKeepAlive();
+  if(api && api.releaseAudioContext) api.releaseAudioContext();
   histFinish();
   $('done').hidden = true;
   $('skipRest').hidden = true;
@@ -2359,6 +2420,7 @@ function skipRest(){
     stopSpeech();
     const api = audioApi();
     if(api) api.startKeepAlive();
+    if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
     wake();
     startTicker();
   } else {
@@ -2379,6 +2441,7 @@ function reset(){
   resetVoiceCue();
   const api = audioApi();
   if(api) api.stopKeepAlive();
+  if(api && api.releaseAudioContext) api.releaseAudioContext();
   idleView();
   releaseWake();
   lastMediaKey = '';
