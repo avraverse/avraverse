@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import html from "../../../../apps/workout/index.html?raw";
 
 type Vec = [number, number, number];
-type Pose = { kb: number; spinePitch: number; handWorld: number; lHand: Vec; rHand: Vec };
+type Pose = {
+  kb: number;
+  spinePitch: number;
+  handWorld: number;
+  lHand: Vec;
+  rHand: Vec;
+  pelvis: Vec;
+  torsoYaw: number;
+};
 type Skeleton = Record<string, Vec>;
 type Move = { p: number; low?: boolean; eval(u: number, cyc: number, rev: boolean): Pose };
 type Custom = { mobEx: string[]; animalEx: string[]; animalSec: number; animalRest: number; strengthEx: string[]; strengthRounds: number };
@@ -160,5 +168,60 @@ describe("Full-Body Strength", () => {
     const grips = poses("Deadlift").map((pose) => joint(app.buildSkeleton(pose), "kbGrip")[1]);
     expect(Math.min(...grips)).toBeLessThan(33);
     expect(new Set(poses("Bent-over Row").map((pose) => pose.spinePitch)).size).toBe(1);
+  });
+});
+
+const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const kneeAngle = (skeleton: Skeleton, side: "l" | "r") => {
+  const hip = joint(skeleton, `${side}Hip`);
+  const knee = joint(skeleton, `${side}Knee`);
+  const ankle = joint(skeleton, `${side}Ankle`);
+  const thigh = [hip[0] - knee[0], hip[1] - knee[1], hip[2] - knee[2]] as Vec;
+  const shin = [ankle[0] - knee[0], ankle[1] - knee[1], ankle[2] - knee[2]] as Vec;
+  const cosine = (thigh[0] * shin[0] + thigh[1] * shin[1] + thigh[2] * shin[2]) / (dist(hip, knee) * dist(ankle, knee));
+  return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
+};
+
+describe("Daily Mobility animations", () => {
+  it.each([false, true])("Arm Circles sweep toward the chest and cross in front (backward=%s)", (rev) => {
+    const samples = frames.map((u) => move("Arm Circles").eval(u, u, rev));
+    const crossedInFront = samples.some((pose) =>
+      pose.lHand[2] > 30 && pose.rHand[2] > 30 &&
+      pose.lHand[1] > 0 && pose.rHand[1] > 0 &&
+      pose.lHand[0] > pose.rHand[0] &&
+      Math.abs(pose.lHand[0]) < 12 && Math.abs(pose.rHand[0]) < 12
+    );
+    expect(crossedInFront).toBe(true);
+
+    const lowInFront = samples.filter((pose) => pose.lHand[1] < -10 && pose.lHand[2] > 12);
+    expect(lowInFront.length).toBeGreaterThan(0);
+    const gathered = lowInFront.reduce((best, pose) => (pose.lHand[1] + pose.rHand[1] < best.lHand[1] + best.rHand[1] ? pose : best));
+    expect(Math.abs(gathered.lHand[0])).toBeLessThan(18);
+    expect(Math.abs(gathered.rHand[0])).toBeLessThan(18);
+    for (const pose of lowInFront) {
+      expect(pose.lHand[2]).toBeGreaterThan(12);
+      expect(pose.rHand[2]).toBeGreaterThan(12);
+    }
+  });
+
+  it("Arm Swings bend the knees a little when the hands swing down", () => {
+    const down = app.buildSkeleton(move("Arm Swings").eval(0, 0, false));
+    const up = app.buildSkeleton(move("Arm Swings").eval(0.25, 0.25, false));
+    expect(kneeAngle(down, "l")).toBeLessThan(kneeAngle(up, "l") - 18);
+    expect(kneeAngle(down, "r")).toBeLessThan(kneeAngle(up, "r") - 18);
+    expect(kneeAngle(down, "l")).toBeGreaterThan(125);
+    expect(joint(down, "lKnee")[1]).toBeGreaterThan(4);
+  });
+
+  it("Ragdoll Twists snap the torso and let the arms follow through", () => {
+    const early = move("Ragdoll Twists").eval(0.12, 0.12, false);
+    const peak = move("Ragdoll Twists").eval(0.25, 0.25, false);
+    const late = move("Ragdoll Twists").eval(0.42, 0.42, false);
+    expect(Math.abs(early.torsoYaw)).toBeGreaterThan(0.7);
+    expect(Math.abs(peak.torsoYaw)).toBeGreaterThan(0.85);
+    // The chest is already turning back while the arms are still finishing the previous side.
+    expect(Math.abs(late.torsoYaw)).toBeLessThan(Math.abs(peak.torsoYaw) - 0.05);
+    expect(late.lHand[0]).toBeGreaterThan(0);
+    expect(early.lHand[0]).toBeLessThan(-10);
   });
 });
