@@ -27,8 +27,8 @@
      (even if rests were skipped); only stopping early marks Partial.
   3. Skip rest button (active during rest blocks and EMOM wait intervals).
   4. Full-screen Customize (per routine: breaks, times, rounds, reps, which
-     exercises and in what order) and full-screen Settings (General, Figure,
-     History, Export & import). Everything is persisted in localStorage
+     exercises and in what order), full-screen History, and full-screen Settings
+     (General, Figure, Export & import). Everything is persisted in localStorage
      `avraverse.workout`.
   5. Rotating 3D Trevor Instincts-style animations. ANIM holds the poses; the
      dressed character (3d-test/workout-figure.js, Three.js) or the Canvas 2D
@@ -66,6 +66,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1.05}
 .total{font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .head-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+.head-pair{display:flex;gap:6px;flex-wrap:nowrap}
 .gear-btn{padding:8px 12px;font-size:.85rem;border-radius:10px;white-space:nowrap;flex-shrink:0}
 .voice-btn{min-width:92px}
 .voice-btn[aria-pressed="false"]{color:var(--muted)}
@@ -212,7 +213,10 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     <div class="head-actions">
       <button id="voiceBtn" class="gear-btn voice-btn" type="button" aria-pressed="true">Voice on</button>
       <button id="customBtn" class="gear-btn" type="button">Customize</button>
-      <button id="settingsBtn" class="gear-btn" type="button">⚙ Settings</button>
+      <div class="head-pair">
+        <button id="historyBtn" class="gear-btn" type="button">History</button>
+        <button id="settingsBtn" class="gear-btn" type="button">⚙ Settings</button>
+      </div>
     </div>
   </header>
 
@@ -372,9 +376,8 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
     <h1 tabindex="-1">Settings</h1>
   </div>
   <nav class="menu" aria-label="Settings sections">
-    <button type="button" data-open="general"><span>General<small>Language, kettlebell weight, countdown, voice cues</small></span></button>
+    <button type="button" data-open="general"><span>General<small>Language, kettlebell weight, countdown, time zone, voice cues</small></span></button>
     <button type="button" data-open="figure"><span>Figure<small>Clothes, hair, or a stick figure</small></span></button>
-    <button type="button" data-open="history"><span>History<small>Your totals and past workouts</small></span></button>
     <button type="button" data-open="backup"><span>Export &amp; import<small>Save or restore your workouts</small></span></button>
   </nav>
 </div>
@@ -387,6 +390,7 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   <p class="tips" id="generalNote" role="status"></p>
   <div class="panel">
     <label class="cfield">Language<select id="c-language"></select></label>
+    <label class="cfield">Time zone<select id="c-timeZone"></select></label>
     <div class="custom-sec">Workout</div>
     <div class="custom-grid">
       <label class="cfield">Kettlebell weight (kg)<input id="c-kbWeight" type="number" min="0" max="60" step="2"></label>
@@ -419,11 +423,12 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
   </div>
 </div>
 
-<div class="wrap view" id="view-history" hidden>
+<div class="wrap view" id="view-history" hidden role="region" aria-labelledby="historyTitle">
   <div class="view-head">
     <button class="back-btn" type="button" data-back aria-label="Back">←</button>
-    <h1 tabindex="-1">History</h1>
+    <h1 id="historyTitle" tabindex="-1">History</h1>
   </div>
+  <p class="tips">Your totals and past workouts</p>
   <div class="hstats" id="hstats"></div>
   <div id="hlist"></div>
 </div>
@@ -763,16 +768,43 @@ function stopSpeech(){
     try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
   }
 }
+function unlockSpeech(){
+  const api = audioApi();
+  if(api && api.unlockSpeech) return api.unlockSpeech();
+  try{
+    if(!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return false;
+    try{ window.speechSynthesis.getVoices(); }catch(e){}
+    if(window.speechSynthesis.speaking || window.speechSynthesis.pending) return true;
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+    return true;
+  }catch(e){ return false; }
+}
+function speechBusy(){
+  const api = audioApi();
+  if(api && api.isSpeaking) return api.isSpeaking();
+  try{ return !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); }catch(e){ return false; }
+}
 const SPEECH_LANG = {en: 'en-US', es: 'es-ES'}[I18N.locale];
 function speakVoice(text){
   const api = audioApi();
   if(api) return api.speak(text, {lang: SPEECH_LANG, rate:1.18});
   try{
     if(!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return false;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text));
-    u.lang = SPEECH_LANG; u.rate = 1.18;
-    window.speechSynthesis.speak(u);
+    const synth = window.speechSynthesis;
+    if(synth.paused) try{ synth.resume(); }catch(e){}
+    const speakNow = ()=>{
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = SPEECH_LANG; u.rate = 1.18;
+      synth.speak(u);
+    };
+    if(synth.speaking || synth.pending){
+      synth.cancel();
+      setTimeout(speakNow, 60);
+      return true;
+    }
+    speakNow();
     return true;
   }catch(e){ return false; }
 }
@@ -815,8 +847,10 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   }
   if(!prefs.voiceCount || target <= 0) return;
   const cadence = (ANIM.swing && ANIM.swing.p) ? Math.round(ANIM.swing.p * 1000) : SWING_CADENCE_MS;
-  const delay = prefs.voiceAnnounce ? cadence : 0;
+  /* Leave the minute-start announcement time to finish before counting reps. */
+  const delay = prefs.voiceAnnounce ? Math.max(cadence, 2200) : 0;
   if(intoMs < delay) return;
+  if(speechBusy()) return;
   const elapsed = intoMs - delay;
   const rep = Math.min(target, Math.floor(elapsed / cadence) + 1);
   if(rep > lastSpokenRep && rep <= target){
@@ -2313,6 +2347,7 @@ function tick(){
    F. ACTIONS
    ===================================================================== */
 function start(){
+  unlockSpeech();
   if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
   if(ac && ac.state === 'suspended') ac.resume();
   const api = audioApi();
@@ -2462,6 +2497,7 @@ function lockPlan(b){
   $('customReset').disabled = b;
   $('generalReset').disabled = b;
   $('c-language').disabled = b;
+  if($('c-timeZone')) $('c-timeZone').disabled = b;
   const saved = tr('Saved automatically to this device.');
   $('customNote').textContent = b ? tr('A workout is in progress. Tap Reset all on the main screen to change it.') : saved;
   $('generalNote').textContent = b ? tr('A workout is in progress. You can change the voice cues now, and the rest after it ends.') : saved;
@@ -2584,6 +2620,7 @@ function loadStore(){
 }
 
 let STORE = loadStore();
+if(STORE.data.settings.timeZone != null) STORE.data.settings.timeZone = normalizeTimeZoneSetting(STORE.data.settings.timeZone);
 CFG = normCustom(STORE.data.settings.custom);
 buildRoutines();
 /* Re-normalize session titles once ROUTINES is built */
@@ -2673,13 +2710,114 @@ function histAbort(){
   renderHist();
 }
 
+/* TIMEZONE_HELPERS_START */
+const FALLBACK_TIME_ZONES = [
+  'UTC', 'Europe/Madrid', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Rome', 'Europe/Lisbon',
+  'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Mexico_City',
+  'America/Bogota', 'America/Buenos_Aires', 'America/Sao_Paulo', 'Asia/Tokyo', 'Asia/Shanghai',
+  'Asia/Kolkata', 'Australia/Sydney', 'Pacific/Auckland'
+];
+function detectTimeZone(){
+  try{
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zone || 'UTC';
+  }catch(e){ return 'UTC'; }
+}
+function isValidTimeZone(tz){
+  if(!tz || typeof tz !== 'string') return false;
+  try{
+    Intl.DateTimeFormat('en-US', {timeZone: tz}).format(new Date());
+    return true;
+  }catch(e){ return false; }
+}
+function normalizeTimeZoneSetting(value){
+  if(value == null || value === '' || value === 'auto') return 'auto';
+  return isValidTimeZone(String(value)) ? String(value) : 'auto';
+}
+function resolveTimeZone(setting, detected){
+  const chosen = normalizeTimeZoneSetting(setting);
+  if(chosen !== 'auto') return chosen;
+  const zone = detected || detectTimeZone();
+  return isValidTimeZone(zone) ? zone : undefined;
+}
+function listTimeZones(detected){
+  let zones = [];
+  try{
+    if(typeof Intl.supportedValuesOf === 'function') zones = Intl.supportedValuesOf('timeZone') || [];
+  }catch(e){ zones = []; }
+  zones = zones.concat(FALLBACK_TIME_ZONES);
+  const extra = detected || detectTimeZone();
+  if(extra) zones = zones.concat(extra);
+  if(zones.indexOf('UTC') === -1) zones = zones.concat('UTC');
+  return [...new Set(zones)].sort((a, b)=> a.localeCompare(b));
+}
+function parseHistoryDate(value){
+  if(value == null || value === '') return null;
+  const d = typeof value === 'number' ? new Date(value < 1e12 ? value * 1000 : value) : new Date(value);
+  return isNaN(d.getTime()) ? null : d;
+}
+function historyDayKey(iso, timeZone){
+  const d = parseHistoryDate(iso);
+  if(!d) return '';
+  try{
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(d);
+    const get = type => (parts.find(p=> p.type === type) || {}).value || '';
+    const key = get('year') + '-' + get('month') + '-' + get('day');
+    return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : '';
+  }catch(e){
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+}
+function formatHistoryDate(iso, locale, timeZone){
+  const d = parseHistoryDate(iso);
+  if(!d) return '';
+  try{
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : locale, {
+      timeZone: timeZone || undefined, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    }).format(d);
+  }catch(e){
+    try{ return d.toLocaleDateString(locale === 'en' ? 'en-US' : locale, {weekday:'long', month:'long', day:'numeric', year:'numeric'}); }
+    catch(_){ return ''; }
+  }
+}
+function formatHistoryClock(iso, locale, timeZone){
+  const d = parseHistoryDate(iso);
+  if(!d) return '';
+  try{
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+      timeZone: timeZone || undefined, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).format(d);
+  }catch(e){
+    try{ return d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); }
+    catch(_){ return ''; }
+  }
+}
+function formatHistoryRange(startedAt, endedAt, locale, timeZone){
+  const start = formatHistoryClock(startedAt, locale, timeZone);
+  const end = formatHistoryClock(endedAt, locale, timeZone);
+  if(start && end) return start + ' – ' + end;
+  return start || end || '';
+}
+function applyTimeZoneSetting(settings, value){
+  const next = settings && typeof settings === 'object' ? settings : {};
+  next.timeZone = normalizeTimeZoneSetting(value);
+  return next;
+}
+/* TIMEZONE_HELPERS_END */
+
 /* History UI */
-const dayKey = iso =>{ const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function currentTimeZone(){
+  const setting = STORE && STORE.data && STORE.data.settings ? STORE.data.settings.timeZone : 'auto';
+  return resolveTimeZone(setting);
+}
+const dayKey = iso => historyDayKey(iso, currentTimeZone());
 function streak(){
   const days = new Set(STORE.data.sessions.filter(s=> s.status === 'completed').map(s=> dayKey(s.startedAt)));
-  let n = 0; const d = new Date();
-  if(!days.has(dayKey(d.toISOString()))) d.setDate(d.getDate() - 1);
-  while(days.has(dayKey(d.toISOString()))){ n++; d.setDate(d.getDate() - 1); }
+  let n = 0; const today = new Date();
+  if(!days.has(dayKey(today.toISOString()))) today.setDate(today.getDate() - 1);
+  while(days.has(dayKey(today.toISOString()))){ n++; today.setDate(today.getDate() - 1); }
   return n;
 }
 function fmtDur(s){
@@ -2718,17 +2856,23 @@ function fillHistList(box, sessions){
     return;
   }
   let last = '';
+  const zone = currentTimeZone();
+  const locale = I18N.locale;
   L.slice(0, 300).forEach(s=>{
-    const dk = dayKey(s.startedAt);
-    if(dk !== last){
+    const started = s.startedAt || s.start || s.date || s.fecha || s.inicio || s.ts;
+    const ended = s.endedAt || s.end || s.fin;
+    const dk = dayKey(started);
+    if(dk && dk !== last){
       last = dk;
       const h = document.createElement('h3');
-      h.textContent = new Date(s.startedAt).toLocaleDateString(I18N.locale === 'en' ? 'en-US' : I18N.locale, {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+      h.textContent = formatHistoryDate(started, locale, zone);
       box.appendChild(h);
     }
     const e = document.createElement('div');
     e.className = 'hrow' + (s.status === 'partial' ? ' partial' : '');
-    const time = new Date(s.startedAt).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+    const startClock = formatHistoryClock(started, locale, zone);
+    const endClock = formatHistoryClock(ended, locale, zone);
+    const time = formatHistoryRange(started, ended, locale, zone);
     const bits = [];
     if(s.swingsDone) bits.push(tr('{n} swings', {n: s.swingsDone + (s.swingsTarget ? '/' + s.swingsTarget : '')}));
     if(s.kbDone) bits.push(tr('{reps} KB reps ({sets} sets)', {reps: s.kbReps, sets: s.kbDone + (s.kbTarget ? '/' + s.kbTarget : '')}));
@@ -2737,7 +2881,11 @@ function fillHistList(box, sessions){
     if(s.activeSec) bits.push(fmtDur(s.activeSec));
     e.innerHTML = '<div><b></b> <span class="htime"></span></div><div class="hdet"></div><span class="badge"></span>';
     e.querySelector('b').textContent = tr(englishTitle(s.routine, s.title));
-    e.querySelector('.htime').textContent = time;
+    const timeEl = e.querySelector('.htime');
+    timeEl.textContent = time;
+    if(startClock && endClock) timeEl.setAttribute('aria-label', tr('Start {start} · End {end}', {start: startClock, end: endClock}));
+    else if(startClock) timeEl.setAttribute('aria-label', tr('Start {time}', {time: startClock}));
+    else if(endClock) timeEl.setAttribute('aria-label', tr('End {time}', {time: endClock}));
     e.querySelector('.hdet').textContent = bits.join(' · ');
     e.querySelector('.badge').textContent = s.status === 'completed' ? tr('Complete') : tr('Partial');
     box.appendChild(e);
@@ -2800,6 +2948,7 @@ function importFile(file){
       if(r.kept) parts.push(tr('{n} unchanged', {n: r.kept}));
       hmsg(tr('Imported: {what}.', {what: parts.join(', ')}));
       syncVoiceInputs();
+      syncTimeZoneInputs();
     } catch(e){ hmsg(tr('Could not read that file ({reason}). Nothing was changed.', {reason: tr(e.message)}), 1); }
   };
   rd.onerror = ()=> hmsg(tr('Could not open that file. Nothing was changed.'), 1);
@@ -2887,7 +3036,7 @@ function renderExercises(){
 }
 
 /* Full-screen views. The phone's Back button works through the History API. */
-const VIEW_PARENT = {customize:'main', settings:'main', general:'settings', figure:'settings', history:'settings', backup:'settings'};
+const VIEW_PARENT = {customize:'main', settings:'main', history:'main', general:'settings', figure:'settings', backup:'settings'};
 let view = 'main', navPending = false;
 function showView(v){
   view = VIEW_PARENT[v] ? v : 'main';
@@ -2898,6 +3047,7 @@ function showView(v){
   else $('figHint').after($('figStage'));
   scrollTo(0, 0);
   drawFig();
+  if(view === 'history') renderHist();
   if(view !== 'main') $('view-' + view).querySelector('h1').focus({preventScroll: true});
 }
 function openView(v){
@@ -2913,9 +3063,15 @@ addEventListener('popstate', ev=> showView(ev.state && ev.state.view));
 try{ history.replaceState({view: 'main'}, ''); }catch(e){}
 
 $('customBtn').addEventListener('click', ()=> openView('customize'));
+$('historyBtn').addEventListener('click', ()=> openView('history'));
 $('settingsBtn').addEventListener('click', ()=> openView('settings'));
 document.querySelectorAll('[data-open]').forEach(b=> b.addEventListener('click', ()=> openView(b.dataset.open)));
 document.querySelectorAll('[data-back]').forEach(b=> b.addEventListener('click', goBack));
+addEventListener('keydown', ev=>{
+  if(ev.key !== 'Escape' || view === 'main') return;
+  ev.preventDefault();
+  goBack();
+});
 
 ROUTINE_IDS.forEach(k=> $('cr-' + k).addEventListener('click', ()=> setRoutine(k)));
 CUSTOM_FIELDS.forEach(([id, k])=> $(id).addEventListener('change', ev=> applyCustom({[k]: ev.target.value})));
@@ -2928,16 +3084,43 @@ const ROUTINE_KEYS = {
   strength: ['strengthRounds','strengthReps','strengthRestEx','strengthRestRound','strengthEx']
 };
 $('customReset').addEventListener('click', ()=> applyCustom(defaultsOf(ROUTINE_KEYS[key])));
+function syncTimeZoneInputs(){
+  const sel = $('c-timeZone');
+  if(!sel) return;
+  const detected = detectTimeZone();
+  const chosen = normalizeTimeZoneSetting(STORE.data.settings.timeZone);
+  sel.replaceChildren();
+  const auto = document.createElement('option');
+  auto.value = 'auto';
+  auto.textContent = tr('Auto ({zone})', {zone: detected});
+  sel.appendChild(auto);
+  listTimeZones(detected).forEach(zone=>{
+    const option = document.createElement('option');
+    option.value = zone;
+    option.textContent = zone;
+    sel.appendChild(option);
+  });
+  sel.value = chosen === 'auto' || [...sel.options].some(o=> o.value === chosen) ? chosen : 'auto';
+}
+function setTimeZone(value){
+  applyTimeZoneSetting(STORE.data.settings, value);
+  saveStore();
+  syncTimeZoneInputs();
+  renderHist();
+}
 $('generalReset').addEventListener('click', ()=>{
   if(planLocked) return;
   Object.keys(DEFAULT_VOICE).forEach(k=> setSetting(k, DEFAULT_VOICE[k]));
+  setTimeZone('auto');
   syncVoiceInputs();
   applyCustom(defaultsOf(['kbWeight','prep']));
 });
+$('c-timeZone').addEventListener('change', ev=> setTimeZone(ev.target.value));
 $('c-voiceAnnounce').addEventListener('change', ev=> setVoicePref('voiceAnnounce', ev.target.checked));
 $('c-voiceCount').addEventListener('change', ev=> setVoicePref('voiceCount', ev.target.checked));
 $('voiceBtn').addEventListener('click', ()=>{
   const next = !voicePrefs().voiceOn;
+  if(next) unlockSpeech();
   setVoicePref('voiceOn', next);
 });
 
@@ -3010,6 +3193,7 @@ function mediaStop(){
 /* Initial boot */
 syncCustomInputs();
 syncVoiceInputs();
+syncTimeZoneInputs();
 let saved = 'full';
 try{
   const v = localStorage.getItem('emomRoutine') || STORE.data.settings.routine || (localStorage.getItem('emomPlan')==='15' ? 'short' : null);

@@ -20,11 +20,12 @@ During a session you can pause, skip rest, and jump to another step.
 
 Swings is swings only by default: choose the number of intervals, how long each one lasts, and how many swings the first one has (the later ones build up from there). For a short session, use 15 intervals. You can also add kettlebell exercises after the swings. Arms & Core and Full-Body Strength are the separate kettlebell routines.
 
+**History** opens its own screen, next to Settings, with totals and past workouts. Each entry shows the start and end time.
+
 **Settings** opens a menu, and each section is its own screen:
 
-- **General:** language, kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud)
+- **General:** language, time zone, kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud). Time zone defaults to the device zone and is used for History dates and times
 - **Figure:** a man, a woman, a girl or a boy (invented 3D characters, whose clothes and hair colours you can change), or a stick figure. The children always wear their shirt, and the kettlebell exercises show the adult figure instead of a child. The stick figure also stands in when the device cannot run the 3D character
-- **History:** totals and past workouts
 - **Export & import:** JSON backup
 
 A **Voice** button on the workout screen mutes or unmutes spoken cues without opening settings.
@@ -37,7 +38,7 @@ The footer of the main screen has the contact email, the social links, the versi
 
 ## Languages
 
-English and Spanish, spoken cues included. The app starts in the device's language (English when the device uses another one). You can change it in **Settings → General**, except during a workout, and the choice stays on this device.
+English and Spanish, spoken cues included. The app starts in the device's language (English when the device uses another one). You can change it in **Settings → General**, except during a workout, and the choice stays on this device. The same screen lets you choose the time zone used for History.
 
 There is no build step, so the app has its own copy of the shared language code. Texts are written in English in the code, and `i18n/es.js` holds the Spanish for each one. Saved workouts and backups always keep the English names, so they work in any language. To add a language, add `i18n/<lang>.js`, its name in `packages/platform/i18n/standalone/avra-i18n.js` (then copy that file here), a voice in `SPEECH_LANG`, and the new file in `index.html` and `sw.js`. Tests in `packages/platform/i18n/standalone` check that no text is missing and that the copy is the same.
 
