@@ -594,13 +594,13 @@ function swingTarget(m){ return swingReps(m) + CFG.swingStart - swingReps(1); }
 const KB_EX = [
   ['Halo', 'H', 'Hold the sides of the handle, handle up at your chest. On the way up, turn the bell over so the handle points down, circle it close around your head and turn it back. Half each direction, core and glutes braced.'],
   ['Press', 'P', 'Rack the bell at your chest and press straight overhead to full lockout. Keep ribs down and abs tight.'],
-  ['Triceps', 'T', 'Hold the bell overhead by the horns, lower behind your head with elbows pointing up, then lock out cleanly.']
+  ['Triceps', 'T', 'Hold the wide body of the bell with both hands, handle pointing down. Lower behind your head with elbows pointing up, then lock out cleanly.']
 ];
 
 const ARMS_EX = [
   ['Halo', 'H', 'Hold the sides of the handle, handle up at your chest. On the way up, turn the bell over so the handle points down, circle it close around your head and turn it back. Half each direction, core and glutes braced.'],
-  ['Curl', 'C', 'Grip the horns with elbows pinned to your ribs; curl smoothly to chest height and lower under control.'],
-  ['Triceps', 'T', 'Overhead triceps extension: lower the bell behind your head with elbows pointing up and extend to lockout.']
+  ['Curl', 'C', 'Hold the wide body of the bell with both hands, elbows pinned to your ribs; curl smoothly to chest height and lower under control.'],
+  ['Triceps', 'T', 'Overhead triceps extension: hold the wide body with the handle pointing down, lower behind your head with elbows pointing up and extend to lockout.']
 ];
 
 /* Legs, hips and back. The press from KB_EX completes the routine. */
@@ -1109,10 +1109,11 @@ const BASE_POSE = {
   rKneePole: [0.2, 0.1, 1.0],
   /* Which way the palms face in chest space (for the 3D character); null = as the arm falls naturally */
   horns: false,     /* two hands hold the sides of the kettlebell handle instead of its top bar */
+  bodyGrip: false,  /* two hands cup the wide round body of the kettlebell instead of the handle */
   lPalm: null,
   rPalm: null,
   kb: 0,
-  kbDir: [0, -1, 0], /* unit direction from grip to spherical bell */
+  kbDir: [0, -1, 0], /* unit direction from the hold toward the spherical bell; body grip uses the same axis */
   handWorld: 0
 };
 
@@ -1228,27 +1229,29 @@ const ANIM = {
     }
   },
 
-  /* 3. Goblet / Horn Curl — elbows pinned to ribs, smooth curl to chest */
+  /* 3. Body-grip Curl — both hands cup the wide round bell, elbows pinned, curl to chest */
   Curl: {
     close: true,
     p: 1.8,
     defaultCam: 'threeq',
     eval(u){
       const s = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+      /* Hands sit on the left and right of the body; the handle stays up through the curl */
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
-        lHand: [-7, -38 + s * 36, 18 + s * 5],
-        rHand: [7, -38 + s * 36, 18 + s * 5],
-        lElbowPole: [-0.35, -0.75, -0.55],
-        rElbowPole: [0.35, -0.75, -0.55],
+        lHand: [-11, -40 + s * 38, 20 + s * 4],
+        rHand: [11, -40 + s * 38, 20 + s * 4],
+        lElbowPole: [-0.5, -0.7, -0.5],
+        rElbowPole: [0.5, -0.7, -0.5],
         kb: 1,
-        kbDir: [0, -0.85 + s * 1.15, 0.35]
+        bodyGrip: true,
+        kbDir: [0, -1, 0.12]
       });
     }
   },
 
-  /* 4. Overhead Triceps Extension — elbows high & narrow, bell lowers cleanly behind head */
+  /* 4. Overhead Triceps Extension — inverted bell, both hands on the wide body, handle pointing down */
   Triceps: {
     p: 1.9,
     defaultCam: 'threeq',
@@ -1257,15 +1260,17 @@ const ANIM = {
       /* The upper arm stays put; only the forearm folds back around the elbow */
       const upper = V.mul(V.norm([-0.27, 0.95, 0.04 + s * 0.16]), 30); /* right side, shoulder -> elbow */
       const fold = s * 2.0;
+      /* Hands cup the body, so they follow the bell itself: overhead, then behind the head */
       const y = SHOULDER[1] + upper[1] + Math.cos(fold) * 26.1;
-      const z = upper[2] - Math.sin(fold) * 26.1;
+      const z = upper[2] - Math.sin(fold) * 40;
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-14, 5, 0], rFoot: [14, 5, 0],
-        lHand: [-7, y, z], rHand: [7, y, z],
+        lHand: [-11, y, z], rHand: [11, y, z],
         lElbowPole: [-upper[0], upper[1], upper[2]], rElbowPole: upper,
         kb: 1,
-        kbDir: [0, Math.cos(fold), -Math.sin(fold)]
+        bodyGrip: true,
+        kbDir: [0, 1, -0.08] /* body above the hold, handle hanging down */
       });
     }
   },
@@ -1863,15 +1868,17 @@ function buildSkeleton(pose){
   const lToe = toe(lAnkle);
   const rToe = toe(rAnkle);
 
-  const kbGrip = V.mul(V.add(lHand, rHand), 0.5);
+  const hold = V.mul(V.add(lHand, rHand), 0.5);
   const kbDirW = toWorldDir(pose.kbDir);
-  const kbBell = V.add(kbGrip, V.mul(kbDirW, 13.5));
+  /* Handle grip: hold is the handle, bell sits along kbDir. Body grip: hold is the bell, handle sits the other way */
+  const kbBell = pose.bodyGrip ? hold : V.add(hold, V.mul(kbDirW, 13.5));
+  const kbGrip = pose.bodyGrip ? V.add(hold, V.mul(kbDirW, -13.5)) : hold;
 
   return {
     pel, waist, chest, neck, head, headFwd, headR, headU, shR, shU, shF, pR,
     lHip, rHip, lKnee, rKnee, lAnkle, rAnkle, lToe, rToe,
     lShoulder, rShoulder, lElbow, rElbow, lHand, rHand,
-    kb: pose.kb, kbGrip, kbBell, kbDirW
+    kb: pose.kb, bodyGrip: pose.bodyGrip, kbGrip, kbBell, kbDirW
   };
 }
 
@@ -2175,18 +2182,20 @@ function drawStick(sk, yaw, low){
       z: (pGrip.z + pBell.z) * 0.5 - 2,
       draw(){
         const br = 11.2 * pBell.s;
-        /* Handle arch connecting hands to bell */
+        /* Handle: through the hands when they hold it, otherwise an arch on the bell */
         g.strokeStyle = darkTheme ? '#d6d4ce' : '#2b2f2e';
         g.lineWidth = Math.max(3, 3.8 * pGrip.s);
         g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(pLH.x, pLH.y);
-        g.quadraticCurveTo(pGrip.x, pGrip.y, pRH.x, pRH.y);
-        g.stroke();
-        g.beginPath();
-        g.moveTo(pLH.x, pLH.y); g.lineTo(pBell.x, pBell.y);
-        g.moveTo(pRH.x, pRH.y); g.lineTo(pBell.x, pBell.y);
-        g.stroke();
+        if(!sk.bodyGrip){
+          g.beginPath();
+          g.moveTo(pLH.x, pLH.y);
+          g.quadraticCurveTo(pGrip.x, pGrip.y, pRH.x, pRH.y);
+          g.stroke();
+          g.beginPath();
+          g.moveTo(pLH.x, pLH.y); g.lineTo(pBell.x, pBell.y);
+          g.moveTo(pRH.x, pRH.y); g.lineTo(pBell.x, pBell.y);
+          g.stroke();
+        }
 
         /* 3D shaded kettlebell sphere */
         const grad = g.createRadialGradient(pBell.x - br*0.32, pBell.y - br*0.32, br*0.12, pBell.x, pBell.y, br);
@@ -2200,6 +2209,24 @@ function drawStick(sk, yaw, low){
         g.strokeStyle = 'rgba(0,0,0,0.28)';
         g.lineWidth = 1.2;
         g.stroke();
+
+        /* Body grip: draw the handle after the sphere so it stays visible on the wide body */
+        if(sk.bodyGrip){
+          const dx = pGrip.x - pBell.x, dy = pGrip.y - pBell.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len, uy = dy / len;
+          const px = -uy, py = ux;
+          const horn = Math.max(6, br * 0.62);
+          const peakX = pBell.x + ux * br * 1.55;
+          const peakY = pBell.y + uy * br * 1.55;
+          g.strokeStyle = darkTheme ? '#d6d4ce' : '#2b2f2e';
+          g.lineWidth = Math.max(3, 3.8 * pGrip.s);
+          g.beginPath();
+          g.moveTo(pBell.x + px * horn + ux * br * 0.15, pBell.y + py * horn + uy * br * 0.15);
+          g.quadraticCurveTo(peakX + px * horn * 0.45, peakY + py * horn * 0.45, peakX, peakY);
+          g.quadraticCurveTo(peakX - px * horn * 0.45, peakY - py * horn * 0.45, pBell.x - px * horn + ux * br * 0.15, pBell.y - py * horn + uy * br * 0.15);
+          g.stroke();
+        }
       }
     });
   }
