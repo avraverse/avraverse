@@ -114,7 +114,7 @@ describe("Avra Workout PWA updates", () => {
     expect(html).toContain('src="pwa-update.js"');
     expect(html).toContain('id="updateBanner"');
     expect(html).toContain('id="checkUpdatesBtn"');
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v17"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v18"');
     expect(worker).toContain('"/pwa-update.js"');
     expect(worker).toContain('event.data.type === "SKIP_WAITING"');
     expect(worker).toContain("if (!self.registration.active) return self.skipWaiting();");

@@ -10,7 +10,7 @@ const between = (start: string, end: string) => {
   return html.slice(from, to);
 };
 
-type Seg = { k?: string; big?: string; reps?: number };
+type Seg = { k?: string; big?: string; reps?: number; round?: number; moves?: string[] };
 type Plan = { kind: string; segs: Seg[] };
 
 const helpers = new Function(
@@ -63,6 +63,14 @@ describe("Avra Workout circuit voice cues", () => {
     expect(helpers.circuitVoiceText(strength.segs[1] ?? null, null)).toBe("Press, 8 reps");
   });
 
+  it("announces a whole Arms & Core round when the moves are done together", () => {
+    const round = { k: "kb", big: "Halo", reps: 10, round: 1, moves: ["Halo", "Curl", "Triceps"] };
+    const rest = { k: "rest", big: "Rest" };
+    expect(helpers.circuitVoiceText(round, rest)).toBe("Round 1: Halo, Curl, Triceps");
+    expect(helpers.circuitVoiceText(rest, { ...round, round: 2 })).toBe("Next: Halo, Curl, Triceps");
+    expect(helpers.circuitVoiceText(round, rest, translate)).toBe("Ronda 1: Halo, Curl, Tríceps");
+  });
+
   it("uses the selected language for circuit announcements", () => {
     expect(helpers.circuitVoiceText(arms.segs[0] ?? null, arms.segs[1] ?? null, translate)).toBe("Halo, 10 reps");
     expect(helpers.circuitVoiceText(arms.segs[1] ?? null, arms.segs[2] ?? null, translate)).toBe("Siguiente: Curl");
@@ -77,6 +85,6 @@ describe("Avra Workout circuit voice cues", () => {
     expect(block).toContain("speechBusy()");
     expect(block).toContain("speakVoice(text)");
     expect(block).toContain("circuitVoiceText(seg, R.segs[i + 1], tr)");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v17"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v18"');
   });
 });

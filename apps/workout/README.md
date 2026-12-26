@@ -7,7 +7,7 @@ Routines included:
 - Daily Mobility
 - Animal Moves: slow qigong and yoga for the whole family, children included, with no weights and no jumps (Lift the Sky, Draw the Bow, Wise Owl, Flying Crane, Cat and Cow, Downward Dog, Cobra, Sleepy Mouse, which is the child's pose, and Quiet Breaths)
 - Swings EMOM
-- Arms & Core
+- Arms & Core: Halo, Curl and Triceps. You can advance by tapping Done after each move, tap once after a whole round, or let an auto-timer count each move. Voice commands can mark a move done when the browser supports speech recognition
 - Full-Body Strength: kettlebell rounds for legs, hips, back and shoulders (Deadlift, Goblet Squat, Bent-over Row, Reverse Lunge, Press). It is our own mix of common exercises, not a trainer's routine
 
 During a session you can pause, skip rest, and jump to another step.
@@ -25,6 +25,7 @@ Swings is swings only by default: choose the number of intervals, how long each 
 **Settings** opens a menu, and each section is its own screen:
 
 - **General:** language, time zone, kettlebell weight, prep countdown, two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud), and **Check for updates**. Time zone defaults to the device zone and is used for History dates and times
+- **Arms & Core:** how the routine advances (manual, one tap per round, or auto-timer), seconds per move, and voice commands. The same choices sit on the Arms & Core screen so you can switch without opening Settings
 - **Figure:** a man, a woman, a girl or a boy (invented 3D characters, whose clothes and hair colours you can change), or a stick figure. The children always wear their shirt, and the kettlebell exercises show the adult figure instead of a child. The stick figure also stands in when the device cannot run the 3D character
 - **Export & import:** JSON backup
 

@@ -71,6 +71,14 @@ h1{font-family:var(--display);font-weight:800;font-size:1.85rem;letter-spacing:.
 .voice-btn{min-width:92px}
 .voice-btn[aria-pressed="false"]{color:var(--muted)}
 
+/* Arms & Core pace */
+.arms-pace{display:flex;flex-direction:column;gap:8px}
+.pace-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pace-row button{padding:10px 6px;font-size:.82rem;line-height:1.2}
+.pace-row button small{display:block;font-weight:500;color:var(--muted);font-size:.7rem;margin-top:2px}
+.pace-row button.sel small{color:inherit}
+#armsMoveSecWrap[hidden],#c-armsMoveSecWrap[hidden]{display:none!important}
+
 /* Routine selector */
 .plan{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .plan button:last-child:nth-child(odd){grid-column:1/-1}
@@ -246,6 +254,17 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <button id="r-strength" type="button">Full-Body Strength<small id="sub-strength">3 rounds · 120 reps · KB</small></button>
   </div>
 
+  <div class="panel arms-pace" id="armsPaceBar" hidden>
+    <div class="custom-sec">How to advance</div>
+    <div class="pace-row" role="group" aria-label="How to advance">
+      <button type="button" data-pace="manual">Manual<small>per move</small></button>
+      <button type="button" data-pace="round">One tap<small>per round</small></button>
+      <button type="button" data-pace="timer">Auto-timer<small>hands-free</small></button>
+    </div>
+    <label class="ctoggle"><input id="armsVoiceQuick" type="checkbox"> Voice commands</label>
+    <p class="tips" id="armsVoiceHint" role="status" hidden></p>
+  </div>
+
   <section class="stage" aria-live="polite">
     <div class="eyebrow" id="label"></div>
     <div class="fig-wrap" id="figWrap">
@@ -364,6 +383,16 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
         <label class="cfield">Rounds<input id="c-armsRounds" type="number" min="1" max="20" step="1"></label>
         <label class="cfield">Reps per move<input id="c-armsReps" type="number" min="1" max="30" step="1"></label>
       </div>
+      <div class="custom-sec">How to advance</div>
+      <label class="cfield">Advance mode<select id="c-armsPace">
+        <option value="manual">Manual (per move)</option>
+        <option value="round">One tap per round (all moves together)</option>
+        <option value="timer">Auto-timer</option>
+      </select></label>
+      <div class="custom-grid" id="c-armsMoveSecWrap">
+        <label class="cfield">Seconds per move<input id="c-armsMoveSec" type="number" min="10" max="120" step="5"></label>
+      </div>
+      <label class="ctoggle"><input id="c-armsVoiceCmd" type="checkbox"> Voice commands</label>
     </div>
     <div class="cgroup" data-for="strength">
       <div class="custom-sec">Breaks</div>
@@ -395,6 +424,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
   </div>
   <nav class="menu" aria-label="Settings sections">
     <button type="button" data-open="general"><span>General<small>Language, kettlebell weight, countdown, time zone, voice cues</small></span></button>
+    <button type="button" data-open="arms"><span>Arms &amp; Core<small>How to advance, timer, voice commands</small></span></button>
     <button type="button" data-open="figure"><span>Figure<small>Clothes, hair, or a stick figure</small></span></button>
     <button type="button" data-open="backup"><span>Export &amp; import<small>Save or restore your workouts</small></span></button>
   </nav>
@@ -421,6 +451,27 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <p class="tips" id="updateStatus" role="status"></p>
   </div>
   <button id="generalReset" type="button">Reset general settings</button>
+</div>
+
+<div class="wrap view" id="view-arms" hidden>
+  <div class="view-head">
+    <button class="back-btn" type="button" data-back aria-label="Back">←</button>
+    <h1 tabindex="-1">Arms &amp; Core</h1>
+  </div>
+  <p class="tips" id="armsNote" role="status"></p>
+  <div class="panel">
+    <div class="custom-sec">How to advance</div>
+    <label class="cfield">Advance mode<select id="s-armsPace">
+      <option value="manual">Manual (per move)</option>
+      <option value="round">One tap per round (all moves together)</option>
+      <option value="timer">Auto-timer</option>
+    </select></label>
+    <div class="custom-grid" id="armsMoveSecWrap">
+      <label class="cfield">Seconds per move<input id="s-armsMoveSec" type="number" min="10" max="120" step="5"></label>
+    </div>
+    <label class="ctoggle"><input id="s-armsVoiceCmd" type="checkbox"> Voice commands</label>
+    <p class="tips" id="armsVoiceStatus" role="status"></p>
+  </div>
 </div>
 
 <div class="wrap view" id="view-figure" hidden>
@@ -515,6 +566,9 @@ const DEFAULT_CUSTOM = {
   armsReps: 10,
   armsRestEx: 0,
   armsRestRound: 60,
+  armsPace: 'manual',
+  armsMoveSec: 25,
+  armsVoiceCmd: false,
   strengthRounds: 3,
   strengthReps: 8,
   strengthRestEx: 30,
@@ -560,6 +614,9 @@ function normCustom(raw){
     armsReps: clampInt(r.armsReps, 1, 30, DEFAULT_CUSTOM.armsReps),
     armsRestEx: clampInt(r.armsRestEx, 0, 180, DEFAULT_CUSTOM.armsRestEx),
     armsRestRound: clampInt(r.armsRestRound, 0, 240, DEFAULT_CUSTOM.armsRestRound),
+    armsPace: normArmsPace(r.armsPace),
+    armsMoveSec: clampInt(r.armsMoveSec, 10, 120, DEFAULT_CUSTOM.armsMoveSec),
+    armsVoiceCmd: r.armsVoiceCmd === true,
     strengthRounds: clampInt(r.strengthRounds, 1, 20, DEFAULT_CUSTOM.strengthRounds),
     strengthReps: clampInt(r.strengthReps, 1, 30, DEFAULT_CUSTOM.strengthReps),
     strengthRestEx: clampInt(r.strengthRestEx, 0, 180, DEFAULT_CUSTOM.strengthRestEx),
@@ -637,6 +694,106 @@ const KB_POOL = KB_EX.concat(ARMS_EX.filter(x=> x[0] === 'Curl'), STRENGTH_EX);
 const ARMS_POOL = ARMS_EX.concat(KB_EX.filter(x=> x[0] === 'Press'), STRENGTH_EX);
 const STRENGTH_POOL = STRENGTH_EX.concat(KB_EX, ARMS_EX.filter(x=> x[0] === 'Curl'));
 
+/* ARMS_ADVANCE_START */
+const ARMS_PACES = ['manual', 'round', 'timer'];
+const VOICE_ADVANCE_WORDS = ['done', 'next', 'finish', 'finished', 'listo', 'siguiente', 'hecho', 'ya'];
+const VOICE_PAUSE_WORDS = ['pause', 'pausa'];
+const VOICE_SKIP_WORDS = ['skip', 'saltar'];
+const VOICE_COMMAND_COOLDOWN_MS = 1600;
+const ROUND_FIG_MS = 8000;
+
+function normArmsPace(v){
+  return ARMS_PACES.indexOf(v) >= 0 ? v : 'manual';
+}
+function armsRestSeg(secs, round, betweenRounds){
+  if(betweenRounds){
+    return {
+      secs: secs, k: 'rest', big: 'Rest', chip: 'R',
+      lab: tr('Round rest'),
+      cue: tr('{time} rest between rounds. Breathe deep, grab water — or tap Skip rest.', {time: secs===60 ? '1 min' : secs+' s'})
+    };
+  }
+  return {
+    secs: secs, k: 'rest', big: 'Rest', chip: 'r',
+    lab: tr('Round {r} · Rest', {r: round}),
+    cue: tr('{s} s rest. Shake out your arms and breathe — or tap Skip rest.', {s: secs})
+  };
+}
+function makeArmsCircuit(rounds, reps, restEx, restRound, EX, pace, moveSec){
+  const mode = normArmsPace(pace);
+  const secs = clampInt(moveSec, 10, 120, 25);
+  const out = [];
+  for(let r=1; r<=rounds; r++){
+    if(mode === 'round'){
+      const names = EX.map(x=> x[0]);
+      out.push({
+        secs: 1, manual: true, k: 'kb', big: names[0], chip: String(r), reps: reps,
+        round: r, moves: names,
+        lab: tr('Round {r} of {n}', {r: r, n: rounds}),
+        cue: tr('Do {names}, {reps} reps each, without putting the kettlebell down. Tap "Done ✓" when you set it down.', {names: names.map(n=> tr(n)).join(' → '), reps: reps})
+      });
+      if(r < rounds && restRound > 0) out.push(armsRestSeg(restRound, r, true));
+    } else {
+      EX.forEach(function(ex, j){
+        const n = ex[0], ch = ex[1], cue = ex[2];
+        const timed = mode === 'timer';
+        out.push({
+          secs: timed ? secs : 1, manual: !timed, k: 'kb', big: n, chip: ch, reps: reps,
+          lab: tr('Round {r} of {n}', {r: r, n: rounds}),
+          cue: timed
+            ? tr('{reps} reps: {cue} The timer moves on after {s} s.', {reps: reps, cue: tr(cue), s: secs})
+            : tr('{reps} reps: {cue} Tap "Done ✓" when finished.', {reps: reps, cue: tr(cue)})
+        });
+        if(j < EX.length - 1){
+          if(restEx > 0) out.push(armsRestSeg(restEx, r, false));
+        } else if(r < rounds && restRound > 0){
+          out.push(armsRestSeg(restRound, r, true));
+        }
+      });
+    }
+  }
+  return out;
+}
+function normalizeSpeech(text){
+  return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function matchVoiceCommand(text){
+  const n = normalizeSpeech(text);
+  if(!n) return null;
+  const words = n.split(' ');
+  const hit = function(list){ return list.some(function(w){ return words.indexOf(w) >= 0; }); };
+  if(hit(VOICE_PAUSE_WORDS)) return 'pause';
+  if(hit(VOICE_SKIP_WORDS)) return 'skip';
+  if(hit(VOICE_ADVANCE_WORDS)) return 'advance';
+  return null;
+}
+function voiceCommandAllowed(now, lastAt, speaking){
+  if(speaking) return false;
+  if(lastAt && now - lastAt < VOICE_COMMAND_COOLDOWN_MS) return false;
+  return true;
+}
+function timerLeftMs(now, startedAt, secs){
+  return Math.max(0, secs * 1000 - (now - startedAt));
+}
+function roundFigName(moves, elapsedMs){
+  if(!moves || !moves.length) return null;
+  const i = Math.floor(Math.max(0, elapsedMs) / ROUND_FIG_MS) % moves.length;
+  return moves[i];
+}
+function kbItemsOf(seg, i){
+  if(!seg || seg.k !== 'kb') return [];
+  if(Array.isArray(seg.moves) && seg.moves.length){
+    return seg.moves.map(function(name){ return {i: i, name: name, kind: 'kb', reps: seg.reps}; });
+  }
+  return [{i: i, name: seg.big, kind: 'kb', reps: seg.reps}];
+}
+function kbTargetOf(segs){
+  return (segs || []).reduce(function(a, s){
+    return a + (s && s.k === 'kb' ? (Array.isArray(s.moves) && s.moves.length ? s.moves.length : 1) : 0);
+  }, 0);
+}
+/* ARMS_ADVANCE_END */
+
 function makeCircuit(rounds, reps, restEx, restRound, EX){
   const out = [];
   for(let r=1; r<=rounds; r++){
@@ -703,11 +860,26 @@ function circuitRests(c){
   return (c.restEx ? tr('{s} s between moves,', {s: c.restEx}) : tr('straight through each round,')) + ' ' +
     (c.restRound ? tr('{time} between rounds.', {time: c.restRound===60 ? '1 min' : c.restRound + ' s'}) : tr('no rest between rounds.'));
 }
+function armsTips(c){
+  const parts = circuitPartsSafe(c);
+  if(CFG.armsPace === 'round'){
+    return tr('Arms & Core: {n} rounds of {names} ({reps} reps each). Do every move in one go, then tap Done.', parts) + ' ' +
+      (c.restRound ? tr('{time} between rounds.', {time: c.restRound===60 ? '1 min' : c.restRound + ' s'}) : tr('no rest between rounds.'));
+  }
+  if(CFG.armsPace === 'timer'){
+    return tr('Arms & Core: {n} rounds of {names} ({reps} reps each), {s} s per move,', {n: parts.n, names: parts.names, reps: parts.reps, s: CFG.armsMoveSec}) + ' ' + circuitRests(c);
+  }
+  return tr('Arms & Core: {n} rounds of {names} ({reps} reps each) at your own pace,', parts) + ' ' + circuitRests(c);
+}
+function circuitPartsSafe(c){
+  return {n: c.rounds, names: c.names.map(n=> tr(n)).join(' → '), reps: c.reps};
+}
 
 function buildRoutines(){
   const push = makeCircuit(CFG.kbRounds, CFG.kbReps, CFG.kbRestEx, CFG.kbRestRound, pick(CFG.swingEx, KB_POOL));
   const arms = circuitOf('arms'), strength = circuitOf('strength');
   const circuitSegs = (c, pool)=> makeCircuit(c.rounds, c.reps, c.restEx, c.restRound, pick(c.names, pool));
+  const armsSegs = makeArmsCircuit(arms.rounds, arms.reps, arms.restEx, arms.restRound, pick(arms.names, ARMS_POOL), CFG.armsPace, CFG.armsMoveSec);
   const circuitParts = c=> ({n: c.rounds, names: c.names.map(n=> tr(n)).join(' → '), reps: c.reps});
   const swingCue = tr('Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.');
   const swings = Array.from({length: CFG.swingSets}, (_,i)=>({secs:CFG.emomSec, big:swingTarget(i+1), cue:swingCue}));
@@ -730,8 +902,8 @@ function buildRoutines(){
       tips: tr('EMOM: do the target swings at the start of each {s} s interval, rest the remainder (or tap Skip rest)', {s: CFG.emomSec}) + kbDesc
     },
     arms: {
-      title: 'Arms & Core', kind: 'reps', noSwings: true, circuit: arms, segs: circuitSegs(arms, ARMS_POOL),
-      tips: tr('Arms & Core: {n} rounds of {names} ({reps} reps each) at your own pace,', circuitParts(arms)) + ' ' + circuitRests(arms)
+      title: 'Arms & Core', kind: 'reps', noSwings: true, circuit: arms, segs: armsSegs,
+      tips: armsTips(arms)
     },
     strength: {
       title: 'Full-Body Strength', kind: 'reps', noSwings: true, circuit: strength, segs: circuitSegs(strength, STRENGTH_POOL),
@@ -768,6 +940,7 @@ let phase = 'idle', startIdx = 0;
 let t0 = 0, pausedAt = 0, lastSeg = -1, lastBeep = -1, lastHalf = -1;
 let raf = 0, tickTimer = 0, tickWorker = null, tickWorkerUrl = '', ticking = false, ac = null;
 let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '', circuitCueReadyAt = 0;
+let manualSegAt = 0, recog = null, recogWanted = false, lastVoiceCmdAt = 0;
 
 const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true };
 const SWING_CADENCE_MS = 1500;
@@ -809,6 +982,7 @@ function speechBusy(){
 }
 const SPEECH_LANG = {en: 'en-US', es: 'es-ES'}[I18N.locale];
 function speakVoice(text){
+  pauseListenForSpeech();
   const api = audioApi();
   if(api) return api.speak(text, {lang: SPEECH_LANG, rate:1.18});
   try{
@@ -847,11 +1021,21 @@ function circuitVoiceText(seg, nextSeg, translate){
   };
   if(!seg) return '';
   if(seg.k === 'kb'){
+    if(Array.isArray(seg.moves) && seg.moves.length){
+      const names = seg.moves.map(function(n){ return t(n); }).join(', ');
+      const r = Math.max(1, Math.round(Number(seg.round) || 1));
+      return t('Round {r}: {names}', {r: r, names: names});
+    }
     const name = t(seg.big);
     const reps = Math.max(0, Math.round(Number(seg.reps) || 0));
     return reps ? t('{name}, {reps} reps', {name: name, reps: reps}) : name;
   }
-  if(seg.k === 'rest' && nextSeg && nextSeg.k === 'kb') return t('Next: {name}', {name: t(nextSeg.big)});
+  if(seg.k === 'rest' && nextSeg && nextSeg.k === 'kb'){
+    if(Array.isArray(nextSeg.moves) && nextSeg.moves.length){
+      return t('Next: {names}', {names: nextSeg.moves.map(function(n){ return t(n); }).join(', ')});
+    }
+    return t('Next: {name}', {name: t(nextSeg.big)});
+  }
   if(seg.k === 'rest') return t('Rest');
   return '';
 }
@@ -860,6 +1044,103 @@ function resetVoiceCue(){
   lastVoiceSeg = -1;
   lastSpokenRep = 0;
   circuitCueReadyAt = 0;
+}
+function speechRecogCtor(){
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+function setVoiceCmdHint(text){
+  const msg = text || '';
+  ['armsVoiceHint', 'armsVoiceStatus'].forEach(id=>{
+    const el = $(id);
+    if(!el) return;
+    el.textContent = msg;
+    if(id === 'armsVoiceHint') el.hidden = !msg;
+  });
+}
+function stopVoiceCommands(){
+  recogWanted = false;
+  if(!recog) return;
+  try{ recog.onend = null; recog.onresult = null; recog.onerror = null; }catch(e){}
+  try{ recog.stop(); }catch(e){}
+  try{ recog.abort(); }catch(e){}
+  recog = null;
+}
+function pauseListenForSpeech(){
+  if(!recog) return;
+  try{ recog.stop(); }catch(e){}
+}
+function voiceCommandsActive(){
+  return key === 'arms' && !!CFG.armsVoiceCmd && (phase === 'run' || phase === 'prep');
+}
+function startVoiceCommands(){
+  if(!voiceCommandsActive()){ stopVoiceCommands(); return; }
+  const Ctor = speechRecogCtor();
+  if(!Ctor){
+    setVoiceCmdHint(tr('This browser cannot listen for voice commands. Tap Done instead.'));
+    return;
+  }
+  recogWanted = true;
+  if(recog) return;
+  if(speechBusy()){ setTimeout(startVoiceCommands, 320); return; }
+  try{
+    recog = new Ctor();
+    recog.lang = SPEECH_LANG;
+    recog.continuous = true;
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+    recog.onresult = ev=>{
+      if(!voiceCommandAllowed(clockNow(), lastVoiceCmdAt, speechBusy())) return;
+      const last = ev.results[ev.results.length - 1];
+      if(!last || last.isFinal === false) return;
+      const said = last[0] && last[0].transcript;
+      const cmd = matchVoiceCommand(said);
+      if(cmd) handleVoiceCommand(cmd);
+    };
+    recog.onerror = ev=>{
+      const err = ev && ev.error;
+      if(err === 'not-allowed' || err === 'service-not-allowed'){
+        recogWanted = false;
+        setVoiceCmdHint(tr('Microphone permission was denied. Allow the microphone, or tap Done instead.'));
+      } else if(err && err !== 'no-speech' && err !== 'aborted'){
+        setVoiceCmdHint(tr('Voice commands stopped. Tap Done, or turn voice commands on again.'));
+      }
+    };
+    recog.onend = ()=>{
+      recog = null;
+      if(recogWanted && voiceCommandsActive()) setTimeout(startVoiceCommands, speechBusy() ? 420 : 280);
+    };
+    recog.start();
+    setVoiceCmdHint(tr('Listening for “done”, “next”, “listo” or “siguiente”.'));
+  }catch(e){
+    recog = null;
+    setVoiceCmdHint(tr('Voice commands could not start. Tap Done instead.'));
+  }
+}
+function syncVoiceCommands(){
+  if(voiceCommandsActive()) startVoiceCommands();
+  else stopVoiceCommands();
+  if(key === 'arms' && CFG.armsVoiceCmd && !speechRecogCtor()){
+    setVoiceCmdHint(tr('This browser cannot listen for voice commands. Tap Done instead.'));
+  } else if(!CFG.armsVoiceCmd){
+    setVoiceCmdHint('');
+  }
+}
+function handleVoiceCommand(cmd){
+  lastVoiceCmdAt = clockNow();
+  if(cmd === 'pause'){
+    if(phase === 'run' || phase === 'prep') start();
+    return;
+  }
+  if(phase !== 'run' || !R) return;
+  const i = curSeg();
+  const seg = R.segs[i];
+  if(cmd === 'skip' || (cmd === 'advance' && seg && !seg.manual)){
+    if(i + 1 < R.segs.length) jumpTo(i + 1); else finish();
+    return;
+  }
+  if(cmd === 'advance' && seg && seg.manual){
+    if(i + 1 < R.segs.length) jumpTo(i + 1); else finish();
+  }
 }
 function syncVoiceBtn(){
   const btn = $('voiceBtn');
@@ -1017,10 +1298,23 @@ function segLabel(i){
   return unitLabel(R.segs.slice(0, i + 1).filter(isMove).length, R.segs.filter(isMove).length);
 }
 /* `big` is a number of swings or an English name, which is also the key of its animation. */
-function bigText(s){ return typeof s.big === 'string' ? tr(s.big) : s.big; }
+function bigText(s){
+  if(s && Array.isArray(s.moves) && s.moves.length) return s.moves.map(n=> tr(n)).join(' → ');
+  return typeof s.big === 'string' ? tr(s.big) : s.big;
+}
 function nameOf(s){ return s.k==='rest' ? tr('Rest') : s.k==='kb' ? bigText(s) + ' (' + s.reps + ')' : (R.kind==='reps' ? tr('{n} swings', {n: s.big}) : bigText(s)); }
-function figOf(s){ return s.k==='rest' ? null : (R.kind==='reps' && !s.k ? 'swing' : s.big); }
+function figOf(s){
+  if(!s || s.k==='rest') return null;
+  if(R.kind==='reps' && !s.k) return 'swing';
+  if(Array.isArray(s.moves) && s.moves.length) return roundFigName(s.moves, roundElapsedMs());
+  return s.big;
+}
 function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
+function roundElapsedMs(){
+  if(phase === 'idle' || phase === 'done' || !manualSegAt) return 0;
+  const now = phase.startsWith('paused') ? pausedAt : clockNow();
+  return Math.max(0, now - manualSegAt);
+}
 
 function beep(freq, dur, vol){
   const api = audioApi();
@@ -1064,6 +1358,7 @@ document.addEventListener('visibilitychange', ()=>{
     if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
     else if(ac && ac.state === 'suspended') ac.resume();
     tick();
+    syncVoiceCommands();
     if(document.visibilityState === 'visible') wake();
   }
 });
@@ -2304,7 +2599,9 @@ function buildSeq(){
   const mins = Math.round(totalMs / 60000);
   const wTxt = CFG.kbWeight > 0 ? ' · ' + CFG.kbWeight + ' kg' : '';
   $('total').textContent = R.noSwings
-    ? tr('{n} rounds · {reps} reps · your pace', {n: R.circuit.rounds, reps: R.circuit.total}) + wTxt
+    ? (key === 'arms' && CFG.armsPace === 'timer'
+        ? tr('{n} rounds · {reps} reps · {s} s per move', {n: R.circuit.rounds, reps: R.circuit.total, s: CFG.armsMoveSec})
+        : tr('{n} rounds · {reps} reps · your pace', {n: R.circuit.rounds, reps: R.circuit.total})) + wTxt
     : R.kind === 'reps'
       ? tr('{n} swings', {n: totalReps()}) + ' · ~' + mins + ' min' + (hasCircuit() ? ' + ' + tr('circuit') : '') + wTxt
       : moveCount(R.segs.filter(s=> s.k !== 'rest').length) + ' · ' + mins + ' min';
@@ -2325,7 +2622,9 @@ function setBig(seg, go){
   b.textContent = bigText(seg);
   b.classList.toggle('word', R.kind === 'move' || !!seg.k);
   b.classList.toggle('go', !!go);
-  $('unit').textContent = seg.k === 'kb' ? tr('{n} reps', {n: seg.reps}) : (R.kind === 'reps' ? tr('swings') : '');
+  $('unit').textContent = seg.k === 'kb'
+    ? (Array.isArray(seg.moves) && seg.moves.length ? tr('{n} reps each', {n: seg.reps}) : tr('{n} reps', {n: seg.reps}))
+    : (R.kind === 'reps' ? tr('swings') : '');
   $('unit').hidden = seg.k === 'kb' ? false : (R.kind !== 'reps' || !!seg.k);
   $('cue').textContent = seg.cue || '';
   $('cue').hidden = !seg.cue;
@@ -2337,9 +2636,10 @@ function updateSkipRestBtn(seg){
   const activeRun = (phase === 'run' || phase === 'paused-run');
   const isRest = activeRun && seg && seg.k === 'rest';
   const isEmomWait = activeRun && seg && !seg.k && R.kind === 'reps';
-  btn.hidden = !(isRest || isEmomWait);
-  btn.classList.toggle('skip-active', isRest);
-  btn.textContent = isRest ? tr('Skip rest ⏭') : tr('Next minute ⏭');
+  const isTimedMove = activeRun && seg && seg.k === 'kb' && !seg.manual;
+  btn.hidden = !(isRest || isEmomWait || isTimedMove);
+  btn.classList.toggle('skip-active', isRest || isTimedMove);
+  btn.textContent = isRest ? tr('Skip rest ⏭') : (isTimedMove ? tr('Skip ⏭') : tr('Next minute ⏭'));
 }
 
 function idleView(){
@@ -2400,6 +2700,8 @@ function tick(){
         lastSeg = i; lastBeep = -1; beep(880, 0.6, 0.25); buzz([300]); histSeg(i);
         if(!isSwingMinute(seg)) stopSpeech();
         circuitCueReadyAt = 0;
+        manualSegAt = clockNow();
+        pauseListenForSpeech();
       }
       const s = Math.ceil(left);
       if(!seg.manual) cueCountdown(s, true);
@@ -2451,6 +2753,7 @@ function start(){
     setBtn('Pause'); lockPlan(true);
     histBegin();
     startTicker();
+    syncVoiceCommands();
     syncMediaSession();
     return;
   }
@@ -2458,6 +2761,7 @@ function start(){
     histPause(); pausedAt = clockNow(); phase = 'paused-' + phase;
     stopTicker(); setBtn('Resume');
     stopSpeech();
+    stopVoiceCommands();
     if(api) api.pauseKeepAlive();
     if(api && api.releaseAudioContext) api.releaseAudioContext();
     releaseWake();
@@ -2468,9 +2772,12 @@ function start(){
   if(phase.startsWith('paused')){
     if(api) api.startKeepAlive();
     wake();
-    t0 += clockNow() - pausedAt; phase = phase.slice(7);
+    t0 += clockNow() - pausedAt;
+    if(manualSegAt) manualSegAt += clockNow() - pausedAt;
+    phase = phase.slice(7);
     setBtn('Pause'); startTicker();
     if(phase === 'run') histRun();
+    syncVoiceCommands();
     syncMediaSession();
   }
 }
@@ -2478,6 +2785,7 @@ function start(){
 function finish(){
   phase = 'done'; stopTicker();
   stopSpeech();
+  stopVoiceCommands();
   const api = audioApi();
   if(api) api.stopKeepAlive();
   if(api && api.releaseAudioContext) api.releaseAudioContext();
@@ -2517,6 +2825,7 @@ function jumpTo(i){
   t0 = now - starts[i];
   if(phase.startsWith('paused')) pausedAt = now;
   lastSeg = -1; lastBeep = -1; lastHalf = -1; figRev = false;
+  manualSegAt = clockNow();
   resetVoiceCue();
   stopSpeech();
   if(phase.startsWith('paused')){
@@ -2562,11 +2871,14 @@ function reset(){
   $('done').hidden = true; $('skipRest').hidden = true;
   stopTicker(); setBtn('Start'); lockPlan(false);
   stopSpeech();
+  stopVoiceCommands();
   resetVoiceCue();
+  manualSegAt = 0;
   const api = audioApi();
   if(api) api.stopKeepAlive();
   if(api && api.releaseAudioContext) api.releaseAudioContext();
   idleView();
+  syncArmsPaceUi();
   releaseWake();
   lastMediaKey = '';
   syncMediaSession();
@@ -2583,6 +2895,8 @@ function lockPlan(b){
   planLocked = b;
   ROUTINE_IDS.forEach(id=>{ $('r-' + id).disabled = b; $('cr-' + id).disabled = b; });
   CUSTOM_FIELDS.forEach(([id])=> $(id).disabled = b);
+  ['c-armsPace', 'c-armsMoveSec', 's-armsPace', 's-armsMoveSec'].forEach(id=>{ if($(id)) $(id).disabled = b; });
+  document.querySelectorAll('#armsPaceBar [data-pace]').forEach(btn=>{ btn.disabled = b; });
   $('customReset').disabled = b;
   $('generalReset').disabled = b;
   $('c-language').disabled = b;
@@ -2591,6 +2905,7 @@ function lockPlan(b){
   $('customNote').textContent = b ? tr('A workout is in progress. Tap Reset all on the main screen to change it.') : saved;
   $('generalNote').textContent = b ? tr('A workout is in progress. You can change the voice cues now, and the rest after it ends.') : saved;
   renderExercises();
+  syncArmsPaceUi();
 }
 
 function setRoutine(k){
@@ -2601,6 +2916,7 @@ function setRoutine(k){
   try{ localStorage.setItem('emomRoutine', k); }catch(e){}
   if(STORE.data.settings.routine !== k) setSetting('routine', k);
   buildSeq(); reset();
+  syncArmsPaceUi();
 }
 
 /* =====================================================================
@@ -2733,7 +3049,7 @@ function itemOf(i){
   const s = R.segs[i];
   if(!s || s.k === 'rest') return null;
   return s.k === 'kb'
-    ? {i, name: s.big, kind: 'kb', reps: s.reps}
+    ? kbItemsOf(s, i)[0]
     : (R.kind === 'reps' && !s.k ? {i, name: s.big + ' swings', kind: 'swing', reps: s.big, secs: s.secs} : {i, name: s.big, kind: 'move', secs: s.secs});
 }
 function histBegin(){
@@ -2744,7 +3060,7 @@ function histBegin(){
     startedAt: now.toISOString(), endedAt: null, activeSec: 0, status: 'partial',
     segsTotal: R.segs.filter(s=> s.k !== 'rest').length, segsDone: 0,
     swingsTarget: totalReps(), swingsDone: 0,
-    kbTarget: R.segs.filter(s=> s.k === 'kb').length, kbDone: 0, kbReps: 0,
+    kbTarget: kbTargetOf(R.segs), kbDone: 0, kbReps: 0,
     items: [], lastI: null
   };
   if(CFG.kbWeight > 0 && R.kind === 'reps') cur.kbWeight = CFG.kbWeight;
@@ -2755,8 +3071,12 @@ function histPause(){ if(cur && actFrom){ actMs += clockNow() - actFrom; actFrom
 function histMark(i){
   if(!cur || i < 0 || i >= R.segs.length || curDone.has(i)) return;
   curDone.add(i);
-  const it = itemOf(i);
-  if(it) cur.items.push(it);
+  const seg = R.segs[i];
+  if(seg && seg.k === 'kb') kbItemsOf(seg, i).forEach(it=> cur.items.push(it));
+  else {
+    const it = itemOf(i);
+    if(it) cur.items.push(it);
+  }
 }
 function histFill(){
   const its = cur.items;
@@ -3038,6 +3358,12 @@ function importFile(file){
       hmsg(tr('Imported: {what}.', {what: parts.join(', ')}));
       syncVoiceInputs();
       syncTimeZoneInputs();
+      CFG = normCustom(STORE.data.settings.custom);
+      syncCustomInputs();
+      buildRoutines();
+      R = ROUTINES[key];
+      buildSeq();
+      idleView();
     } catch(e){ hmsg(tr('Could not read that file ({reason}). Nothing was changed.', {reason: tr(e.message)}), 1); }
   };
   rd.onerror = ()=> hmsg(tr('Could not open that file. Nothing was changed.'), 1);
@@ -3056,11 +3382,38 @@ const CUSTOM_FIELDS = [
   ['c-animalSec','animalSec'], ['c-animalRest','animalRest'],
   ['c-kbRounds','kbRounds'], ['c-kbReps','kbReps'], ['c-kbRestEx','kbRestEx'], ['c-kbRestRound','kbRestRound'],
   ['c-armsRounds','armsRounds'], ['c-armsReps','armsReps'], ['c-armsRestEx','armsRestEx'], ['c-armsRestRound','armsRestRound'],
+  ['c-armsMoveSec','armsMoveSec'], ['s-armsMoveSec','armsMoveSec'],
   ['c-strengthRounds','strengthRounds'], ['c-strengthReps','strengthReps'], ['c-strengthRestEx','strengthRestEx'], ['c-strengthRestRound','strengthRestRound']
 ];
 
 function syncCustomInputs(){
   CUSTOM_FIELDS.forEach(([id, k])=>{ const el = $(id); if(el) el.value = CFG[k]; });
+  syncArmsPaceUi();
+}
+function syncArmsPaceUi(){
+  const bar = $('armsPaceBar');
+  if(bar) bar.hidden = key !== 'arms';
+  document.querySelectorAll('#armsPaceBar [data-pace]').forEach(btn=>{
+    btn.classList.toggle('sel', btn.dataset.pace === CFG.armsPace);
+    btn.setAttribute('aria-pressed', String(btn.dataset.pace === CFG.armsPace));
+  });
+  ['c-armsPace', 's-armsPace'].forEach(id=>{ if($(id)) $(id).value = CFG.armsPace; });
+  ['c-armsVoiceCmd', 's-armsVoiceCmd', 'armsVoiceQuick'].forEach(id=>{ if($(id)) $(id).checked = !!CFG.armsVoiceCmd; });
+  const showSecs = CFG.armsPace === 'timer';
+  if($('c-armsMoveSecWrap')) $('c-armsMoveSecWrap').hidden = !showSecs;
+  if($('armsMoveSecWrap')) $('armsMoveSecWrap').hidden = !showSecs;
+  const note = $('armsNote');
+  if(note) note.textContent = planLocked
+    ? tr('A workout is in progress. Tap Reset all on the main screen to change it.')
+    : tr('Saved automatically to this device.');
+  if(key !== 'arms') setVoiceCmdHint('');
+  else if(CFG.armsVoiceCmd && !speechRecogCtor()) setVoiceCmdHint(tr('This browser cannot listen for voice commands. Tap Done instead.'));
+}
+function setArmsVoiceCmd(on){
+  CFG = normCustom(Object.assign({}, CFG, {armsVoiceCmd: !!on}));
+  setSetting('custom', Object.assign({}, CFG));
+  syncArmsPaceUi();
+  syncVoiceCommands();
 }
 
 function applyCustom(patch){
@@ -3073,6 +3426,7 @@ function applyCustom(patch){
   buildSeq();
   renderExercises();
   idleView();
+  syncArmsPaceUi();
 }
 
 /* Which exercises are in the current routine, and in what order */
@@ -3125,7 +3479,7 @@ function renderExercises(){
 }
 
 /* Full-screen views. The phone's Back button works through the History API. */
-const VIEW_PARENT = {customize:'main', settings:'main', history:'main', general:'settings', figure:'settings', backup:'settings'};
+const VIEW_PARENT = {customize:'main', settings:'main', history:'main', general:'settings', arms:'settings', figure:'settings', backup:'settings'};
 let view = 'main', navPending = false;
 function showView(v){
   view = VIEW_PARENT[v] ? v : 'main';
@@ -3164,12 +3518,21 @@ addEventListener('keydown', ev=>{
 
 ROUTINE_IDS.forEach(k=> $('cr-' + k).addEventListener('click', ()=> setRoutine(k)));
 CUSTOM_FIELDS.forEach(([id, k])=> $(id).addEventListener('change', ev=> applyCustom({[k]: ev.target.value})));
+['c-armsPace', 's-armsPace'].forEach(id=>{
+  if($(id)) $(id).addEventListener('change', ev=> applyCustom({armsPace: ev.target.value}));
+});
+['c-armsVoiceCmd', 's-armsVoiceCmd', 'armsVoiceQuick'].forEach(id=>{
+  if($(id)) $(id).addEventListener('change', ev=> setArmsVoiceCmd(ev.target.checked));
+});
+document.querySelectorAll('#armsPaceBar [data-pace]').forEach(btn=>{
+  btn.addEventListener('click', ()=> applyCustom({armsPace: btn.dataset.pace}));
+});
 
 const defaultsOf = keys=> Object.fromEntries(keys.map(k=> [k, DEFAULT_CUSTOM[k]]));
 const SWING_KEYS = ['emomSec','swingSets','swingStart','kbRounds','kbReps','kbRestEx','kbRestRound','swingEx'];
 const ROUTINE_KEYS = {
   mob: ['mobSec','mobRest','mobEx'], animals: ['animalSec','animalRest','animalEx'], full: SWING_KEYS,
-  arms: ['armsRounds','armsReps','armsRestEx','armsRestRound','armsEx'],
+  arms: ['armsRounds','armsReps','armsRestEx','armsRestRound','armsEx','armsPace','armsMoveSec','armsVoiceCmd'],
   strength: ['strengthRounds','strengthReps','strengthRestEx','strengthRestRound','strengthEx']
 };
 $('customReset').addEventListener('click', ()=> applyCustom(defaultsOf(ROUTINE_KEYS[key])));
