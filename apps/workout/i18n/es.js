@@ -1,6 +1,9 @@
 /* Spanish texts of Avra Workout. The key is the English text, exactly as in index.html or 3d-test/. */
 window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {}, { es: {
   /* Main screen */
+  "New version ready": "Nueva versión lista",
+  "Update now": "Actualizar ahora",
+  "Dismiss update notice": "Cerrar el aviso de actualización",
   "Voice on": "Voz activada",
   "Voice off": "Voz desactivada",
   "Customize": "Personalizar",
@@ -79,6 +82,13 @@ window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {},
   "Swings voice cues": "Avisos de voz en los swings",
   "Announce target swings at minute start": "Decir cuántos swings tocan al empezar cada minuto",
   "Count swing rhythm out loud": "Contar los swings en voz alta",
+  "Check for updates": "Buscar actualizaciones",
+  "Checking...": "Comprobando...",
+  "Update ready — tap Update now": "Actualización lista — toca Actualizar ahora",
+  "You're on the latest version": "Ya tienes la última versión",
+  "Could not check for updates. You appear to be offline.": "No se han podido buscar actualizaciones. Parece que no hay conexión.",
+  "Updates are not available in this browser.": "Este navegador no permite buscar actualizaciones.",
+  "Could not check for updates.": "No se han podido buscar actualizaciones.",
   "Reset general settings": "Restablecer los ajustes generales",
   "Figure": "Figura",
   "Clothes, hair, or a stick figure": "Ropa, pelo o un muñeco de palitos",

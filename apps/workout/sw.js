@@ -3,6 +3,7 @@ const PRECACHE = [
   "/",
   "/index.html",
   "/workout-audio.js",
+  "/pwa-update.js",
   "/avra-i18n.js",
   "/i18n/es.js",
   "/version.js",
@@ -27,8 +28,18 @@ const PRECACHE = [
 ];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)).then(() => {
+      // First install has no controller yet, so activate immediately. An update
+      // waits until the page posts SKIP_WAITING, so a workout is never reloaded
+      // out from under the person using it.
+      if (!self.registration.active) return self.skipWaiting();
+    }),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

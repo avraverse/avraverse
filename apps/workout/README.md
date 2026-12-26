@@ -24,7 +24,7 @@ Swings is swings only by default: choose the number of intervals, how long each 
 
 **Settings** opens a menu, and each section is its own screen:
 
-- **General:** language, time zone, kettlebell weight, prep countdown, and two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud). Time zone defaults to the device zone and is used for History dates and times
+- **General:** language, time zone, kettlebell weight, prep countdown, two Swings voice cues (announce the target swing count at the start of each minute, and count each swing out loud), and **Check for updates**. Time zone defaults to the device zone and is used for History dates and times
 - **Figure:** a man, a woman, a girl or a boy (invented 3D characters, whose clothes and hair colours you can change), or a stick figure. The children always wear their shirt, and the kettlebell exercises show the adult figure instead of a child. The stick figure also stands in when the device cannot run the 3D character
 - **Export & import:** JSON backup
 
@@ -70,6 +70,7 @@ The install files in this folder are:
 
 - `index.html` — workout timer UI
 - `workout-audio.js` — speech, Media Session, keep-alive audio, background beeps, and wake lock
+- `pwa-update.js` — service worker registration, the "New version ready" banner, and Check for updates
 - `avra-i18n.js`, `i18n/es.js` — language support and the Spanish texts
 - `swing-3d-test.html` — standalone Three.js kettlebell-swing form test (`/swing-3d-test.html`)
 - `3d-test/` — the 3D character shared by the timer and the test page:
@@ -83,7 +84,7 @@ The install files in this folder are:
   - `swing-scene.js` — the test page's swing
 - `version.js` — version and deployment time, filled in by the build command
 - `manifest.webmanifest` — WebAPK / home-screen metadata
-- `sw.js` — network-first service worker with an offline app-shell fallback
+- `sw.js` — network-first service worker with an offline app-shell fallback. A new version waits until you tap **Update now**, so a workout is not reloaded in the middle
 - `_headers` — Cloudflare Pages headers for the worker and manifest
 - `icon.svg`, `icon-maskable.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`
 - `robots.txt`
