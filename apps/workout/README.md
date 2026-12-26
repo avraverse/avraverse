@@ -28,7 +28,7 @@ Swings is swings only by default: choose the number of intervals, how long each 
 - **Figure:** a man, a woman, a girl or a boy (invented 3D characters, whose clothes and hair colours you can change), or a stick figure. The children always wear their shirt, and the kettlebell exercises show the adult figure instead of a child. The stick figure also stands in when the device cannot run the 3D character
 - **Export & import:** JSON backup
 
-A **Voice** button on the workout screen mutes or unmutes spoken cues without opening settings.
+A **Voice** button on the workout screen mutes or unmutes spoken cues without opening settings. In Swings EMOM the voice can announce the target and count each swing. In Arms & Core, Full-Body Strength, and the kettlebell circuit after the swings, it names the exercise that is starting, and during a rest it says which exercise comes next.
 
 While a workout is running, the timer uses wall-clock time and a background ticker, keeps a quiet audio loop so the Media Session card stays on screen, plays countdown beeps even if the app is in the background, and requests a screen wake lock. Pause, skip, stop, and finish cancel speech and release those session resources.
 

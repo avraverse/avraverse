@@ -746,7 +746,7 @@ let starts = [], totalMs = 0;
 let phase = 'idle', startIdx = 0;
 let t0 = 0, pausedAt = 0, lastSeg = -1, lastBeep = -1, lastHalf = -1;
 let raf = 0, tickTimer = 0, tickWorker = null, tickWorkerUrl = '', ticking = false, ac = null;
-let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '';
+let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '', circuitCueReadyAt = 0;
 
 const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true };
 const SWING_CADENCE_MS = 1500;
@@ -811,9 +811,34 @@ function speakVoice(text){
 function isSwingMinute(seg){
   return !!(R && R.kind === 'reps' && !R.noSwings && seg && !seg.k);
 }
+/* CIRCUIT_VOICE_START */
+function isCircuitVoiceSeg(seg, routine){
+  const plan = routine || (typeof R !== 'undefined' ? R : null);
+  if(!plan || plan.kind !== 'reps' || !seg) return false;
+  if(seg.k === 'kb') return true;
+  return seg.k === 'rest' && Array.isArray(plan.segs) && plan.segs.some(s=> s && s.k === 'kb');
+}
+function circuitVoiceText(seg, nextSeg, translate){
+  const t = translate || function(text, params){
+    return String(text).replace(/\{(\w+)\}/g, function(_, name){
+      return params && name in params ? String(params[name]) : '';
+    });
+  };
+  if(!seg) return '';
+  if(seg.k === 'kb'){
+    const name = t(seg.big);
+    const reps = Math.max(0, Math.round(Number(seg.reps) || 0));
+    return reps ? t('{name}, {reps} reps', {name: name, reps: reps}) : name;
+  }
+  if(seg.k === 'rest' && nextSeg && nextSeg.k === 'kb') return t('Next: {name}', {name: t(nextSeg.big)});
+  if(seg.k === 'rest') return t('Rest');
+  return '';
+}
+/* CIRCUIT_VOICE_END */
 function resetVoiceCue(){
   lastVoiceSeg = -1;
   lastSpokenRep = 0;
+  circuitCueReadyAt = 0;
 }
 function syncVoiceBtn(){
   const btn = $('voiceBtn');
@@ -857,6 +882,20 @@ function maybeSpeakSwingCues(seg, i, intoMs){
     lastSpokenRep = rep;
     speakVoice(String(rep));
   }
+}
+function maybeSpeakCircuitCues(seg, i){
+  if(!isCircuitVoiceSeg(seg) || phase !== 'run') return;
+  const prefs = voicePrefs();
+  if(!prefs.voiceOn){ lastVoiceSeg = i; circuitCueReadyAt = 0; return; }
+  if(i === lastVoiceSeg) return;
+  /* Wait for the transition beep, then speak only if the previous cue has finished. */
+  if(!circuitCueReadyAt) circuitCueReadyAt = clockNow() + 450;
+  if(clockNow() < circuitCueReadyAt) return;
+  if(speechBusy()) return;
+  lastVoiceSeg = i;
+  circuitCueReadyAt = 0;
+  const text = circuitVoiceText(seg, R.segs[i + 1], tr);
+  if(text) speakVoice(text);
 }
 function mediaTitle(){
   if(phase === 'prep' || phase === 'paused-prep') return tr('Get ready');
@@ -2312,6 +2351,7 @@ function tick(){
       if(i !== lastSeg){
         lastSeg = i; lastBeep = -1; beep(880, 0.6, 0.25); buzz([300]); histSeg(i);
         if(!isSwingMinute(seg)) stopSpeech();
+        circuitCueReadyAt = 0;
       }
       const s = Math.ceil(left);
       if(!seg.manual) cueCountdown(s, true);
@@ -2320,6 +2360,7 @@ function tick(){
         lastHalf = i; beep(990, 0.15); setTimeout(()=>beep(990, 0.15), 220); buzz([100, 80, 100]);
       }
       maybeSpeakSwingCues(seg, i, into);
+      maybeSpeakCircuitCues(seg, i);
       $('label').textContent = segLabel(i);
       setBig(seg, true);
       $('clock').textContent = seg.manual ? tr('Your pace') : fmt(left);
