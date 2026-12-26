@@ -18,6 +18,10 @@
   var holdNodes = null;
   var streamDest = null;
   var toneCache = {};
+  var cachedVoices = [];
+  var voicesBound = false;
+  var speakTimer = 0;
+  var SPEAK_AFTER_CANCEL_MS = 60;
 
   function canSpeak() {
     try {
@@ -28,26 +32,135 @@
     }
   }
 
+  function refreshVoices() {
+    if (!canSpeak()) {
+      cachedVoices = [];
+      return cachedVoices;
+    }
+    try {
+      cachedVoices = global.speechSynthesis.getVoices() || [];
+    } catch (e) {
+      cachedVoices = [];
+    }
+    return cachedVoices;
+  }
+
+  function bindVoices() {
+    if (!canSpeak() || voicesBound) return;
+    voicesBound = true;
+    refreshVoices();
+    try {
+      if (typeof global.speechSynthesis.addEventListener === 'function') {
+        global.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+      } else {
+        global.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
+    } catch (e) {}
+  }
+
+  function pickVoice(lang) {
+    var voices = refreshVoices();
+    if (!voices.length) return null;
+    var want = String(lang || '').toLowerCase();
+    var prefix = want.split('-')[0];
+    var i;
+    for (i = 0; i < voices.length; i++) {
+      if (voices[i] && voices[i].lang && String(voices[i].lang).toLowerCase() === want) return voices[i];
+    }
+    for (i = 0; i < voices.length; i++) {
+      if (voices[i] && voices[i].lang && String(voices[i].lang).toLowerCase().indexOf(prefix) === 0) return voices[i];
+    }
+    return null;
+  }
+
+  function speechBusy() {
+    if (!canSpeak()) return false;
+    try {
+      return !!(global.speechSynthesis.speaking || global.speechSynthesis.pending);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isSpeaking() {
+    return speechBusy();
+  }
+
+  function resumeIfPaused() {
+    if (!canSpeak()) return;
+    try {
+      if (global.speechSynthesis.paused) global.speechSynthesis.resume();
+    } catch (e) {}
+  }
+
+  function clearSpeakTimer() {
+    if (!speakTimer) return;
+    try { global.clearTimeout(speakTimer); } catch (e) {}
+    speakTimer = 0;
+  }
+
   function cancelSpeech() {
+    clearSpeakTimer();
     if (!canSpeak()) return;
     try { global.speechSynthesis.cancel(); } catch (e) {}
   }
 
-  function speak(text, opts) {
-    if (!canSpeak() || text == null || text === '') return false;
+  function speakNow(text, opts) {
+    var u = new global.SpeechSynthesisUtterance(String(text));
+    var lang = (opts && opts.lang) || 'en-US';
+    var voice = pickVoice(lang);
+    u.lang = lang;
+    if (voice) u.voice = voice;
+    u.rate = (opts && opts.rate) || 1.18;
+    u.pitch = (opts && opts.pitch) || 1;
+    u.volume = (opts && opts.volume != null) ? opts.volume : 1;
+    resumeIfPaused();
+    global.speechSynthesis.speak(u);
+  }
+
+  /* Android Chrome needs a user gesture before later spoken cues can play.
+     Call this synchronously from Start / Resume. A silent utterance is enough. */
+  function unlockSpeech() {
+    if (!canSpeak()) return false;
     try {
-      global.speechSynthesis.cancel();
-      var u = new global.SpeechSynthesisUtterance(String(text));
-      u.lang = (opts && opts.lang) || 'en-US';
-      u.rate = (opts && opts.rate) || 1.18;
-      u.pitch = (opts && opts.pitch) || 1;
-      u.volume = (opts && opts.volume) || 1;
+      bindVoices();
+      refreshVoices();
+      resumeIfPaused();
+      if (speechBusy()) return true;
+      var u = new global.SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.rate = 2;
       global.speechSynthesis.speak(u);
       return true;
     } catch (e) {
       return false;
     }
   }
+
+  function speak(text, opts) {
+    if (!canSpeak() || text == null || text === '') return false;
+    try {
+      bindVoices();
+      resumeIfPaused();
+      clearSpeakTimer();
+      /* Android Chrome often drops the new utterance if cancel() runs while idle,
+         or if speak() follows cancel() in the same turn. */
+      if (speechBusy()) {
+        try { global.speechSynthesis.cancel(); } catch (e) {}
+        speakTimer = global.setTimeout(function () {
+          speakTimer = 0;
+          try { speakNow(text, opts); } catch (e) {}
+        }, SPEAK_AFTER_CANCEL_MS);
+        return true;
+      }
+      speakNow(text, opts);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  bindVoices();
 
   function writeStr(bytes, off, s) {
     for (var i = 0; i < s.length; i++) bytes[off + i] = s.charCodeAt(i);
@@ -442,6 +555,8 @@
   global.WorkoutAudio = {
     canSpeak: canSpeak,
     cancelSpeech: cancelSpeech,
+    unlockSpeech: unlockSpeech,
+    isSpeaking: isSpeaking,
     speak: speak,
     startKeepAlive: startKeepAlive,
     pauseKeepAlive: pauseKeepAlive,

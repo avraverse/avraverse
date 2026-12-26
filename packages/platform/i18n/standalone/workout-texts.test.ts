@@ -24,6 +24,7 @@ const needed = [
   ...matches(markup, /\s(?:aria-label|title|placeholder)="([^"]+)"/g),
   // tr('...'), and the names, cues and buttons that reach tr() through a variable
   ...matches(body, /\btr\('([^']+)'/g),
+  ...matches(body, /\bt\('([^']+)'/g),
   ...matches(body, /\bsetBtn\('([^']+)'\)/g),
   ...matches(body, /\btitle: '([^']+)'/g),
   ...matches(body, /^ {2}\['([A-Z][^']+)', (?:'\w', )?'[^']{20,}'\]/gm),

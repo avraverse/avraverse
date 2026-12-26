@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import html from "../../../../apps/workout/index.html?raw";
+import worker from "../../../../apps/workout/sw.js?raw";
+
+const between = (start: string, end: string) => {
+  const from = html.indexOf(start);
+  const to = html.indexOf(end, from);
+  if (from < 0 || to < 0) throw new Error(`index.html no longer has "${start}" before "${end}"`);
+  return html.slice(from, to);
+};
+
+type HistoryHelpers = {
+  detectTimeZone(): string;
+  isValidTimeZone(tz: string): boolean;
+  normalizeTimeZoneSetting(value: unknown): string;
+  resolveTimeZone(setting: unknown, detected?: string): string | undefined;
+  listTimeZones(detected?: string): string[];
+  historyDayKey(iso: unknown, timeZone?: string): string;
+  formatHistoryDate(iso: unknown, locale: string, timeZone?: string): string;
+  formatHistoryClock(iso: unknown, locale: string, timeZone?: string): string;
+  formatHistoryRange(startedAt: unknown, endedAt: unknown, locale: string, timeZone?: string): string;
+  applyTimeZoneSetting(settings: Record<string, unknown>, value: unknown): Record<string, unknown>;
+};
+
+const helpers = new Function(
+  `${between("/* TIMEZONE_HELPERS_START */", "/* TIMEZONE_HELPERS_END */")}
+   return {
+     detectTimeZone, isValidTimeZone, normalizeTimeZoneSetting, resolveTimeZone, listTimeZones,
+     historyDayKey, formatHistoryDate, formatHistoryClock, formatHistoryRange, applyTimeZoneSetting
+   };`,
+)() as HistoryHelpers;
+
+describe("Avra Workout history times", () => {
+  it("shows start and end times, and stays readable for older entries", () => {
+    expect(helpers.formatHistoryRange("2026-03-15T08:05:00.000Z", "2026-03-15T08:20:00.000Z", "en", "UTC")).toBe(
+      "08:05 – 08:20",
+    );
+    expect(helpers.formatHistoryRange("2026-03-15T08:05:00.000Z", null, "en", "UTC")).toBe("08:05");
+    expect(helpers.formatHistoryRange("not-a-date", "also-bad", "en", "UTC")).toBe("");
+    expect(helpers.formatHistoryRange("not-a-date", "also-bad", "en", "UTC")).not.toContain("Invalid Date");
+    expect(helpers.formatHistoryDate("2026-03-15T08:05:00.000Z", "en", "UTC")).toContain("March");
+    expect(helpers.historyDayKey("2026-03-15T23:30:00.000Z", "UTC")).toBe("2026-03-15");
+    expect(helpers.historyDayKey("2026-03-15T23:30:00.000Z", "Pacific/Auckland")).toBe("2026-03-16");
+  });
+
+  it("records startedAt and endedAt on saved sessions and keeps them in backups", () => {
+    expect(html).toContain("startedAt: now.toISOString(), endedAt: null");
+    expect(html).toContain("cur.endedAt = new Date().toISOString()");
+    expect(html).toContain("o.endedAt = isoOf(s.endedAt ?? s.end ?? s.fin) || null");
+    expect(html).toContain("data: {sessions: STORE.data.sessions, settings: STORE.data.settings, extra: STORE.data.extra, legacy}");
+  });
+});
+
+describe("Avra Workout time zone setting", () => {
+  it("defaults to auto, rejects invalid zones, and lists common IANA zones", () => {
+    expect(helpers.normalizeTimeZoneSetting(undefined)).toBe("auto");
+    expect(helpers.normalizeTimeZoneSetting("auto")).toBe("auto");
+    expect(helpers.normalizeTimeZoneSetting("Europe/Madrid")).toBe("Europe/Madrid");
+    expect(helpers.normalizeTimeZoneSetting("Not/AZone")).toBe("auto");
+    expect(helpers.isValidTimeZone("America/New_York")).toBe(true);
+    expect(helpers.resolveTimeZone("Not/AZone", "Europe/Madrid")).toBe("Europe/Madrid");
+    expect(helpers.resolveTimeZone("America/Chicago", "Europe/Madrid")).toBe("America/Chicago");
+    const zones = helpers.listTimeZones("Pacific/Chatham");
+    for (const zone of [
+      "Europe/Madrid",
+      "Europe/London",
+      "UTC",
+      "America/New_York",
+      "America/Chicago",
+      "America/Denver",
+      "America/Los_Angeles",
+      "America/Mexico_City",
+      "America/Bogota",
+      "America/Buenos_Aires",
+      "Asia/Tokyo",
+      "Pacific/Chatham",
+    ]) {
+      expect(zones).toContain(zone);
+    }
+  });
+
+  it("persists the chosen zone and formats history in that zone", () => {
+    const settings: Record<string, unknown> = {};
+    helpers.applyTimeZoneSetting(settings, "America/New_York");
+    expect(settings.timeZone).toBe("America/New_York");
+    helpers.applyTimeZoneSetting(settings, "auto");
+    expect(settings.timeZone).toBe("auto");
+    expect(helpers.formatHistoryClock("2026-03-15T12:00:00.000Z", "en", "UTC")).toBe("12:00");
+    expect(helpers.formatHistoryClock("2026-03-15T12:00:00.000Z", "en", "America/New_York")).toBe("08:00");
+    expect(html).toContain('id="c-timeZone"');
+    expect(html).toContain("setTimeZone(ev.target.value)");
+    expect(html).toContain("setTimeZone('auto')");
+    expect(html).toContain('id="historyBtn"');
+    expect(html).toContain("history:'main'");
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v16"');
+  });
+});

@@ -33,6 +33,33 @@ type WorkoutAudio = {
   updateMetadata(info: { title: string; album: string }): void;
   setPlaybackState(state: string): void;
   makeSilentWavUri(): string;
+  unlockSpeech(): boolean;
+  isSpeaking(): boolean;
+  speak(text: string, opts?: { lang?: string; rate?: number; volume?: number }): boolean;
+  cancelSpeech(): void;
+};
+
+type FakeUtterance = {
+  text: string;
+  lang: string;
+  rate: number;
+  pitch: number;
+  volume: number;
+  voice: { lang: string } | null;
+};
+
+type FakeSynth = {
+  speaking: boolean;
+  pending: boolean;
+  paused: boolean;
+  cancelCount: number;
+  spoken: FakeUtterance[];
+  voices: { lang: string; name: string }[];
+  cancel(): void;
+  speak(utterance: FakeUtterance): void;
+  resume(): void;
+  getVoices(): { lang: string; name: string }[];
+  addEventListener(name: string, handler: () => void): void;
 };
 
 type FakeContext = {
@@ -233,11 +260,78 @@ const loadAudio = () => {
     },
     btoa: (value: string) => encodeBase64(value),
     setTimeout,
+    clearTimeout,
     WorkoutAudio: undefined as WorkoutAudio | undefined,
   };
   new Function("window", source)(page);
   if (!page.WorkoutAudio) throw new Error("workout-audio.js did not export WorkoutAudio");
   return { api: page.WorkoutAudio, keepAlive, mediaSession, created };
+};
+
+const loadSpeech = (synth: FakeSynth) => {
+  const page = {
+    document: {
+      body: { appendChild() {} },
+      getElementById() {
+        return null;
+      },
+      createElement() {
+        return fakeAudio("");
+      },
+    },
+    navigator: {},
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: class {
+      text: string;
+      lang = "";
+      rate = 1;
+      pitch = 1;
+      volume = 1;
+      voice: { lang: string } | null = null;
+      constructor(text: string) {
+        this.text = text;
+      }
+    },
+    btoa: (value: string) => encodeBase64(value),
+    setTimeout,
+    clearTimeout,
+    WorkoutAudio: undefined as WorkoutAudio | undefined,
+  };
+  new Function("window", source)(page);
+  if (!page.WorkoutAudio) throw new Error("workout-audio.js did not export WorkoutAudio");
+  return page.WorkoutAudio;
+};
+
+const fakeSynth = (init: Partial<FakeSynth> = {}): FakeSynth => {
+  const synth: FakeSynth = {
+    speaking: false,
+    pending: false,
+    paused: false,
+    cancelCount: 0,
+    spoken: [],
+    voices: [
+      { lang: "en-US", name: "English" },
+      { lang: "es-ES", name: "Spanish" },
+    ],
+    cancel() {
+      this.cancelCount += 1;
+      this.speaking = false;
+      this.pending = false;
+    },
+    speak(utterance) {
+      this.spoken.push(utterance);
+      this.speaking = true;
+    },
+    resume() {
+      this.paused = false;
+    },
+    getVoices() {
+      return this.voices;
+    },
+    addEventListener() {},
+    ...init,
+  };
+  return synth;
 };
 
 describe("Avra Workout keep-alive audio", () => {
@@ -325,8 +419,51 @@ describe("Avra Workout background timer", () => {
   });
 
   it("bumps the service worker cache so phones pick up the audio fix", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v14"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v16"');
     expect(worker).toContain('"/index.html"');
     expect(worker).toContain('"/workout-audio.js"');
+  });
+});
+
+describe("Avra Workout speech on Android Chrome", () => {
+  it("unlocks speech on a user gesture with a silent utterance", () => {
+    const synth = fakeSynth();
+    const api = loadSpeech(synth);
+    expect(api.unlockSpeech()).toBe(true);
+    expect(synth.spoken).toHaveLength(1);
+    expect(synth.spoken[0]?.text).toBe(" ");
+    expect(synth.spoken[0]?.volume).toBe(0);
+    expect(html).toContain("unlockSpeech()");
+    expect(html).toContain("function start(){\n  unlockSpeech();");
+  });
+
+  it("does not cancel speech before speaking when the engine is idle", () => {
+    const synth = fakeSynth();
+    const api = loadSpeech(synth);
+    expect(api.speak("15 swings", { lang: "en-US" })).toBe(true);
+    expect(synth.cancelCount).toBe(0);
+    expect(synth.spoken).toHaveLength(1);
+    expect(synth.spoken[0]?.text).toBe("15 swings");
+    expect(synth.spoken[0]?.voice?.lang).toBe("en-US");
+  });
+
+  it("cancels only when something is already speaking, then speaks the new cue", async () => {
+    const synth = fakeSynth({ speaking: true });
+    const api = loadSpeech(synth);
+    expect(api.speak("16 swings", { lang: "es-ES" })).toBe(true);
+    expect(synth.cancelCount).toBe(1);
+    expect(synth.spoken).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(synth.spoken).toHaveLength(1);
+    expect(synth.spoken[0]?.text).toBe("16 swings");
+    expect(synth.spoken[0]?.voice?.lang).toBe("es-ES");
+  });
+
+  it("resumes paused speech before speaking", () => {
+    const synth = fakeSynth({ paused: true });
+    const api = loadSpeech(synth);
+    api.speak("1", { lang: "en-US" });
+    expect(synth.paused).toBe(false);
+    expect(synth.spoken[0]?.text).toBe("1");
   });
 });
