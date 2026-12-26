@@ -67,6 +67,10 @@ Then open `http://localhost:8080`. Service worker install and Add to Home Screen
 
 Publish the whole `apps/workout` directory. On Cloudflare Pages, set the build output directory to `apps/workout` and the build command to `node scripts/stamp-workout.mjs`. That command only writes the version (commit) and build time into `version.js`, for the footer. Without it the app works the same and the footer shows no version. There is no compile step, no environment variables to set, and no backend.
 
+`_headers` sits in that output directory, so Cloudflare Pages reads it from the deployed root. It asks browsers to revalidate `/sw.js` and `/version.js` on every visit (`Cache-Control: no-cache`) and keeps `Service-Worker-Allowed: /` on the worker. Offline caching still uses the service worker Cache Storage after those files are fetched.
+
+On `*.pages.dev`, those headers are served as written. On the custom domain `workout.avraverse.app`, the `avraverse.app` zone **Browser Cache TTL** (currently 4 hours) rewrites a shorter `Cache-Control` on `.js` files to `max-age=14400`. Until that zone setting is **Respect Existing Headers** (Caching → Configuration), or a Cache Rule does the same for `/sw.js` and `/version.js`, Android PWAs on the custom domain can keep checking a cached worker for up to 4 hours after a deploy.
+
 The install files in this folder are:
 
 - `index.html` — workout timer UI
@@ -86,7 +90,7 @@ The install files in this folder are:
 - `version.js` — version and deployment time, filled in by the build command
 - `manifest.webmanifest` — WebAPK / home-screen metadata
 - `sw.js` — network-first service worker with an offline app-shell fallback. A new version waits until you tap **Update now**, so a workout is not reloaded in the middle
-- `_headers` — Cloudflare Pages headers for the worker and manifest
+- `_headers` — Cloudflare Pages headers so the worker, `version.js`, and manifest are never stale-cached
 - `icon.svg`, `icon-maskable.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`
 - `robots.txt`
 
