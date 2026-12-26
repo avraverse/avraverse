@@ -4,14 +4,18 @@ import html from "../../../../apps/workout/index.html?raw";
 type Vec = [number, number, number];
 type Pose = {
   kb: number;
+  horns: boolean;
+  bodyGrip: boolean;
   spinePitch: number;
   handWorld: number;
   lHand: Vec;
   rHand: Vec;
   pelvis: Vec;
   torsoYaw: number;
+  kbDir: Vec;
 };
 type Skeleton = Record<string, Vec>;
+type Bell = { bodyGrip: boolean; kbGrip: Vec; kbBell: Vec; kbDirW: Vec };
 type Move = { p: number; low?: boolean; eval(u: number, cyc: number, rev: boolean): Pose };
 type Custom = { mobEx: string[]; animalEx: string[]; animalSec: number; animalRest: number; strengthEx: string[]; strengthRounds: number };
 
@@ -223,5 +227,61 @@ describe("Daily Mobility animations", () => {
     expect(Math.abs(late.torsoYaw)).toBeLessThan(Math.abs(peak.torsoYaw) - 0.05);
     expect(late.lHand[0]).toBeGreaterThan(0);
     expect(early.lHand[0]).toBeLessThan(-10);
+  });
+});
+
+describe("Curl and Triceps kettlebell grip", () => {
+  const others = ["swing", "Halo", "Press", "Deadlift", "Goblet Squat", "Bent-over Row", "Reverse Lunge"];
+
+  it("cups the wide body on Curl and Triceps, and leaves the other bells on the handle", () => {
+    for (const name of ["Curl", "Triceps"]) {
+      for (const pose of poses(name)) {
+        expect(pose.kb, name).toBe(1);
+        expect(pose.bodyGrip, name).toBe(true);
+        expect(pose.horns, name).toBe(false);
+        expect(Math.abs(pose.lHand[0]), name).toBeGreaterThan(9);
+        expect(Math.abs(pose.rHand[0]), name).toBeGreaterThan(9);
+        const skeleton = app.buildSkeleton(pose);
+        const bell = skeleton as Skeleton & Bell;
+        expect(bell.bodyGrip, name).toBe(true);
+        const left = joint(skeleton, "lHand");
+        const right = joint(skeleton, "rHand");
+        const hold = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2] as Vec;
+        expect(dist(bell.kbBell, hold), `${name}: body`).toBeLessThan(1);
+        expect(dist(left, right), `${name}: hands`).toBeGreaterThan(18);
+      }
+    }
+    for (const name of others) {
+      expect(poses(name).every((pose) => !pose.bodyGrip), name).toBe(true);
+    }
+  });
+
+  it("keeps the Curl handle up while both hands stay on the body", () => {
+    for (const pose of poses("Curl")) {
+      const bell = app.buildSkeleton(pose) as Skeleton & Bell;
+      expect(bell.kbDirW[1]).toBeLessThan(-0.85);
+      expect(bell.kbGrip[1]).toBeGreaterThan(bell.kbBell[1] + 8);
+      expect(bell.kbBell[1]).toBeGreaterThan(20);
+    }
+    const bottom = app.buildSkeleton(move("Curl").eval(0, 0, false)) as Skeleton & Bell;
+    const top = app.buildSkeleton(move("Curl").eval(0.5, 0.5, false)) as Skeleton & Bell;
+    expect(top.kbBell[1]).toBeGreaterThan(bottom.kbBell[1] + 25);
+  });
+
+  it("keeps the Triceps handle pointing down from lockout to behind the head", () => {
+    for (const pose of poses("Triceps")) {
+      const skeleton = app.buildSkeleton(pose);
+      const bell = skeleton as Skeleton & Bell;
+      expect(bell.kbDirW[1]).toBeGreaterThan(0.85);
+      expect(bell.kbGrip[1]).toBeLessThan(bell.kbBell[1] - 8);
+      expect(bell.kbBell[1]).toBeGreaterThan(joint(skeleton, "head")[1] - 20);
+    }
+    const lockoutSk = app.buildSkeleton(move("Triceps").eval(0, 0, false));
+    const behindSk = app.buildSkeleton(move("Triceps").eval(0.5, 0.5, false));
+    const lockout = lockoutSk as Skeleton & Bell;
+    const behind = behindSk as Skeleton & Bell;
+    expect(lockout.kbBell[1]).toBeGreaterThan(joint(lockoutSk, "head")[1] + 20);
+    expect(behind.kbBell[2]).toBeLessThan(joint(behindSk, "head")[2] - 22);
+    expect(behind.kbGrip[1]).toBeLessThan(behind.kbBell[1]);
   });
 });
