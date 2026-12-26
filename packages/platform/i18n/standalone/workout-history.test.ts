@@ -92,6 +92,6 @@ describe("Avra Workout time zone setting", () => {
     expect(html).toContain("setTimeZone('auto')");
     expect(html).toContain('id="historyBtn"');
     expect(html).toContain("history:'main'");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v16"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v17"');
   });
 });

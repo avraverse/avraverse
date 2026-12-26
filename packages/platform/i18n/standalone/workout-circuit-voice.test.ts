@@ -77,6 +77,6 @@ describe("Avra Workout circuit voice cues", () => {
     expect(block).toContain("speechBusy()");
     expect(block).toContain("speakVoice(text)");
     expect(block).toContain("circuitVoiceText(seg, R.segs[i + 1], tr)");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v16"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v17"');
   });
 });

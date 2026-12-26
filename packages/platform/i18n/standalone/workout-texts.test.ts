@@ -3,6 +3,7 @@ import spanish from "../../../../apps/workout/i18n/es.js?raw";
 import html from "../../../../apps/workout/index.html?raw";
 import lookPanel from "../../../../apps/workout/3d-test/look-panel.js?raw";
 import looks from "../../../../apps/workout/3d-test/looks.js?raw";
+import pwaUpdate from "../../../../apps/workout/pwa-update.js?raw";
 
 const page: { AVRA_WORKOUT_MESSAGES?: Record<string, Record<string, string>> } = {};
 new Function("window", spanish)(page);
@@ -25,6 +26,8 @@ const needed = [
   // tr('...'), and the names, cues and buttons that reach tr() through a variable
   ...matches(body, /\btr\('([^']+)'/g),
   ...matches(body, /\bt\('([^']+)'/g),
+  ...matches(pwaUpdate, /\btr\('([^']+)'/g),
+  ...matches(pwaUpdate, /\btr\("([^"]+)"/g),
   ...matches(body, /\bsetBtn\('([^']+)'\)/g),
   ...matches(body, /\btitle: '([^']+)'/g),
   ...matches(body, /^ {2}\['([A-Z][^']+)', (?:'\w', )?'[^']{20,}'\]/gm),
