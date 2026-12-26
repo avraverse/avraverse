@@ -1262,25 +1262,38 @@ const ANIM = {
     }
   },
 
-  /* 7. Arm Circles — full 360° straight-arm circles, reverses at halfway */
+  /* 7. Arm Circles — full 360° straight-arm circles that sweep toward the chest and cross the hands
+     in front of it, then reverse at halfway. The same inward path is used both ways. */
   'Arm Circles': {
     p: 1.0,
     dir: true,
     defaultCam: 'side',
     eval(u, cyc, rev){
       const a = PI - u * PI * 2 * (rev ? -1 : 1); /* overhead -> front -> down -> back */
-      const dir = side => [side * 0.12, -Math.cos(a), Math.sin(a)];
+      const dir = side => {
+        const y = -Math.cos(a), z = Math.sin(a);
+        const front = Math.max(0, z), back = Math.max(0, -z);
+        const down = Math.max(0, -y), up = Math.max(0, y);
+        /* Open overhead and behind; gather toward the midline instead of hanging beside the legs;
+           cross in front of the chest. The lower half stays in front of the belly so the hands
+           do not pass through the torso. Backward circles travel the same path in reverse. */
+        const x = side * (0.26 * up + 0.28 * back - 0.55 * (front ** 1.05) - 0.16 * down * (1 - 0.4 * front));
+        const y2 = y < 0 ? y * 0.80 : y;
+        const z2 = z + 0.78 * down * (1 - 0.55 * back) + 0.16 * front;
+        return [x, y2, z2];
+      };
       return P({
         pelvis: [0, 91, 0],
         lFoot: [-13, 5, 0], rFoot: [13, 5, 0],
         lHand: aimArm(-1, dir(-1)), rHand: aimArm(1, dir(1)),
-        lElbowPole: [-1, 0, 0], rElbowPole: [1, 0, 0]
+        lElbowPole: [-1, -0.2, 0.2], rElbowPole: [1, -0.2, 0.2]
       });
     }
   },
 
   /* 8. Arm Swings — from the sides, one arm swings up in front and the other up behind until the hands meet
-     overhead; the torso turns with the arm behind. Then back down past the hips and up on the other side */
+     overhead; the torso turns with the arm behind. Then back down past the hips and up on the other side.
+     The knees soften as the hands swing down and straighten as the arms rise. */
   'Arm Swings': {
     p: 2.6,
     defaultCam: 'threeq',
@@ -1291,8 +1304,9 @@ const ANIM = {
       /* Each arm swings straight ahead and behind as seen from outside, whichever way the chest is turned */
       const hand = side => aimArm(side, V.rotY([side * (0.1 - up * 0.38), -Math.cos(s * PI), side * Math.sin(s * PI)], -twist), 55);
       const facing = up ** 4; /* the palms turn to each other as they meet */
+      const down = 1 - up; /* small athletic knee bend at the bottom of the swing */
       return P({
-        pelvis: [0, 89 + up * 2, 0],
+        pelvis: [0, 91 - down * 5.5, 0],
         twist,
         lFoot: [-15, 5, 0], rFoot: [15, 5, 0],
         lHand: hand(-1), rHand: hand(1),
@@ -1335,28 +1349,29 @@ const ANIM = {
     }
   },
 
-  /* 10. Ragdoll Twists — torso turns left and right; the loose arms follow: one palm lands on the chest
-     while the back of the other hand touches the back */
+  /* 10. Ragdoll Twists — torso snaps left and right; the loose arms whip after it: one palm lands on the
+     chest while the back of the other hand touches the back, then they swing through to the other side */
   'Ragdoll Twists': {
     close: true,
     p: 1.5,
     defaultCam: 'front',
     eval(u){
-      const w = Math.sin(u * PI * 2); /* +1 = turned right (right shoulder back) */
-      /* The arms arrive just after the torso and rest there for a moment */
-      const follow = Math.max(-1, Math.min(1, 1.12 * Math.sin(u * PI * 2 - 0.4)));
-      const CHEST = [-6, 3, 18.5], SIDE = [38, -33, 2], BACK = [5, -19, -16];
+      const snapTurn = s => Math.tanh(2.35 * s) / Math.tanh(2.35);
+      const w = snapTurn(Math.sin(u * PI * 2)); /* +1 = turned right; fast through the middle, then a short hold */
+      /* Loose arms lag the torso, fling wide, overshoot the landing, then follow through as the chest reverses */
+      const follow = Math.max(-1.08, Math.min(1.08, 1.16 * Math.sin(u * PI * 2 - 0.55)));
+      const CHEST = [-6, 3, 18.5], SIDE = [43, -30, 5], BACK = [5, -19, -16];
       /* Right arm: k = 1 palm on the chest, 0 hanging out to the side, -1 back of the hand on the back */
       const arm = k => ({
         hand: V.add(V.add(V.mul(CHEST, k * (k + 1) / 2), V.mul(SIDE, 1 - k * k)), V.mul(BACK, k * (k - 1) / 2)),
-        elbow: [1, -0.5 * Math.max(0, k), k > 0 ? k * 0.5 : k * 0.7]
+        elbow: [1.05, -0.62 * Math.max(0, k) - 0.12, k > 0 ? k * 0.42 : k * 0.85]
       });
       const mirror = v => [-v[0], v[1], v[2]];
       const left = arm(follow), right = arm(-follow);
       return P({
         pelvis: [0, 90, 0],
-        pelvisYaw: w * 0.22,
-        torsoYaw: w * 0.78,
+        pelvisYaw: w * 0.28,
+        torsoYaw: w * 0.92,
         lFoot: [-17, 5, 0], rFoot: [17, 5, 0],
         lHand: mirror(left.hand), rHand: right.hand,
         lElbowPole: mirror(left.elbow), rElbowPole: right.elbow,
