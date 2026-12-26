@@ -25,6 +25,7 @@ const TOE_REACH = 0.235; // from the ankle to the tip of the shoe
 // The character's shoulders sit further back than the timer's, compared with the chest and head.
 const BODY_FORWARD = 0.05;
 const HORN_HEIGHT = 0.045; // from the sides of the kettlebell handle to its top bar
+const BODY_CENTER = 0.158; // from the top of the handle to the middle of the round bell
 const PALM_REACH = 0.09; // from the wrist to the middle of the palm
 
 const CAMERA = { pitch: 0.16, fov: 39.7, shiftY: 0.06 };
@@ -362,7 +363,11 @@ export async function createWorkoutFigure(canvas, { body: firstBody = "man", loo
     bellUp.addScaledVector(across, -bellUp.dot(across)).normalize();
     SIDES.forEach((side) => {
       // Around the top bar the thumbs point to each other; around the sides of the handle they point to its top.
-      if (sk.kb) rollHand(side, THUMB_AT_REST, pose.horns ? bellUp : across.clone().multiplyScalar(-side.sign));
+      // On the wide body the palms face the bell so the fingers can cup its sides.
+      if (sk.kb) {
+        if (pose.bodyGrip) rollHand(side, PALM_AT_REST, across.clone().multiplyScalar(-side.sign));
+        else rollHand(side, THUMB_AT_REST, pose.horns ? bellUp : across.clone().multiplyScalar(-side.sign));
+      }
       const palm = pose[`${side.key}Palm`];
       if (palm) rollHand(side, PALM_AT_REST, vec(palm).applyQuaternion(chest), Math.min(1, vec(palm).length()));
       curlFingers(side, sk.kb ? GRIP : RELAXED);
@@ -371,7 +376,8 @@ export async function createWorkoutFigure(canvas, { body: firstBody = "man", loo
     bell.visible = Boolean(sk.kb);
     if (sk.kb) {
       bell.position.copy(palms[0]).add(palms[1]).multiplyScalar(0.5);
-      if (pose.horns) bell.position.addScaledVector(bellUp, HORN_HEIGHT);
+      if (pose.bodyGrip) bell.position.addScaledVector(bellUp, BODY_CENTER);
+      else if (pose.horns) bell.position.addScaledVector(bellUp, HORN_HEIGHT);
       const front = new THREE.Vector3().crossVectors(across, bellUp);
       bell.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, bellUp, front));
     }
