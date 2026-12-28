@@ -2,6 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 
 async function waitForBoardIdle(page: Page): Promise<void> {
   await expect(page.locator(".runner")).toHaveCount(0, { timeout: 8000 });
+  await expect
+    .poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "done"), { timeout: 8000 })
+    .toBe("done");
 }
 
 test("loads, hint and language switch work, sound diagnostic visible", async ({ page }) => {
@@ -173,6 +176,27 @@ test("phone layout shows one word, readable hints, and no overflow", async ({ pa
   const boardBox = await page.locator("#board").boundingBox();
   expect(boardBox).toBeTruthy();
   expect((boardBox?.y ?? 9999) + (boardBox?.height ?? 0)).toBeLessThan(844);
+});
+
+test("finishing a word plays the recorded whole-word clip after the last letter", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  const word = await page.locator(".word-chip.current").getAttribute("title");
+  expect(word).toBeTruthy();
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(letters).toBeGreaterThan(1);
+
+  await page.locator("#board .next-piece").first().click();
+  await waitForBoardIdle(page);
+  expect(await page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe("");
+
+  for (let i = 1; i < letters; i++) {
+    await page.locator("#board .next-piece").first().click();
+    await waitForBoardIdle(page);
+  }
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe(word);
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
 });
 
 test("a matching letter from another word can be tapped", async ({ page }) => {

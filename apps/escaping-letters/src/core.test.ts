@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, type LevelState } from './core';
 
 test('one tile per letter, arrow tile only', () => {
   const l = createLevel('GATO', 3);
@@ -173,6 +173,27 @@ test('duplicate letters inside one word are interchangeable when the lane is cle
   expect(laterR.ok).toBe(true);
   expect(laterR.state.pieces.map(p => p.id).sort()).toEqual(['o', 'r1']);
   expect(wordLetterBagsMatch(laterR.state)).toBe(true);
+});
+
+test('completedWord is set only when the last letter of a word escapes', () => {
+  let state = createLevel('SOL', 4);
+  const first = state.pieces.find(p => p.order === 0) as NonNullable<(typeof state.pieces)[number]>;
+  const afterFirst = tap(state, first.id);
+  expect(afterFirst.ok).toBe(true);
+  expect(completedWord(state, afterFirst.state)).toBeNull();
+  state = afterFirst.state;
+  while (state.next < 2) {
+    const next = validNextPieces(state)[0] as NonNullable<(typeof state.pieces)[number]>;
+    const step = tap(state, next.id);
+    expect(step.ok).toBe(true);
+    if (step.state.next < 3) expect(completedWord(state, step.state)).toBeNull();
+    state = step.state;
+  }
+  const last = validNextPieces(state)[0] as NonNullable<(typeof state.pieces)[number]>;
+  const done = tap(state, last.id);
+  expect(done.ok).toBe(true);
+  expect(completedWord(state, done.state)?.word).toBe('SOL');
+  expect(done.state.done).toBe(true);
 });
 
 test('picking another word tile swaps colours and never leaves a word short', () => {

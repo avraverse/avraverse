@@ -1,6 +1,6 @@
 import './styles.css';
 import { formatDeployTime } from '@avraverse/platform/build-info';
-import { createPackLevel, packFor, currentWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, type LevelState, type Piece, type Dir } from './core';
+import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, type LevelState, type Piece, type Dir } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -202,19 +202,32 @@ async function playLetterClips(letters: string[]): Promise<void> {
     await new Promise(r => setTimeout(r, dur ? dur * 1000 + 180 : 120));
   }
 }
-async function playWordClip(word: string): Promise<void> {
+async function playWordClip(word: string, recordedOnly = false): Promise<number> {
   try {
-    unlockAudio(); if (!audioCtx) return;
+    unlockAudio(); if (!audioCtx) return 0;
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     const mod = lang === 'en' ? await import('./audio/words-en') : lang === 'it' ? await import('./audio/words-it') : lang === 'fr' ? await import('./audio/words-fr') : lang === 'de' ? await import('./audio/words-de') : lang === 'pt' ? await import('./audio/words-pt') : await import('./audio/words-es');
     const b64 = mod?.WORD_AUDIO[word.toUpperCase()];
-    if (!b64) { speak(word.toLowerCase(), { rate: 0.72 }); return; }
+    if (!b64) {
+      if (!recordedOnly) speak(word.toLowerCase(), { rate: 0.72 });
+      return 0;
+    }
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     const buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     src.connect(audioCtx.destination); src.start();
     diag(`${dlabel('recorded')} [${lang}]: ${word}`);
-  } catch {}
+    return buf.duration;
+  } catch { return 0; }
+}
+async function playCompletedWord(word: string, letterDur: number): Promise<void> {
+  document.documentElement.dataset.completedWord = word;
+  document.documentElement.dataset.wordClip = 'waiting-letter';
+  await new Promise(r => setTimeout(r, letterDur ? letterDur * 1000 + 180 : 280));
+  document.documentElement.dataset.wordClip = 'playing';
+  const wordDur = await playWordClip(word, true);
+  await new Promise(r => setTimeout(r, wordDur ? wordDur * 1000 + 80 : 0));
+  document.documentElement.dataset.wordClip = 'done';
 }
 const hasRecorded = (): boolean => ['es','en','it','fr','de','pt'].includes(lang);
 
@@ -283,15 +296,15 @@ function fallbackBeeps(): void {
   lastFallback = Date.now();
   [660, 880, 660].forEach((f, i) => { beep(f, .14, 'triangle', .16, i * .16); });
 }
-function speakLetter(letter: string, keepMsg = false): Promise<void> {
+function speakLetter(letter: string, keepMsg = false): Promise<number> {
   clipGen++;
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
   // Recorded clips for every language: heard even with 0 device voices,
   // no lang/voice mismatch (Italian was silent before v17).
-  if (hasRecorded()) return playLetterClip(letter).then(() => undefined);
+  if (hasRecorded()) return playLetterClip(letter);
   speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
-  return Promise.resolve();
+  return Promise.resolve(0);
 }
 
 function speakWord(): void {
@@ -350,6 +363,8 @@ function start(): void {
   const words = dict?.words?.length ? dict.words : undefined;
   state = createPackLevel(packFor(n, words), n + 1);
   wordHintCount = 0; revealedWord = false; hintPiece = null;
+  delete document.documentElement.dataset.completedWord;
+  delete document.documentElement.dataset.wordClip;
   closeRestartModal();
   render('');
 }
@@ -446,7 +461,8 @@ function runnerSvg(letter: string, dir: Dir): string {
 
 function onTap(piece: Piece): void {
   if (busy) return;
-  const audioStarted = speakLetter(piece.letter);
+  const letterAudio = speakLetter(piece.letter);
+  const audioStarted = letterAudio.then(() => undefined);
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
@@ -523,26 +539,30 @@ function onTap(piece: Piece): void {
     });
   });
   const prevWordStart = currentWord(state).start;
+  const finished = completedWord(state, r.state);
   state = r.state;
   hintPiece = null;
   if (state.done || currentWord(state).start !== prevWordStart) {
     wordHintCount = 0;
     revealedWord = false;
   }
-  setTimeout(() => {
+  const wordAudio = finished
+    ? letterAudio.then(dur => playCompletedWord(finished.word, dur)).then(() => { if (state.done) winSound(); })
+    : Promise.resolve();
+  const runDone = new Promise<void>(resolve => { setTimeout(resolve, 140 + travelMs); });
+  void Promise.all([runDone, wordAudio]).then(() => {
     if (state.done) {
       const s = score(state);
       stars += s;
       localStorage.setItem('el-stars', String(stars));
       $('ovPic').textContent = state.picture;
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
-      $('overlay').hidden = false; confetti(); winSound();
-      if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])).then(async () => { for (const w of state.words) await playWordClip(w.word); }); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
+      $('overlay').hidden = false; confetti();
     }
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
-  }, 140 + travelMs);
+  });
 }
 
 function confetti(): void {

@@ -339,3 +339,9 @@ export function currentWord(state: LevelState): PackWord {
   return [...state.words].reverse().find(w => state.next >= w.start && state.next < w.start + w.word.length)
     ?? (state.words[state.words.length - 1] as PackWord);
 }
+
+// After a successful tap, return the word that just became complete.
+export function completedWord(prev: LevelState, next: LevelState): PackWord | null {
+  if (next.next <= prev.next) return null;
+  return prev.words.find(w => prev.next < w.start + w.word.length && next.next >= w.start + w.word.length) ?? null;
+}
