@@ -6,7 +6,7 @@ const COLORS = ['#ffd166', '#8ecae6', '#ffb4a2', '#b7e4c7', '#ffc8dd', '#cdb4db'
 let n = +localStorage.getItem('el-level') || 0;
 let stars = +localStorage.getItem('el-stars') || 0;
 let lang = localStorage.getItem('el-lang') || 'es';
-let dict = null, state, hintStep = 0, hintPiece = null;
+let dict = null, state, hintStep = 0, hintPiece = null, busy = false;
 
 $('nick').value = localStorage.getItem('el-nick') || '';
 $('animal').value = localStorage.getItem('el-animal') || '🦊';
@@ -60,6 +60,7 @@ function render(msg = '') {
   $('picture').textContent = state.picture;
   $('slots').textContent = [...state.word].map((c, i) => i < state.next ? c : '_').join(' ');
   $('msg').textContent = msg;
+  $('progressBar').style.width = (state.next / state.word.length * 100) + '%';
   const board = $('board');
   board.innerHTML = '';
   board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
@@ -87,6 +88,7 @@ function render(msg = '') {
 }
 
 function onTap(piece) {
+  if (busy) return;
   speak(SOUNDS[piece.letter] || piece.letter);
   const r = tap(state, piece.id);
   if (!r.ok) {
@@ -99,9 +101,12 @@ function onTap(piece) {
     return;
   }
   // Slide the whole letter-path out along its escape direction, then remove.
+  busy = true;
+  if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
   document.querySelectorAll(`[data-piece="${piece.id}"]`).forEach(el => {
-    el.style.transform = `translate(${dx * 120}%, ${dy * 120}%)`;
+    el.classList.add('escaping');
+    el.style.transform = `translate(${dx * 650}%, ${dy * 650}%) scale(.85)`;
     el.style.opacity = '0';
   });
   state = r.state;
@@ -117,7 +122,8 @@ function onTap(piece) {
       speak(state.word.toLowerCase());
     }
     render(state.done ? '' : '¡Bien! ¿Cuál sigue?');
-  }, 260);
+    busy = false;
+  }, 400);
 }
 
 $('speak').onclick = () => speak(state.word.toLowerCase());
