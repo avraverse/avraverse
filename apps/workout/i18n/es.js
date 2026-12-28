@@ -34,6 +34,7 @@ window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {},
   "and": "y en",
   "Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!": "¿Preguntas, ideas o sugerencias? Déjanos un comentario en redes sociales o envíanos un correo. ¡Gracias de antemano!",
   "Avraverse on social media": "Avraverse en redes sociales",
+  "All links": "Todos los enlaces",
   "Version {version} · Last updated {when} (Spain time)": "Versión {version} · Última actualización: {when} (hora de España)",
 
   /* Customize */

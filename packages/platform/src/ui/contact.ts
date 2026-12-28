@@ -1,4 +1,4 @@
-import { contactEmail, socialLinks, withBrand } from "../brand";
+import { allLinksUrl, contactEmail, socialLinks, withBrand } from "../brand";
 import { t } from "../../i18n";
 import { askGateQuestion, passesGate } from "../parental-gate";
 
@@ -44,7 +44,13 @@ const renderLinks = (app: string): HTMLElement[] => {
       return item;
     }),
   );
-  return [invite, email, social];
+
+  const allLinks = document.createElement("a");
+  allLinks.className = "contact__all-links";
+  allLinks.href = allLinksUrl;
+  allLinks.textContent = t("contact.allLinks");
+
+  return [invite, email, social, allLinks];
 };
 
 /**

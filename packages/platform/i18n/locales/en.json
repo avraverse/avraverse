@@ -39,7 +39,20 @@
     "gateWrong": "That's not it. Here is another one.",
     "invite": "Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!",
     "emailSubject": "{app} feedback",
-    "social": "{brandName} on social media"
+    "social": "{brandName} on social media",
+    "allLinks": "All links"
+  },
+  "links": {
+    "title": "All links",
+    "pageTitle": "All links · {brandName}",
+    "description": "Apps, social profiles and other links from {brandName}.",
+    "homeAbout": "The home for every Avraverse app.",
+    "apps": "Apps",
+    "social": "Social",
+    "more": "More",
+    "tip": "Buy us a coffee",
+    "aiLoungeProfile": "AI Lounge profile",
+    "aiLoungeInvite": "AI Lounge invite link"
   },
   "buildInfo": {
     "version": "Version {version} · Last updated {when} (Spain time)"

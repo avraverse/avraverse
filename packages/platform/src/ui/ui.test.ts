@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../i18n";
-import { contactEmail, socialLinks } from "../brand";
+import { allLinksUrl, contactEmail, socialLinks } from "../brand";
 import { renderBuildInfo, renderContact, renderLanguageChoice } from "./index";
 import css from "./parts.css?raw";
 import theme from "./theme.css?raw";
@@ -48,7 +48,9 @@ describe("contact and feedback", () => {
     expect(links).toEqual([
       `mailto:${contactEmail}?subject=Avra%20My%20Day%20feedback`,
       ...socialLinks.map((link) => link.url),
+      allLinksUrl,
     ]);
+    expect(section.textContent).toContain("All links");
     expect(section.textContent).toContain("Thank you in advance!");
   });
 });

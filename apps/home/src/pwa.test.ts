@@ -1,7 +1,9 @@
 import { brand } from "@avraverse/platform/brand";
 import { describe, expect, it } from "vitest";
 import html from "../index.html?raw";
+import linksHtml from "../links/index.html?raw";
 import headers from "../public/_headers?raw";
+import redirects from "../public/_redirects?raw";
 import manifestText from "../public/manifest.webmanifest?raw";
 import worker from "../public/sw.js?raw";
 import { apps } from "./apps";
@@ -97,13 +99,25 @@ describe("Avraverse PWA", () => {
   });
 
   it("registers a lightweight offline worker and keeps install files fresh", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v1"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v2"');
     expect(worker).toContain("/manifest.webmanifest");
+    expect(worker).toContain("/links/index.html");
     expect(worker).toContain("networkFirst");
     for (const { icon } of apps) expect(worker).toContain(`"${icon}"`);
     expect(headers).toContain("/sw.js");
     expect(headers).toContain("Cache-Control: no-cache");
     expect(headers).toContain("/manifest.webmanifest");
     expect(main).toContain('navigator.serviceWorker.register("/sw.js")');
+  });
+
+  it("serves the links page at /links, with its own title and meta tags", () => {
+    expect(linksHtml).toContain("<title>All links · Avraverse</title>");
+    expect(linksHtml).toContain('name="description"');
+    expect(linksHtml).toContain('rel="canonical" href="https://avraverse.app/links"');
+    expect(linksHtml).toContain('property="og:url" content="https://avraverse.app/links"');
+    expect(linksHtml).toContain('src="/src/links-main.ts"');
+    expect(redirects).toContain("/links /links/index.html 200");
+    expect(redirects).toContain("/links/ /links/index.html 200");
+    expect(main).toContain('path === "/links"');
   });
 });
