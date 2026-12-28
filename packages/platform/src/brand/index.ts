@@ -18,6 +18,7 @@ export const appNames = {
 export const appUrls = {
   myDay: "https://avraverse-myday.pages.dev/",
   workout: "https://workout.avraverse.app/",
+  escapingLetters: "https://escaping-letters.avraverse.app/",
 } as const;
 
 export const withBrand = (text: string): string =>

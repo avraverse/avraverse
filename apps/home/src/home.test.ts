@@ -34,7 +34,7 @@ describe("home screen", () => {
   it("opens the apps that are online", () => {
     const home = renderHome(apps);
     const links = [...home.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual([appUrls.myDay, appUrls.workout]);
+    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters]);
     expect(card(home, "Avra My Day").textContent).not.toContain("Not ready yet");
   });
 

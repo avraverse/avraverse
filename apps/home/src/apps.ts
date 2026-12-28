@@ -33,6 +33,7 @@ export const apps: readonly AppEntry[] = [
     name: () => appNames.escapingLetters,
     about: () => t("home.apps.escapingLetters.about"),
     icon: "/app-icons/escaping-letters.png",
+    url: appUrls.escapingLetters,
   },
   {
     id: "exam-practice",
