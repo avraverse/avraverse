@@ -68,7 +68,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cell[data-sides*="b"]{border-bottom-left-radius:5px;border-bottom-right-radius:5px}
 .cell.next-piece{filter:saturate(1.3) brightness(1.06)}
 .cell.hint{outline:5px solid var(--gold);outline-offset:-5px;animation:hintPulse .65s ease-in-out infinite alternate;z-index:2;filter:brightness(1.18) saturate(1.4)}
-.cell.escaping{z-index:3;pointer-events:none;filter:brightness(1.15)}
+.cell.escaping{z-index:3;pointer-events:none;filter:brightness(1.15);transition:transform .55s cubic-bezier(.45,-.05,.65,1),opacity .55s ease}
+.escape-trail{position:absolute;z-index:0;pointer-events:none;border-radius:18px;
+ background:linear-gradient(90deg,#ffd16688,#ff9e0044);animation:trailFade .6s ease-out forwards}
+@keyframes trailFade{from{opacity:1}to{opacity:0}}
 .cell.shake{animation:shake .35s}
 @keyframes shake{20%{transform:translateX(-5px) rotate(-2deg)}60%{transform:translateX(5px) rotate(2deg)}}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}

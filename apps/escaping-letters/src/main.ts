@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v15';
+const APP_VERSION = 'v16';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -139,14 +139,15 @@ if ('speechSynthesis' in window) {
   void ensureVoices(3000);
 }
 const clipCache = new Map<string, AudioBuffer>();
-async function playLetterClip(letter: string, useLang = lang): Promise<boolean> {
+let clipGen = 0;
+async function playLetterClip(letter: string, useLang = lang): Promise<number> {
   try {
     unlockAudio();
-    if (!audioCtx) return false;
+    if (!audioCtx) return 0;
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     const { LETTER_AUDIO } = await import('./letter-audio');
     const b64 = LETTER_AUDIO[useLang]?.[letter.toUpperCase()];
-    if (!b64) return false;
+    if (!b64) return 0;
     const key = `${useLang}:${letter.toUpperCase()}`;
     let buf = clipCache.get(key);
     if (!buf) {
@@ -157,13 +158,15 @@ async function playLetterClip(letter: string, useLang = lang): Promise<boolean> 
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     src.connect(audioCtx.destination); src.start();
     diag(`${dlabel('recorded')} [${useLang}]: ${letter}`);
-    return true;
-  } catch { return false; }
+    return buf.duration;
+  } catch { return 0; }
 }
 async function playLetterClips(letters: string[]): Promise<void> {
+  const gen = ++clipGen; // a new sequence (or a tap) cancels the old one
   for (const letter of letters) {
-    const ok = await playLetterClip(letter);
-    await new Promise(r => setTimeout(r, ok ? 620 : 120));
+    if (gen !== clipGen) return;
+    const dur = await playLetterClip(letter);
+    await new Promise(r => setTimeout(r, dur ? dur * 1000 + 180 : 120));
   }
 }
 const hasRecorded = (): boolean => lang === 'es' || lang === 'en';
@@ -234,6 +237,7 @@ function fallbackBeeps(): void {
   [660, 880, 660].forEach((f, i) => { beep(f, .14, 'triangle', .16, i * .16); });
 }
 function speakLetter(letter: string, keepMsg = false): void {
+  clipGen++;
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
   // Recorded clips for es/en: heard even with 0 device voices, no lang/voice
@@ -243,26 +247,28 @@ function speakLetter(letter: string, keepMsg = false): void {
 }
 
 function speakWord(): void {
-  const spelled = spelledWord(currentWord(state).word, lang);
-  // No beep here: it masked the first letter name. Word, then each letter
-  // name as its own utterance, then the word again.
-  $('msg').textContent = `🔊 ${currentWord(state).word} — ${spelled.join(', ')}`;
+  // ONLY the current word (the highlighted group), captured once so a tap
+  // during the async voice check cannot change what is read. Never the
+  // whole pack: Fabio heard Listen reading every word on the board.
+  const word = currentWord(state).word;
+  const spelled = spelledWord(word, lang);
+  $('msg').textContent = `🔊 ${word} — ${spelled.join(', ')}`;
   void ensureVoices().then(voices => {
     const base = (dict?.speech || 'es-ES').split('-')[0]?.toLowerCase();
     const matching = voices.some(v => v.lang?.toLowerCase().startsWith(base as string));
     if (matching) {
-      speakQueue([`${currentWord(state).word.toLowerCase()}.`, ...spelled.map(n => `${n}.`), `${currentWord(state).word.toLowerCase()}.`],
+      speakQueue([`${word.toLowerCase()}.`, ...spelled.map(n => `${n}.`), `${word.toLowerCase()}.`],
         { rate: 0.7, pauseMs: 320 });
     } else if (hasRecorded()) {
       diag(dlabel('noVoice'));
-      void playLetterClips([...currentWord(state).word]);
+      void playLetterClips([...word]);
     } else {
-      speakQueue([`${currentWord(state).word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
+      speakQueue([`${word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
     }
   });
-  // Karaoke: light each slot in turn, works even if TTS is silent.
-  [...document.querySelectorAll('.slot')].forEach((el, i) => {
-    setTimeout(() => { el.classList.add('karaoke'); setTimeout(() => el.classList.remove('karaoke'), 520); }, 900 + i * 760);
+  // Karaoke: light only the current word's slots, in turn.
+  document.querySelectorAll('.word-group.active-word .slot').forEach((el, i) => {
+    setTimeout(() => { el.classList.add('karaoke'); setTimeout(() => el.classList.remove('karaoke'), 520); }, 300 + i * 760);
   });
 }
 
@@ -321,6 +327,7 @@ function render(msg = ''): void {
       if (piece) {
         const [c1,c2]=COLORS[piece.wordIndex % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
         cell.classList.add('head');
+        cell.dataset.piece = piece.id;
         cell.classList.toggle('hint', hintPiece === piece.id);
         cell.classList.toggle('next-piece', piece.order === state.next);
         cell.setAttribute('aria-label', `${piece.letter}, ${piece.order + 1}, ${piece.dir}`);
@@ -351,9 +358,22 @@ function onTap(piece: Piece): void {
   if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
   document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
+    // Trail along the escape lane, then the tile slides off the board.
+    const board = $('board');
+    const trail = document.createElement('div');
+    trail.className = 'escape-trail';
+    const w = el.offsetWidth, h = el.offsetHeight;
+    trail.style.left = `${dx < 0 ? 0 : el.offsetLeft}px`;
+    trail.style.top = `${dy < 0 ? 0 : el.offsetTop}px`;
+    trail.style.width = `${dx !== 0 ? (dx > 0 ? board.clientWidth - el.offsetLeft : el.offsetLeft + w) : w}px`;
+    trail.style.height = `${dy !== 0 ? (dy > 0 ? board.clientHeight - el.offsetTop : el.offsetTop + h) : h}px`;
+    board.append(trail);
+    setTimeout(() => trail.remove(), 600);
     el.classList.add('escaping');
-    el.style.transform = `translate(${dx * 650}%, ${dy * 650}%) scale(.85)`;
-    el.style.opacity = '0';
+    requestAnimationFrame(() => {
+      el.style.transform = `translate(${dx * 720}%, ${dy * 720}%) rotate(${dx * 14}deg) scale(.8)`;
+      el.style.opacity = '0';
+    });
   });
   state = r.state;
   hintPiece = null;
@@ -370,7 +390,7 @@ function onTap(piece: Piece): void {
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()}${lang === 'en' ? ' Which one is next?' : ' ¿Cuál sigue?'}`);
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
-  }, 400);
+  }, 580);
 }
 
 function confetti(): void {
