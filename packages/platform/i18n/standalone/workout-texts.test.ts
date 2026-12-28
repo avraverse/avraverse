@@ -17,7 +17,7 @@ const markup = body.slice(0, body.indexOf("<script"));
 const plain = (text: string) => text.replaceAll("&amp;", "&").replace(/\s+/g, " ").trim();
 
 /** The same in every language: names, numbers and symbols. */
-const SAME = /^(?:YouTube|Instagram|TikTok|Facebook|X|Threads|Bluesky|WhatsApp|GitHub|hello\.avraverse@gmail\.com|[^\p{L}]*|30 min · 315)$/u;
+const SAME = /^(?:YouTube|Instagram|TikTok|Facebook|X|Threads|Bluesky|WhatsApp|GitHub|AI Lounge|hello\.avraverse@gmail\.com|[^\p{L}]*|30 min · 315)$/u;
 
 const needed = [
   // Written in the HTML

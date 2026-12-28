@@ -11,11 +11,23 @@ describe("contact links", () => {
     expect(footer).toContain(`mailto:${contactEmail}`);
     expect(footer).toContain("All links");
     for (const link of socialLinks) expect(footer).toContain(link.icon);
+    expect(footer).toMatch(/href="https:\/\/lounge\.ai\/@fgiaquintaruiz"[\s\S]*?fill-rule="evenodd"/);
   });
 
   it("include All links in Avraverse Escaping Letters, next to the social icons", () => {
     const footer = escapingLettersHtml.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
     expect(footer).toContain(`href="${allLinksUrl}"`);
     expect(footer).toContain("All links");
+  });
+
+  it("include the AI Lounge profile in Avraverse Escaping Letters", () => {
+    const lounge = socialLinks.find((link) => link.id === "ai-lounge");
+    expect(lounge?.url).toBe("https://lounge.ai/@fgiaquintaruiz");
+    const footer = escapingLettersHtml.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
+    expect(footer).toContain(`href="${lounge?.url}"`);
+    expect(footer).toContain('aria-label="AI Lounge"');
+    expect(footer).toContain('rel="noopener noreferrer"');
+    if (lounge) expect(footer).toContain(lounge.icon);
+    expect(footer).toMatch(/href="https:\/\/lounge\.ai\/@fgiaquintaruiz"[\s\S]*?fill-rule="evenodd"/);
   });
 });
