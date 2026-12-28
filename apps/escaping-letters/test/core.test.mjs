@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { createLevel, canEscape, tap, hint, score, bends } from '../js/core.js';
+import { createLevel, canEscape, tap, hint, score, bends, SOUNDS, spokenLetter, spelledWord } from '../js/core.js';
 
 test('letters are short bending arrow paths, clear not crowded', () => {
   const l = createLevel('GATO', 3);
@@ -67,4 +67,15 @@ test('hint ladder lane sound outline', () => {
 test('private stars score', () => {
   assert.equal(score({ hints: 0, mistakes: 0 }), 3);
   assert.equal(score({ hints: 2, mistakes: 1 }), 1);
+});
+
+test('every letter has a full spoken phrase, L is ele repeated', () => {
+  for (const letter of 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ') {
+    assert.ok(SOUNDS[letter], `name for ${letter}`);
+    const phrase = spokenLetter(letter);
+    assert.ok(phrase.includes(SOUNDS[letter]), phrase);
+    assert.ok(phrase.length > SOUNDS[letter].length + 8, 'phrase, not lone short name: ' + phrase);
+  }
+  assert.equal(spokenLetter('L'), '¡ele! La letra ele.');
+  assert.deepEqual(spelledWord('LIBRO'), ['ele', 'i', 'be', 'erre', 'o']);
 });

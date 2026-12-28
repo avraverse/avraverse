@@ -1,4 +1,4 @@
-import { createLevel, canEscape, tap, hint, score, levelFor, SOUNDS, DIRS } from './core.js';
+import { createLevel, canEscape, tap, hint, score, levelFor, SOUNDS, DIRS, spokenLetter, spelledWord } from './core.js';
 
 const $ = id => document.getElementById(id);
 const ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -43,38 +43,55 @@ if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => speechS
 // utterance silently. Only cancel when actually speaking, then wait a beat,
 // resume() (Chrome pauses synthesis), pick a matching voice, and always
 // show the spoken text visually as fallback.
-function speak(text, { visual = '' } = {}) {
+let speakGen = 0;
+function speak(text, { visual = '', rate = 0.72 } = {}) {
+  return speakQueue([text], { visual, rate });
+}
+// Speak a queue of short utterances one at a time, with a real pause between
+// them. One long utterance ("libro. ele, i, be...") lets Android TTS clip the
+// first letter name after the period; separate utterances cannot be clipped
+// that way, and each letter gets its own slow, clear delivery.
+function speakQueue(texts, { visual = '', rate = 0.72, pauseMs = 260 } = {}) {
   const btn = $('speak');
   if (visual) $('msg').textContent = visual;
   if (!('speechSynthesis' in window)) {
     if (visual) $('msg').textContent = visual + ' (sin voz en este navegador)';
     return false;
   }
-  const say = () => {
-    const u = new SpeechSynthesisUtterance(text);
+  const gen = ++speakGen;
+  const sayAt = i => {
+    if (gen !== speakGen || i >= texts.length) { btn?.classList.remove('speaking'); return; }
+    const u = new SpeechSynthesisUtterance(texts[i]);
     u.lang = dict?.speech || 'es-ES';
     const v = pickVoice(u.lang); if (v) u.voice = v;
-    u.rate = 0.82; u.pitch = 1.05; u.volume = 1;
+    u.rate = rate; u.pitch = 1.05; u.volume = 1;
     u.onstart = () => btn?.classList.add('speaking');
-    u.onend = u.onerror = () => btn?.classList.remove('speaking');
+    u.onend = u.onerror = () => setTimeout(() => sayAt(i + 1), pauseMs);
     speechSynthesis.resume();
     speechSynthesis.speak(u);
   };
+  const begin = () => setTimeout(() => sayAt(0), 120);
   if (speechSynthesis.speaking || speechSynthesis.pending) {
     speechSynthesis.cancel();
-    setTimeout(say, 90);
-  } else say();
+    setTimeout(begin, 120);
+  } else begin();
   return true;
 }
 
+function speakLetter(letter) {
+  const name = SOUNDS[letter] || letter.toLowerCase();
+  speak(spokenLetter(letter), { visual: `🔊 ${letter} — ${name}`, rate: 0.68 });
+}
+
 function speakWord() {
-  beep(740, .07, 'triangle', .08);
-  const spelled = [...state.word].map(c => SOUNDS[c] || c).join(', ');
-  speak(state.word.toLowerCase() + '. ' + spelled + '. ' + state.word.toLowerCase(),
-    { visual: `🔊 ${state.word} — ${spelled}` });
+  const spelled = spelledWord(state.word);
+  // No beep here: it masked the first letter name. Word, then each letter
+  // name as its own utterance, then the word again.
+  speakQueue([state.word.toLowerCase() + '.', ...spelled.map(n => n + '.'), state.word.toLowerCase() + '.'],
+    { visual: `🔊 ${state.word} — ${spelled.join(', ')}`, rate: 0.7, pauseMs: 320 });
   // Karaoke: light each slot in turn, works even if TTS is silent.
   [...document.querySelectorAll('.slot')].forEach((el, i) => {
-    setTimeout(() => { el.classList.add('karaoke'); setTimeout(() => el.classList.remove('karaoke'), 420); }, 350 + i * 430);
+    setTimeout(() => { el.classList.add('karaoke'); setTimeout(() => el.classList.remove('karaoke'), 520); }, 900 + i * 760);
   });
 }
 
@@ -153,7 +170,7 @@ function render(msg = '') {
 
 function onTap(piece) {
   if (busy) return;
-  speak(SOUNDS[piece.letter] || piece.letter);
+  speakLetter(piece.letter);
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
@@ -166,7 +183,7 @@ function onTap(piece) {
     return;
   }
   // Slide the whole letter-path out along its escape direction, then remove.
-  busy = true; streak++; popSound();
+  busy = true; streak++; setTimeout(popSound, 650);
   if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
   document.querySelectorAll(`[data-piece="${piece.id}"]`).forEach(el => {
@@ -186,7 +203,7 @@ function onTap(piece) {
       $('overlay').hidden = false; confetti(); winSound();
       speak(state.word.toLowerCase());
     }
-    render(state.done ? '' : PRAISE[(streak - 1) % PRAISE.length] + ' ¿Cuál sigue?');
+    render(state.done ? '' : `🔊 ${piece.letter} — ${SOUNDS[piece.letter] || piece.letter} · ` + PRAISE[(streak - 1) % PRAISE.length] + ' ¿Cuál sigue?');
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
   }, 400);
@@ -207,7 +224,7 @@ $('hint').onclick = () => {
   state.hints++;
   hintPiece = h.pieceId;
   render(`${h.message}: ${h.letter} (${h.sound}) ${ARROW[h.dir] || ''}`);
-  speak(h.sound);
+  speak(spokenLetter(h.letter), { rate: 0.68 });
 };
 $('restart').onclick = start;
 $('next').onclick = () => {
