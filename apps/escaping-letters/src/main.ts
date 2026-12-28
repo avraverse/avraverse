@@ -1,4 +1,5 @@
 import './styles.css';
+import { formatDeployTime } from '@avraverse/platform/build-info';
 import { createLevel, tap, hint, score, levelFor, DIRS, spokenLetter, spelledWord, letterName, type LevelState, type Piece, type Dir } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
@@ -11,7 +12,9 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v13 · 2026-12-28';
+const APP_VERSION = 'v14';
+const versionStamp = (): string =>
+  `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 const COLORS = [['#ffd166','#ff9e00'],['#8ecae6','#4361ee'],['#ffb4a2','#ef476f'],['#b7e4c7','#06d6a0'],['#ffc8dd','#ff5d8f'],['#cdb4db','#7c3aed'],['#a2d2ff','#00b4d8'],['#f1c0e8','#b5179e']];
 let n = +(localStorage.getItem('el-level') ?? 0) || 0;
@@ -33,6 +36,27 @@ $<HTMLInputElement>('nick').value = localStorage.getItem('el-nick') || '';
 $<HTMLSelectElement>('animal').value = localStorage.getItem('el-animal') || '🦊';
 $<HTMLSelectElement>('lang').value = lang;
 
+
+// Diagnostic + PIN labels in every app language (were Spanish-only).
+const DIAG: Record<string, Record<string, string>> = {
+  es: { mode:'Modo', installed:'app instalada', browser:'navegador', voice:'Voz (speechSynthesis)', yes:'sí', voices:'Voces totales', inLang:'en este idioma', audio:'AudioContext', notCreated:'sin crear (toca un botón)', sw:'Service worker', active:'activo', noControl:'sin control (recarga)', started:'voz empezó', ended:'voz terminó', error:'voz ERROR', noStart:'voz NO arrancó', recorded:'audio grabado', test:'prueba: pitidos + letra grabada', noVoice:'sin voz en este navegador, uso audio grabado' },
+  en: { mode:'Mode', installed:'installed app', browser:'browser', voice:'Voice (speechSynthesis)', yes:'yes', voices:'Total voices', inLang:'in this language', audio:'AudioContext', notCreated:'not created (tap a button)', sw:'Service worker', active:'active', noControl:'not controlling (reload)', started:'voice started', ended:'voice ended', error:'voice ERROR', noStart:'voice did NOT start', recorded:'recorded audio', test:'test: beeps + recorded letter', noVoice:'no voice in this browser, using recorded audio' },
+  it: { mode:'Modalità', installed:'app installata', browser:'browser', voice:'Voce (speechSynthesis)', yes:'sì', voices:'Voci totali', inLang:'in questa lingua', audio:'AudioContext', notCreated:'non creato (tocca un pulsante)', sw:'Service worker', active:'attivo', noControl:'senza controllo (ricarica)', started:'voce iniziata', ended:'voce finita', error:'voce ERRORE', noStart:'voce NON iniziata', recorded:'audio registrato', test:'prova: bip + lettera registrata', noVoice:'nessuna voce in questo browser, uso audio registrato' },
+  fr: { mode:'Mode', installed:'app installée', browser:'navigateur', voice:'Voix (speechSynthesis)', yes:'oui', voices:'Voix totales', inLang:'dans cette langue', audio:'AudioContext', notCreated:'non créé (touche un bouton)', sw:'Service worker', active:'actif', noControl:'sans contrôle (recharge)', started:'voix commencée', ended:'voix terminée', error:'voix ERREUR', noStart:'voix NON commencée', recorded:'audio enregistré', test:'test : bips + lettre enregistrée', noVoice:'aucune voix dans ce navigateur, audio enregistré' },
+  de: { mode:'Modus', installed:'installierte App', browser:'Browser', voice:'Stimme (speechSynthesis)', yes:'ja', voices:'Stimmen gesamt', inLang:'in dieser Sprache', audio:'AudioContext', notCreated:'nicht erstellt (Button tippen)', sw:'Service worker', active:'aktiv', noControl:'ohne Kontrolle (neu laden)', started:'Stimme gestartet', ended:'Stimme beendet', error:'Stimme FEHLER', noStart:'Stimme NICHT gestartet', recorded:'aufgenommenes Audio', test:'Test: Pieptöne + aufgenommener Buchstabe', noVoice:'keine Stimme in diesem Browser, aufgenommenes Audio' },
+  pt: { mode:'Modo', installed:'app instalada', browser:'navegador', voice:'Voz (speechSynthesis)', yes:'sim', voices:'Vozes totais', inLang:'neste idioma', audio:'AudioContext', notCreated:'não criado (toque num botão)', sw:'Service worker', active:'ativo', noControl:'sem controle (recarregue)', started:'voz começou', ended:'voz terminou', error:'voz ERRO', noStart:'voz NÃO começou', recorded:'áudio gravado', test:'teste: bips + letra gravada', noVoice:'sem voz neste navegador, usando áudio gravado' },
+};
+const dlabel = (k: string): string => (DIAG[lang] ?? DIAG.en)?.[k] ?? k;
+const PIN_T: Record<string, Record<string, string>> = {
+  es: { title:'Zona de padres', explain:'Sin cuenta y sin nube: el PIN vive solo en este dispositivo (guardado con hash, nunca se envía). Sirve para que los peques no entren a los ajustes. Si lo olvidas, borra los datos del sitio en el navegador y crea uno nuevo.', create:'Crea un PIN de 4 dígitos', enter:'Escribe tu PIN', confirm:'Repite el PIN', save:'Guardar PIN', unlock:'Entrar', cancel:'Cancelar', change:'Cambiar PIN', reset:'Borrar PIN', close:'Cerrar', wrong:'PIN no válido', mismatch:'Los PIN no coinciden', digits:'4 dígitos', unlocked:'Zona de padres abierta', newPin:'PIN nuevo de 4 dígitos' },
+  en: { title:'Parents area', explain:'No account and no cloud: the PIN lives only on this device (stored hashed, never sent anywhere). It keeps little hands out of the settings. If you forget it, clear this site\u2019s data in the browser and create a new one.', create:'Create a 4-digit PIN', enter:'Enter your PIN', confirm:'Repeat the PIN', save:'Save PIN', unlock:'Unlock', cancel:'Cancel', change:'Change PIN', reset:'Remove PIN', close:'Close', wrong:'Wrong PIN', mismatch:'PINs do not match', digits:'4 digits', unlocked:'Parents area unlocked', newPin:'New 4-digit PIN' },
+  it: { title:'Area genitori', explain:'Nessun account e nessun cloud: il PIN vive solo su questo dispositivo (salvato con hash, mai inviato). Tiene i piccoli fuori dalle impostazioni. Se lo dimentichi, cancella i dati del sito nel browser e creane uno nuovo.', create:'Crea un PIN di 4 cifre', enter:'Scrivi il PIN', confirm:'Ripeti il PIN', save:'Salva PIN', unlock:'Entra', cancel:'Annulla', change:'Cambia PIN', reset:'Elimina PIN', close:'Chiudi', wrong:'PIN non valido', mismatch:'I PIN non coincidono', digits:'4 cifre', unlocked:'Area genitori aperta', newPin:'Nuovo PIN di 4 cifre' },
+  fr: { title:'Espace parents', explain:'Pas de compte et pas de cloud : le PIN vit uniquement sur cet appareil (stocké haché, jamais envoyé). Il garde les petites mains hors des réglages. Si tu l\u2019oublies, efface les données du site dans le navigateur et crées-en un nouveau.', create:'Crée un PIN de 4 chiffres', enter:'Écris ton PIN', confirm:'Répète le PIN', save:'Enregistrer le PIN', unlock:'Entrer', cancel:'Annuler', change:'Changer le PIN', reset:'Supprimer le PIN', close:'Fermer', wrong:'PIN invalide', mismatch:'Les PIN ne correspondent pas', digits:'4 chiffres', unlocked:'Espace parents ouvert', newPin:'Nouveau PIN de 4 chiffres' },
+  de: { title:'Elternbereich', explain:'Kein Konto und keine Cloud: Die PIN lebt nur auf diesem Gerät (gehasht gespeichert, wird nie gesendet). Sie hält kleine Hände von den Einstellungen fern. Wenn du sie vergisst, lösche die Websitedaten im Browser und erstelle eine neue.', create:'Erstelle eine 4-stellige PIN', enter:'PIN eingeben', confirm:'PIN wiederholen', save:'PIN speichern', unlock:'Öffnen', cancel:'Abbrechen', change:'PIN ändern', reset:'PIN löschen', close:'Schließen', wrong:'Falsche PIN', mismatch:'PINs stimmen nicht überein', digits:'4 Ziffern', unlocked:'Elternbereich offen', newPin:'Neue 4-stellige PIN' },
+  pt: { title:'Área dos pais', explain:'Sem conta e sem nuvem: o PIN vive só neste dispositivo (guardado com hash, nunca é enviado). Mantém as mãozinhas fora das definições. Se o esquecer, apague os dados do site no navegador e crie um novo.', create:'Crie um PIN de 4 dígitos', enter:'Escreva o PIN', confirm:'Repita o PIN', save:'Guardar PIN', unlock:'Entrar', cancel:'Cancelar', change:'Mudar PIN', reset:'Apagar PIN', close:'Fechar', wrong:'PIN inválido', mismatch:'Os PIN não coincidem', digits:'4 dígitos', unlocked:'Área dos pais aberta', newPin:'Novo PIN de 4 dígitos' },
+};
+const pinT = (k: string): string => (PIN_T[lang] ?? PIN_T.en)?.[k] ?? k;
+
 // --- Sound: speech + tiny WebAudio pops (no assets) ---
 let audioCtx: AudioContext | null = null;
 const diagLog: string[] = [];
@@ -43,16 +67,17 @@ function diag(line: string): void {
 }
 function diagLines(): string {
   const voices = ('speechSynthesis' in window) ? (speechSynthesis.getVoices() || []) : [];
-  const es = voices.filter(v => v.lang?.toLowerCase().startsWith('es'));
+  const base = (dict?.speech || 'es-ES').split('-')[0]?.toLowerCase();
+  const inLang = voices.filter(v => v.lang?.toLowerCase().startsWith(base as string));
   const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone;
   return [
-    `Avraverse Escaping Letters ${APP_VERSION}`,
-    `Modo: ${standalone ? 'app instalada' : 'navegador'}`,
-    `Voz (speechSynthesis): ${'speechSynthesis' in window ? 'sí' : 'NO'}`,
-    'Voces totales: ' + voices.length + ' · en español: ' + es.length +
-      (es.length ? ` (${es.map(v => `${v.name} ${v.lang}`).join(', ')})` : ''),
-    `AudioContext: ${audioCtx ? audioCtx.state : 'sin crear (toca un botón)'}`,
-    `Service worker: ${navigator.serviceWorker?.controller ? 'activo' : 'sin control (recarga)'}`,
+    versionStamp(),
+    `${dlabel('mode')}: ${standalone ? dlabel('installed') : dlabel('browser')}`,
+    `${dlabel('voice')}: ${'speechSynthesis' in window ? dlabel('yes') : 'NO'}`,
+    `${dlabel('voices')}: ${voices.length} · ${dlabel('inLang')}: ${inLang.length}` +
+      (inLang.length ? ` (${inLang.map(v => `${v.name} ${v.lang}`).join(', ')})` : ''),
+    `${dlabel('audio')}: ${audioCtx ? audioCtx.state : dlabel('notCreated')}`,
+    `${dlabel('sw')}: ${navigator.serviceWorker?.controller ? dlabel('active') : dlabel('noControl')}`,
     ...diagLog.slice(-8),
   ].join('\n');
 }
@@ -92,7 +117,56 @@ function pickVoice(langTag: string): SpeechSynthesisVoice | null {
   return match.find(v => v.lang?.toLowerCase() === langTag.toLowerCase() && v.localService)
     || match.find(v => v.localService) || match[0] || null;
 }
-if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+let voicesReady: Promise<SpeechSynthesisVoice[]> | null = null;
+// Voices often arrive late (voiceschanged) or never (0 voices on Fabio's
+// phone). Wait for them with a timeout, retry getVoices, then fall back to
+// recorded letter clips instead of silence.
+function ensureVoices(timeoutMs = 1200): Promise<SpeechSynthesisVoice[]> {
+  if (!('speechSynthesis' in window)) return Promise.resolve([]);
+  const now = speechSynthesis.getVoices() || [];
+  if (now.length) return Promise.resolve(now);
+  voicesReady ??= new Promise(resolve => {
+    const done = (): void => resolve(speechSynthesis.getVoices() || []);
+    speechSynthesis.addEventListener('voiceschanged', done, { once: true });
+    setTimeout(done, timeoutMs);
+  });
+  return voicesReady.then(v => { if (!v.length) voicesReady = null; return v; });
+}
+if ('speechSynthesis' in window) {
+  speechSynthesis.addEventListener('voiceschanged', () => {
+    diag(`${dlabel('voices')}: ${(speechSynthesis.getVoices() || []).length}`);
+  });
+  void ensureVoices(3000);
+}
+const clipCache = new Map<string, AudioBuffer>();
+async function playLetterClip(letter: string, useLang = lang): Promise<boolean> {
+  try {
+    unlockAudio();
+    if (!audioCtx) return false;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    const { LETTER_AUDIO } = await import('./letter-audio');
+    const b64 = LETTER_AUDIO[useLang]?.[letter.toUpperCase()];
+    if (!b64) return false;
+    const key = `${useLang}:${letter.toUpperCase()}`;
+    let buf = clipCache.get(key);
+    if (!buf) {
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
+      clipCache.set(key, buf);
+    }
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    src.connect(audioCtx.destination); src.start();
+    diag(`${dlabel('recorded')}: ${letter}`);
+    return true;
+  } catch { return false; }
+}
+async function playLetterClips(letters: string[]): Promise<void> {
+  for (const letter of letters) {
+    const ok = await playLetterClip(letter);
+    await new Promise(r => setTimeout(r, ok ? 620 : 120));
+  }
+}
+const hasRecorded = (): boolean => lang === 'es' || lang === 'en';
 
 // Android Chrome bug: cancel() immediately before speak() can swallow the
 // utterance silently. Only cancel when actually speaking, then wait a beat,
@@ -110,7 +184,7 @@ function speakQueue(texts: string[], { visual = '', rate = 0.72, pauseMs = 260 }
   const btn = $('speak');
   if (visual) $('msg').textContent = visual;
   if (!('speechSynthesis' in window)) {
-    if (visual) $('msg').textContent = `${visual} (sin voz en este navegador)`;
+    if (visual) $('msg').textContent = `${visual} (${dlabel('noVoice')})`;
     return false;
   }
   const gen = ++speakGen;
@@ -121,10 +195,10 @@ function speakQueue(texts: string[], { visual = '', rate = 0.72, pauseMs = 260 }
     const v = pickVoice(u.lang); if (v) u.voice = v;
     u.rate = rate; u.pitch = 1.05; u.volume = 1;
     let started = false;
-    u.onstart = () => { started = true; btn?.classList.add('speaking'); diag(`voz empezó: ${texts[i]}`); };
-    u.onend = () => { diag(`voz terminó: ${texts[i]}`); setTimeout(() => sayAt(i + 1), pauseMs); };
+    u.onstart = () => { started = true; btn?.classList.add('speaking'); diag(`${dlabel('started')}: ${texts[i]}`); };
+    u.onend = () => { diag(`${dlabel('ended')}: ${texts[i]}`); setTimeout(() => sayAt(i + 1), pauseMs); };
     u.onerror = e => {
-      diag(`voz ERROR ${e.error || ''}: ${texts[i]}`);
+      diag(`${dlabel('error')} ${e.error || ''}: ${texts[i]}`);
       if (!started) fallbackBeeps();
       setTimeout(() => sayAt(i + 1), pauseMs);
     };
@@ -134,7 +208,7 @@ function speakQueue(texts: string[], { visual = '', rate = 0.72, pauseMs = 260 }
     // TTS disabled...), say so on screen and beep instead of silence.
     setTimeout(() => {
       if (gen === speakGen && !started && !speechSynthesis.speaking) {
-        diag(`voz NO arrancó: ${texts[i]} — revisa Ajustes > Texto a voz, voz en español`);
+        diag(`${dlabel('noStart')}: ${texts[i]}`);
         if (i === 0) fallbackBeeps();
       }
     }, 1800);
@@ -143,10 +217,13 @@ function speakQueue(texts: string[], { visual = '', rate = 0.72, pauseMs = 260 }
   // setTimeout chain could lose Android Chrome's user activation and the
   // utterance was dropped silently. Only after cancel() do we wait a beat
   // (cancel+speak same tick is swallowed), still inside the activation.
-  if (speechSynthesis.speaking || speechSynthesis.pending) {
-    speechSynthesis.cancel();
-    setTimeout(() => sayAt(0), 80);
-  } else sayAt(0);
+  void ensureVoices().then(() => {
+    if (gen !== speakGen) return;
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      setTimeout(() => sayAt(0), 80);
+    } else sayAt(0);
+  });
   return true;
 }
 
@@ -158,6 +235,10 @@ function fallbackBeeps(): void {
 }
 function speakLetter(letter: string): void {
   const name = letterName(letter, lang);
+  $('msg').textContent = `🔊 ${letter} — ${name}`;
+  // Recorded clips for es/en: heard even with 0 device voices, no lang/voice
+  // mismatch. Other languages use device TTS with voiceschanged wait.
+  if (hasRecorded()) { void playLetterClip(letter); return; }
   speak(spokenLetter(letter, lang), { visual: `🔊 ${letter} — ${name}`, rate: 0.68 });
 }
 
@@ -165,8 +246,20 @@ function speakWord(): void {
   const spelled = spelledWord(state.word, lang);
   // No beep here: it masked the first letter name. Word, then each letter
   // name as its own utterance, then the word again.
-  speakQueue([`${state.word.toLowerCase()}.`, ...spelled.map(n => `${n}.`), `${state.word.toLowerCase()}.`],
-    { visual: `🔊 ${state.word} — ${spelled.join(', ')}`, rate: 0.7, pauseMs: 320 });
+  $('msg').textContent = `🔊 ${state.word} — ${spelled.join(', ')}`;
+  void ensureVoices().then(voices => {
+    const base = (dict?.speech || 'es-ES').split('-')[0]?.toLowerCase();
+    const matching = voices.some(v => v.lang?.toLowerCase().startsWith(base as string));
+    if (matching) {
+      speakQueue([`${state.word.toLowerCase()}.`, ...spelled.map(n => `${n}.`), `${state.word.toLowerCase()}.`],
+        { rate: 0.7, pauseMs: 320 });
+    } else if (hasRecorded()) {
+      diag(dlabel('noVoice'));
+      void playLetterClips([...state.word]);
+    } else {
+      speakQueue([`${state.word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
+    }
+  });
   // Karaoke: light each slot in turn, works even if TTS is silent.
   [...document.querySelectorAll('.slot')].forEach((el, i) => {
     setTimeout(() => { el.classList.add('karaoke'); setTimeout(() => el.classList.remove('karaoke'), 520); }, 900 + i * 760);
@@ -191,6 +284,8 @@ function loadLang(): void {
     $('testSound').textContent = `🔊 ${ui.testSound || 'Probar sonido'}`;
     $('next').textContent = ui.next || 'Siguiente';
     document.documentElement.lang = lang;
+    $('version').textContent = versionStamp();
+    renderPin();
   }
   start();
 }
@@ -290,7 +385,7 @@ function onTap(piece: Piece): void {
       $('ovPic').textContent = state.picture;
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.word} ${'⭐'.repeat(s)}`;
       $('overlay').hidden = false; confetti(); winSound();
-      speak(state.word.toLowerCase());
+      if (hasRecorded()) void playLetterClips([...state.word]); else speak(state.word.toLowerCase());
     }
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()}${lang === 'en' ? ' Which one is next?' : ' ¿Cuál sigue?'}`);
     if (!state.done) $('picture').classList.add('bounce');
@@ -317,7 +412,7 @@ $('hint').onclick = () => {
   render(lang === 'en'
     ? `💡 Hint: tap the letter ${h.letter} (${letterName(h.letter, lang)}), number ${state.next + 1}. It is glowing and leaves ${dirName} ${h.dir ? ARROW[h.dir] : ''}`
     : `💡 Pista: toca la letra ${h.letter} (${letterName(h.letter, lang)}), número ${state.next + 1}. Está brillando y sale hacia ${dirName} ${h.dir ? ARROW[h.dir] : ''}`);
-  speak(spokenLetter(h.letter, lang), { rate: 0.68 });
+  speakLetter(h.letter);
 };
 $('restart').onclick = start;
 $('next').onclick = () => {
@@ -332,14 +427,85 @@ $<HTMLSelectElement>('lang').onchange = e => {
 };
 $<HTMLInputElement>('nick').onchange = e => localStorage.setItem('el-nick', (e.target as HTMLInputElement).value);
 $<HTMLSelectElement>('animal').onchange = e => { localStorage.setItem('el-animal', (e.target as HTMLSelectElement).value); render(); };
-$('parent').onclick = () => {
-  const pin = localStorage.getItem('el-pin');
-  if (!pin) {
-    const p = prompt('Crea PIN de padres (4 dígitos)');
-    if (/^\d{4}$/.test(p || '')) localStorage.setItem('el-pin', p as string);
-  } else if (prompt('PIN de padres') === pin) {
-    showDiag();
-  } else alert('PIN no válido');
+// --- Parents PIN: in-app modal, local only, hashed, no account/cloud ---
+type PinMode = 'create' | 'enter' | 'unlocked' | 'change';
+let pinMode: PinMode = 'enter';
+const pinStored = (): { salt: string; hash: string } | null => {
+  try { return JSON.parse(localStorage.getItem('el-pin-v2') || 'null') as { salt: string; hash: string } | null; }
+  catch { return null; }
+};
+const hasPin = (): boolean => !!pinStored() || !!localStorage.getItem('el-pin');
+async function hashPin(pin: string, salt: string): Promise<string> {
+  const data = new TextEncoder().encode(`${salt}:${pin}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function savePin(pin: string): Promise<void> {
+  const salt = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+  localStorage.setItem('el-pin-v2', JSON.stringify({ salt, hash: await hashPin(pin, salt) }));
+  localStorage.removeItem('el-pin'); // migrate away from the old plain PIN
+}
+async function checkPin(pin: string): Promise<boolean> {
+  const stored = pinStored();
+  if (stored) return (await hashPin(pin, stored.salt)) === stored.hash;
+  const legacy = localStorage.getItem('el-pin');
+  if (legacy && pin === legacy) { await savePin(pin); return true; }
+  return false;
+}
+function renderPin(): void {
+  const modal = $('pinModal');
+  if (!modal || modal.hidden) return;
+  $('pinTitle').textContent = `🔒 ${pinT('title')}`;
+  $('pinExplain').textContent = pinT('explain');
+  const input = $<HTMLInputElement>('pinInput');
+  const confirm = $<HTMLInputElement>('pinConfirm');
+  input.placeholder = pinT(pinMode === 'create' ? 'create' : pinMode === 'change' ? 'newPin' : 'enter');
+  input.setAttribute('aria-label', input.placeholder);
+  confirm.placeholder = pinT('confirm');
+  confirm.setAttribute('aria-label', pinT('confirm'));
+  confirm.hidden = !(pinMode === 'create' || pinMode === 'change');
+  input.hidden = pinMode === 'unlocked';
+  $('pinSubmit').textContent = pinT(pinMode === 'create' || pinMode === 'change' ? 'save' : 'unlock');
+  $('pinSubmit').hidden = pinMode === 'unlocked';
+  $('pinChange').textContent = pinT('change');
+  $('pinChange').hidden = pinMode !== 'unlocked';
+  $('pinReset').textContent = pinT('reset');
+  $('pinReset').hidden = pinMode !== 'unlocked';
+  $('pinCancel').textContent = pinT(pinMode === 'unlocked' ? 'close' : 'cancel');
+  if (pinMode === 'unlocked') $('pinError').textContent = `✅ ${pinT('unlocked')}`;
+}
+function openPin(): void {
+  pinMode = hasPin() ? 'enter' : 'create';
+  $('pinError').textContent = '';
+  $<HTMLInputElement>('pinInput').value = '';
+  $<HTMLInputElement>('pinConfirm').value = '';
+  $('pinModal').hidden = false;
+  renderPin();
+  setTimeout(() => $<HTMLInputElement>('pinInput').focus(), 50);
+}
+function closePin(): void { $('pinModal').hidden = true; }
+$('parent').onclick = openPin;
+$('pinCancel').onclick = closePin;
+$('pinChange').onclick = () => { pinMode = 'change'; $('pinError').textContent = ''; renderPin(); };
+$('pinReset').onclick = () => {
+  localStorage.removeItem('el-pin-v2');
+  localStorage.removeItem('el-pin');
+  pinMode = 'create';
+  $('pinError').textContent = '';
+  renderPin();
+};
+$('pinSubmit').onclick = async () => {
+  const pin = $<HTMLInputElement>('pinInput').value.trim();
+  const confirm = $<HTMLInputElement>('pinConfirm').value.trim();
+  if (!/^\d{4}$/.test(pin)) { $('pinError').textContent = pinT('digits'); return; }
+  if (pinMode === 'create' || pinMode === 'change') {
+    if (pin !== confirm) { $('pinError').textContent = pinT('mismatch'); return; }
+    await savePin(pin);
+    pinMode = 'unlocked'; renderPin(); showDiag();
+    return;
+  }
+  if (await checkPin(pin)) { pinMode = 'unlocked'; renderPin(); showDiag(); }
+  else $('pinError').textContent = pinT('wrong');
 };
 function showDiag(): void {
   const el = $('diag'); el.hidden = false; el.textContent = diagLines();
@@ -348,11 +514,14 @@ function showDiag(): void {
 $('testSound').onclick = () => {
   unlockAudio();
   showDiag();
-  diag('prueba: pitidos + voz');
+  diag(dlabel('test'));
   [523, 659, 784].forEach((f, i) => { beep(f, .16, 'triangle', .16, i * .18); });
-  setTimeout(() => speak(lang === 'en' ? 'Hello. I am the letter el.' : 'Hola. Soy la letra ele.', { rate: 0.8 }), 650);
+  setTimeout(() => {
+    if (hasRecorded()) void playLetterClip('L');
+    else speak(spokenLetter('L', lang), { rate: 0.8 });
+  }, 650);
   setTimeout(showDiag, 900);
 };
-$('version').textContent = `Avraverse Escaping Letters ${APP_VERSION}`;
+$('version').textContent = versionStamp();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 loadLang();

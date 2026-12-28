@@ -18,8 +18,10 @@ button{cursor:pointer;font-weight:800;box-shadow:0 4px 0 #7c3aed33,0 8px 16px #2
 button:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 #7c3aed33}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 #parent{background:linear-gradient(145deg,#fff,#ede9fe)}
-.profile{display:flex;gap:8px;align-items:center;margin:12px 0;background:#ffffff88;border:2px solid #fff;border-radius:22px;padding:8px;box-shadow:0 8px 24px #7c3aed18;backdrop-filter:blur(6px)}
-.profile input{flex:1;min-width:0}
+.profile{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;background:#ffffff88;border:2px solid #fff;border-radius:22px;padding:8px;box-shadow:0 8px 24px #7c3aed18;backdrop-filter:blur(6px)}
+.profile input{flex:1 1 150px;min-width:140px}
+#animal{flex:0 0 84px}
+#lang{flex:1 1 130px;min-width:120px}
 #avatar{font-size:38px;filter:drop-shadow(0 3px 3px #0003)}
 .status{display:flex;justify-content:space-between;font-weight:900;font-size:19px}
 .status span{background:#ffffffbb;padding:6px 14px;border-radius:99px;box-shadow:0 4px 12px #24143d14}
@@ -124,3 +126,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 #diag{white-space:pre-wrap;text-align:left;font-size:13px;line-height:1.5;background:#24143d;color:#fff;border-radius:16px;padding:14px;width:min(100%,520px);margin:0}
 
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Parents PIN modal */
+#pinModal{position:fixed;inset:0;background:#24143dbb;backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;z-index:20}
+#pinModal[hidden]{display:none}
+.pin-card{background:linear-gradient(160deg,#fff,#fff7e6);border-radius:28px;padding:24px;max-width:420px;width:100%;box-shadow:0 24px 60px #0007;display:flex;flex-direction:column;gap:12px;text-align:center}
+.pin-card h2{margin:0}
+#pinExplain{margin:0;opacity:.85;line-height:1.5}
+#pinInput,#pinConfirm{text-align:center;font-size:28px;letter-spacing:12px;font-weight:900}
+#pinError{min-height:24px;margin:0;font-weight:800;color:#b91c1c}
+.pin-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#pinSubmit{background:linear-gradient(145deg,#06d6a0,#0f766e);color:#fff;border:none}
+#pinReset{background:linear-gradient(145deg,#ef476f,#b5179e);color:#fff;border:none}
+@media(prefers-color-scheme:dark){.pin-card{background:linear-gradient(160deg,#2d1b4e,#24143d);color:#fff}}
