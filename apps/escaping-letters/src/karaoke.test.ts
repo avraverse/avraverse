@@ -20,17 +20,22 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
-test('casa listen plan speaks the whole word, then each letter, then the word again', () => {
+test('casa listen plan speaks the whole word once, then each letter, and never repeats the word', () => {
   const plan = listenSpeechPlan('casa', ['ce', 'a', 'ese', 'a']);
-  expect(plan.map(item => item.text)).toEqual(['casa.', 'ce.', 'a.', 'ese.', 'a.', 'casa.']);
-  expect(plan.map(item => karaokeIndexForCue(item.cue))).toEqual([null, 0, 1, 2, 3, null]);
+  expect(plan.map(item => item.text)).toEqual(['casa.', 'ce.', 'a.', 'ese.', 'a.']);
+  expect(plan.map(item => karaokeIndexForCue(item.cue))).toEqual([null, 0, 1, 2, 3]);
+  expect(plan.filter(item => item.cue.kind === 'word')).toHaveLength(1);
+  expect(plan.at(-1)?.cue).toEqual({ kind: 'letter', index: 3 });
 });
 
-test('opening and closing whole-word cues never highlight a question-mark slot', () => {
+test('the opening whole-word cue never highlights a question-mark slot', () => {
   const slots = mountSlots(4);
   applyKaraokeCue({ kind: 'word' }, 'start');
   expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
   expect(document.getElementById('picture')?.classList.contains('word-pulse')).toBe(true);
+
+  applyKaraokeCue({ kind: 'word' }, 'end');
+  expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
 
   applyKaraokeCue({ kind: 'letter', index: 0 }, 'start');
   expect(slots.map(slot => slot.classList.contains('karaoke'))).toEqual([true, false, false, false]);
@@ -42,7 +47,7 @@ test('opening and closing whole-word cues never highlight a question-mark slot',
   applyKaraokeCue({ kind: 'letter', index: 1 }, 'start');
   expect(slots.map(slot => slot.classList.contains('karaoke'))).toEqual([false, true, false, false]);
 
-  applyKaraokeCue({ kind: 'word' }, 'start');
+  applyKaraokeCue({ kind: 'letter', index: 1 }, 'end');
   expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
 });
 

@@ -32,7 +32,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v30';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -324,17 +324,7 @@ async function playListenClips(word: string, gen: number): Promise<void> {
     });
   }
   if (gen !== listenGen) return;
-  const closing = await decodeWordClip(word);
-  if (gen !== listenGen) return;
-  if (closing) {
-    diag(`${dlabel('recorded')} [${lang}]: ${word}`);
-    await playDecodedClip(closing, gen, {
-      onStart: () => cueIfCurrent(gen, { kind: 'word' }, 'start'),
-      onEnd: () => cueIfCurrent(gen, { kind: 'word' }, 'end'),
-    });
-  } else {
-    cueIfCurrent(gen, { kind: 'word' }, 'end');
-  }
+  cueIfCurrent(gen, { kind: 'word' }, 'end');
 }
 async function playCompletedWord(word: string, letterDur: number): Promise<void> {
   document.documentElement.dataset.completedWord = word;
@@ -459,8 +449,8 @@ function speakWord(): void {
   const word = currentWord(state).word;
   const spelled = spelledWord(word, lang);
   $('msg').textContent = `🔊 ${word} — ${spelled.join(', ')}`;
-  const speakPlan = (closeWithWord: boolean): void => {
-    speakQueue(listenSpeechPlan(word, spelled, closeWithWord).map(item => ({
+  const speakPlan = (): void => {
+    speakQueue(listenSpeechPlan(word, spelled).map(item => ({
       text: item.text,
       onStart: () => cueIfCurrent(gen, item.cue, 'start'),
       onEnd: () => cueIfCurrent(gen, item.cue, 'end'),
@@ -470,11 +460,11 @@ function speakWord(): void {
     if (gen !== listenGen) return;
     const base = (dict?.speech || 'es-ES').split('-')[0]?.toLowerCase();
     const matching = voices.some(v => v.lang?.toLowerCase().startsWith(base as string));
-    if (matching) speakPlan(true);
+    if (matching) speakPlan();
     else if (hasRecorded()) {
       diag(dlabel('noVoice'));
       void playListenClips(word, gen);
-    } else speakPlan(false);
+    } else speakPlan();
   });
 }
 

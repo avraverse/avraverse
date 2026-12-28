@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v29");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v30");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,7 +49,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v29 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v30 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -436,10 +436,7 @@ test("Listen karaoke follows speech events and skips slots during the whole word
     expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
   }
 
-  await expect.poll(() => spokenCount(page)).toBe(letters + 2);
-  await fireSpoken(page, letters + 1, "start");
-  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
-  await fireSpoken(page, letters + 1, "end");
+  await expect.poll(() => spokenCount(page)).toBe(letters + 1);
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
 });
 
@@ -517,9 +514,11 @@ test("recorded Listen clips highlight each slot only while that letter clip play
   for (const mask of starts.filter((item) => !item.some(Boolean))) {
     expect(mask).toEqual(Array.from({ length: letters }, () => false));
   }
-  if (starts.length >= letters + 2) {
+  const lastLetterAt = starts.findLastIndex((mask) => mask.some(Boolean));
+  expect(lastLetterAt).toBe(starts.length - 1);
+  expect(starts.at(-1)).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  if (starts.length > letters) {
     expect(starts[0]).toEqual(Array.from({ length: letters }, () => false));
-    expect(starts[letters + 1]).toEqual(Array.from({ length: letters }, () => false));
   }
 });
 
