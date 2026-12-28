@@ -115,7 +115,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cell .tail-letter{font-size:17px;font-weight:900;opacity:.75;pointer-events:none}
 .cell.body-tile{filter:brightness(.96) saturate(.92)}
 .cell.head .letter{font-size:clamp(27px,8.5vw,44px)}
-.cell .order{position:absolute;top:-7px;left:-5px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:950;box-shadow:0 3px 8px #0004;z-index:2;pointer-events:none}
 .cell.next-piece{outline:4px solid #fff;outline-offset:-4px;animation:nextGlow .7s ease-in-out infinite alternate}
 @keyframes nextGlow{from{filter:brightness(1.02)}to{filter:brightness(1.22) saturate(1.35)}}
 #speak.speaking{animation:pulse .45s ease-in-out infinite alternate;filter:brightness(1.2)}
@@ -159,8 +158,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cell.tile[data-dir="left"] .letter{transform:translateX(18%)}
 .cell.tile[data-dir="up"] .letter{transform:translateY(18%)}
 .cell.tile[data-dir="down"] .letter{transform:translateY(-18%)}
-.cell .order{top:2px;left:2px;width:21px;height:21px;font-size:12px;background:#24143dcc}
-.cell.tile[data-dir="left"] .order{left:auto;right:2px}
 .cell.next-piece{outline:none;filter:drop-shadow(0 0 6px #ffb703) brightness(1.12)}
 .cell.hint{outline:none;filter:drop-shadow(0 0 9px #ffb703) brightness(1.25) saturate(1.4)}
 .cell .legs{position:absolute;left:50%;bottom:-4px;z-index:3;display:flex;gap:9px;pointer-events:none;
@@ -184,15 +181,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cell.tile[data-dir="up"] .shape{clip-path:polygon(14% 100%,14% 48%,0 48%,50% 0,100% 48%,86% 48%,86% 100%)}
 .cell.tile[data-dir="down"] .shape{clip-path:polygon(14% 0,14% 52%,0 52%,50% 100%,100% 52%,86% 52%,86% 0)}
 
-/* v18: PIN modal fits phone width; order badge sits inside the arrow body */
+/* v18: PIN modal fits phone width; no order badges, next letter glows */
 #pinModal{padding:14px;overflow-y:auto}
 .pin-card{width:min(420px,100%);max-width:100%;min-width:0;padding:22px 18px}
 .pin-card>*{min-width:0;max-width:100%}
 #pinExplain{overflow-wrap:break-word}
 #pinInput,#pinConfirm{width:100%;min-width:0;font-size:clamp(20px,6vw,28px);letter-spacing:8px;padding:12px 8px}
 #pinInput::placeholder,#pinConfirm::placeholder{font-size:16px;letter-spacing:normal;font-weight:700}
-.cell .order{z-index:4;min-width:21px;width:auto;height:21px;padding:0 4px;border:2px solid #fff;box-shadow:0 2px 6px #0005}
-.cell.tile[data-dir="up"] .order{top:auto;bottom:3px;left:19%}
-.cell.tile[data-dir="down"] .order{top:3px;left:19%}
-.cell.tile[data-dir="right"] .order{top:19%;left:3px}
-.cell.tile[data-dir="left"] .order{top:19%;left:auto;right:3px}
+.cell.next-piece{animation:nextPulse .7s ease-in-out infinite alternate}
+@keyframes nextPulse{from{transform:scale(1)}to{transform:scale(1.06)}}

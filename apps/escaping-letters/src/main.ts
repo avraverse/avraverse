@@ -338,9 +338,9 @@ function render(msg = ''): void {
         cell.dataset.piece = piece.id;
         cell.classList.toggle('hint', hintPiece === piece.id);
         cell.classList.toggle('next-piece', piece.order === state.next);
-        cell.setAttribute('aria-label', `${piece.letter}, ${piece.order + 1}, ${piece.dir}`);
+        cell.setAttribute('aria-label', `${piece.letter}, ${piece.dir}`);
         cell.dataset.dir = piece.dir;
-        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="order">${piece.order + 1}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
+        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -416,17 +416,17 @@ $('hint').onclick = () => {
   const h = hint(state, hintStep++);
   state.hints++;
   hintPiece = h.pieceId ?? null;
-  const HINT_T: Record<string, {dirs: Record<string,string>; text: (l:string,n:string,num:number,d:string,a:string)=>string}> = {
-    es:{dirs:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},text:(l,n,num,d,a)=>`💡 Pista: toca la letra ${l} (${n}), número ${num}. Está brillando y sale hacia ${d} ${a}`},
-    en:{dirs:{up:'up',down:'down',left:'left',right:'right'},text:(l,n,num,d,a)=>`💡 Hint: tap the letter ${l} (${n}), number ${num}. It is glowing and leaves ${d} ${a}`},
-    it:{dirs:{up:'su',down:'giù',left:'sinistra',right:'destra'},text:(l,n,num,d,a)=>`💡 Aiuto: tocca la lettera ${l} (${n}), numero ${num}. Sta brillando ed esce verso ${d} ${a}`},
-    fr:{dirs:{up:'en haut',down:'en bas',left:'à gauche',right:'à droite'},text:(l,n,num,d,a)=>`💡 Indice : touche la lettre ${l} (${n}), numéro ${num}. Elle brille et sort ${d} ${a}`},
-    de:{dirs:{up:'nach oben',down:'nach unten',left:'nach links',right:'nach rechts'},text:(l,n,num,d,a)=>`💡 Tipp: Tippe auf den Buchstaben ${l} (${n}), Nummer ${num}. Er leuchtet und läuft ${d} ${a}`},
-    pt:{dirs:{up:'para cima',down:'para baixo',left:'para a esquerda',right:'para a direita'},text:(l,n,num,d,a)=>`💡 Dica: toca na letra ${l} (${n}), número ${num}. Está a brilhar e sai ${d} ${a}`},
+  const HINT_T: Record<string, {dirs: Record<string,string>; text: (l:string,n:string,d:string,a:string)=>string}> = {
+    es:{dirs:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},text:(l,n,d,a)=>`💡 Pista: toca la letra ${l} (${n}). Está brillando y sale hacia ${d} ${a}`},
+    en:{dirs:{up:'up',down:'down',left:'left',right:'right'},text:(l,n,d,a)=>`💡 Hint: tap the letter ${l} (${n}). It is glowing and leaves ${d} ${a}`},
+    it:{dirs:{up:'su',down:'giù',left:'sinistra',right:'destra'},text:(l,n,d,a)=>`💡 Aiuto: tocca la lettera ${l} (${n}). Sta brillando ed esce verso ${d} ${a}`},
+    fr:{dirs:{up:'en haut',down:'en bas',left:'à gauche',right:'à droite'},text:(l,n,d,a)=>`💡 Indice : touche la lettre ${l} (${n}). Elle brille et sort ${d} ${a}`},
+    de:{dirs:{up:'nach oben',down:'nach unten',left:'nach links',right:'nach rechts'},text:(l,n,d,a)=>`💡 Tipp: Tippe auf den Buchstaben ${l} (${n}). Er leuchtet und läuft ${d} ${a}`},
+    pt:{dirs:{up:'para cima',down:'para baixo',left:'para a esquerda',right:'para a direita'},text:(l,n,d,a)=>`💡 Dica: toca na letra ${l} (${n}). Está a brilhar e sai ${d} ${a}`},
   };
   const ht = (HINT_T[lang] ?? HINT_T.en) as NonNullable<typeof HINT_T.en>;
   const dirName = (h.dir && ht.dirs[h.dir]) || h.dir || '';
-  render(ht.text(h.letter, letterName(h.letter, lang), state.next + 1, dirName, h.dir ? ARROW[h.dir] : ''));
+  render(ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
   speakLetter(h.letter, true);
 };
 $('restart').onclick = start;
