@@ -5,30 +5,43 @@ import { renderBuildInfo, renderContact, renderLanguageChoice } from "@avraverse
 import { apps } from "./apps";
 import { renderHome } from "./home";
 
-const locale = startLocale(window.localStorage, navigator.languages);
-setLocale(locale);
-document.documentElement.lang = locale;
-document.title = brand.name;
+const isLinksPath = (): boolean => {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  return path === "/links";
+};
 
-const logo = document.createElement("img");
-logo.src = logoUrl;
-logo.alt = "";
-logo.width = 96;
-logo.height = 96;
+const mountHome = (): void => {
+  const locale = startLocale(window.localStorage, navigator.languages);
+  setLocale(locale);
+  document.documentElement.lang = locale;
+  document.title = brand.name;
 
-const name = document.createElement("h1");
-name.textContent = brand.name;
+  const logo = document.createElement("img");
+  logo.src = logoUrl;
+  logo.alt = "";
+  logo.width = 96;
+  logo.height = 96;
 
-const header = document.createElement("header");
-header.className = "home-header";
-header.append(logo, name);
+  const name = document.createElement("h1");
+  name.textContent = brand.name;
 
-document
-  .querySelector("#app")
-  ?.append(header, renderHome(apps), renderLanguageChoice(), renderContact(brand.name), renderBuildInfo(__BUILD_INFO__));
+  const header = document.createElement("header");
+  header.className = "home-header";
+  header.append(logo, name);
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-  });
+  document
+    .querySelector("#app")
+    ?.append(header, renderHome(apps), renderLanguageChoice(), renderContact(brand.name), renderBuildInfo(__BUILD_INFO__));
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+};
+
+if (isLinksPath()) {
+  void import("./links-main");
+} else {
+  mountHome();
 }

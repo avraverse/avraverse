@@ -39,7 +39,20 @@
     "gateWrong": "No es correcto. Aquí tienes otra pregunta.",
     "invite": "¿Preguntas, ideas o sugerencias? Déjanos un comentario en redes sociales o envíanos un correo. ¡Gracias de antemano!",
     "emailSubject": "Sugerencias sobre {app}",
-    "social": "{brandName} en redes sociales"
+    "social": "{brandName} en redes sociales",
+    "allLinks": "Todos los enlaces"
+  },
+  "links": {
+    "title": "Todos los enlaces",
+    "pageTitle": "Todos los enlaces · {brandName}",
+    "description": "Apps, redes y otros enlaces de {brandName}.",
+    "homeAbout": "La casa de todas las apps de Avraverse.",
+    "apps": "Apps",
+    "social": "Redes",
+    "more": "Más",
+    "tip": "Invítanos a un café",
+    "aiLoungeProfile": "Perfil de AI Lounge",
+    "aiLoungeInvite": "Enlace de invitación a AI Lounge"
   },
   "buildInfo": {
     "version": "Versión {version} · Última actualización: {when} (hora de España)"

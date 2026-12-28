@@ -108,6 +108,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .foot a{color:inherit}
 .foot-social{display:flex;flex-wrap:wrap;justify-content:center;max-width:320px;gap:4px 12px;margin:0;padding:0;list-style:none}
 .foot-social a{display:grid;place-items:center;width:48px;height:48px}
+.foot-all-links{display:inline-flex;align-items:center;justify-content:center;min-height:48px;font-weight:700}
 .foot a:focus-visible{outline:3px solid #7c3aed;outline-offset:2px;border-radius:8px}
 
 /* clarity + engagement pass */

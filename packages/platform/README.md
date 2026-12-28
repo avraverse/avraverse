@@ -8,7 +8,7 @@ The parts every Avraverse app can use. Each app takes what it needs from here, s
 | `@avraverse/platform/ui` | Language choice, contact and social links, and version line. Import `@avraverse/platform/ui/parts.css` too |
 | `@avraverse/platform/audio` | Says a text: a recorded clip first, then the device's own voice |
 | `@avraverse/platform/i18n` | Translated texts |
-| `@avraverse/platform/brand` | Public name, logo, app names and addresses, and contact links |
+| `@avraverse/platform/brand` | Public name, logo, app names and addresses, contact links, and the public links page |
 | `@avraverse/platform/parental-gate` | A multiplication to answer before anything leaves the app |
 | `@avraverse/platform/build-info` | The deployment time, in Spain time |
 

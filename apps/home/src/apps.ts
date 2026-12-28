@@ -48,3 +48,8 @@ export const apps: readonly AppEntry[] = [
     icon: "/app-icons/family-pantry.png",
   },
 ];
+
+/** Apps that already have a public address, in the same order as the home screen. */
+export const activeApps: readonly (AppEntry & { readonly url: string })[] = apps.filter(
+  (app): app is AppEntry & { readonly url: string } => app.url !== undefined,
+);

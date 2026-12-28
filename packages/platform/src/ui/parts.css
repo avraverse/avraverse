@@ -104,6 +104,15 @@
   height: var(--avra-touch-target);
 }
 
+.contact__all-links {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--avra-touch-target);
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
 .contact a:focus-visible,
 .contact button:focus-visible,
 .contact input:focus-visible {
