@@ -13,7 +13,16 @@ export interface TapResult { ok: boolean; reason?: string; state: LevelState }
 export type WordEntry = [string, string] | { word: string; emoji: string };
 export const DIRS: Record<Dir, Cell> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_NAMES = Object.keys(DIRS) as Dir[];
-export const WORDS: WordEntry[] = [['SOL','☀️'],['LUNA','🌙'],['GATO','🐱'],['PERRO','🐶'],['CASA','🏠'],['ARBOL','🌳'],['FLOR','🌸'],['MAR','🌊'],['PAN','🍞'],['LECHE','🥛']];
+export const WORDS: WordEntry[] = [
+  ['SOL','☀️'],['LUNA','🌙'],['GATO','🐱'],['PERRO','🐶'],['CASA','🏠'],['ARBOL','🌳'],['FLOR','🌸'],['MAR','🌊'],['PAN','🍞'],['LECHE','🥛'],
+  ['OSO','🐻'],['PEZ','🐟'],['TREN','🚂'],['MESA','🪑'],['PATO','🦆'],['RANA','🐸'],['LEON','🦁'],['MANO','✋'],['NUBE','☁️'],['FRESA','🍓'],
+  ['QUESO','🧀'],['HUEVO','🥚'],['BARCO','⛵'],['COCHE','🚗'],['PLAYA','🏖️'],['LIBRO','📚'],['TAZA','☕'],['BOTA','👢'],['ZORRO','🦊'],['GLOBO','🎈'],
+  ['ZAPATO','👞'],['JIRAFA','🦒'],['GAVIOTA','svg:seagull'],['SILLA','🪑'],['TIGRE','🐯'],['MONO','🐵'],['PERA','🍐'],['UVA','🍇'],['LIMON','🍋'],['AGUA','💧'],
+  ['FUEGO','🔥'],['AVION','✈️'],['RELOJ','⏰'],['PELOTA','⚽'],['LAPIZ','✏️'],['PAPEL','📄'],['ESTRELLA','⭐'],['TORTUGA','🐢'],['CABALLO','🐴'],['OVEJA','🐑'],
+  ['RATON','🐭'],['MANZANA','🍎'],['HELADO','🍦'],['PIZZA','🍕'],['VACA','🐮'],['CONEJO','🐰'],['NARANJA','🍊'],['GALLETAS','🍪'],['MARIPOSA','🦋'],['PLATANO','🍌'],
+];
+export const WORD_COOLDOWN = 10;
+export const SEAGULL_PICTURE = 'svg:seagull';
 export const SOUNDS: Record<string, string> = {A:'a',B:'be',C:'ce',D:'de',E:'e',F:'efe',G:'ge',H:'hache',I:'i',J:'jota',K:'ka',L:'ele',M:'eme',N:'ene','Ñ':'eñe',O:'o',P:'pe',Q:'cu',R:'erre',S:'ese',T:'te',U:'u',V:'uve',W:'uve doble',X:'equis',Y:'ye',Z:'zeta'};
 // Full spoken phrase per letter: a lone short name ('ele', 'a', 'i') is easy
 // for Android TTS to clip or swallow, especially next to a pop sound. A
@@ -130,15 +139,14 @@ export function createPackLevel(entries: { word: string; picture: string }[], se
   let total = 0;
   for (const e of entries) { const w = e.word.toUpperCase(); words.push({ word: w, picture: e.picture, start: total }); total += w.length; }
   const word = (words[0] as PackWord).word;
-  const cols = 6;
-  const rows = 5;
+  const { cols, rows } = boardFor(total);
   const length = 1; // ONE tile per letter: letter + arrow, no body tiles
   const letters: { letter: string; wordIndex: number }[] = [];
   words.forEach((w, wi) => { [...w.word].forEach(letter => { letters.push({ letter, wordIndex: wi }); }); });
   // Backtracking in reverse escape order: dense packed boards need search,
   // greedy placement paints itself into a corner. Lane must avoid pieces
   // placed already (= letters that escape later), guaranteeing solution.
-  for (let attempt = 0; attempt < 80; attempt++) {
+  for (let attempt = 0; attempt < 120; attempt++) {
     const rand = rng(seed * 7919 + attempt * 104729 + total);
     const occupied = new Set<string>();
     const pieces = new Array<Piece>(total);
@@ -319,21 +327,107 @@ export function score(state: Pick<LevelState, 'hints' | 'mistakes'>): number {
 
 export function levelFor(n: number, words: WordEntry[] = WORDS): [string, string] {
   const w = words[n % words.length] as WordEntry;
-  return Array.isArray(w) ? w : [w.word.toUpperCase(), w.emoji];
+  return Array.isArray(w) ? [w[0].toUpperCase(), w[1]] : [w.word.toUpperCase(), w.emoji];
 }
 
-export function packFor(n: number, words: WordEntry[] = WORDS): { word: string; picture: string }[] {
+export interface LevelPlan { wordCount: number; minLen: number; maxLen: number; maxLetters: number }
+
+// n is 0-based: level 1 is gentle, later levels add words, length and letters.
+export function levelPlan(n: number): LevelPlan {
+  const level = Math.max(1, Math.floor(n) + 1);
+  if (level <= 2) return { wordCount: 3, minLen: 3, maxLen: 4, maxLetters: 12 };
+  if (level <= 4) return { wordCount: 4, minLen: 3, maxLen: 5, maxLetters: 16 };
+  if (level <= 7) return { wordCount: 5, minLen: 3, maxLen: 6, maxLetters: 22 };
+  if (level <= 10) return { wordCount: 6, minLen: 4, maxLen: 7, maxLetters: 26 };
+  return { wordCount: 7, minLen: 4, maxLen: 8, maxLetters: 30 };
+}
+
+export function boardFor(letterCount: number): { cols: number; rows: number } {
+  const extra = letterCount >= 26 ? 2 : 4;
+  const need = letterCount + extra;
+  let best = { cols: 7, rows: 6, extra: 99 };
+  for (let cols = 4; cols <= 7; cols++) {
+    for (let rows = 4; rows <= 6; rows++) {
+      const cells = cols * rows;
+      if (cells < need) continue;
+      const leftover = cells - letterCount;
+      if (leftover < best.extra || (leftover === best.extra && Math.abs(cols - rows) < Math.abs(best.cols - best.rows))) {
+        best = { cols, rows, extra: leftover };
+      }
+    }
+  }
+  if (best.cols * best.rows < letterCount) return { cols: 7, rows: 6 };
+  return { cols: best.cols, rows: best.rows };
+}
+
+export function blockedWordsFor(n: number, history: Record<string, string[]>): string[] {
+  const blocked: string[] = [];
+  for (let k = Math.max(0, n - WORD_COOLDOWN); k < n; k++) {
+    for (const word of history[String(k)] ?? []) blocked.push(word.toUpperCase());
+  }
+  return blocked;
+}
+
+function shuffleEntries(entries: [string, string][], seed: number): [string, string][] {
+  const rand = rng(seed);
+  const out = [...entries];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = out[i] as [string, string];
+    out[i] = out[j] as [string, string];
+    out[j] = tmp;
+  }
+  return out;
+}
+
+function fillPack(pool: [string, string][], wordCount: number, minLen: number, maxLen: number, maxLetters: number): { word: string; picture: string }[] {
   const pack: { word: string; picture: string }[] = [];
   let total = 0;
-  // One tile per letter: 27-30 letters nearly fill the 6x5 board, so there
-  // are no empty holes in the middle (Fabio v18 screenshots).
-  for (let i = 0; pack.length < 7 && total < 28 && i < words.length * 3; i++) {
-    const [word, picture] = levelFor(n + i, words);
+  for (const [word, picture] of pool) {
+    if (pack.length >= wordCount) break;
+    if (word.length < minLen || word.length > maxLen) continue;
     if (pack.some(p => p.word === word)) continue;
-    if (total + word.length > 30) continue;
-    pack.push({ word, picture }); total += word.length;
+    const slotsLeft = wordCount - pack.length - 1;
+    if (total + word.length + slotsLeft * 3 > maxLetters) continue;
+    pack.push({ word, picture });
+    total += word.length;
   }
   return pack;
+}
+
+export function packFor(n: number, words: WordEntry[] = WORDS, blocked: Iterable<string> = []): { word: string; picture: string }[] {
+  const plan = levelPlan(n);
+  const blockedSet = new Set([...blocked].map(w => w.toUpperCase()));
+  const bank = words.map(w => levelFor(0, [w]));
+  const open = shuffleEntries(bank.filter(([word]) => !blockedSet.has(word)), (n + 1) * 7919 + bank.length);
+  const targetLen = plan.maxLetters / plan.wordCount;
+  const ranked = [...open].sort((a, b) => Math.abs(a[0].length - targetLen) - Math.abs(b[0].length - targetLen));
+  let pack = fillPack(ranked, plan.wordCount, plan.minLen, plan.maxLen, plan.maxLetters);
+  if (pack.length < plan.wordCount) {
+    pack = fillPack(ranked, plan.wordCount, 3, Math.max(plan.maxLen, 8), plan.maxLetters);
+  }
+  if (pack.length < plan.wordCount) pack = fillPack(ranked, plan.wordCount, 3, 12, Math.min(32, plan.maxLetters + 6));
+  if (pack.length < plan.wordCount) {
+    let total = pack.reduce((sum, item) => sum + item.word.length, 0);
+    for (const [word, picture] of ranked) {
+      if (pack.length >= plan.wordCount) break;
+      if (pack.some(item => item.word === word)) continue;
+      if (total + word.length > 32) continue;
+      pack.push({ word, picture });
+      total += word.length;
+    }
+  }
+  if (pack.length < Math.min(3, plan.wordCount)) {
+    const fallback = shuffleEntries(bank, (n + 1) * 104729);
+    pack = fillPack(fallback, plan.wordCount, 3, 10, plan.maxLetters);
+  }
+  return pack;
+}
+
+export function difficultyScore(pack: { word: string }[], board = boardFor(pack.reduce((n, w) => n + w.word.length, 0))): number {
+  const letters = pack.reduce((n, w) => n + w.word.length, 0);
+  const avgLen = pack.length ? letters / pack.length : 0;
+  return pack.length * 8 + letters * 3 + avgLen * 4 + board.cols * board.rows;
 }
 export function currentWord(state: LevelState): PackWord {
   return [...state.words].reverse().find(w => state.next >= w.start && state.next < w.start + w.word.length)
@@ -344,4 +438,75 @@ export function currentWord(state: LevelState): PackWord {
 export function completedWord(prev: LevelState, next: LevelState): PackWord | null {
   if (next.next <= prev.next) return null;
   return prev.words.find(w => prev.next < w.start + w.word.length && next.next >= w.start + w.word.length) ?? null;
+}
+
+export const LEVEL_SNAPSHOT_VERSION = 1;
+export interface LevelSnapshot {
+  v: number;
+  n: number;
+  lang: string;
+  state: LevelState;
+  wordHintCount: number;
+  revealedWord: boolean;
+  hintPiece: string | null;
+  streak: number;
+}
+
+const SNAPSHOT_DIRS = new Set<Dir>(['up', 'down', 'left', 'right']);
+
+function isCell(value: unknown): value is Cell {
+  return Array.isArray(value) && value.length === 2 && Number.isInteger(value[0]) && Number.isInteger(value[1]);
+}
+
+function isPiece(value: unknown): value is Piece {
+  if (!value || typeof value !== 'object') return false;
+  const piece = value as Piece;
+  return typeof piece.id === 'string'
+    && typeof piece.letter === 'string'
+    && Number.isInteger(piece.order)
+    && Number.isInteger(piece.wordIndex)
+    && SNAPSHOT_DIRS.has(piece.dir)
+    && isCell(piece.head)
+    && Array.isArray(piece.path)
+    && piece.path.every(isCell)
+    && typeof piece.animal === 'string';
+}
+
+function isPackWord(value: unknown): value is PackWord {
+  if (!value || typeof value !== 'object') return false;
+  const word = value as PackWord;
+  return typeof word.word === 'string' && typeof word.picture === 'string' && Number.isInteger(word.start);
+}
+
+export function isLevelState(value: unknown): value is LevelState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as LevelState;
+  return typeof state.word === 'string'
+    && Array.isArray(state.words) && state.words.every(isPackWord)
+    && Number.isInteger(state.total)
+    && Number.isInteger(state.cols) && state.cols > 0
+    && Number.isInteger(state.rows) && state.rows > 0
+    && Array.isArray(state.pieces) && state.pieces.every(isPiece)
+    && Number.isInteger(state.next) && state.next >= 0
+    && Number.isInteger(state.hints) && state.hints >= 0
+    && Number.isInteger(state.mistakes) && state.mistakes >= 0
+    && typeof state.done === 'boolean'
+    && typeof state.picture === 'string';
+}
+
+export function parseLevelSnapshot(raw: unknown, n: number, lang: string): LevelSnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const snap = raw as LevelSnapshot;
+  if (snap.v !== LEVEL_SNAPSHOT_VERSION) return null;
+  if (snap.n !== n || snap.lang !== lang) return null;
+  if (!isLevelState(snap.state) || snap.state.done) return null;
+  if (!Number.isInteger(snap.wordHintCount) || snap.wordHintCount < 0) return null;
+  if (typeof snap.revealedWord !== 'boolean') return null;
+  if (snap.hintPiece !== null && typeof snap.hintPiece !== 'string') return null;
+  if (!Number.isInteger(snap.streak) || snap.streak < 0) return null;
+  return {
+    v: snap.v, n: snap.n, lang: snap.lang, state: snap.state,
+    wordHintCount: snap.wordHintCount, revealedWord: snap.revealedWord,
+    hintPiece: snap.hintPiece, streak: snap.streak,
+  };
 }

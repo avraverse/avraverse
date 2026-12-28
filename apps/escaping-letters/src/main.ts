@@ -11,7 +11,8 @@ import {
   type AvraverseProfile,
   type ProfileDraft,
 } from '@avraverse/platform/profile';
-import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, type LevelState, type Piece, type Dir } from './core';
+import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
+import { pictureMarkup, setPicture } from './pictures';
 import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome } from './profile-ui';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
@@ -24,7 +25,9 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
+const HISTORY_KEY = 'el-word-history';
+const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -378,16 +381,83 @@ function loadLang(): void {
     $('version').textContent = versionStamp();
     renderPin();
   }
-  if (gameStarted) start();
+  if (gameStarted) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null') as { lang?: string } | null;
+      if (saved?.lang && saved.lang !== lang) clearLevelProgress();
+    } catch { clearLevelProgress(); }
+    start();
+  }
 }
 
-function start(): void {
-  const words = dict?.words?.length ? dict.words : undefined;
-  state = createPackLevel(packFor(n, words), n + 1);
-  wordHintCount = 0; revealedWord = false; hintPiece = null;
+function loadHistory(): Record<string, string[]> {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}') as Record<string, string[]>; }
+  catch { return {}; }
+}
+function saveHistory(history: Record<string, string[]>): void {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+function wordBank(): WordEntry[] {
+  return dict?.words?.length ? dict.words : WORDS;
+}
+function pictureForWord(word: string): string {
+  const hit = wordBank().find(entry => (Array.isArray(entry) ? entry[0] : entry.word).toUpperCase() === word.toUpperCase());
+  if (!hit) return '⭐';
+  return Array.isArray(hit) ? hit[1] : hit.emoji;
+}
+function packForCurrentLevel(): { word: string; picture: string }[] {
+  const history = loadHistory();
+  const saved = history[String(n)] ?? [];
+  const bank = wordBank();
+  const known = new Set(bank.map(entry => (Array.isArray(entry) ? entry[0] : entry.word).toUpperCase()));
+  if (saved.length && saved.every(word => known.has(word.toUpperCase()))) {
+    return saved.map(word => ({ word: word.toUpperCase(), picture: pictureForWord(word) }));
+  }
+  const pack = packFor(n, bank, blockedWordsFor(n, history));
+  history[String(n)] = pack.map(item => item.word);
+  saveHistory(history);
+  return pack;
+}
+
+function clearLevelProgress(): void {
+  localStorage.removeItem(SNAPSHOT_KEY);
+}
+function saveLevelProgress(): void {
+  if (!state || state.done) {
+    clearLevelProgress();
+    return;
+  }
+  localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+    v: LEVEL_SNAPSHOT_VERSION, n, lang, state,
+    wordHintCount, revealedWord, hintPiece, streak,
+  }));
+}
+function restoreLevelProgress(): boolean {
+  try {
+    const snap = parseLevelSnapshot(JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null'), n, lang);
+    if (!snap) return false;
+    state = snap.state;
+    wordHintCount = snap.wordHintCount;
+    revealedWord = snap.revealedWord;
+    hintPiece = snap.hintPiece;
+    streak = snap.streak;
+    return true;
+  } catch {
+    clearLevelProgress();
+    return false;
+  }
+}
+
+function start(fresh = false): void {
+  if (fresh) clearLevelProgress();
+  if (!restoreLevelProgress()) {
+    state = createPackLevel(packForCurrentLevel(), n + 1);
+    wordHintCount = 0; revealedWord = false; hintPiece = null;
+  }
   delete document.documentElement.dataset.completedWord;
   delete document.documentElement.dataset.wordClip;
   closeRestartModal();
+  saveLevelProgress();
   render('');
 }
 
@@ -396,12 +466,12 @@ function render(msg = ''): void {
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
   $('stars').textContent = `⭐ ${stars}`;
   const active = currentWord(state);
-  $('picture').textContent = active.picture;
+  setPicture($('picture'), active.picture);
   const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
   const doneCount = state.words.filter(w => state.next >= w.start + w.word.length).length;
   const shown = state.done ? state.words.length : currentIndex + 1;
   $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
-    `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${w.picture}</span>`
+    `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
   $('slots').innerHTML = `<span class="word-group active-word">${[...active.word].map((c, i) => {
     const g = active.start + i;
@@ -409,7 +479,7 @@ function render(msg = ''): void {
     const preview = revealedWord && !filled;
     return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : g === state.next ? ' current' : ''}">${filled || preview ? c : '?'}</span>`;
   }).join('')}</span>`;
-  $('boardPic').textContent = currentWord(state).picture;
+  setPicture($('boardPic'), currentWord(state).picture);
   (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.total));
   $('msg').textContent = msg;
   $('progressBar').style.width = `${state.next / state.total * 100}%`;
@@ -454,40 +524,24 @@ const ARROW_POINTS: Record<Dir, string> = {
 function runnerSvg(letter: string, dir: Dir): string {
   const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
   const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
-  // v25: original cartoon runner (not a copyrighted character). BIG
-  // bent-knee legs, oversized sneakers, figure-8 stride, speed arcs
-  // around the feet. Hip/knee pivots are CSS vars; styles.css loops a
-  // high-cadence opposite-phase cycle.
-  const leg = (cls: string, hip: number): string => {
-    const knee = hip - 8; const foot = hip + 11;
-    const seg = (d: string): string =>
-      `<path d="${d}" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/>`
-      + `<path d="${d}" fill="none" stroke="#24143d" stroke-width="17" stroke-linecap="round"/>`;
-    return `<g class="svg-leg ${cls}" style="--hip:${hip}px 88px;--knee:${knee}px 124px">`
-      + seg(`M${hip} 88 L${knee} 124`)
-      + `<g class="svg-shin">${seg(`M${knee} 124 L${foot} 154`)}`
-      + `<g class="svg-shoe"><path d="M${foot - 18} 148 q34 -16 52 3 q5 13 -10 16 l-42 2 q-13 -3 0 -21z" fill="#ff7b00" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`
-      + `<path d="M${foot - 15} 164 l50 -2" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`
-      + `<path d="M${foot + 2} 145 l8 13 M${foot + 14} 144 l8 13" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g></g>`;
-  };
-  return `<svg class="runner-svg" viewBox="-8 0 116 190" aria-hidden="true">`
+  // v27: HTML legs sit outside the SVG so mobile browsers cannot hide them
+  // behind transform-origin variables or a scaleY(0) pop-in.
+  return `<svg class="runner-svg" viewBox="0 0 100 100" aria-hidden="true">`
     + `<defs><linearGradient id="runnerGrad" x1="0" y1="0" x2="1" y2="1">`
     + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
-    + `<g class="speed-arcs" aria-hidden="true"><ellipse cx="28" cy="158" rx="16" ry="7" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/>`
-    + `<ellipse cx="70" cy="162" rx="18" ry="8" fill="none" stroke="#ffe08a" stroke-width="3" opacity=".8"/></g>`
-    + `<g class="svg-legs">${leg('leg-a', 30)}${leg('leg-b', 66)}</g>`
     + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#runnerGrad)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
-    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`;
+    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`
+    + `<div class="runner-legs" aria-hidden="true"><span class="runner-leg leg-a"><span class="runner-shoe"></span></span><span class="runner-leg leg-b"><span class="runner-shoe"></span></span></div>`;
 }
 
 function onTap(piece: Piece): void {
   if (busy) return;
   const letterAudio = speakLetter(piece.letter);
-  const audioStarted = letterAudio.then(() => undefined);
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
     state = r.state;
+    saveLevelProgress();
     render(r.reason === 'blocked' || r.reason === 'stuck'
       ? (r.reason === 'stuck' ? (dict?.ui?.stuck || dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.') : (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.'))
       : (dict?.ui?.wrong || 'Esa letra va después. Sin prisa.'));
@@ -503,20 +557,18 @@ function onTap(piece: Piece): void {
   // (v18 flew 760% in one glide and the legs were inside the arrow.)
   const [hx, hy] = piece.head;
   const steps = dx > 0 ? state.cols - hx : dx < 0 ? hx + 1 : dy > 0 ? state.rows - hy : hy + 1;
-  const travelMs = 560 + steps * 175; // v25: readable cartoon run, not a rocket
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const windupMs = 120;
+  const travelMs = Math.min(1100, Math.max(750, 520 + steps * 160));
+  const runMs = reduceMotion ? 480 : windupMs + travelMs;
   document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
     const board = $('board');
-    // Light each lane cell in sequence as the letter runs through it.
     const cells = [...board.children] as HTMLElement[];
     for (let i = 1; i < steps; i++) {
       const laneCell = cells[(hy + dy * i) * state.cols + (hx + dx * i)];
-      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 160 + i * 150);
+      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), windupMs + i * (travelMs / Math.max(steps, 1)));
     }
     el.classList.add('escaping');
-    // v23: the v20 overlay runner was still a cloned <button>, and Android
-    // Chrome clips button descendants that overflow the button box, so the
-    // legs below the tile never painted. The runner stays a plain <div>
-    // whose whole body is ONE inline SVG: arrow + letter + legs + shoes.
     const wrap = el.closest('.board-wrap') as HTMLElement;
     const runner = document.createElement('div');
     runner.className = 'runner';
@@ -530,34 +582,43 @@ function onTap(piece: Piece): void {
     runner.style.left = `${er.left - wr.left}px`; runner.style.top = `${er.top - wr.top}px`;
     runner.style.width = `${er.width}px`; runner.style.height = `${er.height}px`;
     wrap.append(runner);
-    const cellW = el.offsetWidth + 5; // tile + grid gap
+    const cellW = el.offsetWidth + 5;
     const cellH = el.offsetHeight + 5;
-    const lean = dx !== 0 ? dx * 12 : dy * 6;
+    const lean = dx !== 0 ? dx * 10 : dy * 6;
+    const exit = steps + 1.15;
     const frames: Keyframe[] = [
-      { transform: 'translate(0,0) scale(1.22,.78)', opacity: 1, offset: 0 },
-      { transform: `translate(${-dx * 8}px, ${-dy * 8 - 10}px) scale(1.1) rotate(${lean}deg)`, opacity: 1, offset: .1 },
-      { transform: `translate(${dx * cellW * .28}px, ${dy * cellH * .28 - 14}px) scale(1.06) rotate(${lean}deg)`, opacity: 1, offset: .18 },
+      { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
     ];
     for (let i = 1; i <= steps; i++) {
-      // Cartoon stride: bounce midway, land on the grid line, keep the lean.
       frames.push({
-        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 16}px) rotate(${lean}deg) scale(1.05)`,
-        opacity: 1, offset: .18 + .82 * ((i - 0.5) / steps),
+        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 12}px) rotate(${lean}deg) scale(1)`,
+        opacity: 1, offset: (i - 0.5) / exit,
       });
       frames.push({
-        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i - 4}px) rotate(${lean * .6}deg)`,
-        opacity: i === steps ? 0 : 1, offset: .18 + .82 * (i / steps),
+        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i - 2}px) rotate(${lean * 0.45}deg) scale(1)`,
+        opacity: 1, offset: i / exit,
       });
     }
-    // Legs pop on tap; run starts exactly when letter audio starts
-    // (race a cap so a slow clip never freezes the game).
-    void Promise.race([audioStarted, new Promise(r => setTimeout(r, 220))]).then(() => {
+    frames.push({
+      transform: `translate(${dx * cellW * (exit - 0.2)}px, ${dy * cellH * (exit - 0.2)}px) rotate(${lean * 0.3}deg) scale(1)`,
+      opacity: 1, offset: 0.92,
+    });
+    frames.push({
+      transform: `translate(${dx * cellW * exit}px, ${dy * cellH * exit}px) rotate(${lean * 0.3}deg) scale(1)`,
+      opacity: 0, offset: 1,
+    });
+    runner.classList.add('winding');
+    if (reduceMotion) {
+      setTimeout(() => runner.remove(), runMs);
+    } else {
       setTimeout(() => {
         popSound();
-        runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'forwards' });
-        setTimeout(() => runner.remove(), travelMs + 120);
-      }, 90);
-    });
+        runner.classList.remove('winding');
+        runner.classList.add('sprinting');
+        runner.animate(frames, { duration: travelMs, easing: 'linear', fill: 'forwards' });
+        setTimeout(() => runner.remove(), travelMs + 80);
+      }, windupMs);
+    }
   });
   const prevWordStart = currentWord(state).start;
   const finished = completedWord(state, r.state);
@@ -567,16 +628,18 @@ function onTap(piece: Piece): void {
     wordHintCount = 0;
     revealedWord = false;
   }
+  saveLevelProgress();
   const wordAudio = finished
     ? letterAudio.then(dur => playCompletedWord(finished.word, dur)).then(() => { if (state.done) winSound(); })
     : Promise.resolve();
-  const runDone = new Promise<void>(resolve => { setTimeout(resolve, 140 + travelMs); });
+  const runDone = new Promise<void>(resolve => { setTimeout(resolve, runMs + 40); });
   void Promise.all([runDone, wordAudio]).then(() => {
     if (state.done) {
+      clearLevelProgress();
       const s = score(state);
       stars += s;
       localStorage.setItem('el-stars', String(stars));
-      $('ovPic').textContent = state.picture;
+      setPicture($('ovPic'), state.picture);
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
       $('overlay').hidden = false; confetti();
     }
@@ -621,6 +684,7 @@ $('hint').onclick = () => {
     pt: w => `💡 A palavra é ${w}`,
   };
   const word = currentWord(state).word;
+  saveLevelProgress();
   render(revealedWord ? (revealT[lang] ?? revealT.en)?.(word) ?? word : ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
   speakLetter(h.letter, true);
 };
@@ -651,7 +715,7 @@ function closeRestartModal(): void {
 }
 $('restart').onclick = openRestartModal;
 $('restartNo').onclick = closeRestartModal;
-$('restartYes').onclick = () => { closeRestartModal(); start(); };
+$('restartYes').onclick = () => { closeRestartModal(); start(true); };
 $('next').onclick = () => {
   $('overlay').hidden = true;
   n++; localStorage.setItem('el-level', String(n));
