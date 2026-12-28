@@ -1,7 +1,15 @@
 {
-  "background_color": "#071233",
+  "id": "/",
+  "name": "Avraverse Escaping Letters",
+  "short_name": "Avraverse Escaping Letters",
   "description": "A word game for kids: help the letters escape in the right order.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
+  "lang": "es",
+  "background_color": "#071233",
+  "theme_color": "#071233",
   "icons": [
     {
       "purpose": "any",
@@ -33,11 +41,5 @@
       "src": "icons/icon-maskable-512.png",
       "type": "image/png"
     }
-  ],
-  "name": "Avraverse Escaping Letters",
-  "orientation": "portrait",
-  "scope": ".",
-  "short_name": "Avraverse Escaping Letters",
-  "start_url": ".",
-  "theme_color": "#071233"
+  ]
 }
