@@ -13,16 +13,23 @@ import {
 } from '@avraverse/platform/profile';
 import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
-import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, type KaraokeCue } from './karaoke';
+import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, setListening, type KaraokeCue } from './karaoke';
 import { bufferAudibleRange } from './audio-trim';
-import { LISTEN_PAUSE_MS, createSpeechStartGate, speechHighlightDelayMs } from './speech-sync';
+import { listenPauseAfter, createSpeechStartGate, speechHighlightDelayMs } from './speech-sync';
+import {
+  listenEngineFor,
+  loadVoicePreference,
+  pickSpeechVoice,
+  saveVoicePreference,
+  type VoiceGender,
+} from './voice';
 import {
   cancelAllEscapeAnimations,
   playEscapeFlight,
   playLandingCelebration,
   prefersReducedMotion,
 } from './escape-animation';
-import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome } from './profile-ui';
+import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome, type SettingsDraft } from './profile-ui';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -34,7 +41,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v31';
+const APP_VERSION = 'v32';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -48,6 +55,7 @@ let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
 const preferredLanguages = browserLanguages(navigator.languages, navigator.language);
 let profile: AvraverseProfile | null = loadProfile();
 let lang = profile?.language || matchProfileLanguage(preferredLanguages);
+let voiceGender: VoiceGender = loadVoicePreference();
 let dict: Dict | null = null;
 let gameStarted = false;
 let state: LevelState;
@@ -164,10 +172,7 @@ const thudSound = () => beep(160, .14, 'sine', .16);
 
 function pickVoice(langTag: string): SpeechSynthesisVoice | null {
   const voices = speechSynthesis.getVoices() || [];
-  const base = (langTag.split('-')[0] as string).toLowerCase();
-  const match = voices.filter(v => v.lang?.toLowerCase().startsWith(base));
-  return match.find(v => v.lang?.toLowerCase() === langTag.toLowerCase() && v.localService)
-    || match.find(v => v.localService) || match[0] || null;
+  return pickSpeechVoice(voices, langTag, voiceGender) as SpeechSynthesisVoice | null;
 }
 let voicesReady: Promise<SpeechSynthesisVoice[]> | null = null;
 // Voices often arrive late (voiceschanged) or never (0 voices on Fabio's
@@ -256,9 +261,10 @@ async function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?:
     };
     activeClipStops.add(stop);
     src.onended = finish;
-    // Highlight only after resume, and only when the trimmed clip is audible.
+    // Highlight at the exact AudioContext playback start of the trimmed clip.
+    const startedAt = audioCtx.currentTime;
     hooks.onStart?.();
-    src.start(0, startAt, playDur);
+    src.start(startedAt, startAt, playDur);
     setTimeout(finish, Math.max(0, playDur * 1000));
   });
 }
@@ -310,8 +316,16 @@ function cueIfCurrent(gen: number, cue: KaraokeCue, phase: 'start' | 'end'): voi
   if (gen !== listenGen) return;
   applyKaraokeCue(cue, phase);
 }
+function waitListen(ms: number, gen: number): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(() => resolve(undefined), ms);
+  }).then(() => {
+    if (gen !== listenGen) return;
+  });
+}
 async function playListenClips(word: string, gen: number): Promise<void> {
   const letters = [...word];
+  setListening(true);
   const opening = await decodeWordClip(word);
   if (gen !== listenGen) return;
   if (opening) {
@@ -320,6 +334,8 @@ async function playListenClips(word: string, gen: number): Promise<void> {
       onStart: () => cueIfCurrent(gen, { kind: 'word' }, 'start'),
       onEnd: () => cueIfCurrent(gen, { kind: 'word' }, 'end'),
     });
+    if (gen !== listenGen) return;
+    await waitListen(listenPauseAfter('word'), gen);
   }
   for (const [index, letter] of letters.entries()) {
     if (gen !== listenGen) return;
@@ -331,9 +347,12 @@ async function playListenClips(word: string, gen: number): Promise<void> {
       onStart: () => cueIfCurrent(gen, { kind: 'letter', index }, 'start'),
       onEnd: () => cueIfCurrent(gen, { kind: 'letter', index }, 'end'),
     });
+    if (gen !== listenGen) return;
+    if (index < letters.length - 1) await waitListen(listenPauseAfter('letter'), gen);
   }
   if (gen !== listenGen) return;
   cueIfCurrent(gen, { kind: 'word' }, 'end');
+  clearKaraoke();
 }
 async function playCompletedWord(word: string, letterDur: number): Promise<void> {
   document.documentElement.dataset.completedWord = word;
@@ -358,11 +377,11 @@ function speak(text: string, { visual = '', rate = 0.72 }: { visual?: string; ra
 // them. One long utterance ("libro. ele, i, be...") lets Android TTS clip the
 // first letter name after the period; separate utterances cannot be clipped
 // that way, and each letter gets its own slow, clear delivery.
-type SpeakItem = string | { text: string; onStart?: () => void; onEnd?: () => void };
+type SpeakItem = string | { text: string; pauseAfterMs?: number; onStart?: () => void; onEnd?: () => void };
 function speakItemText(item: SpeakItem): string {
   return typeof item === 'string' ? item : item.text;
 }
-function speakQueue(texts: SpeakItem[], { visual = '', rate = 0.72, pauseMs = 260 }: { visual?: string; rate?: number; pauseMs?: number } = {}): boolean {
+function speakQueue(texts: SpeakItem[], { visual = '', rate = 0.72, pauseMs = 260, onDone }: { visual?: string; rate?: number; pauseMs?: number; onDone?: () => void } = {}): boolean {
   const btn = $('speak');
   if (visual) $('msg').textContent = visual;
   if (!('speechSynthesis' in window)) {
@@ -370,17 +389,25 @@ function speakQueue(texts: SpeakItem[], { visual = '', rate = 0.72, pauseMs = 26
     return false;
   }
   const gen = ++speakGen;
+  const langTag = dict?.speech || 'es-ES';
+  let pinnedVoice: SpeechSynthesisVoice | null = null;
+  const pauseAfter = (i: number): number => {
+    const item = texts[i];
+    if (item && typeof item !== 'string' && item.pauseAfterMs != null) return item.pauseAfterMs;
+    return pauseMs;
+  };
   const sayAt = (i: number): void => {
-    if (gen !== speakGen || i >= texts.length) { btn?.classList.remove('speaking'); return; }
+    if (gen !== speakGen || i >= texts.length) { btn?.classList.remove('speaking'); onDone?.(); return; }
     const item = texts[i] as SpeakItem;
     const text = speakItemText(item);
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = dict?.speech || 'es-ES';
-    const v = pickVoice(u.lang);
+    u.lang = langTag;
+    const v = pinnedVoice ?? pickVoice(u.lang);
     if (v) {
+      pinnedVoice = v;
       try { u.voice = v; } catch { /* Engine rejected a non-native voice object. */ }
     }
-    u.rate = rate; u.pitch = 1.05; u.volume = 1;
+    u.rate = rate; u.pitch = 1; u.volume = 1;
     let started = false;
     const gate = typeof item === 'string' ? null : createSpeechStartGate({
       delayMs: speechHighlightDelayMs(),
@@ -395,14 +422,14 @@ function speakQueue(texts: SpeakItem[], { visual = '', rate = 0.72, pauseMs = 26
       diag(`${dlabel('ended')}: ${text}`);
       gate?.onEnd();
       if (typeof item !== 'string') item.onEnd?.();
-      setTimeout(() => sayAt(i + 1), pauseMs);
+      setTimeout(() => sayAt(i + 1), pauseAfter(i));
     };
     u.onerror = e => {
       diag(`${dlabel('error')} ${e.error || ''}: ${text}`);
       gate?.cancel();
       if (typeof item !== 'string') item.onEnd?.();
       if (!started) fallbackBeeps();
-      setTimeout(() => sayAt(i + 1), pauseMs);
+      setTimeout(() => sayAt(i + 1), pauseAfter(i));
     };
     speechSynthesis.resume();
     speechSynthesis.speak(u);
@@ -421,6 +448,7 @@ function speakQueue(texts: SpeakItem[], { visual = '', rate = 0.72, pauseMs = 26
   // (cancel+speak same tick is swallowed), still inside the activation.
   void ensureVoices().then(() => {
     if (gen !== speakGen) return;
+    pinnedVoice = pickVoice(langTag);
     if (speechSynthesis.speaking || speechSynthesis.pending) {
       speechSynthesis.cancel();
       setTimeout(() => sayAt(0), 80);
@@ -466,18 +494,29 @@ function speakWord(): void {
   const spelled = spelledWord(word, lang);
   $('msg').textContent = `🔊 ${word} — ${spelled.join(', ')}`;
   const speakPlan = (): void => {
+    setListening(true);
     speakQueue(listenSpeechPlan(word, spelled).map(item => ({
       text: item.text,
+      pauseAfterMs: listenPauseAfter(item.cue.kind),
       onStart: () => cueIfCurrent(gen, item.cue, 'start'),
       onEnd: () => cueIfCurrent(gen, item.cue, 'end'),
-    })), { rate: 0.7, pauseMs: LISTEN_PAUSE_MS });
+    })), {
+      rate: 0.7,
+      onDone: () => {
+        if (gen !== listenGen) return;
+        clearKaraoke();
+      },
+    });
   };
   void ensureVoices().then(voices => {
     if (gen !== listenGen) return;
-    const base = (dict?.speech || 'es-ES').split('-')[0]?.toLowerCase();
-    const matching = voices.some(v => v.lang?.toLowerCase().startsWith(base as string));
-    if (matching) speakPlan();
-    else if (hasRecorded()) {
+    const engine = listenEngineFor({
+      voices,
+      langTag: dict?.speech || 'es-ES',
+      gender: voiceGender,
+      hasRecorded: hasRecorded(),
+    });
+    if (engine === 'clips') {
       diag(dlabel('noVoice'));
       void playListenClips(word, gen);
     } else speakPlan();
@@ -848,7 +887,7 @@ $('next').onclick = () => {
   n++; localStorage.setItem('el-level', String(n));
   start();
 };
-const applyProfile = (draft: ProfileDraft): void => {
+const applyProfile = (draft: ProfileDraft | SettingsDraft): void => {
   profile = saveProfile(draft);
   lang = profile.language;
   renderProfilePill(profile, dict?.ui?.settings || 'Profile and settings');
@@ -876,8 +915,9 @@ const boot = (): void => {
 };
 $('profilePill').onclick = () => {
   if (!profile) return;
-  openProfileModal(profile, copyFromDict(dict?.ui), (draft) => {
+  openProfileModal({ ...profile, voice: voiceGender }, copyFromDict(dict?.ui), (draft) => {
     applyProfile(draft);
+    voiceGender = saveVoicePreference(draft.voice);
     closeProfileModal();
     loadLang();
   });

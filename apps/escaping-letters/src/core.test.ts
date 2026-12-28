@@ -307,7 +307,7 @@ test('footer invite and all-links texts are localized in every language', () => 
 });
 
 test('welcome and settings texts exist in every language', () => {
-  const keys = ['welcomeTitle', 'welcomeHint', 'play', 'shuffle', 'settings', 'save', 'close', 'profile', 'nick', 'animal', 'lang', 'home', 'footerInvite', 'allLinks', 'social'];
+  const keys = ['welcomeTitle', 'welcomeHint', 'play', 'shuffle', 'settings', 'save', 'close', 'profile', 'nick', 'animal', 'lang', 'voice', 'voiceFemale', 'voiceMale', 'home', 'footerInvite', 'allLinks', 'social'];
   for (const dict of [es, en, it, fr, de, pt]) {
     for (const key of keys) {
       expect(dict.ui[key as keyof typeof dict.ui], `${dict.name} ${key}`).toBeTruthy();

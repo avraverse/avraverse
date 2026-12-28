@@ -7,6 +7,7 @@ import {
   karaokeIndexForCue,
   listenSpeechPlan,
   setKaraokeSlot,
+  setListening,
 } from './karaoke';
 
 function mountSlots(count: number): HTMLElement[] {
@@ -57,6 +58,20 @@ test('setKaraokeSlot lights only the requested active-word slot and clears with 
   expect(slots.map(slot => slot.classList.contains('karaoke'))).toEqual([false, false, true, false]);
   setKaraokeSlot(null);
   expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
+});
+
+test('Listen marks the active word as listening so the orange slot can sit still', () => {
+  mountSlots(4);
+  const group = document.querySelector('.word-group.active-word');
+  group?.querySelector('.slot')?.classList.add('current');
+  setListening(true);
+  expect(group?.classList.contains('is-listening')).toBe(true);
+  applyKaraokeCue({ kind: 'letter', index: 0 }, 'start');
+  expect(group?.querySelector('.slot.current')?.classList.contains('karaoke')).toBe(true);
+  applyKaraokeCue({ kind: 'letter', index: 0 }, 'end');
+  expect(group?.querySelector('.slot')?.classList.contains('karaoke')).toBe(false);
+  clearKaraoke();
+  expect(group?.classList.contains('is-listening')).toBe(false);
 });
 
 test('cancelling a listen generation ignores stale karaoke callbacks', () => {

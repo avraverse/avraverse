@@ -37,11 +37,16 @@ export function setWordPulse(on: boolean, root: ParentNode = document): void {
   root.querySelector('.word-group.active-word')?.classList.toggle('word-pulse', on);
 }
 
+export function setListening(on: boolean, root: ParentNode = document): void {
+  root.querySelector('.word-group.active-word')?.classList.toggle('is-listening', on);
+}
+
 export function clearKaraoke(root: ParentNode = document): void {
   setKaraokeSlot(null, root);
   setWordPulse(false, root);
-  for (const el of root.querySelectorAll('.karaoke, .word-pulse')) {
-    el.classList.remove('karaoke', 'word-pulse');
+  setListening(false, root);
+  for (const el of root.querySelectorAll('.karaoke, .word-pulse, .is-listening')) {
+    el.classList.remove('karaoke', 'word-pulse', 'is-listening');
   }
 }
 

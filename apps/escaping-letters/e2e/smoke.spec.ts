@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v31");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v32");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,7 +49,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v31 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v32 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -347,6 +347,8 @@ test("the avatar pill opens Profile and Settings and saves changes", async ({ pa
   await page.locator("#settingsNick").fill("Kind Panda");
   await page.locator("#settingsAvatars [data-avatar='🐼']").click();
   await page.locator("#settingsLang").selectOption("en");
+  await expect(page.locator("#settingsVoice")).toBeVisible();
+  await page.locator("#settingsVoice").selectOption("male");
   await page.locator("#settingsSave").click();
   await expect(page.locator("#profileModal")).toBeHidden();
   await expect(page.locator("#profilePill")).toContainText("Kind Panda");
@@ -354,6 +356,18 @@ test("the avatar pill opens Profile and Settings and saves changes", async ({ pa
   await expect(page.locator("#hint")).toContainText("Hint");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("avraverse.profile") || "null"));
   expect(stored).toMatchObject({ nickname: "Kind Panda", avatar: "🐼", language: "en", saved: true });
+  expect(await page.evaluate(() => localStorage.getItem("el-voice"))).toBe("male");
+});
+
+test("Profile and Settings shows the Spanish Voice preference", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReturningGame(page);
+  await page.locator("#profilePill").click();
+  await expect(page.locator("#profileModal")).toBeVisible();
+  await expect(page.locator("#settingsVoiceLabel")).toHaveText("Voz");
+  await expect(page.locator("#settingsVoice option[value='female']")).toHaveText("Femenina");
+  await expect(page.locator("#settingsVoice option[value='male']")).toHaveText("Masculina");
+  await expect(page.locator("#settingsVoice")).toHaveValue("female");
 });
 
 type SpokenUtterance = {
@@ -372,19 +386,27 @@ async function installSpeechMock(page: Page, withVoices: boolean): Promise<void>
   await page.addInitScript((voicesEnabled) => {
     const spoken: SpeechSynthesisUtterance[] = [];
     (window as unknown as { __spoken: SpeechSynthesisUtterance[] }).__spoken = spoken;
-    const voice = {
-      name: "Test Voice",
+    (window as unknown as { __spokenVoices: string[] }).__spokenVoices = [];
+    const female = {
+      name: "Test Voice Female",
       lang: "es-ES",
       localService: true,
       default: true,
-      voiceURI: "test-voice",
+      voiceURI: "test-voice-female",
+    };
+    const male = {
+      name: "Test Voice Male",
+      lang: "es-ES",
+      localService: true,
+      default: false,
+      voiceURI: "test-voice-male",
     };
     const synth = {
       speaking: false,
       pending: false,
       paused: false,
       onvoiceschanged: null,
-      getVoices: () => (voicesEnabled ? [voice] : []),
+      getVoices: () => (voicesEnabled ? [female, male] : []),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
       dispatchEvent: () => true,
@@ -396,6 +418,9 @@ async function installSpeechMock(page: Page, withVoices: boolean): Promise<void>
       },
       speak(utterance: SpeechSynthesisUtterance) {
         spoken.push(utterance);
+        const used = (window as unknown as { __spokenVoices: string[] }).__spokenVoices ?? [];
+        used.push(utterance.voice?.voiceURI || utterance.voice?.name || utterance.lang || "default");
+        (window as unknown as { __spokenVoices: string[] }).__spokenVoices = used;
         this.speaking = true;
       },
     };
@@ -426,6 +451,7 @@ test("Listen karaoke follows speech events and skips slots during the whole word
 
   await page.locator("#speak").click();
   await expect.poll(() => spokenCount(page)).toBe(1);
+  await expect(page.locator(".word-group.active-word")).toHaveClass(/is-listening/);
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
 
   await fireSpoken(page, 0, "start");
@@ -442,6 +468,32 @@ test("Listen karaoke follows speech events and skips slots during the whole word
 
   await expect.poll(() => spokenCount(page)).toBe(letters + 1);
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+  const usedVoices = await page.evaluate(() => (window as unknown as { __spokenVoices: string[] }).__spokenVoices);
+  expect(usedVoices).toHaveLength(letters + 1);
+  expect(new Set(usedVoices).size).toBe(1);
+});
+
+test("Listen karaoke hop lights the active orange question-mark slot", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSpeechMock(page, true);
+  await openReturningGame(page);
+  const current = page.locator(".word-group.active-word .slot.current");
+  await expect(current).toBeVisible();
+  await page.locator("#speak").click();
+  await expect.poll(() => spokenCount(page)).toBe(1);
+  await fireSpoken(page, 0, "start");
+  await fireSpoken(page, 0, "end");
+  await expect.poll(() => spokenCount(page)).toBe(2);
+  await fireSpoken(page, 1, "start");
+  await expect(current).toHaveClass(/karaoke/);
+  const hop = await current.evaluate((slot) => {
+    const style = getComputedStyle(slot);
+    return { transform: style.transform, animationName: style.animationName };
+  });
+  expect(hop.animationName === "karaokeHop" || hop.transform !== "none").toBe(true);
+  await fireSpoken(page, 1, "end");
+  await expect(current).not.toHaveClass(/karaoke/);
 });
 
 test("Listen again or tapping a letter clears karaoke highlights", async ({ page }) => {

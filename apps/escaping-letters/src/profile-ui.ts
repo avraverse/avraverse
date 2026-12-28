@@ -10,6 +10,7 @@ import {
   profileAvatars,
   sanitizeNickname,
 } from "@avraverse/platform/profile";
+import { DEFAULT_VOICE, isVoiceGender, type VoiceGender } from "./voice";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -17,6 +18,9 @@ export type ProfileCopy = {
   nick: string;
   animal: string;
   lang: string;
+  voice: string;
+  voiceFemale: string;
+  voiceMale: string;
   welcomeTitle: string;
   welcomeHint: string;
   play: string;
@@ -26,6 +30,8 @@ export type ProfileCopy = {
   close: string;
   profile: string;
 };
+
+export type SettingsDraft = ProfileDraft & { voice: VoiceGender };
 
 const fillAvatars = (host: HTMLElement, selected: ProfileAvatar, onPick: (avatar: ProfileAvatar) => void): void => {
   host.replaceChildren(
@@ -105,10 +111,15 @@ export const hideWelcome = (): void => {
   $("gameApp").hidden = false;
 };
 
+const readVoice = (): VoiceGender => {
+  const value = $<HTMLSelectElement>("settingsVoice").value;
+  return isVoiceGender(value) ? value : DEFAULT_VOICE;
+};
+
 export const openProfileModal = (
-  profile: ProfileDraft,
+  profile: SettingsDraft,
   copy: ProfileCopy,
-  onSave: (draft: ProfileDraft) => void,
+  onSave: (draft: SettingsDraft) => void,
 ): void => {
   let avatar: ProfileAvatar = isProfileAvatar(profile.avatar) ? profile.avatar : DEFAULT_AVATAR;
   $("profileTitle").textContent = copy.settings;
@@ -119,8 +130,16 @@ export const openProfileModal = (
   $("settingsAvatars").setAttribute("aria-label", copy.animal);
   $("settingsLang").setAttribute("aria-label", copy.lang);
   $("settingsLangLabel").textContent = copy.lang;
+  $("settingsVoice").setAttribute("aria-label", copy.voice);
+  $("settingsVoiceLabel").textContent = copy.voice;
+  const voiceSelect = $<HTMLSelectElement>("settingsVoice");
+  voiceSelect.replaceChildren(
+    Object.assign(document.createElement("option"), { value: "female", textContent: copy.voiceFemale }),
+    Object.assign(document.createElement("option"), { value: "male", textContent: copy.voiceMale }),
+  );
   $<HTMLInputElement>("settingsNick").value = profile.nickname;
   $<HTMLSelectElement>("settingsLang").value = profile.language;
+  voiceSelect.value = isVoiceGender(profile.voice) ? profile.voice : DEFAULT_VOICE;
 
   const paintAvatars = (): void => {
     fillAvatars($("settingsAvatars"), avatar, (next) => {
@@ -136,7 +155,7 @@ export const openProfileModal = (
       avatar,
     );
   };
-  $("settingsSave").onclick = () => onSave(readDraft("settingsNick", "settingsLang", avatar));
+  $("settingsSave").onclick = () => onSave({ ...readDraft("settingsNick", "settingsLang", avatar), voice: readVoice() });
   $("settingsClose").onclick = closeProfileModal;
   $("profileModal").hidden = false;
   $<HTMLInputElement>("settingsNick").focus();
@@ -150,6 +169,9 @@ export const copyFromDict = (ui: Record<string, string> | undefined): ProfileCop
   nick: ui?.nick || "Nickname",
   animal: ui?.animal || "Animal",
   lang: ui?.lang || "Language",
+  voice: ui?.voice || "Voice",
+  voiceFemale: ui?.voiceFemale || "Female",
+  voiceMale: ui?.voiceMale || "Male",
   welcomeTitle: ui?.welcomeTitle || "Welcome!",
   welcomeHint: ui?.welcomeHint || "Pick a nickname, an animal and a language. Then tap Play.",
   play: ui?.play || "Play",
