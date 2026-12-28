@@ -233,13 +233,13 @@ function fallbackBeeps(): void {
   lastFallback = Date.now();
   [660, 880, 660].forEach((f, i) => { beep(f, .14, 'triangle', .16, i * .16); });
 }
-function speakLetter(letter: string): void {
+function speakLetter(letter: string, keepMsg = false): void {
   const name = letterName(letter, lang);
-  $('msg').textContent = `🔊 ${letter} — ${name}`;
+  if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
   // Recorded clips for es/en: heard even with 0 device voices, no lang/voice
   // mismatch. Other languages use device TTS with voiceschanged wait.
   if (hasRecorded()) { void playLetterClip(letter); return; }
-  speak(spokenLetter(letter, lang), { visual: `🔊 ${letter} — ${name}`, rate: 0.68 });
+  speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
 }
 
 function speakWord(): void {
@@ -412,7 +412,7 @@ $('hint').onclick = () => {
   render(lang === 'en'
     ? `💡 Hint: tap the letter ${h.letter} (${letterName(h.letter, lang)}), number ${state.next + 1}. It is glowing and leaves ${dirName} ${h.dir ? ARROW[h.dir] : ''}`
     : `💡 Pista: toca la letra ${h.letter} (${letterName(h.letter, lang)}), número ${state.next + 1}. Está brillando y sale hacia ${dirName} ${h.dir ? ARROW[h.dir] : ''}`);
-  speakLetter(h.letter);
+  speakLetter(h.letter, true);
 };
 $('restart').onclick = start;
 $('next').onclick = () => {
