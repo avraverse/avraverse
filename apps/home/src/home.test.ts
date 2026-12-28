@@ -76,4 +76,21 @@ describe("the look of the home screen", () => {
   ])("shows the same icon as the %s app itself", (name, original) => {
     expect(iconCopies[`../public/app-icons/${name}.svg`]).toBe(original);
   });
+
+  it("shows the same navy-and-gold Escaping Letters icon as the app itself", () => {
+    const homeIcons = import.meta.glob<string>("../public/app-icons/escaping-letters.png", {
+      query: "?inline",
+      import: "default",
+      eager: true,
+    });
+    const appIcons = import.meta.glob<string>("../../escaping-letters/public/icons/icon-192.png.b64", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    });
+    const homeIcon = Object.values(homeIcons)[0] ?? "";
+    const appIcon = Object.values(appIcons)[0] ?? "";
+    expect(homeIcon.startsWith("data:image/png")).toBe(true);
+    expect(homeIcon.split(",")[1]).toBe(appIcon.replace(/\s+/g, ""));
+  });
 });

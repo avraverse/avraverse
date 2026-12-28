@@ -14,6 +14,8 @@ import {
 import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
 import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, type KaraokeCue } from './karaoke';
+import { bufferAudibleRange } from './audio-trim';
+import { LISTEN_PAUSE_MS, createSpeechStartGate, speechHighlightDelayMs } from './speech-sync';
 import {
   cancelAllEscapeAnimations,
   playEscapeFlight,
@@ -32,7 +34,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v30';
+const APP_VERSION = 'v31';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -227,8 +229,15 @@ async function decodeWordClip(word: string): Promise<AudioBuffer | null> {
   wordClipCache.set(key, buf);
   return buf;
 }
-function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?: () => void; onEnd?: () => void } = {}): Promise<void> {
-  return new Promise(resolve => {
+async function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?: () => void; onEnd?: () => void } = {}): Promise<void> {
+  unlockAudio();
+  if (!audioCtx || gen !== listenGen) return;
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  if (!audioCtx || gen !== listenGen) return;
+  const range = bufferAudibleRange(buf);
+  const startAt = range.durationSec > 0.02 ? range.startSec : 0;
+  const playDur = range.durationSec > 0.02 ? range.durationSec : buf.duration;
+  await new Promise<void>(resolve => {
     if (!audioCtx || gen !== listenGen) { resolve(); return; }
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
@@ -247,10 +256,10 @@ function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?: () =>
     };
     activeClipStops.add(stop);
     src.onended = finish;
+    // Highlight only after resume, and only when the trimmed clip is audible.
     hooks.onStart?.();
-    src.start();
-    // Safety net if the engine never fires ended: match the decoded duration.
-    setTimeout(finish, Math.max(0, buf.duration * 1000));
+    src.start(0, startAt, playDur);
+    setTimeout(finish, Math.max(0, playDur * 1000));
   });
 }
 async function playLetterClip(letter: string, useLang = lang): Promise<number> {
@@ -373,17 +382,24 @@ function speakQueue(texts: SpeakItem[], { visual = '', rate = 0.72, pauseMs = 26
     }
     u.rate = rate; u.pitch = 1.05; u.volume = 1;
     let started = false;
+    const gate = typeof item === 'string' ? null : createSpeechStartGate({
+      delayMs: speechHighlightDelayMs(),
+      onAudibleStart: () => item.onStart?.(),
+    });
     u.onstart = () => {
       started = true; btn?.classList.add('speaking'); diag(`${dlabel('started')}: ${text}`);
-      if (typeof item !== 'string') item.onStart?.();
+      gate?.onStart();
     };
+    u.onboundary = () => { gate?.onBoundary(); };
     u.onend = () => {
       diag(`${dlabel('ended')}: ${text}`);
+      gate?.onEnd();
       if (typeof item !== 'string') item.onEnd?.();
       setTimeout(() => sayAt(i + 1), pauseMs);
     };
     u.onerror = e => {
       diag(`${dlabel('error')} ${e.error || ''}: ${text}`);
+      gate?.cancel();
       if (typeof item !== 'string') item.onEnd?.();
       if (!started) fallbackBeeps();
       setTimeout(() => sayAt(i + 1), pauseMs);
@@ -454,7 +470,7 @@ function speakWord(): void {
       text: item.text,
       onStart: () => cueIfCurrent(gen, item.cue, 'start'),
       onEnd: () => cueIfCurrent(gen, item.cue, 'end'),
-    })), { rate: 0.7, pauseMs: 320 });
+    })), { rate: 0.7, pauseMs: LISTEN_PAUSE_MS });
   };
   void ensureVoices().then(voices => {
     if (gen !== listenGen) return;
@@ -485,6 +501,13 @@ function loadLang(): void {
     if (ui.privacy) $('privacy').textContent = ui.privacy;
     $('testSound').textContent = `🔊 ${ui.testSound || 'Probar sonido'}`;
     $('next').textContent = ui.next || 'Siguiente';
+    if (ui.footerInvite) $('footerInvite').textContent = ui.footerInvite;
+    if (ui.allLinks) $('allLinks').textContent = ui.allLinks;
+    if (ui.social) $('footSocial')?.setAttribute('aria-label', ui.social);
+    if (ui.home) {
+      $('home').setAttribute('aria-label', ui.home);
+      $('home').setAttribute('title', ui.home);
+    }
     document.documentElement.lang = lang;
     $('version').textContent = versionStamp();
     renderPin();

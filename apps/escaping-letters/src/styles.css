@@ -15,8 +15,8 @@ h1{font-size:clamp(24px,7vw,34px);margin:6px 0;letter-spacing:.5px;font-weight:9
 .app-title__text{display:block;line-height:1.05;font-weight:950;letter-spacing:.02em;
  color:#071233;text-shadow:0 1px 0 #fff8e1}
 .app-title__text span{color:#c98412}
-.home{font-size:26px;text-decoration:none;color:#f5b528;width:50px;height:50px;display:grid;place-items:center;border-radius:16px;
- background:linear-gradient(145deg,#12204a,#071233);border:2px solid #f5b528;box-shadow:0 5px 0 #b8860b,0 10px 20px #07123355}
+.home{font-size:26px;text-decoration:none;color:#fff;width:50px;height:50px;display:grid;place-items:center;border-radius:16px;
+ background:linear-gradient(145deg,#06d6a0,#0f766e);box-shadow:0 5px 0 #0b4f4a,0 10px 20px #0f766e55}
 button,input,select{font:inherit;padding:12px 14px;border-radius:18px;border:2px solid #7c3aed44;background:#ffffffdd;color:inherit;min-height:52px}
 button{cursor:pointer;font-weight:800;box-shadow:0 4px 0 #7c3aed33,0 8px 16px #24143d14;transition:transform .12s,box-shadow .12s}
 button:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 #7c3aed33}

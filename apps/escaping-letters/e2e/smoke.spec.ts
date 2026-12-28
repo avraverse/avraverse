@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v30");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v31");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,7 +49,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v30 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v31 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -176,6 +176,10 @@ test("phone layout shows one word, readable hints, and no overflow", async ({ pa
   await expect(page.locator("#wordMeter")).toContainText(/1\s*\/\s*\d+/);
   await expect(page.locator("#picture")).toBeVisible();
   await expect(page.locator("#board .word-mark")).toHaveCount(0);
+  await expect(page.locator("#footerInvite")).toContainText("Preguntas, ideas o sugerencias");
+  await expect(page.locator("#allLinks")).toHaveText("Todos los enlaces");
+  await expect(page.locator("footer")).not.toContainText("Questions, ideas or feedback");
+  await expect(page.locator("footer")).not.toContainText("All links");
 
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -431,7 +435,7 @@ test("Listen karaoke follows speech events and skips slots during the whole word
   for (let i = 0; i < letters; i++) {
     await expect.poll(() => spokenCount(page)).toBe(i + 2);
     await fireSpoken(page, i + 1, "start");
-    expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === i));
+    await expect.poll(() => karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === i));
     await fireSpoken(page, i + 1, "end");
     expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
   }
@@ -452,7 +456,7 @@ test("Listen again or tapping a letter clears karaoke highlights", async ({ page
   await fireSpoken(page, 0, "end");
   await expect.poll(() => spokenCount(page)).toBe(2);
   await fireSpoken(page, 1, "start");
-  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === 0));
+  await expect.poll(() => karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === 0));
 
   // The Listen button pulses while speaking, so the second click uses force.
   await page.locator("#speak").click({ force: true });
@@ -466,7 +470,7 @@ test("Listen again or tapping a letter clears karaoke highlights", async ({ page
   await fireSpoken(page, restarted, "end");
   await expect.poll(() => spokenCount(page)).toBe(restarted + 2);
   await fireSpoken(page, restarted + 1, "start");
-  expect((await karaokeMask(page)).some(Boolean)).toBe(true);
+  await expect.poll(async () => (await karaokeMask(page)).some(Boolean)).toBe(true);
 
   await page.locator("#board .next-piece").first().click();
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
