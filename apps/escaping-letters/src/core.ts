@@ -84,6 +84,11 @@ function allPaths(cols: number, rows: number, occupied: Set<string>, length: num
   const out: { path: Cell[]; dir: Dir }[] = [];
   const walk = (path: Cell[]): void => {
     if (path.length === length) {
+      if (length === 1) {
+        for (const dir of DIR_NAMES)
+          if (laneFree(path, dir, cols, rows, occupied)) out.push({ path: [...path], dir });
+        return;
+      }
       if (bends(path) < 1) return;
       const [hx, hy] = path[path.length - 1] as Cell;
       const [px, py] = path[path.length - 2] as Cell;
@@ -117,16 +122,15 @@ export function createLevel(word = 'SOL', seed = 1, picture?: string): LevelStat
 
 // A level pack: several words share one filled board. Letters escape in
 // global order (word 1, then word 2...), order badges keep it clear.
-// Short 3-tile paths let ~10 letters fill ~80% of a 6x6 board instead of
-// one short word leaving most of the grid empty.
+// One tile per letter, many words: ~21-24 letters fill a 6x5 board.
 export function createPackLevel(entries: { word: string; picture: string }[], seed = 1): LevelState {
   const words: PackWord[] = [];
   let total = 0;
   for (const e of entries) { const w = e.word.toUpperCase(); words.push({ word: w, picture: e.picture, start: total }); total += w.length; }
   const word = (words[0] as PackWord).word;
-  const cols = entries.length > 1 ? 5 : total >= 6 ? 7 : 6;
-  const rows = entries.length > 1 ? 6 : cols;
-  const length = entries.length > 1 ? 3 : 4;
+  const cols = 6;
+  const rows = 5;
+  const length = 1; // ONE tile per letter: letter + arrow, no body tiles
   const letters: { letter: string; wordIndex: number }[] = [];
   words.forEach((w, wi) => { [...w.word].forEach(letter => { letters.push({ letter, wordIndex: wi }); }); });
   // Backtracking in reverse escape order: dense packed boards need search,
@@ -216,13 +220,12 @@ export function levelFor(n: number, words: WordEntry[] = WORDS): [string, string
 export function packFor(n: number, words: WordEntry[] = WORDS): { word: string; picture: string }[] {
   const pack: { word: string; picture: string }[] = [];
   let total = 0;
-  // Pick 3 words totalling 8-9 letters: 24-27 tiles = 67-75% of 6x6.
-  for (let i = 0; pack.length < 3 && i < words.length * 2; i++) {
+  // One tile per letter: ~21-24 letters fill most of a 6x5 board.
+  for (let i = 0; pack.length < 6 && total < 21 && i < words.length * 3; i++) {
     const [word, picture] = levelFor(n + i, words);
     if (pack.some(p => p.word === word)) continue;
-    if (total + word.length > 9) continue;
+    if (total + word.length > 24) continue;
     pack.push({ word, picture }); total += word.length;
-    if (total >= 9) break;
   }
   return pack;
 }

@@ -1,15 +1,14 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, bends, SOUNDS, spokenLetter, spelledWord, letterName, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, type LevelState } from './core';
 
-test('letters are short bending arrow paths, clear not crowded', () => {
+test('one tile per letter, arrow tile only', () => {
   const l = createLevel('GATO', 3);
   const tiles = l.pieces.flatMap(p => p.path);
   expect(new Set(tiles.map(c => c.join(','))).size).toBe(tiles.length);
-  expect(tiles.length / (l.cols * l.rows)).toBeGreaterThanOrEqual(0.35);
+  expect(tiles.length).toBe(l.word.length);
   expect(tiles.length / (l.cols * l.rows)).toBeLessThanOrEqual(0.75);
   for (const p of l.pieces) {
-    expect(p.path.length).toBe(4);
-    expect(bends(p.path)).toBeGreaterThanOrEqual(1);
+    expect(p.path.length).toBe(1);
     expect(p.head).toEqual(p.path[p.path.length - 1]);
     for (let i = 1; i < p.path.length; i++) {
       const a = p.path[i] as [number, number], b = p.path[i - 1] as [number, number];
@@ -92,7 +91,7 @@ test('spoken letter names follow the language, FOX in English', () => {
 test('pack: multiple words fill the board, global order solution exists', () => {
   for (let seed = 1; seed <= 30; seed++) {
     const pack = packFor(seed);
-    expect(pack.length).toBeGreaterThanOrEqual(2);
+    expect(pack.length).toBeGreaterThanOrEqual(4);
     let state = createPackLevel(pack, seed);
     const tiles = state.pieces.flatMap(p => p.path);
     expect(tiles.length / (state.cols * state.rows)).toBeGreaterThanOrEqual(0.65);

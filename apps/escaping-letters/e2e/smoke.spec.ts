@@ -15,11 +15,9 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await page.locator("#speak").click();
   await expect(page.locator("#msg")).toContainText("🔊");
 
-  await page.locator("#testSound").click();
-  await expect(page.locator("#diag")).toBeVisible();
-  await expect(page.locator("#diag")).toContainText("v15");
-  await expect(page.locator("#diag")).toContainText("Total voices");
+  await expect(page.locator("#testSound")).toBeHidden();
   await expect(page.locator("#version")).toContainText(/v15 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#board .tile")).toHaveCount(24);
 
   // Parents PIN: in-app modal, English, no account/cloud explanation.
   await page.locator("#parent").click();
@@ -30,4 +28,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await page.locator("#pinSubmit").click();
   await expect(page.locator("#pinError")).toContainText("unlocked");
   await expect(page.locator("#pinReset")).toBeVisible();
+  await page.locator("#testSound").click();
+  await expect(page.locator("#diag")).toBeVisible();
+  await expect(page.locator("#diag")).toContainText("Total voices");
 });

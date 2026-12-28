@@ -297,18 +297,6 @@ function start(): void {
   render(dict?.ui?.how || 'Cada color es UNA letra. Tocá la cabeza grande con flecha: sale si el camino está libre.');
 }
 
-function tileFor(piece: Piece, x: number, y: number): { isHead: boolean; sides: string } | null {
-  const idx = piece.path.findIndex(([cx, cy]) => cx === x && cy === y);
-  if (idx < 0) return null;
-  const isHead = idx === piece.path.length - 1;
-  const links: [number, number][] = [];
-  if (idx > 0) links.push(piece.path[idx - 1] as [number, number]);
-  if (idx < piece.path.length - 1) links.push(piece.path[idx + 1] as [number, number]);
-  const sides = links.map(([lx, ly]) =>
-    lx < x ? 'l' : lx > x ? 'r' : ly < y ? 't' : 'b').join('');
-  return { isHead, sides };
-}
-
 function render(msg = ''): void {
   $('avatar').textContent = $<HTMLSelectElement>('animal').value;
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
@@ -331,21 +319,12 @@ function render(msg = ''): void {
       const cell = document.createElement(piece ? 'button' : 'div');
       cell.className = `cell${piece ? ' tile' : ' empty'}`;
       if (piece) {
-        const t = tileFor(piece, x, y) as { isHead: boolean; sides: string };
-        cell.dataset.piece = piece.id;
-        const [c1,c2]=COLORS[(piece.order + piece.wordIndex * 3) % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
-        cell.classList.toggle('head', t.isHead);
+        const [c1,c2]=COLORS[piece.wordIndex % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
+        cell.classList.add('head');
         cell.classList.toggle('hint', hintPiece === piece.id);
         cell.classList.toggle('next-piece', piece.order === state.next);
-        cell.dataset.sides = t.sides;
-        cell.setAttribute('aria-label', `Letra ${piece.letter}${t.isHead ? `, cabeza, sale hacia ${piece.dir}` : ''}`);
-        const tail = piece.path[0] as [number, number];
-        const isTail = tail[0] === x && tail[1] === y;
-        cell.classList.toggle('body-tile', !t.isHead);
-        cell.innerHTML = t.isHead
-          ? `<span class="letter">${piece.letter}</span><span class="arrow">${ARROW[piece.dir]}</span><span class="critter">${piece.animal}</span><span class="order">${piece.order + 1}</span>`
-          : isTail ? `<span class="tail-letter">${piece.letter}</span>`
-          : `<span class="dot">•</span>`;
+        cell.setAttribute('aria-label', `${piece.letter}, ${piece.order + 1}, ${piece.dir}`);
+        cell.innerHTML = `<span class="letter">${piece.letter}</span><span class="arrow">${ARROW[piece.dir]}</span><span class="order">${piece.order + 1}</span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -473,6 +452,8 @@ function renderPin(): void {
   $('pinReset').textContent = pinT('reset');
   $('pinReset').hidden = pinMode !== 'unlocked';
   $('pinCancel').textContent = pinT(pinMode === 'unlocked' ? 'close' : 'cancel');
+  $('testSound').hidden = pinMode !== 'unlocked';
+  if (pinMode !== 'unlocked') $('diag').hidden = true;
   if (pinMode === 'unlocked') $('pinError').textContent = `✅ ${pinT('unlocked')}`;
 }
 function openPin(): void {

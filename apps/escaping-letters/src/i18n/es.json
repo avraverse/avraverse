@@ -3,7 +3,7 @@
   "speech": "es-ES",
   "ui": {
     "title": "Escaping Letters",
-    "how": "¡Tres palabras en un tablero! Tocá las letras en orden de número: primero la palabra 1, después la 2 y la 3. Cada color es UNA letra.",
+    "how": "¡Muchas palabras en un tablero! Cada ficha es UNA letra con flecha. Tocá en orden de número, palabra por palabra. La letra sale si el camino de su flecha está libre.",
     "level": "Nivel",
     "next": "Siguiente",
     "retry": "Reintentar",

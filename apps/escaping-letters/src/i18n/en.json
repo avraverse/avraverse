@@ -3,7 +3,7 @@
   "speech": "en-GB",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Three words hide on one board! Tap letters in number order: finish word 1, then word 2, then word 3. Each color is ONE letter path.",
+    "how": "Many words hide on one board! Each tile is ONE letter with an arrow. Tap in number order, word by word. A letter escapes when its arrow lane is clear.",
     "level": "Level",
     "next": "Next",
     "retry": "Try again",
