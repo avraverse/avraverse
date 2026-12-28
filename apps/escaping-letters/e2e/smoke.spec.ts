@@ -23,16 +23,25 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   expect(await page.locator("#board .cell.empty").count()).toBeLessThanOrEqual(4);
   // Tap the glowing letter: legs grow OUTSIDE below the arrow and it runs
   // through its lane cells.
-  // Capture runner geometry in-page the moment it appears: the runner is
-  // removed ~0.5s after the tap, so sequential locator assertions race
-  // its removal on slow CI runners (CI #278/#281 e2e failure).
+  // Capture runner geometry in-page after the legs finish growing: the
+  // runner is removed ~0.5s after the tap, so sequential locator
+  // assertions race its removal on slow CI runners (CI #278/#281).
+  // Measuring on the first frame is too early: legsPop starts at
+  // scaleY(0), so the collapsed legs still sit above the tile bottom.
   const geometryPromise = page.evaluate(
     () =>
-      new Promise<{ legBottom: number; tileBottom: number; dust: boolean }>((resolve) => {
+      new Promise<{ legBottom: number; tileBottom: number; dust: boolean }>((resolve, reject) => {
+        const started = performance.now();
+        const legsGrown = (legs: Element): boolean => {
+          const transform = getComputedStyle(legs).transform;
+          if (transform === "none") return true;
+          return new DOMMatrixReadOnly(transform).d >= 0.99;
+        };
         const check = () => {
           const leg = document.querySelector(".runner .svg-leg.leg-a");
           const tile = document.querySelector(".runner");
-          if (leg && tile) {
+          const legs = document.querySelector(".runner .svg-legs");
+          if (leg && tile && legs && legsGrown(legs)) {
             const l = leg.getBoundingClientRect();
             const t = tile.getBoundingClientRect();
             resolve({
@@ -40,9 +49,13 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
               tileBottom: t.bottom,
               dust: Boolean(document.querySelector(".runner .dust-a")),
             });
-          } else {
-            requestAnimationFrame(check);
+            return;
           }
+          if (performance.now() - started > 2000) {
+            reject(new Error("runner legs did not grow below the tile"));
+            return;
+          }
+          requestAnimationFrame(check);
         };
         check();
       }),
