@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v16';
+const APP_VERSION = 'v17';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -145,8 +145,8 @@ async function playLetterClip(letter: string, useLang = lang): Promise<number> {
     unlockAudio();
     if (!audioCtx) return 0;
     if (audioCtx.state === 'suspended') await audioCtx.resume();
-    const { LETTER_AUDIO } = await import('./letter-audio');
-    const b64 = LETTER_AUDIO[useLang]?.[letter.toUpperCase()];
+    const { loadLetterAudio } = await import('./letter-audio');
+    const b64 = (await loadLetterAudio(useLang))[letter.toUpperCase()];
     if (!b64) return 0;
     const key = `${useLang}:${letter.toUpperCase()}`;
     let buf = clipCache.get(key);
@@ -169,7 +169,7 @@ async function playLetterClips(letters: string[]): Promise<void> {
     await new Promise(r => setTimeout(r, dur ? dur * 1000 + 180 : 120));
   }
 }
-const hasRecorded = (): boolean => lang === 'es' || lang === 'en';
+const hasRecorded = (): boolean => ['es','en','it','fr','de','pt'].includes(lang);
 
 // Android Chrome bug: cancel() immediately before speak() can swallow the
 // utterance silently. Only cancel when actually speaking, then wait a beat,
@@ -240,8 +240,8 @@ function speakLetter(letter: string, keepMsg = false): void {
   clipGen++;
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
-  // Recorded clips for es/en: heard even with 0 device voices, no lang/voice
-  // mismatch. Other languages use device TTS with voiceschanged wait.
+  // Recorded clips for every language: heard even with 0 device voices,
+  // no lang/voice mismatch (Italian was silent before v17).
   if (hasRecorded()) { void playLetterClip(letter); return; }
   speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
 }
@@ -331,7 +331,8 @@ function render(msg = ''): void {
         cell.classList.toggle('hint', hintPiece === piece.id);
         cell.classList.toggle('next-piece', piece.order === state.next);
         cell.setAttribute('aria-label', `${piece.letter}, ${piece.order + 1}, ${piece.dir}`);
-        cell.innerHTML = `<span class="letter">${piece.letter}</span><span class="arrow">${ARROW[piece.dir]}</span><span class="order">${piece.order + 1}</span>`;
+        cell.dataset.dir = piece.dir;
+        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="order">${piece.order + 1}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -354,7 +355,7 @@ function onTap(piece: Piece): void {
     return;
   }
   // Slide the whole letter-path out along its escape direction, then remove.
-  busy = true; streak++; setTimeout(popSound, 650);
+  busy = true; streak++; setTimeout(popSound, 700);
   if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
   document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
@@ -369,11 +370,11 @@ function onTap(piece: Piece): void {
     trail.style.height = `${dy !== 0 ? (dy > 0 ? board.clientHeight - el.offsetTop : el.offsetTop + h) : h}px`;
     board.append(trail);
     setTimeout(() => trail.remove(), 600);
-    el.classList.add('escaping');
-    requestAnimationFrame(() => {
-      el.style.transform = `translate(${dx * 720}%, ${dy * 720}%) rotate(${dx * 14}deg) scale(.8)`;
+    el.classList.add('escaping'); // legs grow + start running (CSS)
+    setTimeout(() => {
+      el.style.transform = `translate(${dx * 760}%, ${dy * 760}%) rotate(${dx * 10}deg) scale(.85)`;
       el.style.opacity = '0';
-    });
+    }, 220); // brief leg-grow beat before it runs off the board
   });
   state = r.state;
   hintPiece = null;
@@ -390,7 +391,7 @@ function onTap(piece: Piece): void {
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()}${lang === 'en' ? ' Which one is next?' : ' ¿Cuál sigue?'}`);
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
-  }, 580);
+  }, 920);
 }
 
 function confetti(): void {

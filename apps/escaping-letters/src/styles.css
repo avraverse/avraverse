@@ -147,3 +147,39 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .word-group.done-word{opacity:.75;background:#e8f8e8}
 .word-pic{font-size:1.3rem;margin-right:2px}
 #slots{display:flex;flex-wrap:wrap;justify-content:center}
+
+/* v17: tiles ARE arrows (letter on top), legs grow on tap and it runs away */
+.cell.tile{border-radius:0;overflow:visible}
+.cell.tile[data-dir="right"]{clip-path:polygon(0 14%,52% 14%,52% 0,100% 50%,52% 100%,52% 86%,0 86%)}
+.cell.tile[data-dir="left"]{clip-path:polygon(100% 14%,48% 14%,48% 0,0 50%,48% 100%,48% 86%,100% 86%)}
+.cell.tile[data-dir="up"]{clip-path:polygon(14% 100%,14% 48%,0 48%,50% 0,100% 48%,86% 48%,86% 100%)}
+.cell.tile[data-dir="down"]{clip-path:polygon(14% 0,14% 52%,0 52%,50% 100%,100% 52%,86% 52%,86% 0)}
+.cell.tile .letter{position:relative;z-index:2;text-shadow:0 2px 3px #0006}
+.cell.tile[data-dir="right"] .letter{transform:translateX(-18%)}
+.cell.tile[data-dir="left"] .letter{transform:translateX(18%)}
+.cell.tile[data-dir="up"] .letter{transform:translateY(18%)}
+.cell.tile[data-dir="down"] .letter{transform:translateY(-18%)}
+.cell .order{top:2px;left:2px;width:21px;height:21px;font-size:12px;background:#24143dcc}
+.cell.tile[data-dir="left"] .order{left:auto;right:2px}
+.cell.next-piece{outline:none;filter:drop-shadow(0 0 6px #ffb703) brightness(1.12)}
+.cell.hint{outline:none;filter:drop-shadow(0 0 9px #ffb703) brightness(1.25) saturate(1.4)}
+.cell .legs{position:absolute;left:50%;bottom:-4px;z-index:3;display:flex;gap:9px;pointer-events:none;
+ transform:translateX(-50%) scaleY(0);transform-origin:top center;opacity:0}
+.cell .leg{position:relative;width:7px;height:20px;border-radius:99px;background:#24143d}
+.cell .leg::after{content:"";position:absolute;left:-2px;bottom:-4px;width:14px;height:7px;border-radius:99px;background:#24143d}
+.cell.escaping{overflow:visible;transition:transform .68s cubic-bezier(.45,-.05,.65,1),opacity .68s ease}
+.cell.escaping .legs{opacity:1;animation:legsGrow .22s ease-out forwards}
+.cell.escaping .leg-a{animation:runA .16s ease-in-out .18s infinite alternate;transform-origin:top center}
+.cell.escaping .leg-b{animation:runB .16s ease-in-out .18s infinite alternate;transform-origin:top center}
+@keyframes legsGrow{from{transform:translateX(-50%) scaleY(0)}to{transform:translateX(-50%) scaleY(1)}}
+@keyframes runA{from{transform:rotate(38deg)}to{transform:rotate(-38deg)}}
+@keyframes runB{from{transform:rotate(-38deg)}to{transform:rotate(38deg)}}
+/* shape layer carries the clip so legs/order are never clipped away */
+.cell.tile{background:transparent;box-shadow:none;clip-path:none}
+.cell .shape{position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:linear-gradient(145deg,var(--c1),var(--c2));
+ filter:drop-shadow(0 5px 6px #24143d3d)}
+.cell.tile[data-dir="right"] .shape{clip-path:polygon(0 14%,52% 14%,52% 0,100% 50%,52% 100%,52% 86%,0 86%)}
+.cell.tile[data-dir="left"] .shape{clip-path:polygon(100% 14%,48% 14%,48% 0,0 50%,48% 100%,48% 86%,100% 86%)}
+.cell.tile[data-dir="up"] .shape{clip-path:polygon(14% 100%,14% 48%,0 48%,50% 0,100% 48%,86% 48%,86% 100%)}
+.cell.tile[data-dir="down"] .shape{clip-path:polygon(14% 0,14% 52%,0 52%,50% 100%,100% 52%,86% 52%,86% 0)}
