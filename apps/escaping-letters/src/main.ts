@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v23';
+const APP_VERSION = 'v24';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -397,13 +397,26 @@ const ARROW_POINTS: Record<Dir, string> = {
 function runnerSvg(letter: string, dir: Dir): string {
   const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
   const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
-  const leg = (cls: string, x: number): string =>
-    `<g class="svg-leg ${cls}"><rect x="${x}" y="90" width="13" height="44" rx="6.5" fill="#24143d" stroke="#fff" stroke-width="4"/>`
-    + `<rect x="${x - 9}" y="128" width="34" height="17" rx="8.5" fill="#ff7b00" stroke="#fff" stroke-width="4"/></g>`;
-  return `<svg class="runner-svg" viewBox="0 0 100 158" aria-hidden="true">`
+  // v24: BIG bent-knee cartoon legs. Each leg = thigh + shin (own knee
+  // joint) + oversized shoe with white sole/stripe, white outline under
+  // every stroke so it reads on any tile colour. Hip/knee pivots are
+  // passed as CSS vars; styles.css runs a real opposite-phase cycle.
+  const leg = (cls: string, hip: number): string => {
+    const knee = hip - 7; const foot = hip + 9;
+    const seg = (d: string): string =>
+      `<path d="${d}" fill="none" stroke="#fff" stroke-width="23" stroke-linecap="round"/>`
+      + `<path d="${d}" fill="none" stroke="#24143d" stroke-width="15" stroke-linecap="round"/>`;
+    return `<g class="svg-leg ${cls}" style="--hip:${hip}px 88px;--knee:${knee}px 124px">`
+      + seg(`M${hip} 88 L${knee} 124`)
+      + `<g class="svg-shin">${seg(`M${knee} 124 L${foot} 154`)}`
+      + `<g class="svg-shoe"><path d="M${foot - 15} 150 q30 -13 46 2 q4 12 -9 14 l-37 2 q-11 -3 0 -18z" fill="#ff7b00" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`
+      + `<path d="M${foot - 13} 163 l44 -2" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`
+      + `<path d="M${foot + 2} 146 l7 12 M${foot + 13} 145 l7 12" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g></g>`;
+  };
+  return `<svg class="runner-svg" viewBox="-8 0 116 190" aria-hidden="true">`
     + `<defs><linearGradient id="runnerGrad" x1="0" y1="0" x2="1" y2="1">`
     + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
-    + `<g class="svg-legs">${leg('leg-a', 27)}${leg('leg-b', 60)}</g>`
+    + `<g class="svg-legs">${leg('leg-a', 30)}${leg('leg-b', 66)}</g>`
     + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#runnerGrad)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
     + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`;
 }
@@ -454,7 +467,7 @@ function onTap(piece: Piece): void {
     const [rc1, rc2] = COLORS[piece.wordIndex % COLORS.length] as [string, string];
     runner.style.setProperty('--c1', rc1); runner.style.setProperty('--c2', rc2);
     runner.innerHTML = runnerSvg(piece.letter, piece.dir)
-      + '<span class="speed-lines" aria-hidden="true"></span><span class="dust dust-a" aria-hidden="true"></span><span class="dust dust-b" aria-hidden="true"></span><span class="dust dust-c" aria-hidden="true"></span>';
+      + ['speed-lines','dust dust-a','dust dust-b','dust dust-c','dust dust-d','dust dust-e'].map(c=>`<span class="${c}" aria-hidden="true"></span>`).join('');
     const er = el.getBoundingClientRect(); const wr = wrap.getBoundingClientRect();
     runner.style.left = `${er.left - wr.left}px`; runner.style.top = `${er.top - wr.top}px`;
     runner.style.width = `${er.width}px`; runner.style.height = `${er.height}px`;
