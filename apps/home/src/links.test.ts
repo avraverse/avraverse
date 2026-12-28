@@ -30,11 +30,13 @@ describe("links page", () => {
 
   it("lists every social profile from the shared brand list", () => {
     const page = renderLinksPage();
+    const extraUrls = new Set(aiLoungeLinks.map((link) => link.url));
+    const socialOnPage = socialLinks.filter((link) => !extraUrls.has(link.url));
     for (const link of socialLinks) {
       expect(hrefs(page)).toContain(link.url);
-      expect(page.textContent).toContain(link.name);
+      if (!extraUrls.has(link.url)) expect(page.textContent).toContain(link.name);
     }
-    expect(page.querySelectorAll(".links-card__glyph")).toHaveLength(socialLinks.length);
+    expect(page.querySelectorAll(".links-card__glyph")).toHaveLength(socialOnPage.length);
   });
 
   it("shows the AI Lounge profile and invite with clear labels", () => {
@@ -47,6 +49,12 @@ describe("links page", () => {
       "https://lounge.ai/@fgiaquintaruiz",
       "https://lounge.ai/join/FGIAQUINTARUIZ",
     ]);
+  });
+
+  it("shows each AI Lounge address once", () => {
+    const urls = hrefs(renderLinksPage());
+    expect(urls.filter((url) => url === "https://lounge.ai/@fgiaquintaruiz")).toHaveLength(1);
+    expect(urls.filter((url) => url === "https://lounge.ai/join/FGIAQUINTARUIZ")).toHaveLength(1);
   });
 
   it("hides the tip jar until a URL is set", () => {

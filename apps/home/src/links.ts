@@ -77,9 +77,11 @@ export const renderLinksPage = ({ tipUrl: tip = tipUrl }: LinksPageOptions = {})
     renderCard(homeUrl, brand.name, t("links.homeAbout"), "/icon.svg"),
     ...activeApps.map((app) => renderCard(app.url, app.name(), app.about(), app.icon)),
   ];
-  const socialCards = socialLinks.map((link) =>
-    renderCard(link.url, link.name, "", renderSvgIcon(link.icon), true),
-  );
+  // The AI Lounge profile is already listed under More, with its own label.
+  const extraUrls = new Set(aiLoungeLinks.map((link) => link.url));
+  const socialCards = socialLinks
+    .filter((link) => !extraUrls.has(link.url))
+    .map((link) => renderCard(link.url, link.name, "", renderSvgIcon(link.icon), true));
   const moreCards = aiLoungeLinks.map((link) => renderCard(link.url, t(link.labelKey), "", undefined, true));
 
   const page = element(
