@@ -28,7 +28,7 @@ afterEach(() => setLocale("en"));
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Avra Workout", "Escaping Letters", "Exam practice", "Family Pantry"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Exam practice", "Family Pantry"]);
   });
 
   it("opens the apps that are online", () => {
