@@ -1,9 +1,45 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f7d6d"><title>Escaping Letters</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="css/styles.css"></head>
-<body><main class="app"><header><a href="/" aria-label="Home">⌂</a><h1>Escaping Letters</h1><button id="parent">Padres</button></header>
-<section class="profile"><span id="avatar">🦊</span><input id="nick" maxlength="12" placeholder="Apodo" aria-label="Apodo"><select id="animal"><option>🦊</option><option>🐰</option><option>🐢</option><option>🦉</option><option>🐼</option></select></section>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f7d6d">
+<title>Escaping Letters</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<main class="app">
+<header>
+  <a class="home" href="/" aria-label="Home, login de casa">⌂</a>
+  <h1>Escaping Letters</h1>
+  <button id="parent">Padres</button>
+</header>
+<section class="profile">
+  <span id="avatar">🦊</span>
+  <input id="nick" maxlength="12" placeholder="Apodo" aria-label="Apodo">
+  <select id="animal" aria-label="Animal"><option>🦊</option><option>🐰</option><option>🐢</option><option>🦉</option><option>🐼</option></select>
+  <select id="lang" aria-label="Idioma">
+    <option value="es">Español</option><option value="en">English</option>
+    <option value="it">Italiano</option><option value="fr">Français</option>
+    <option value="de">Deutsch</option><option value="pt">Português</option>
+  </select>
+</section>
 <section class="status"><span id="level"></span><span id="stars"></span></section>
-<section class="target"><div id="picture"></div><div id="slots"></div><div><button id="speak">🔊 Palabra</button><button id="hint">💡 Pista</button><button id="restart">↺</button></div></section>
-<section id="board" aria-label="Tablero"></section><p id="msg" aria-live="polite"></p>
+<section class="target">
+  <div id="picture"></div><div id="slots"></div>
+  <div>
+    <button id="speak">🔊 Escuchar</button>
+    <button id="hint">💡 Pista</button>
+    <button id="restart" aria-label="Reintentar">↺</button>
+  </div>
+</section>
+<p id="how"></p>
+<section id="board" aria-label="Tablero de letras"></section>
+<p id="msg" aria-live="polite"></p>
 <p class="privacy">Sin anuncios. Sin ranking público. Solo apodo y animal, en este dispositivo. Login de casa: vuelve a Home para entrar.</p>
 <div id="overlay" hidden><div class="card"><div id="ovPic"></div><p id="ovText"></p><button id="next">Siguiente</button></div></div>
-</main><script type="module" src="js/main.js"></script></body></html>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

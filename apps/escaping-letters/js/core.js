@@ -1,9 +1,148 @@
-export const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-export const WORDS=[['SOL','☀️'],['LUNA','🌙'],['GATO','🐱'],['PERRO','🐶'],['CASA','🏠'],['ARBOL','🌳'],['FLOR','🌸'],['MAR','🌊'],['PAN','🍞'],['LECHE','🥛']];
-export const SOUNDS={A:'a',B:'be',C:'ce',D:'de',E:'e',F:'efe',G:'ge',H:'hache',I:'i',J:'jota',L:'ele',M:'eme',N:'ene',O:'o',P:'pe',R:'erre',S:'ese',T:'te',U:'u',V:'uve'};
-export function createLevel(word='SOL',seed=1){word=word.toUpperCase();const dirs=['right','up','left','down'];const pieces=[...word].map((letter,i)=>({id:'p'+i,letter,x:i*2,y:i%2,dir:dirs[(i+seed)%4],animal:['🦊','🐰','🐢','🦉','🐼'][i%5],path:[[i*2,i%2],[i*2+ (i%2?0:1),i%2+(i%2?1:0)]]}));return{word,pieces,next:0,hints:0,mistakes:0,done:false,picture:WORDS.find(w=>w[0]===word)?.[1]||'⭐'}}
-export function canEscape(state,id){const p=state.pieces.find(p=>p.id===id);if(!p)return false;const[dx,dy]=DIRS[p.dir];let[x,y]=p.path[p.path.length-1];for(let i=0;i<8;i++){x+=dx;y+=dy;if(state.pieces.some(q=>q.id!==id&&q.path.some(c=>c[0]===x&&c[1]===y)))return false}return true}
-export function tap(state,id){const p=state.pieces.find(p=>p.id===id);if(!p||!canEscape(state,id))return{ok:false,reason:'blocked',state};if(p.letter!==state.word[state.next])return{ok:false,reason:'wrong-letter',state:{...state,mistakes:state.mistakes+1}};const next=state.next+1;return{ok:true,state:{...state,pieces:state.pieces.filter(q=>q.id!==id),next,done:next>=state.word.length}}}
-export function hint(state,step=state.hints){const target=state.pieces.find(p=>p.letter===state.word[state.next]);const kinds=['lane','sound','outline'];const kind=kinds[Math.min(step,2)];return{kind,pieceId:target?.id,letter:state.word[state.next],sound:SOUNDS[state.word[state.next]]||state.word[state.next],message:kind==='lane'?'Mira qué camino está libre':kind==='sound'?'Escucha el sonido':'Mira la forma de la letra'}}
-export function score(state){return Math.max(1,3-(state.hints>=2?1:0)-(state.mistakes>=1?1:0))}
-export function levelFor(n){return WORDS[n%WORDS.length]}
+// Escaping Letters core: pure logic, no DOM.
+// The arrows ARE the letters: each piece is a bending path of tiles that all
+// show the same letter. The head tile points the escape direction; tapping a
+// piece slides the whole letter-path off the board when its lane is clear.
+// Pieces must escape in word order, so spelling and order-thinking combine.
+export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+export const DIR_NAMES = Object.keys(DIRS);
+export const WORDS = [['SOL','☀️'],['LUNA','🌙'],['GATO','🐱'],['PERRO','🐶'],['CASA','🏠'],['ARBOL','🌳'],['FLOR','🌸'],['MAR','🌊'],['PAN','🍞'],['LECHE','🥛']];
+export const SOUNDS = {A:'a',B:'be',C:'ce',D:'de',E:'e',F:'efe',G:'ge',H:'hache',I:'i',J:'jota',K:'ka',L:'ele',M:'eme',N:'ene','Ñ':'eñe',O:'o',P:'pe',Q:'cu',R:'erre',S:'ese',T:'te',U:'u',V:'uve',W:'uve doble',X:'equis',Y:'ye',Z:'zeta'};
+const ANIMALS = ['🦊','🐰','🐢','🦉','🐼','🐸','🦁','🐨'];
+const key = (x, y) => x + ',' + y;
+
+function rng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function bends(path) {
+  let n = 0;
+  for (let i = 2; i < path.length; i++) {
+    const d1 = [path[i-1][0]-path[i-2][0], path[i-1][1]-path[i-2][1]];
+    const d2 = [path[i][0]-path[i-1][0], path[i][1]-path[i-1][1]];
+    if (d1[0] !== d2[0] || d1[1] !== d2[1]) n++;
+  }
+  return n;
+}
+
+function laneFree(path, dir, cols, rows, occupied) {
+  const [dx, dy] = DIRS[dir];
+  let [x, y] = path[path.length - 1];
+  const own = new Set(path.map(([cx, cy]) => key(cx, cy)));
+  for (;;) {
+    x += dx; y += dy;
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return true;
+    if (own.has(key(x, y)) || occupied.has(key(x, y))) return false;
+  }
+}
+
+function randomPath(rand, cols, rows, occupied, length) {
+  for (let tries = 0; tries < 400; tries++) {
+    const start = [Math.floor(rand() * cols), Math.floor(rand() * rows)];
+    if (occupied.has(key(start[0], start[1]))) continue;
+    const path = [start];
+    const used = new Set([key(start[0], start[1])]);
+    while (path.length < length) {
+      const [cx, cy] = path[path.length - 1];
+      const options = DIR_NAMES
+        .map(d => [cx + DIRS[d][0], cy + DIRS[d][1]])
+        .filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && !used.has(key(x, y)) && !occupied.has(key(x, y)));
+      if (!options.length) break;
+      const prev = path.length > 1 ? [cx - path[path.length-2][0], cy - path[path.length-2][1]] : null;
+      const turning = prev ? options.filter(([x, y]) => x - cx !== prev[0] || y - cy !== prev[1]) : options;
+      const pool = turning.length && rand() < 0.75 ? turning : options;
+      const next = pool[Math.floor(rand() * pool.length)];
+      path.push(next); used.add(key(next[0], next[1]));
+    }
+    if (path.length < length || bends(path) < 1) continue;
+    const [hx, hy] = path[path.length - 1];
+    const [px, py] = path[path.length - 2];
+    const dir = DIR_NAMES.find(d => DIRS[d][0] === hx - px && DIRS[d][1] === hy - py);
+    if (laneFree(path, dir, cols, rows, occupied)) return { path, dir };
+  }
+  return null;
+}
+
+export function createLevel(word = 'SOL', seed = 1, picture) {
+  word = word.toUpperCase();
+  const cols = word.length >= 6 ? 7 : 6;
+  const rows = cols;
+  const length = word.length <= 4 ? 7 : 6;
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const rand = rng(seed * 7919 + attempt * 104729 + word.length);
+    const occupied = new Set();
+    const pieces = new Array(word.length);
+    let ok = true;
+    // Place in reverse escape order: when letter i escapes, letters after it
+    // are still on the board, so its lane must avoid exactly those pieces.
+    // That guarantees the word-order solution always exists.
+    for (let i = word.length - 1; i >= 0; i--) {
+      const placed = randomPath(rand, cols, rows, occupied, length);
+      if (!placed) { ok = false; break; }
+      placed.path.forEach(([x, y]) => occupied.add(key(x, y)));
+      pieces[i] = {
+        id: 'p' + i, letter: word[i], order: i,
+        path: placed.path, dir: placed.dir,
+        head: placed.path[placed.path.length - 1],
+        animal: ANIMALS[i % ANIMALS.length],
+      };
+    }
+    if (ok) {
+      return {
+        word, cols, rows, pieces, next: 0, hints: 0, mistakes: 0, done: false,
+        picture: picture || WORDS.find(w => w[0] === word)?.[1] || '⭐',
+      };
+    }
+  }
+  throw new Error('could not generate level for ' + word);
+}
+
+export function canEscape(state, id) {
+  const p = state.pieces.find(q => q.id === id);
+  if (!p) return false;
+  const occupied = new Set();
+  state.pieces.filter(q => q.id !== id).forEach(q => q.path.forEach(([x, y]) => occupied.add(key(x, y))));
+  return laneFree(p.path, p.dir, state.cols, state.rows, occupied);
+}
+
+export function tap(state, id) {
+  const p = state.pieces.find(q => q.id === id);
+  if (!p) return { ok: false, reason: 'missing', state };
+  if (p.order !== state.next) {
+    return { ok: false, reason: 'wrong-letter', state: { ...state, mistakes: state.mistakes + 1 } };
+  }
+  if (!canEscape(state, id)) return { ok: false, reason: 'blocked', state };
+  const next = state.next + 1;
+  return {
+    ok: true,
+    state: { ...state, pieces: state.pieces.filter(q => q.id !== id), next, done: next >= state.word.length },
+  };
+}
+
+export function hint(state, step = state.hints) {
+  const target = state.pieces.find(p => p.order === state.next);
+  const kinds = ['lane', 'sound', 'outline'];
+  const kind = kinds[Math.min(step, 2)];
+  const letter = state.word[state.next];
+  return {
+    kind, pieceId: target?.id, letter,
+    sound: SOUNDS[letter] || letter,
+    dir: target?.dir,
+    message: kind === 'lane' ? 'Mira qué camino está libre'
+      : kind === 'sound' ? 'Escucha el sonido' : 'Mira la forma de la letra',
+  };
+}
+
+export function score(state) {
+  return Math.max(1, 3 - (state.hints >= 2 ? 1 : 0) - (state.mistakes >= 1 ? 1 : 0));
+}
+
+export function levelFor(n, words = WORDS) {
+  const w = words[n % words.length];
+  return Array.isArray(w) ? w : [w.word.toUpperCase(), w.emoji];
+}

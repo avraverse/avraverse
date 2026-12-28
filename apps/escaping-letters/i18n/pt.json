@@ -3,18 +3,17 @@
   "speech": "pt-PT",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Toque nos bichinhos na ordem da palavra. Cada um sai para o lado que olha, se o caminho estiver livre.",
+    "how": "Toque nas letras na ordem da palavra. Cada letra é um caminho que se dobra e sai para o lado que a cabeça aponta, se o caminho estiver livre.",
     "level": "Nível",
     "next": "Próximo",
     "retry": "Tentar de novo",
     "wrong": "Essa letra ainda não!",
     "blocked": "Tem alguém no caminho. Libere primeiro!",
-    "trap": "Quase! Tente a outra",
     "win": "Muito bem! Você escreveu",
-    "lost": "Sem corações. Vamos de novo!",
     "lang": "Idioma",
     "privacy": "Este jogo não recolhe dados pessoais. O progresso fica só neste dispositivo.",
-    "speak": "Ouvir"
+    "speak": "Ouvir",
+    "hint": "Hint"
   },
   "words": [
     {
