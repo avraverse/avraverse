@@ -94,3 +94,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
  #msg{text-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Parent footer: socials, same pattern as Workout */
+.foot{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;padding:16px 8px 20px;border-top:1px solid #7c3aed33;text-align:center;font-size:.88rem;line-height:1.5;opacity:.92}
+.foot p{margin:0;text-wrap:balance}
+.foot svg{width:22px;height:22px;fill:currentColor;flex-shrink:0}
+.foot a{color:inherit}
+.foot a:focus-visible{outline:3px solid #7c3aed;outline-offset:2px;border-radius:8px}
+.foot-mail{display:inline-flex;align-items:center;min-height:48px;font-weight:700}
+.foot-social{display:flex;flex-wrap:wrap;justify-content:center;max-width:320px;gap:4px 12px;margin:0;padding:0;list-style:none}
+.foot-social a{display:grid;place-items:center;width:48px;height:48px}

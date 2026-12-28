@@ -1,4 +1,4 @@
-const CACHE = 'escaping-letters-v5';
+const CACHE = 'escaping-letters-v6';
 const FILES = ['.', 'index.html', 'css/styles.css', 'js/main.js', 'js/core.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/favicon.ico', 'icons/apple-touch-icon.png',
   'icons/icon-192.png', 'icons/icon-512.png',
