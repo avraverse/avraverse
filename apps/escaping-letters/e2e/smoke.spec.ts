@@ -23,16 +23,34 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   expect(await page.locator("#board .cell.empty").count()).toBeLessThanOrEqual(4);
   // Tap the glowing letter: legs grow OUTSIDE below the arrow and it runs
   // through its lane cells.
-  await page.locator("#board .next-piece").click();
-  await expect(page.locator(".runner .svg-legs")).toBeVisible();
-  await expect(page.locator(".runner-svg")).toBeVisible();
-  await expect(page.locator(".runner .dust-a")).toBeVisible();
-  const legBox = await page.locator(".runner .svg-leg.leg-a").boundingBox();
-  const tileBox = await page.locator(".runner").boundingBox();
-  expect(legBox && tileBox && legBox.y + legBox.height).toBeGreaterThan(
-    (tileBox?.y ?? 0) + (tileBox?.height ?? 0),
+  // Capture runner geometry in-page the moment it appears: the runner is
+  // removed ~0.5s after the tap, so sequential locator assertions race
+  // its removal on slow CI runners (CI #278/#281 e2e failure).
+  const geometryPromise = page.evaluate(
+    () =>
+      new Promise<{ legBottom: number; tileBottom: number; dust: boolean }>((resolve) => {
+        const check = () => {
+          const leg = document.querySelector(".runner .svg-leg.leg-a");
+          const tile = document.querySelector(".runner");
+          if (leg && tile) {
+            const l = leg.getBoundingClientRect();
+            const t = tile.getBoundingClientRect();
+            resolve({
+              legBottom: l.bottom,
+              tileBottom: t.bottom,
+              dust: Boolean(document.querySelector(".runner .dust-a")),
+            });
+          } else {
+            requestAnimationFrame(check);
+          }
+        };
+        check();
+      }),
   );
-
+  await page.locator("#board .next-piece").click();
+  const geometry = await geometryPromise;
+  expect(geometry.dust).toBe(true);
+  expect(geometry.legBottom).toBeGreaterThan(geometry.tileBottom);
   // Parents PIN: in-app modal, English, no account/cloud explanation.
   await page.locator("#parent").click();
   await expect(page.locator("#pinModal")).toBeVisible();
