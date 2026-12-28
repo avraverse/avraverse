@@ -2,7 +2,7 @@
 
 The main Avraverse app: a home screen with a card for each small app. The folder is called `home`; the public name is **Avraverse**.
 
-It needs no login and no database, and it stores only the chosen language, on this device. The small apps never need it.
+It needs no login and no database. It stores the chosen language on this device, and a shared profile (nickname, avatar and language) through `@avraverse/platform/profile`, so Escaping Letters and the other `*.avraverse.app` apps can reuse it. The small apps never need Home to open.
 
 It uses the same tools as My Day (Vite and TypeScript, no React), because one screen of links does not need more.
 
@@ -32,7 +32,7 @@ To add a new app, add an entry to `src/apps.ts`, its texts under `home.apps` in 
 
 ## Languages
 
-English and Spanish, from `@avraverse/platform/i18n`. It starts in the device's language, and the choice at the bottom of the page stays on this device. Apps at other web addresses keep their own choice.
+English and Spanish, from `@avraverse/platform/i18n`. It starts from the shared profile language when that language is English or Spanish, otherwise from the device. The profile language can be any of the six family languages (`es`, `en`, `it`, `fr`, `de`, `pt`) and is saved with the nickname and avatar. The choice at the bottom of the page still changes the Home screen language.
 
 ## Use it locally
 

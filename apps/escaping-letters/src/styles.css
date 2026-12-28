@@ -18,11 +18,28 @@ button{cursor:pointer;font-weight:800;box-shadow:0 4px 0 #7c3aed33,0 8px 16px #2
 button:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 #7c3aed33}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 #parent{background:linear-gradient(145deg,#fff,#ede9fe);color:#24143d;border:2px solid #7c3aed66}
-.profile{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;background:#ffffff88;border:2px solid #fff;border-radius:22px;padding:8px;box-shadow:0 8px 24px #7c3aed18;backdrop-filter:blur(6px)}
-.profile input{flex:1 1 150px;min-width:140px}
-#animal{flex:0 0 84px}
-#lang{flex:1 1 130px;min-width:120px}
-#avatar{font-size:38px;filter:drop-shadow(0 3px 3px #0003)}
+.profile-pill{display:inline-flex;align-items:center;gap:6px;max-width:min(46vw,220px);min-height:48px;padding:6px 10px;border-radius:999px;border:2px solid #24143d;background:#fff;color:#24143d;font-weight:900;box-shadow:0 4px 0 #24143d33}
+.profile-pill #avatar{font-size:26px;line-height:1;filter:drop-shadow(0 2px 2px #0003)}
+.profile-pill #pillNick{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.profile-pill__gear{font-size:16px;opacity:.85}
+#gameApp[hidden],.welcome[hidden],#profileModal[hidden]{display:none}
+.welcome{min-height:100dvh;display:grid;place-items:center;padding:18px 14px calc(22px + env(safe-area-inset-bottom))}
+.welcome-card{width:min(100%,420px);display:flex;flex-direction:column;gap:12px;padding:22px 18px;border-radius:28px;background:linear-gradient(160deg,#ffffffee,#fff7e6);border:3px solid #fff;box-shadow:0 18px 40px #24143d2a;text-align:center}
+.welcome-kicker{margin:0;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#7c3aed}
+.welcome-card h1{margin:0;font-size:clamp(28px,8vw,40px)}
+.welcome-card p{margin:0;font-weight:700}
+.welcome-nick-row{display:flex;gap:8px}
+.welcome-nick-row input{flex:1;min-width:0;text-align:center;font-weight:900;font-size:20px}
+.welcome-nick-row button{flex:0 0 52px;font-size:22px}
+.avatar-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.avatar-picker button{width:56px;height:56px;padding:0;font-size:28px;border-radius:18px}
+.avatar-picker button[aria-pressed="true"]{outline:4px solid #ffb703;background:#fff7d6}
+.welcome-lang-label{font-weight:800}
+#welcomeLang,#settingsLang{width:100%}
+#welcomePlay{font-size:24px;color:#fff;border:none;background:linear-gradient(145deg,#06d6a0,#0f766e);box-shadow:0 6px 0 #0b4f4a;min-height:64px}
+#profileModal{position:fixed;inset:0;background:#24143dbb;backdrop-filter:blur(4px);display:grid;place-items:center;padding:14px;z-index:19;overflow-y:auto}
+.profile-card{align-items:stretch}
+#settingsSave{background:linear-gradient(145deg,#06d6a0,#0f766e);color:#fff;border:none}
 .status{display:flex;justify-content:space-between;font-weight:900;font-size:19px}
 .status span{background:#ffffffbb;padding:6px 14px;border-radius:99px;box-shadow:0 4px 12px #24143d14}
 #progress{height:16px;background:#24143d18;border-radius:99px;overflow:hidden;margin:10px 0;box-shadow:inset 0 2px 5px #0002}
@@ -53,7 +70,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
  box-shadow:0 20px 45px #24143d2a,inset 0 2px 0 #fff;overflow:hidden}
 #boardPic{position:absolute;inset:0;display:grid;place-items:center;font-size:min(62vw,320px);line-height:1;
  opacity:calc(.08 + var(--reveal,0)*.22);filter:saturate(1.3);pointer-events:none;transition:opacity .6s}
-#board{position:relative;display:grid;gap:5px;width:min(100%,calc(100dvh - 27.5rem));margin-inline:auto;aspect-ratio:1;grid-auto-rows:1fr;touch-action:manipulation}
+#board{position:relative;display:grid;gap:5px;width:min(100%,calc(100dvh - 24.5rem));margin-inline:auto;aspect-ratio:1;grid-auto-rows:1fr;touch-action:manipulation}
 .cell{border-radius:18px;min-height:0;padding:0;position:relative;display:grid;place-items:center;border:none;
  transition:transform .45s cubic-bezier(.25,.8,.25,1),opacity .45s ease,filter .2s;box-shadow:none;background:transparent}
 .cell.empty{background:#ffffff66;border:2px dashed #24143d1c;border-radius:16px}
@@ -98,7 +115,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
  body{background:radial-gradient(600px 300px at 15% -5%,#7c3aed55,transparent 60%),radial-gradient(600px 400px at 110% 10%,#4361ee44,transparent 60%),linear-gradient(180deg,#17102b,#24143d);color:#f5f0ff}
  button,input,select{background:#2d1b4e;color:#fff;border-color:#ffffff2a}
  #parent{background:linear-gradient(145deg,#5b21b6,#2d1b4e);color:#fff;border-color:#ddd6fe}
- .profile,.target,.privacy,.status span{background:#ffffff14;border-color:#ffffff22}
+ .target,.privacy,.status span{background:#ffffff14;border-color:#ffffff22}
+ .profile-pill{background:#2d1b4e;color:#fff;border-color:#f5f0ff}
+ .welcome-card,.profile-card{background:linear-gradient(160deg,#2d1b4e,#24143d);color:#fff}
+ .avatar-picker button[aria-pressed="true"]{background:#3b2a12}
  .board-wrap{background:linear-gradient(160deg,#ffffff22,#ffffff0d);border-color:#ffffff2a}
  .cell.empty{background:#ffffff0d;border-color:#ffffff1f}
  .slot{background:#1f1638;border-color:#f5f0ff;color:#fff}
@@ -117,11 +137,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
   h1{font-size:clamp(22px,6.4vw,30px);margin:2px 0}
   .home{width:44px;height:44px}
   #parent{min-height:44px;padding:8px 12px}
-  .profile{flex-wrap:nowrap;margin:8px 0;padding:6px;gap:6px}
-  .profile input{flex:1 1 70px;min-width:0;padding:8px 10px;min-height:44px}
-  #animal{flex:0 0 58px;padding:8px 6px;min-height:44px}
-  #lang{flex:1 1 88px;min-width:0;padding:8px 8px;min-height:44px}
-  #avatar{font-size:30px}
+  .profile-pill{max-width:min(42vw,180px);min-height:44px;padding:4px 8px}
+  .profile-pill #avatar{font-size:22px}
+  .profile-pill #pillNick{font-size:13px}
   .status{font-size:17px}
   #progress{margin:6px 0}
   .target{padding:8px 10px;gap:6px}
@@ -363,3 +381,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 @keyframes speedArc{from{opacity:.35;transform:scale(.85)}to{opacity:1;transform:scale(1.15)}}
 .runner .dust{animation-duration:.55s;background:radial-gradient(circle,#fff 0 28%,#e8d3a8cc 55%,transparent 74%);filter:blur(.4px)}
 .runner .speed-lines{opacity:.75}
+
+/* v26: first-time Welcome, compact avatar pill, Profile & Settings modal. */
+header{flex-wrap:wrap}
+header h1{flex:1 1 auto;text-align:center}
+.welcome[hidden],#gameApp[hidden],#profileModal[hidden]{display:none}

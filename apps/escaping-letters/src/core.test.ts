@@ -1,5 +1,11 @@
 import { test, expect } from 'vitest';
 import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, type LevelState } from './core';
+import es from './i18n/es.json';
+import en from './i18n/en.json';
+import it from './i18n/it.json';
+import fr from './i18n/fr.json';
+import de from './i18n/de.json';
+import pt from './i18n/pt.json';
 
 test('one tile per letter, arrow tile only', () => {
   const l = createLevel('GATO', 3);
@@ -219,4 +225,13 @@ test('picking another word tile swaps colours and never leaves a word short', ()
   expect(r.state.pieces.filter(p => p.wordIndex === 0).map(p => p.letter)).toEqual(['L']);
   expect(r.state.pieces.filter(p => p.wordIndex === 1).map(p => p.letter).sort().join('')).toBe('OOS');
   expect(wordLetterBagsMatch(r.state)).toBe(true);
+});
+
+test('welcome and settings texts exist in every language', () => {
+  const keys = ['welcomeTitle', 'welcomeHint', 'play', 'shuffle', 'settings', 'save', 'close', 'profile', 'nick', 'animal', 'lang'];
+  for (const dict of [es, en, it, fr, de, pt]) {
+    for (const key of keys) {
+      expect(dict.ui[key as keyof typeof dict.ui], `${dict.name} ${key}`).toBeTruthy();
+    }
+  }
 });

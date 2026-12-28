@@ -11,7 +11,7 @@
     "blocked": "Da steht jemand im Weg. Mach zuerst den Weg frei!",
     "win": "Super! Du hast geschrieben",
     "lang": "Sprache",
-    "privacy": "Dieses Spiel sammelt keine persönlichen Daten. Der Fortschritt bleibt nur auf diesem Gerät.",
+    "privacy": "Dieses Spiel sammelt keine persönlichen Daten. Spitzname, Tier und Sprache gelten in allen Avraverse-Apps. Der Fortschritt bleibt auf diesem Gerät.",
     "speak": "Anhören",
     "hint": "Tipp",
     "parents": "Eltern",
@@ -22,7 +22,15 @@
     "restartTitle": "Neu starten?",
     "restartAsk": "Die Buchstaben auf diesem Brett werden gelöscht.",
     "restartYes": "Ja, neu starten",
-    "restartNo": "Weiterspielen"
+    "restartNo": "Weiterspielen",
+    "welcomeTitle": "Hallo!",
+    "welcomeHint": "Wähle einen Spitznamen, ein Tier und eine Sprache. Dann tippe auf Spielen.",
+    "play": "Spielen",
+    "shuffle": "Neuer Name",
+    "settings": "Profil und Einstellungen",
+    "save": "Speichern",
+    "close": "Schließen",
+    "profile": "Profil"
   },
   "words": [
     {

@@ -11,7 +11,7 @@
     "blocked": "C'è qualcuno in mezzo. Libera prima la strada!",
     "win": "Bravissimo! Hai scritto",
     "lang": "Lingua",
-    "privacy": "Questo gioco non raccoglie dati personali. I progressi restano solo su questo dispositivo.",
+    "privacy": "Questo gioco non raccoglie dati personali. Soprannome, animale e lingua si condividono con le altre app Avraverse. I progressi restano su questo dispositivo.",
     "speak": "Ascolta",
     "hint": "Aiuto",
     "parents": "Genitori",
@@ -22,7 +22,15 @@
     "restartTitle": "Ricominciare?",
     "restartAsk": "Si cancellano le lettere di questa tavola.",
     "restartYes": "Sì, ricomincia",
-    "restartNo": "Continua a giocare"
+    "restartNo": "Continua a giocare",
+    "welcomeTitle": "Ciao!",
+    "welcomeHint": "Scegli un soprannome, un animale e una lingua. Poi tocca Gioca.",
+    "play": "Gioca",
+    "shuffle": "Altro nome",
+    "settings": "Profilo e impostazioni",
+    "save": "Salva",
+    "close": "Chiudi",
+    "profile": "Profilo"
   },
   "words": [
     {

@@ -1,6 +1,18 @@
 import './styles.css';
 import { formatDeployTime } from '@avraverse/platform/build-info';
+import {
+  browserLanguages,
+  draftFromBrowser,
+  isProfileAvatar,
+  isProfileLanguage,
+  loadProfile,
+  matchProfileLanguage,
+  saveProfile,
+  type AvraverseProfile,
+  type ProfileDraft,
+} from '@avraverse/platform/profile';
 import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, type LevelState, type Piece, type Dir } from './core';
+import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome } from './profile-ui';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -12,7 +24,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v25';
+const APP_VERSION = 'v26';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -21,8 +33,11 @@ const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right:
 const COLORS = [['#e11d48','#9f1239'],['#1d4ed8','#1e3a8a'],['#047857','#064e3b'],['#d97706','#92400e'],['#6d28d9','#4c1d95'],['#c026d3','#86198f'],['#334155','#0f172a']];
 let n = +(localStorage.getItem('el-level') ?? 0) || 0;
 let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
-let lang = localStorage.getItem('el-lang') || 'es';
+const preferredLanguages = browserLanguages(navigator.languages, navigator.language);
+let profile: AvraverseProfile | null = loadProfile();
+let lang = profile?.language || matchProfileLanguage(preferredLanguages);
 let dict: Dict | null = null;
+let gameStarted = false;
 let state: LevelState;
 let wordHintCount = 0;
 let revealedWord = false;
@@ -43,9 +58,20 @@ const NEXT_Q: Record<string, string> = {
 };
 const praise = (): string => ((PRAISE[lang] ?? PRAISE.es) as string[])[(streak - 1) % 5] as string;
 
-$<HTMLInputElement>('nick').value = localStorage.getItem('el-nick') || '';
-$<HTMLSelectElement>('animal').value = localStorage.getItem('el-animal') || '🦊';
-$<HTMLSelectElement>('lang').value = lang;
+const migrateLegacyProfile = (): AvraverseProfile | null => {
+  const legacyNick = localStorage.getItem('el-nick');
+  const legacyAnimal = localStorage.getItem('el-animal');
+  const legacyLang = localStorage.getItem('el-lang');
+  if (!legacyNick && !legacyAnimal && !legacyLang) return null;
+  const draft = draftFromBrowser(preferredLanguages);
+  return saveProfile({
+    nickname: legacyNick || draft.nickname,
+    avatar: isProfileAvatar(legacyAnimal) ? legacyAnimal : draft.avatar,
+    language: isProfileLanguage(legacyLang) ? legacyLang : draft.language,
+  });
+};
+if (!profile) profile = migrateLegacyProfile();
+if (profile) lang = profile.language;
 
 
 // Diagnostic + PIN labels in every app language (were Spanish-only).
@@ -340,10 +366,7 @@ function loadLang(): void {
     $('speak').textContent = `🔊 ${ui.speak || 'Escuchar'}`;
     $('hint').textContent = `💡 ${ui.hint || 'Pista'}`;
     $('parent').textContent = ui.parents || 'Padres';
-    $<HTMLInputElement>('nick').placeholder = ui.nick || 'Apodo';
-    $('nick').setAttribute('aria-label', ui.nick || 'Apodo');
-    $('animal').setAttribute('aria-label', ui.animal || 'Animal');
-    $('lang').setAttribute('aria-label', ui.lang || 'Idioma');
+    if (profile) renderProfilePill(profile, ui.settings || 'Profile and settings');
     $('restart').textContent = `↺ ${ui.retry || 'Reintentar'}`;
     $('restart').setAttribute('aria-label', ui.retry || 'Reintentar');
     $('restart').title = ui.retry || 'Reintentar';
@@ -355,7 +378,7 @@ function loadLang(): void {
     $('version').textContent = versionStamp();
     renderPin();
   }
-  start();
+  if (gameStarted) start();
 }
 
 function start(): void {
@@ -369,7 +392,7 @@ function start(): void {
 }
 
 function render(msg = ''): void {
-  $('avatar').textContent = $<HTMLSelectElement>('animal').value;
+  if (profile) renderProfilePill(profile, dict?.ui?.settings || 'Profile and settings');
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
   $('stars').textContent = `⭐ ${stars}`;
   const active = currentWord(state);
@@ -634,13 +657,40 @@ $('next').onclick = () => {
   n++; localStorage.setItem('el-level', String(n));
   start();
 };
-$<HTMLSelectElement>('lang').onchange = e => {
-  lang = (e.target as HTMLSelectElement).value;
-  localStorage.setItem('el-lang', lang);
+const applyProfile = (draft: ProfileDraft): void => {
+  profile = saveProfile(draft);
+  lang = profile.language;
+  renderProfilePill(profile, dict?.ui?.settings || 'Profile and settings');
+};
+const startGame = (): void => {
+  hideWelcome();
+  gameStarted = true;
   loadLang();
 };
-$<HTMLInputElement>('nick').onchange = e => localStorage.setItem('el-nick', (e.target as HTMLInputElement).value);
-$<HTMLSelectElement>('animal').onchange = e => { localStorage.setItem('el-animal', (e.target as HTMLSelectElement).value); render(); };
+const presentWelcome = (draft: ProfileDraft): void => {
+  lang = draft.language;
+  dict = DICTS[lang] ?? DICTS.en ?? null;
+  document.documentElement.lang = lang;
+  showWelcome(draft, copyFromDict(dict?.ui), (next) => {
+    applyProfile(next);
+    startGame();
+  }, (_language, next) => presentWelcome(next));
+};
+const boot = (): void => {
+  if (profile) {
+    startGame();
+    return;
+  }
+  presentWelcome(draftFromBrowser(preferredLanguages));
+};
+$('profilePill').onclick = () => {
+  if (!profile) return;
+  openProfileModal(profile, copyFromDict(dict?.ui), (draft) => {
+    applyProfile(draft);
+    closeProfileModal();
+    loadLang();
+  });
+};
 // --- Parents PIN: in-app modal, local only, hashed, no account/cloud ---
 type PinMode = 'create' | 'enter' | 'unlocked' | 'change';
 let pinMode: PinMode = 'enter';
@@ -742,4 +792,4 @@ $('testSound').onclick = () => {
 };
 $('version').textContent = versionStamp();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
-loadLang();
+boot();

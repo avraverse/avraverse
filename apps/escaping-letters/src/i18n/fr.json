@@ -11,7 +11,7 @@
     "blocked": "Quelqu'un bloque le chemin. Libère-le d'abord !",
     "win": "Bravo ! Tu as écrit",
     "lang": "Langue",
-    "privacy": "Ce jeu ne collecte aucune donnée personnelle. La progression reste sur cet appareil.",
+    "privacy": "Ce jeu ne collecte aucune donnée personnelle. Le surnom, l'animal et la langue sont partagés avec les autres applis Avraverse. La progression reste sur cet appareil.",
     "speak": "Écouter",
     "hint": "Indice",
     "parents": "Parents",
@@ -22,7 +22,15 @@
     "restartTitle": "Recommencer ?",
     "restartAsk": "Les lettres de ce plateau seront effacées.",
     "restartYes": "Oui, recommencer",
-    "restartNo": "Continuer"
+    "restartNo": "Continuer",
+    "welcomeTitle": "Bienvenue !",
+    "welcomeHint": "Choisis un surnom, un animal et une langue. Puis touche Jouer.",
+    "play": "Jouer",
+    "shuffle": "Autre surnom",
+    "settings": "Profil et réglages",
+    "save": "Enregistrer",
+    "close": "Fermer",
+    "profile": "Profil"
   },
   "words": [
     {

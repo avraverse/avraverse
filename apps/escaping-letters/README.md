@@ -14,11 +14,14 @@ always exists.
 
 Picture reveal, hint ladder, letter sounds say-aloud per language (6:
 es/en/it/fr/de/pt, word lists in `src/i18n/`), private stars, levels, parent
-PIN, animal avatar + nickname only, sound test + diagnostic in the footer.
+PIN, first-time Welcome screen, compact avatar pill, Profile & Settings
+modal, sound test + diagnostic in the footer.
 
 No ads, no public leaderboard, no timer/hearts punishment, no child
-names/faces. Home login: return to Home; this app stores only
-nickname/animal/language/progress locally.
+names/faces. Nickname, avatar and language live in the shared Avraverse
+profile (`@avraverse/platform/profile`) so Home and the other
+`*.avraverse.app` apps reuse them without a login. Progress stays on this
+device.
 
 Run: `pnpm --filter @avraverse/escaping-letters dev`
 Test: `pnpm --filter @avraverse/escaping-letters test`

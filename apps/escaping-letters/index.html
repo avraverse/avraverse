@@ -14,22 +14,36 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
 </head>
 <body>
-<main class="app">
+<section id="welcome" class="welcome" hidden>
+  <div class="welcome-card">
+    <p class="welcome-kicker">Avraverse</p>
+    <h1 id="welcomeTitle">Welcome!</h1>
+    <p id="welcomeHint">Pick a nickname, an animal and a language. Then tap Play.</p>
+    <div class="welcome-nick-row">
+      <input id="welcomeNick" maxlength="20" aria-label="Nickname">
+      <button type="button" id="welcomeShuffle" aria-label="New nickname">🔀</button>
+    </div>
+    <div id="welcomeAvatars" class="avatar-picker" role="listbox" aria-label="Animal"></div>
+    <label class="welcome-lang-label" for="welcomeLang" id="welcomeLangLabel">Language</label>
+    <select id="welcomeLang" aria-label="Language">
+      <option value="es">Español</option><option value="en">English</option>
+      <option value="it">Italiano</option><option value="fr">Français</option>
+      <option value="de">Deutsch</option><option value="pt">Português</option>
+    </select>
+    <button type="button" id="welcomePlay">Play</button>
+  </div>
+</section>
+<main class="app" id="gameApp" hidden>
 <header>
   <a class="home" href="/" aria-label="Home, login de casa">⌂</a>
   <h1><span>Escaping</span> Letters</h1>
+  <button type="button" id="profilePill" class="profile-pill" aria-haspopup="dialog" aria-controls="profileModal">
+    <span id="avatar">🦊</span>
+    <span id="pillNick">Sunny Fox</span>
+    <span class="profile-pill__gear" aria-hidden="true">⚙</span>
+  </button>
   <button type="button" id="parent">Padres</button>
 </header>
-<section class="profile">
-  <span id="avatar">🦊</span>
-  <input id="nick" maxlength="12" placeholder="Apodo" aria-label="Apodo">
-  <select id="animal" aria-label="Animal"><option>🦊</option><option>🐰</option><option>🐢</option><option>🦉</option><option>🐼</option></select>
-  <select id="lang" aria-label="Idioma">
-    <option value="es">Español</option><option value="en">English</option>
-    <option value="it">Italiano</option><option value="fr">Français</option>
-    <option value="de">Deutsch</option><option value="pt">Português</option>
-  </select>
-</section>
 <section class="status"><span id="level"></span><span id="stars"></span></section>
 <div id="progress"><div id="progressBar"></div></div>
 <section class="target">
@@ -49,7 +63,7 @@
 </div>
 <p class="privacy" id="privacy">Sin anuncios. Sin ranking público. Solo apodo y animal, en este dispositivo. Login de casa: vuelve a Home para entrar.</p>
 <footer class="foot">
-<p class="version" id="version">Avraverse Escaping Letters v25</p>
+<p class="version" id="version">Avraverse Escaping Letters v26</p>
 <p>Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!</p>
 <a class="foot-mail" href="mailto:hello.avraverse@gmail.com?subject=Avraverse%20Escaping%20Letters%20feedback">hello.avraverse@gmail.com</a>
 <ul class="foot-social" aria-label="Avraverse on social media">
@@ -95,6 +109,26 @@
 </div>
 </div>
 <div id="overlay" hidden><div id="confetti" aria-hidden="true"></div><div class="card"><div id="ovPic"></div><p id="ovText"></p><button type="button" id="next">Siguiente</button></div></div>
+<div id="profileModal" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+<div class="pin-card profile-card">
+<h2 id="profileTitle">Profile and settings</h2>
+<div class="welcome-nick-row">
+  <input id="settingsNick" maxlength="20" aria-label="Nickname">
+  <button type="button" id="settingsShuffle" aria-label="New nickname">🔀</button>
+</div>
+<div id="settingsAvatars" class="avatar-picker" role="listbox" aria-label="Animal"></div>
+<label class="welcome-lang-label" for="settingsLang" id="settingsLangLabel">Language</label>
+<select id="settingsLang" aria-label="Language">
+  <option value="es">Español</option><option value="en">English</option>
+  <option value="it">Italiano</option><option value="fr">Français</option>
+  <option value="de">Deutsch</option><option value="pt">Português</option>
+</select>
+<div class="pin-actions">
+<button type="button" id="settingsSave">Save</button>
+<button type="button" id="settingsClose">Close</button>
+</div>
+</div>
+</div>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body>

@@ -1,5 +1,24 @@
 import { test, expect, type Page } from "@playwright/test";
 
+const savedProfile = {
+  nickname: "Sunny Fox",
+  avatar: "🦊",
+  language: "es",
+  saved: true,
+};
+
+async function seedProfile(page: Page, profile = savedProfile): Promise<void> {
+  await page.addInitScript((value) => {
+    localStorage.setItem("avraverse.profile", JSON.stringify(value));
+  }, profile);
+}
+
+async function openReturningGame(page: Page): Promise<void> {
+  await seedProfile(page);
+  await page.goto("/");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+}
+
 async function waitForBoardIdle(page: Page): Promise<void> {
   await expect(page.locator(".runner")).toHaveCount(0, { timeout: 8000 });
   await expect
@@ -8,22 +27,29 @@ async function waitForBoardIdle(page: Page): Promise<void> {
 }
 
 test("loads, hint and language switch work, sound diagnostic visible", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("h1")).toContainText("Escaping");
+  await openReturningGame(page);
+  await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v25");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v26");
+  await expect(page.locator("#nick")).toHaveCount(0);
+  await expect(page.locator("#lang")).toHaveCount(0);
+  await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
 
   await page.locator("#hint").click();
   await expect(page.locator("#msg")).toContainText(/Pista|Hint/);
 
-  await page.locator("#lang").selectOption("en");
+  await page.locator("#profilePill").click();
+  await expect(page.locator("#profileModal")).toBeVisible();
+  await page.locator("#settingsLang").selectOption("en");
+  await page.locator("#settingsSave").click();
+  await expect(page.locator("#profileModal")).toBeHidden();
   await expect(page.locator("#hint")).toContainText("Hint");
   await expect(page.locator("#parent")).toContainText("Parents");
   await page.locator("#speak").click();
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v25 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v26 · .*\d{1,2}:\d{2}/);
   // Dense board: nearly every cell is a letter, no empty interior holes.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(26);
@@ -90,8 +116,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
 });
 
 test("first hint hides the word, second hint reveals it, restart asks first", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("#board .tile").first()).toBeVisible();
+  await openReturningGame(page);
 
   const hidden = await page.locator(".word-group.active-word .slot").allTextContents();
   expect(hidden.length).toBeGreaterThan(1);
@@ -134,10 +159,11 @@ test("first hint hides the word, second hint reveals it, restart asks first", as
 test("phone layout shows one word, readable hints, and no overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-  await expect(page.locator("#board .tile").first()).toBeVisible();
+  await openReturningGame(page);
 
   await expect(page.locator(".word-group")).toHaveCount(1);
+  await expect(page.locator("#profilePill")).toBeVisible();
+  await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#wordMeter")).toContainText(/1\s*\/\s*\d+/);
   await expect(page.locator("#picture")).toBeVisible();
   await expect(page.locator("#board .word-mark")).toHaveCount(0);
@@ -181,8 +207,7 @@ test("phone layout shows one word, readable hints, and no overflow", async ({ pa
 
 test("finishing a word plays the recorded whole-word clip after the last letter", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/");
-  await expect(page.locator("#board .tile").first()).toBeVisible();
+  await openReturningGame(page);
   const word = await page.locator(".word-chip.current").getAttribute("title");
   expect(word).toBeTruthy();
   const letters = await page.locator(".word-group.active-word .slot").count();
@@ -202,8 +227,7 @@ test("finishing a word plays the recorded whole-word clip after the last letter"
 
 test("a matching letter from another word can be tapped", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/");
-  await expect(page.locator("#board .tile").first()).toBeVisible();
+  await openReturningGame(page);
 
   let tappedOtherWord = false;
   for (let step = 0; step < 24; step++) {
@@ -231,4 +255,57 @@ test("a matching letter from another word can be tapped", async ({ page }) => {
     await waitForBoardIdle(page);
   }
   expect(tappedOtherWord).toBe(true);
+});
+
+test("first visit shows the Welcome screen and Play starts the game", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ locale: "fr-FR", baseURL, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator("#welcome")).toBeVisible();
+  await expect(page.locator("#gameApp")).toBeHidden();
+  await expect(page.locator("#welcomeLang")).toHaveValue("fr");
+  await expect(page.locator("#welcomeNick")).not.toHaveValue("");
+  await expect(page.locator("#welcomePlay")).toContainText(/Jouer|Play|Jugar/);
+  const firstNick = await page.locator("#welcomeNick").inputValue();
+  await page.locator("#welcomeShuffle").click();
+  await expect(page.locator("#welcomeNick")).not.toHaveValue("");
+  await page.locator("#welcomeAvatars [data-avatar='🐰']").click();
+  await page.locator("#welcomeNick").fill("Happy Bunny");
+  await page.locator("#welcomePlay").click();
+  await expect(page.locator("#welcome")).toBeHidden();
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  await expect(page.locator("#profilePill")).toContainText("Happy Bunny");
+  await expect(page.locator("#avatar")).toHaveText("🐰");
+  await expect(page.locator("#hint")).toContainText("Indice");
+  const stored = await page.evaluate(() => localStorage.getItem("avraverse.profile"));
+  expect(stored).toContain("Happy Bunny");
+  expect(firstNick.length).toBeGreaterThan(0);
+  await context.close();
+});
+
+test("a returning player with a shared profile skips Welcome", async ({ page }) => {
+  await seedProfile(page, { nickname: "Brave Turtle", avatar: "🐢", language: "en", saved: true });
+  await page.goto("/");
+  await expect(page.locator("#welcome")).toBeHidden();
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  await expect(page.locator("#profilePill")).toContainText("Brave Turtle");
+  await expect(page.locator("#avatar")).toHaveText("🐢");
+  await expect(page.locator("#hint")).toContainText("Hint");
+});
+
+test("the avatar pill opens Profile and Settings and saves changes", async ({ page }) => {
+  await openReturningGame(page);
+  await page.locator("#profilePill").click();
+  await expect(page.locator("#profileModal")).toBeVisible();
+  await expect(page.locator("#profileTitle")).toContainText(/Perfil|Profile/);
+  await page.locator("#settingsNick").fill("Kind Panda");
+  await page.locator("#settingsAvatars [data-avatar='🐼']").click();
+  await page.locator("#settingsLang").selectOption("en");
+  await page.locator("#settingsSave").click();
+  await expect(page.locator("#profileModal")).toBeHidden();
+  await expect(page.locator("#profilePill")).toContainText("Kind Panda");
+  await expect(page.locator("#avatar")).toHaveText("🐼");
+  await expect(page.locator("#hint")).toContainText("Hint");
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("avraverse.profile") || "null"));
+  expect(stored).toMatchObject({ nickname: "Kind Panda", avatar: "🐼", language: "en", saved: true });
 });
