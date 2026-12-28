@@ -1,6 +1,6 @@
 import './styles.css';
 import { formatDeployTime } from '@avraverse/platform/build-info';
-import { createPackLevel, packFor, currentWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, type LevelState, type Piece, type Dir } from './core';
+import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, type LevelState, type Piece, type Dir } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -12,17 +12,20 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
-const COLORS = [['#ffd166','#ff9e00'],['#8ecae6','#4361ee'],['#ffb4a2','#ef476f'],['#b7e4c7','#06d6a0'],['#ffc8dd','#ff5d8f'],['#cdb4db','#7c3aed'],['#a2d2ff','#00b4d8'],['#f1c0e8','#b5179e']];
+// Maximally separated hues so young kids can tell words apart. No teal/blue
+// or red/orange pairs.
+const COLORS = [['#e11d48','#9f1239'],['#1d4ed8','#1e3a8a'],['#047857','#064e3b'],['#d97706','#92400e'],['#6d28d9','#4c1d95'],['#c026d3','#86198f'],['#334155','#0f172a']];
 let n = +(localStorage.getItem('el-level') ?? 0) || 0;
 let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
 let lang = localStorage.getItem('el-lang') || 'es';
 let dict: Dict | null = null;
 let state: LevelState;
-let hintStep = 0;
+let wordHintCount = 0;
+let revealedWord = false;
 let hintPiece: string | null = null;
 let busy = false;
 let streak = 0;
@@ -198,19 +201,32 @@ async function playLetterClips(letters: string[]): Promise<void> {
     await new Promise(r => setTimeout(r, dur ? dur * 1000 + 180 : 120));
   }
 }
-async function playWordClip(word: string): Promise<void> {
+async function playWordClip(word: string, recordedOnly = false): Promise<number> {
   try {
-    unlockAudio(); if (!audioCtx) return;
+    unlockAudio(); if (!audioCtx) return 0;
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     const mod = lang === 'en' ? await import('./audio/words-en') : lang === 'it' ? await import('./audio/words-it') : lang === 'fr' ? await import('./audio/words-fr') : lang === 'de' ? await import('./audio/words-de') : lang === 'pt' ? await import('./audio/words-pt') : await import('./audio/words-es');
     const b64 = mod?.WORD_AUDIO[word.toUpperCase()];
-    if (!b64) { speak(word.toLowerCase(), { rate: 0.72 }); return; }
+    if (!b64) {
+      if (!recordedOnly) speak(word.toLowerCase(), { rate: 0.72 });
+      return 0;
+    }
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     const buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     src.connect(audioCtx.destination); src.start();
     diag(`${dlabel('recorded')} [${lang}]: ${word}`);
-  } catch {}
+    return buf.duration;
+  } catch { return 0; }
+}
+async function playCompletedWord(word: string, letterDur: number): Promise<void> {
+  document.documentElement.dataset.completedWord = word;
+  document.documentElement.dataset.wordClip = 'waiting-letter';
+  await new Promise(r => setTimeout(r, letterDur ? letterDur * 1000 + 180 : 280));
+  document.documentElement.dataset.wordClip = 'playing';
+  const wordDur = await playWordClip(word, true);
+  await new Promise(r => setTimeout(r, wordDur ? wordDur * 1000 + 80 : 0));
+  document.documentElement.dataset.wordClip = 'done';
 }
 const hasRecorded = (): boolean => ['es','en','it','fr','de','pt'].includes(lang);
 
@@ -279,15 +295,15 @@ function fallbackBeeps(): void {
   lastFallback = Date.now();
   [660, 880, 660].forEach((f, i) => { beep(f, .14, 'triangle', .16, i * .16); });
 }
-function speakLetter(letter: string, keepMsg = false): Promise<void> {
+function speakLetter(letter: string, keepMsg = false): Promise<number> {
   clipGen++;
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
   // Recorded clips for every language: heard even with 0 device voices,
   // no lang/voice mismatch (Italian was silent before v17).
-  if (hasRecorded()) return playLetterClip(letter).then(() => undefined);
+  if (hasRecorded()) return playLetterClip(letter);
   speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
-  return Promise.resolve();
+  return Promise.resolve(0);
 }
 
 function speakWord(): void {
@@ -328,8 +344,10 @@ function loadLang(): void {
     $('nick').setAttribute('aria-label', ui.nick || 'Apodo');
     $('animal').setAttribute('aria-label', ui.animal || 'Animal');
     $('lang').setAttribute('aria-label', ui.lang || 'Idioma');
+    $('restart').textContent = `↺ ${ui.retry || 'Reintentar'}`;
     $('restart').setAttribute('aria-label', ui.retry || 'Reintentar');
     $('restart').title = ui.retry || 'Reintentar';
+    renderRestartModal();
     if (ui.privacy) $('privacy').textContent = ui.privacy;
     $('testSound').textContent = `🔊 ${ui.testSound || 'Probar sonido'}`;
     $('next').textContent = ui.next || 'Siguiente';
@@ -343,18 +361,31 @@ function loadLang(): void {
 function start(): void {
   const words = dict?.words?.length ? dict.words : undefined;
   state = createPackLevel(packFor(n, words), n + 1);
-  hintStep = 0; hintPiece = null;
-  render(dict?.ui?.how || 'Cada color es UNA letra. Tocá la cabeza grande con flecha: sale si el camino está libre.');
+  wordHintCount = 0; revealedWord = false; hintPiece = null;
+  delete document.documentElement.dataset.completedWord;
+  delete document.documentElement.dataset.wordClip;
+  closeRestartModal();
+  render('');
 }
 
 function render(msg = ''): void {
   $('avatar').textContent = $<HTMLSelectElement>('animal').value;
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
   $('stars').textContent = `⭐ ${stars}`;
-  $('picture').textContent = currentWord(state).picture;
-  $('slots').innerHTML = state.words.map(w =>
-    `<span class="word-group${state.next >= w.start + w.word.length ? ' done-word' : state.next >= w.start ? ' active-word' : ''}"><span class="word-pic">${w.picture}</span>${[...w.word].map((c,i)=>{const g=w.start+i;return `<span class="slot${g<state.next?' filled':g===state.next?' current':''}">${g<state.next?c:'?'}</span>`;}).join('')}</span>`
-  ).join('');
+  const active = currentWord(state);
+  $('picture').textContent = active.picture;
+  const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
+  const doneCount = state.words.filter(w => state.next >= w.start + w.word.length).length;
+  const shown = state.done ? state.words.length : currentIndex + 1;
+  $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
+    `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${w.picture}</span>`
+  ).join('')}</span>`;
+  $('slots').innerHTML = `<span class="word-group active-word">${[...active.word].map((c, i) => {
+    const g = active.start + i;
+    const filled = g < state.next;
+    const preview = revealedWord && !filled;
+    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : g === state.next ? ' current' : ''}">${filled || preview ? c : '?'}</span>`;
+  }).join('')}</span>`;
   $('boardPic').textContent = currentWord(state).picture;
   (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.total));
   $('msg').textContent = msg;
@@ -363,6 +394,7 @@ function render(msg = ''): void {
   board.innerHTML = '';
   board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
   board.style.gridTemplateRows = `repeat(${state.rows}, 1fr)`;
+  const nextIds = new Set(validNextPieces(state).map(p => p.id));
   for (let y = 0; y < state.rows; y++) {
     for (let x = 0; x < state.cols; x++) {
       const piece = state.pieces.find(p => p.path.some(([cx, cy]) => cx === x && cy === y));
@@ -372,8 +404,10 @@ function render(msg = ''): void {
         const [c1,c2]=COLORS[piece.wordIndex % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
         cell.classList.add('head');
         cell.dataset.piece = piece.id;
+        cell.dataset.letter = piece.letter;
+        cell.dataset.word = String(piece.wordIndex);
         cell.classList.toggle('hint', hintPiece === piece.id);
-        cell.classList.toggle('next-piece', piece.order === state.next);
+        cell.classList.toggle('next-piece', nextIds.has(piece.id));
         cell.setAttribute('aria-label', `${piece.letter}, ${piece.dir}`);
         cell.dataset.dir = piece.dir;
         cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
@@ -397,25 +431,27 @@ const ARROW_POINTS: Record<Dir, string> = {
 function runnerSvg(letter: string, dir: Dir): string {
   const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
   const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
-  // v24: BIG bent-knee cartoon legs. Each leg = thigh + shin (own knee
-  // joint) + oversized shoe with white sole/stripe, white outline under
-  // every stroke so it reads on any tile colour. Hip/knee pivots are
-  // passed as CSS vars; styles.css runs a real opposite-phase cycle.
+  // v25: original cartoon runner (not a copyrighted character). BIG
+  // bent-knee legs, oversized sneakers, figure-8 stride, speed arcs
+  // around the feet. Hip/knee pivots are CSS vars; styles.css loops a
+  // high-cadence opposite-phase cycle.
   const leg = (cls: string, hip: number): string => {
-    const knee = hip - 7; const foot = hip + 9;
+    const knee = hip - 8; const foot = hip + 11;
     const seg = (d: string): string =>
-      `<path d="${d}" fill="none" stroke="#fff" stroke-width="23" stroke-linecap="round"/>`
-      + `<path d="${d}" fill="none" stroke="#24143d" stroke-width="15" stroke-linecap="round"/>`;
+      `<path d="${d}" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/>`
+      + `<path d="${d}" fill="none" stroke="#24143d" stroke-width="17" stroke-linecap="round"/>`;
     return `<g class="svg-leg ${cls}" style="--hip:${hip}px 88px;--knee:${knee}px 124px">`
       + seg(`M${hip} 88 L${knee} 124`)
       + `<g class="svg-shin">${seg(`M${knee} 124 L${foot} 154`)}`
-      + `<g class="svg-shoe"><path d="M${foot - 15} 150 q30 -13 46 2 q4 12 -9 14 l-37 2 q-11 -3 0 -18z" fill="#ff7b00" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`
-      + `<path d="M${foot - 13} 163 l44 -2" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`
-      + `<path d="M${foot + 2} 146 l7 12 M${foot + 13} 145 l7 12" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g></g>`;
+      + `<g class="svg-shoe"><path d="M${foot - 18} 148 q34 -16 52 3 q5 13 -10 16 l-42 2 q-13 -3 0 -21z" fill="#ff7b00" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`
+      + `<path d="M${foot - 15} 164 l50 -2" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`
+      + `<path d="M${foot + 2} 145 l8 13 M${foot + 14} 144 l8 13" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g></g>`;
   };
   return `<svg class="runner-svg" viewBox="-8 0 116 190" aria-hidden="true">`
     + `<defs><linearGradient id="runnerGrad" x1="0" y1="0" x2="1" y2="1">`
     + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
+    + `<g class="speed-arcs" aria-hidden="true"><ellipse cx="28" cy="158" rx="16" ry="7" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/>`
+    + `<ellipse cx="70" cy="162" rx="18" ry="8" fill="none" stroke="#ffe08a" stroke-width="3" opacity=".8"/></g>`
     + `<g class="svg-legs">${leg('leg-a', 30)}${leg('leg-b', 66)}</g>`
     + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#runnerGrad)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
     + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`;
@@ -423,13 +459,14 @@ function runnerSvg(letter: string, dir: Dir): string {
 
 function onTap(piece: Piece): void {
   if (busy) return;
-  const audioStarted = speakLetter(piece.letter);
+  const letterAudio = speakLetter(piece.letter);
+  const audioStarted = letterAudio.then(() => undefined);
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
     state = r.state;
-    render(r.reason === 'blocked'
-      ? (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.')
+    render(r.reason === 'blocked' || r.reason === 'stuck'
+      ? (r.reason === 'stuck' ? (dict?.ui?.stuck || dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.') : (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.'))
       : (dict?.ui?.wrong || 'Esa letra va después. Sin prisa.'));
     document.querySelectorAll(`[data-piece="${piece.id}"]`)
       .forEach(el => { el.classList.add('shake'); });
@@ -443,22 +480,20 @@ function onTap(piece: Piece): void {
   // (v18 flew 760% in one glide and the legs were inside the arrow.)
   const [hx, hy] = piece.head;
   const steps = dx > 0 ? state.cols - hx : dx < 0 ? hx + 1 : dy > 0 ? state.rows - hy : hy + 1;
-  const travelMs = Math.min(430, 230 + steps * 48); // v20: explosive, not a hop
+  const travelMs = 560 + steps * 175; // v25: readable cartoon run, not a rocket
   document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
     const board = $('board');
     // Light each lane cell in sequence as the letter runs through it.
     const cells = [...board.children] as HTMLElement[];
     for (let i = 1; i < steps; i++) {
       const laneCell = cells[(hy + dy * i) * state.cols + (hx + dx * i)];
-      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 90 + i * 48);
+      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 160 + i * 150);
     }
     el.classList.add('escaping');
     // v23: the v20 overlay runner was still a cloned <button>, and Android
     // Chrome clips button descendants that overflow the button box, so the
-    // legs below the tile never painted on Fabio's phone (v22 video: fast
-    // escape, no legs in any frame). The runner is now a plain <div> whose
-    // whole body is ONE inline SVG: arrow + letter + legs + shoes are a
-    // single image with a taller viewBox, so nothing can clip the legs.
+    // legs below the tile never painted. The runner stays a plain <div>
+    // whose whole body is ONE inline SVG: arrow + letter + legs + shoes.
     const wrap = el.closest('.board-wrap') as HTMLElement;
     const runner = document.createElement('div');
     runner.className = 'runner';
@@ -474,19 +509,21 @@ function onTap(piece: Piece): void {
     wrap.append(runner);
     const cellW = el.offsetWidth + 5; // tile + grid gap
     const cellH = el.offsetHeight + 5;
+    const lean = dx !== 0 ? dx * 12 : dy * 6;
     const frames: Keyframe[] = [
-      { transform: 'translate(0,0) scale(1.28,.78)', opacity: 1, offset: 0 },
-      { transform: `translate(${dx * cellW * .35}px, ${dy * cellH * .35 - 10}px) scale(1.12) rotate(${dx * 7}deg)`, opacity: 1, offset: .16 },
+      { transform: 'translate(0,0) scale(1.22,.78)', opacity: 1, offset: 0 },
+      { transform: `translate(${-dx * 8}px, ${-dy * 8 - 10}px) scale(1.1) rotate(${lean}deg)`, opacity: 1, offset: .1 },
+      { transform: `translate(${dx * cellW * .28}px, ${dy * cellH * .28 - 14}px) scale(1.06) rotate(${lean}deg)`, opacity: 1, offset: .18 },
     ];
     for (let i = 1; i <= steps; i++) {
-      // Hop into each lane cell: small bounce midway, land on the grid line.
+      // Cartoon stride: bounce midway, land on the grid line, keep the lean.
       frames.push({
-        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 12}px) rotate(${dx * 8}deg) scale(1.08)`,
-        opacity: 1, offset: .16 + .84 * ((i - 0.5) / steps),
+        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 16}px) rotate(${lean}deg) scale(1.05)`,
+        opacity: 1, offset: .18 + .82 * ((i - 0.5) / steps),
       });
       frames.push({
-        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i}px)`,
-        opacity: i === steps ? 0 : 1, offset: .16 + .84 * (i / steps),
+        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i - 4}px) rotate(${lean * .6}deg)`,
+        opacity: i === steps ? 0 : 1, offset: .18 + .82 * (i / steps),
       });
     }
     // Legs pop on tap; run starts exactly when letter audio starts
@@ -494,27 +531,36 @@ function onTap(piece: Piece): void {
     void Promise.race([audioStarted, new Promise(r => setTimeout(r, 220))]).then(() => {
       setTimeout(() => {
         popSound();
-        runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.12,.9,.22,1)', fill: 'forwards' });
+        runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'forwards' });
         setTimeout(() => runner.remove(), travelMs + 120);
       }, 90);
     });
   });
+  const prevWordStart = currentWord(state).start;
+  const finished = completedWord(state, r.state);
   state = r.state;
   hintPiece = null;
-  setTimeout(() => {
+  if (state.done || currentWord(state).start !== prevWordStart) {
+    wordHintCount = 0;
+    revealedWord = false;
+  }
+  const wordAudio = finished
+    ? letterAudio.then(dur => playCompletedWord(finished.word, dur)).then(() => { if (state.done) winSound(); })
+    : Promise.resolve();
+  const runDone = new Promise<void>(resolve => { setTimeout(resolve, 140 + travelMs); });
+  void Promise.all([runDone, wordAudio]).then(() => {
     if (state.done) {
       const s = score(state);
       stars += s;
       localStorage.setItem('el-stars', String(stars));
       $('ovPic').textContent = state.picture;
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
-      $('overlay').hidden = false; confetti(); winSound();
-      if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])).then(async () => { for (const w of state.words) await playWordClip(w.word); }); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
+      $('overlay').hidden = false; confetti();
     }
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
-  }, 140 + travelMs);
+  });
 }
 
 function confetti(): void {
@@ -528,9 +574,11 @@ function confetti(): void {
 }
 $('speak').onclick = speakWord;
 $('hint').onclick = () => {
-  const h = hint(state, hintStep++);
+  wordHintCount++;
+  const h = hint(state, wordHintCount - 1);
   state.hints++;
   hintPiece = h.pieceId ?? null;
+  if (h.revealWord) revealedWord = true;
   const HINT_T: Record<string, {dirs: Record<string,string>; text: (l:string,n:string,d:string,a:string)=>string}> = {
     es:{dirs:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},text:(l,n,d,a)=>`💡 Pista: toca la letra ${l} (${n}). Está brillando y sale hacia ${d} ${a}`},
     en:{dirs:{up:'up',down:'down',left:'left',right:'right'},text:(l,n,d,a)=>`💡 Hint: tap the letter ${l} (${n}). It is glowing and leaves ${d} ${a}`},
@@ -541,10 +589,46 @@ $('hint').onclick = () => {
   };
   const ht = (HINT_T[lang] ?? HINT_T.en) as NonNullable<typeof HINT_T.en>;
   const dirName = (h.dir && ht.dirs[h.dir]) || h.dir || '';
-  render(ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
+  const revealT: Record<string, (w: string) => string> = {
+    es: w => `💡 La palabra es ${w}`,
+    en: w => `💡 The word is ${w}`,
+    it: w => `💡 La parola è ${w}`,
+    fr: w => `💡 Le mot est ${w}`,
+    de: w => `💡 Das Wort ist ${w}`,
+    pt: w => `💡 A palavra é ${w}`,
+  };
+  const word = currentWord(state).word;
+  render(revealedWord ? (revealT[lang] ?? revealT.en)?.(word) ?? word : ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
   speakLetter(h.letter, true);
 };
-$('restart').onclick = start;
+function restartCopy(k: string): string {
+  return dict?.ui?.[k] || ({
+    restartTitle: 'Start again?',
+    restartAsk: 'This clears the letters on this board.',
+    restartYes: 'Yes, start again',
+    restartNo: 'Keep playing',
+  } as Record<string, string>)[k] || k;
+}
+function renderRestartModal(): void {
+  const modal = $('restartModal');
+  if (!modal) return;
+  $('restartTitle').textContent = restartCopy('restartTitle');
+  $('restartAsk').textContent = restartCopy('restartAsk');
+  $('restartYes').textContent = restartCopy('restartYes');
+  $('restartNo').textContent = restartCopy('restartNo');
+}
+function openRestartModal(): void {
+  renderRestartModal();
+  $('restartModal').hidden = false;
+  $('restartNo').focus();
+}
+function closeRestartModal(): void {
+  const modal = $('restartModal');
+  if (modal) modal.hidden = true;
+}
+$('restart').onclick = openRestartModal;
+$('restartNo').onclick = closeRestartModal;
+$('restartYes').onclick = () => { closeRestartModal(); start(); };
 $('next').onclick = () => {
   $('overlay').hidden = true;
   n++; localStorage.setItem('el-level', String(n));
@@ -613,7 +697,9 @@ function openPin(): void {
   $<HTMLInputElement>('pinConfirm').value = '';
   $('pinModal').hidden = false;
   renderPin();
-  setTimeout(() => $<HTMLInputElement>('pinInput').focus(), 50);
+  // Focus immediately. A delayed focus() can steal the caret from the
+  // confirm field while a parent is typing the PIN a second time.
+  $<HTMLInputElement>('pinInput').focus();
 }
 function closePin(): void { $('pinModal').hidden = true; }
 $('parent').onclick = openPin;

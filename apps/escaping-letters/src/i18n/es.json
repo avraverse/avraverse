@@ -17,7 +17,12 @@
     "parents": "Padres",
     "nick": "Apodo",
     "animal": "Animal",
-    "testSound": "Probar sonido"
+    "testSound": "Probar sonido",
+    "stuck": "Esa letra ahora cerraría el camino. Prueba otra igual.",
+    "restartTitle": "¿Empezar de nuevo?",
+    "restartAsk": "Se borran las letras de este tablero.",
+    "restartYes": "Sí, empezar de nuevo",
+    "restartNo": "Seguir jugando"
   },
   "words": [
     {

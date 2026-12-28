@@ -1,10 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function waitForBoardIdle(page: Page): Promise<void> {
+  await expect(page.locator(".runner")).toHaveCount(0, { timeout: 8000 });
+  await expect
+    .poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "done"), { timeout: 8000 })
+    .toBe("done");
+}
 
 test("loads, hint and language switch work, sound diagnostic visible", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v24");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v25");
 
   await page.locator("#hint").click();
   await expect(page.locator("#msg")).toContainText(/Pista|Hint/);
@@ -16,7 +23,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v24 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v25 · .*\d{1,2}:\d{2}/);
   // Dense board: nearly every cell is a letter, no empty interior holes.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(26);
@@ -24,7 +31,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   // Tap the glowing letter: legs grow OUTSIDE below the arrow and it runs
   // through its lane cells.
   // Capture runner geometry in-page after the legs finish growing: the
-  // runner is removed ~0.5s after the tap, so sequential locator
+  // runner is removed after the cartoon run, so sequential locator
   // assertions race its removal on slow CI runners (CI #278/#281).
   // Measuring on the first frame is too early: legsPop starts at
   // scaleY(0), so the collapsed legs still sit above the tile bottom.
@@ -51,7 +58,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
             });
             return;
           }
-          if (performance.now() - started > 2000) {
+          if (performance.now() - started > 2500) {
             reject(new Error("runner legs did not grow below the tile"));
             return;
           }
@@ -60,20 +67,168 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
         check();
       }),
   );
-  await page.locator("#board .next-piece").click();
+  await page.locator("#board .next-piece").first().click();
   const geometry = await geometryPromise;
   expect(geometry.dust).toBe(true);
   expect(geometry.legBottom).toBeGreaterThan(geometry.tileBottom);
+  await waitForBoardIdle(page);
   // Parents PIN: in-app modal, English, no account/cloud explanation.
   await page.locator("#parent").click();
   await expect(page.locator("#pinModal")).toBeVisible();
   await expect(page.locator("#pinExplain")).toContainText("No account");
+  await expect(page.locator("#pinConfirm")).toBeVisible();
   await page.locator("#pinInput").fill("1234");
   await page.locator("#pinConfirm").fill("1234");
+  await expect(page.locator("#pinInput")).toHaveValue("1234");
+  await expect(page.locator("#pinConfirm")).toHaveValue("1234");
   await page.locator("#pinSubmit").click();
   await expect(page.locator("#pinError")).toContainText("unlocked");
   await expect(page.locator("#pinReset")).toBeVisible();
   await page.locator("#testSound").click();
   await expect(page.locator("#diag")).toBeVisible();
   await expect(page.locator("#diag")).toContainText("Total voices");
+});
+
+test("first hint hides the word, second hint reveals it, restart asks first", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+
+  const hidden = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(hidden.length).toBeGreaterThan(1);
+  expect(hidden.every((t) => t === "?")).toBe(true);
+
+  await page.locator("#hint").click();
+  await expect(page.locator("#msg")).toContainText(/Pista|Hint/);
+  const afterFirst = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(afterFirst.every((t) => t === "?")).toBe(true);
+  await expect(page.locator("#board .hint")).toHaveCount(1);
+
+  await page.locator("#hint").click();
+  const revealed = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(revealed.every((t) => t !== "?" && t.length === 1)).toBe(true);
+  await expect(page.locator("#msg")).toContainText(/palabra es|word is/i);
+
+  const hintBox = await page.locator("#hint").boundingBox();
+  const restartBox = await page.locator("#restart").boundingBox();
+  const boardBox = await page.locator("#board").boundingBox();
+  expect(hintBox && restartBox && boardBox).toBeTruthy();
+  expect((restartBox?.y ?? 0)).toBeGreaterThan((boardBox?.y ?? 0) + (boardBox?.height ?? 0) - 8);
+  expect((restartBox?.y ?? 0)).toBeGreaterThan((hintBox?.y ?? 0) + (hintBox?.height ?? 0) + 80);
+
+  const tilesBefore = await page.locator("#board .tile").count();
+  await page.locator("#restart").click();
+  await expect(page.locator("#restartModal")).toBeVisible();
+  await expect(page.locator("#restartTitle")).toContainText(/Empezar de nuevo|Start again/i);
+  await page.locator("#restartNo").click();
+  await expect(page.locator("#restartModal")).toBeHidden();
+  expect(await page.locator("#board .tile").count()).toBe(tilesBefore);
+  expect(await page.locator(".word-group.active-word .slot").allTextContents()).toEqual(revealed);
+
+  await page.locator("#restart").click();
+  await page.locator("#restartYes").click();
+  await expect(page.locator("#restartModal")).toBeHidden();
+  const afterRestart = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(afterRestart.every((t) => t === "?")).toBe(true);
+});
+
+test("phone layout shows one word, readable hints, and no overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+
+  await expect(page.locator(".word-group")).toHaveCount(1);
+  await expect(page.locator("#wordMeter")).toContainText(/1\s*\/\s*\d+/);
+  await expect(page.locator("#picture")).toBeVisible();
+  await expect(page.locator("#board .word-mark")).toHaveCount(0);
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+
+  const marks = await page.locator(".word-group.active-word .slot").evaluateAll((slots) =>
+    slots.map((slot) => {
+      const style = getComputedStyle(slot);
+      return { text: slot.textContent, color: style.color, background: style.backgroundColor };
+    }),
+  );
+  expect(marks.length).toBeGreaterThan(1);
+  expect(marks.every((m) => m.text === "?")).toBe(true);
+  for (const mark of marks) {
+    const parse = (value: string): number[] => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const [fr, fg, fb] = parse(mark.color);
+    const [br, bg, bb] = parse(mark.background);
+    const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    expect(Math.abs(lum(fr ?? 0, fg ?? 0, fb ?? 0) - lum(br ?? 0, bg ?? 0, bb ?? 0))).toBeGreaterThan(80);
+  }
+
+  const parentContrast = await page.locator("#parent").evaluate((el) => {
+    const style = getComputedStyle(el);
+    const parse = (value: string): number[] => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const lum = (rgb: number[]) => 0.2126 * (rgb[0] ?? 0) + 0.7152 * (rgb[1] ?? 0) + 0.0722 * (rgb[2] ?? 0);
+    const fg = lum(parse(style.color));
+    const bg = lum(parse(style.backgroundColor));
+    return Math.abs(fg - bg);
+  });
+  expect(parentContrast).toBeGreaterThan(80);
+
+  const boardBox = await page.locator("#board").boundingBox();
+  expect(boardBox).toBeTruthy();
+  expect((boardBox?.y ?? 9999) + (boardBox?.height ?? 0)).toBeLessThan(844);
+});
+
+test("finishing a word plays the recorded whole-word clip after the last letter", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  const word = await page.locator(".word-chip.current").getAttribute("title");
+  expect(word).toBeTruthy();
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(letters).toBeGreaterThan(1);
+
+  await page.locator("#board .next-piece").first().click();
+  await waitForBoardIdle(page);
+  expect(await page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe("");
+
+  for (let i = 1; i < letters; i++) {
+    await page.locator("#board .next-piece").first().click();
+    await waitForBoardIdle(page);
+  }
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe(word);
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
+});
+
+test("a matching letter from another word can be tapped", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+
+  let tappedOtherWord = false;
+  for (let step = 0; step < 24; step++) {
+    const pick = await page.evaluate(() => {
+      const next = document.querySelector("#board .next-piece") as HTMLElement | null;
+      if (!next) return null;
+      const letter = next.dataset.letter;
+      const word = next.dataset.word;
+      const other = [...document.querySelectorAll("#board .next-piece")].find((tile) => {
+        const el = tile as HTMLElement;
+        return el.dataset.letter === letter && el.dataset.word !== word;
+      }) as HTMLElement | undefined;
+      return other?.dataset.piece ?? null;
+    });
+    if (pick) {
+      const before = await page.locator("#board .tile").count();
+      await page.locator(`[data-piece="${pick}"]`).click();
+      await waitForBoardIdle(page);
+      expect(await page.locator("#board .tile").count()).toBe(before - 1);
+      tappedOtherWord = true;
+      break;
+    }
+    if (await page.locator("#overlay").isVisible()) break;
+    await page.locator("#board .next-piece").first().click();
+    await waitForBoardIdle(page);
+  }
+  expect(tappedOtherWord).toBe(true);
 });

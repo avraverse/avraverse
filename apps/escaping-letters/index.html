@@ -33,19 +33,23 @@
 <section class="status"><span id="level"></span><span id="stars"></span></section>
 <div id="progress"><div id="progressBar"></div></div>
 <section class="target">
-  <div id="picture"></div><div id="slots"></div>
+  <div id="picture" aria-hidden="true"></div>
+  <div id="wordMeter" class="word-meter" aria-live="polite"></div>
+  <div id="slots"></div>
 </section>
 <div class="actions">
   <button type="button" id="speak">🔊 Escuchar</button>
   <button type="button" id="hint">💡 Pista</button>
-  <button type="button" id="restart" aria-label="Reintentar">↺</button>
 </div>
-<p id="how">Cada color es UNA letra: la cabeza grande con flecha y número. El cuerpo son puntos.</p>
 <section class="board-wrap"><div id="boardPic" aria-hidden="true"></div><section id="board" aria-label="Tablero de letras"></section></section>
+<p id="how">Cada color es UNA letra: la cabeza grande con flecha y número. El cuerpo son puntos.</p>
 <p id="msg" aria-live="polite"></p>
+<div class="restart-row">
+  <button type="button" id="restart" aria-label="Reintentar">↺ Reintentar</button>
+</div>
 <p class="privacy" id="privacy">Sin anuncios. Sin ranking público. Solo apodo y animal, en este dispositivo. Login de casa: vuelve a Home para entrar.</p>
 <footer class="foot">
-<p class="version" id="version">Avraverse Escaping Letters v19</p>
+<p class="version" id="version">Avraverse Escaping Letters v25</p>
 <p>Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!</p>
 <a class="foot-mail" href="mailto:hello.avraverse@gmail.com?subject=Avraverse%20Escaping%20Letters%20feedback">hello.avraverse@gmail.com</a>
 <ul class="foot-social" aria-label="Avraverse on social media">
@@ -78,6 +82,16 @@
 <button type="button" id="testSound" hidden>🔊 Probar sonido</button>
 </div>
 <pre id="diag" hidden aria-live="polite"></pre>
+</div>
+</div>
+<div id="restartModal" hidden role="dialog" aria-modal="true" aria-labelledby="restartTitle">
+<div class="pin-card">
+<h2 id="restartTitle">¿Empezar de nuevo?</h2>
+<p id="restartAsk">Se borran las letras de este tablero.</p>
+<div class="pin-actions">
+<button type="button" id="restartYes">Sí, empezar de nuevo</button>
+<button type="button" id="restartNo">Seguir jugando</button>
+</div>
 </div>
 </div>
 <div id="overlay" hidden><div id="confetti" aria-hidden="true"></div><div class="card"><div id="ovPic"></div><p id="ovText"></p><button type="button" id="next">Siguiente</button></div></div>

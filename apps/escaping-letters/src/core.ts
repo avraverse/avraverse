@@ -180,31 +180,134 @@ export function canEscape(state: LevelState, id: string): boolean {
   return laneFree(p.path, p.dir, state.cols, state.rows, occupied);
 }
 
-export function tap(state: LevelState, id: string): TapResult {
-  const p = state.pieces.find(q => q.id === id);
-  if (!p) return { ok: false, reason: 'missing', state };
-  if (p.order !== state.next) {
-    return { ok: false, reason: 'wrong-letter', state: { ...state, mistakes: state.mistakes + 1 } };
+export function currentWordIndex(state: LevelState): number {
+  const i = state.words.findIndex(w => state.next >= w.start && state.next < w.start + w.word.length);
+  return i >= 0 ? i : Math.max(0, state.words.length - 1);
+}
+
+export function neededLetter(state: LevelState): string {
+  const w = currentWord(state);
+  return (w.word[state.next - w.start] ?? w.word[0] ?? '') as string;
+}
+
+function remainingLetterCounts(state: LevelState): Map<number, Map<string, number>> {
+  const counts = new Map<number, Map<string, number>>();
+  state.words.forEach((w, wi) => {
+    const bag = new Map<string, number>();
+    for (let i = 0; i < w.word.length; i++) {
+      if (w.start + i < state.next) continue;
+      const letter = w.word[i] as string;
+      bag.set(letter, (bag.get(letter) ?? 0) + 1);
+    }
+    counts.set(wi, bag);
+  });
+  return counts;
+}
+
+function pieceLetterCounts(pieces: Piece[]): Map<number, Map<string, number>> {
+  const counts = new Map<number, Map<string, number>>();
+  for (const p of pieces) {
+    const bag = counts.get(p.wordIndex) ?? new Map<string, number>();
+    bag.set(p.letter, (bag.get(p.letter) ?? 0) + 1);
+    counts.set(p.wordIndex, bag);
   }
-  if (!canEscape(state, id)) return { ok: false, reason: 'blocked', state };
+  return counts;
+}
+
+export function wordLetterBagsMatch(state: LevelState): boolean {
+  const need = remainingLetterCounts(state);
+  const have = pieceLetterCounts(state.pieces);
+  for (const [wi, bag] of need) {
+    const got = have.get(wi) ?? new Map<string, number>();
+    for (const [letter, n] of bag) if ((got.get(letter) ?? 0) !== n) return false;
+    for (const [letter, n] of got) if ((bag.get(letter) ?? 0) !== n) return false;
+  }
+  return true;
+}
+
+// Keep every word's remaining letters intact after a flexible pick: if the
+// tapped tile belonged to another word, swap ownership with a leftover tile
+// of the same letter from the current word.
+function reassignOwnership(remaining: Piece[], escaped: Piece, currentIndex: number): Piece[] {
+  if (escaped.wordIndex === currentIndex) return remaining;
+  const donor = remaining.find(p => p.letter === escaped.letter && p.wordIndex === currentIndex);
+  if (!donor) return remaining;
+  return remaining.map(p => p.id === donor.id ? { ...p, wordIndex: escaped.wordIndex, order: escaped.order } : p);
+}
+
+function applyEscape(state: LevelState, piece: Piece): LevelState {
+  const wi = currentWordIndex(state);
+  const pieces = reassignOwnership(state.pieces.filter(q => q.id !== piece.id), piece, wi);
   const next = state.next + 1;
-  const cur = [...state.words].reverse().find(w => next >= w.start && next < w.start + w.word.length) ?? state.words[state.words.length - 1];
+  const cur = [...state.words].reverse().find(w => next >= w.start && next < w.start + w.word.length)
+    ?? state.words[state.words.length - 1];
   return {
-    ok: true,
-    state: { ...state, pieces: state.pieces.filter(q => q.id !== id), next, done: next >= state.total,
-      word: (cur as PackWord).word, picture: (cur as PackWord).picture },
+    ...state, pieces, next, done: next >= state.total,
+    word: (cur as PackWord).word, picture: (cur as PackWord).picture,
   };
 }
 
-export function hint(state: LevelState, step = state.hints): { kind: string; pieceId?: string; letter: string; sound: string; dir?: Dir; message: string } {
-  const target = state.pieces.find(p => p.order === state.next);
+function boardKey(state: LevelState): string {
+  return `${state.next}|${state.pieces.map(p => p.id).sort().join(',')}`;
+}
+
+export function isSolvable(state: LevelState, memo = new Map<string, boolean>(), budget = { n: 0 }): boolean {
+  if (state.done || state.next >= state.total) return true;
+  const cached = memo.get(boardKey(state));
+  if (cached !== undefined) return cached;
+  if (++budget.n > 25000) return false;
+  const need = neededLetter(state);
+  const wi = currentWordIndex(state);
+  const candidates = state.pieces
+    .filter(p => p.letter === need && canEscape(state, p.id))
+    .sort((a, b) => Number(b.wordIndex === wi) - Number(a.wordIndex === wi) || a.order - b.order);
+  for (const p of candidates) {
+    if (isSolvable(applyEscape(state, p), memo, budget)) {
+      memo.set(boardKey(state), true);
+      return true;
+    }
+  }
+  memo.set(boardKey(state), false);
+  return false;
+}
+
+export function canUsePiece(state: LevelState, id: string): boolean {
+  const p = state.pieces.find(q => q.id === id);
+  if (!p || state.done) return false;
+  if (p.letter !== neededLetter(state)) return false;
+  if (!canEscape(state, id)) return false;
+  const nextState = applyEscape(state, p);
+  return nextState.done || isSolvable(nextState);
+}
+
+export function validNextPieces(state: LevelState): Piece[] {
+  return state.pieces.filter(p => canUsePiece(state, p.id));
+}
+
+export function tap(state: LevelState, id: string): TapResult {
+  const p = state.pieces.find(q => q.id === id);
+  if (!p) return { ok: false, reason: 'missing', state };
+  if (p.letter !== neededLetter(state)) {
+    return { ok: false, reason: 'wrong-letter', state: { ...state, mistakes: state.mistakes + 1 } };
+  }
+  if (!canEscape(state, id)) return { ok: false, reason: 'blocked', state };
+  const nextState = applyEscape(state, p);
+  if (!nextState.done && !isSolvable(nextState)) return { ok: false, reason: 'stuck', state };
+  return { ok: true, state: nextState };
+}
+
+export function hint(state: LevelState, step = state.hints): { kind: string; pieceId?: string; letter: string; sound: string; dir?: Dir; message: string; revealWord: boolean } {
+  const wi = currentWordIndex(state);
+  const usable = validNextPieces(state);
+  const target = usable.find(p => p.wordIndex === wi) ?? usable[0] ?? state.pieces.find(p => p.letter === neededLetter(state));
   const kinds = ['lane', 'sound', 'outline'];
   const kind = kinds[Math.min(step, 2)] as string;
-  const letter = (state.pieces.find(p => p.order === state.next)?.letter ?? state.word[0]) as string;
+  const letter = (target?.letter ?? neededLetter(state) ?? state.word[0]) as string;
   return {
     kind, pieceId: target?.id, letter,
     sound: SOUNDS[letter] ?? letter,
     dir: target?.dir,
+    revealWord: step >= 1,
     message: kind === 'lane' ? 'Mira qué camino está libre'
       : kind === 'sound' ? 'Escucha el sonido' : 'Mira la forma de la letra',
   };
@@ -235,4 +338,10 @@ export function packFor(n: number, words: WordEntry[] = WORDS): { word: string; 
 export function currentWord(state: LevelState): PackWord {
   return [...state.words].reverse().find(w => state.next >= w.start && state.next < w.start + w.word.length)
     ?? (state.words[state.words.length - 1] as PackWord);
+}
+
+// After a successful tap, return the word that just became complete.
+export function completedWord(prev: LevelState, next: LevelState): PackWord | null {
+  if (next.next <= prev.next) return null;
+  return prev.words.find(w => prev.next < w.start + w.word.length && next.next >= w.start + w.word.length) ?? null;
 }

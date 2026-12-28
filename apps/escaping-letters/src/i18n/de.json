@@ -17,7 +17,12 @@
     "parents": "Eltern",
     "nick": "Spitzname",
     "animal": "Tier",
-    "testSound": "Ton testen"
+    "testSound": "Ton testen",
+    "stuck": "Dieser Buchstabe würde den Rest blockieren. Nimm einen anderen gleichen.",
+    "restartTitle": "Neu starten?",
+    "restartAsk": "Die Buchstaben auf diesem Brett werden gelöscht.",
+    "restartYes": "Ja, neu starten",
+    "restartNo": "Weiterspielen"
   },
   "words": [
     {
