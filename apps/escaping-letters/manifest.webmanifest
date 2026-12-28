@@ -1,1 +1,43 @@
-{"background_color": "#f7b500", "description": "A word game for kids: help the letters escape in the right order.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icons/icon.svg", "type": "image/svg+xml"}, {"purpose": "any", "sizes": "192x192", "src": "icons/icon-192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "icons/icon-512.png", "type": "image/png"}, {"purpose": "maskable", "sizes": "192x192", "src": "icons/icon-maskable-192.png", "type": "image/png"}, {"purpose": "maskable", "sizes": "512x512", "src": "icons/icon-maskable-512.png", "type": "image/png"}], "name": "Avraverse Escaping Letters", "orientation": "portrait", "scope": ".", "short_name": "Avraverse Escaping Letters", "start_url": ".", "theme_color": "#7c3aed"}
+{
+  "background_color": "#071233",
+  "description": "A word game for kids: help the letters escape in the right order.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icons/icon-maskable-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "name": "Avraverse Escaping Letters",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "Avraverse Escaping Letters",
+  "start_url": ".",
+  "theme_color": "#071233"
+}
