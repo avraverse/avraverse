@@ -23,3 +23,10 @@ Test: `node --test apps/escaping-letters/test/core.test.mjs`
 
 Structure matches other apps: index.html, css/, js/ (core pure logic + main
 UI), i18n/, icons/, manifest.webmanifest, sw.js, README.md, test/.
+
+## Icons
+
+Family icon (navy, gold border, 3D E arrow, A badge). Binaries are stored as
+base64 text (`icons/*.b64`) because the GitHub connector cannot push binary
+files; Cloudflare Pages build command `bash apps/escaping-letters/tools/decode-icons.sh`
+materialises them at deploy time. Run the same script locally after cloning.
