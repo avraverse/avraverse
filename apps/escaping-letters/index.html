@@ -1,52 +1,9 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2f7d6d">
-  <title>Escaping Letters</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/favicon.ico" sizes="any">
-  <link rel="icon" href="icons/icon-192.png" type="image/png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-  <main class="app">
-    <header class="top">
-      <h1 id="title">Escaping Letters</h1>
-      <label class="lang"><span id="langLabel">Idioma</span>
-        <select id="lang" aria-label="Idioma"></select>
-      </label>
-    </header>
-
-    <section class="status">
-      <span id="levelNo" class="level"></span>
-      <span id="hearts" class="hearts" aria-live="polite"></span>
-    </section>
-
-    <section class="target">
-      <div id="emoji" class="emoji" aria-hidden="true"></div>
-      <div id="slots" class="slots" aria-live="polite"></div>
-      <div class="tools">
-        <button id="speak" type="button" class="ghost">🔊</button>
-        <button id="restart" type="button" class="ghost" aria-label="Reiniciar">↺</button>
-      </div>
-    </section>
-
-    <section id="board" class="board" aria-label="Tablero"></section>
-    <p id="msg" class="msg" aria-live="polite"></p>
-    <p id="how" class="how"></p>
-    <p id="privacy" class="privacy"></p>
-
-    <div id="overlay" class="overlay" hidden>
-      <div class="card">
-        <div id="ovEmoji" class="ov-emoji"></div>
-        <p id="ovText"></p>
-        <button id="ovBtn" type="button" class="primary"></button>
-      </div>
-    </div>
-  </main>
-  <script type="module" src="js/main.js"></script>
-</body>
-</html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f7d6d"><title>Escaping Letters</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="css/styles.css"></head>
+<body><main class="app"><header><a href="/" aria-label="Home">⌂</a><h1>Escaping Letters</h1><button id="parent">Padres</button></header>
+<section class="profile"><span id="avatar">🦊</span><input id="nick" maxlength="12" placeholder="Apodo" aria-label="Apodo"><select id="animal"><option>🦊</option><option>🐰</option><option>🐢</option><option>🦉</option><option>🐼</option></select></section>
+<section class="status"><span id="level"></span><span id="stars"></span></section>
+<section class="target"><div id="picture"></div><div id="slots"></div><div><button id="speak">🔊 Palabra</button><button id="hint">💡 Pista</button><button id="restart">↺</button></div></section>
+<section id="board" aria-label="Tablero"></section><p id="msg" aria-live="polite"></p>
+<p class="privacy">Sin anuncios. Sin ranking público. Solo apodo y animal, en este dispositivo. Login de casa: vuelve a Home para entrar.</p>
+<div id="overlay" hidden><div class="card"><div id="ovPic"></div><p id="ovText"></p><button id="next">Siguiente</button></div></div>
+</main><script type="module" src="js/main.js"></script></body></html>
