@@ -11,7 +11,7 @@ import {
   type AvraverseProfile,
   type ProfileDraft,
 } from '@avraverse/platform/profile';
-import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, type LevelState, type Piece, type Dir, type WordEntry } from './core';
+import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
 import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome } from './profile-ui';
 import es from './i18n/es.json';
@@ -27,6 +27,7 @@ const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string,
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const APP_VERSION = 'v27';
 const HISTORY_KEY = 'el-word-history';
+const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -380,7 +381,13 @@ function loadLang(): void {
     $('version').textContent = versionStamp();
     renderPin();
   }
-  if (gameStarted) start();
+  if (gameStarted) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null') as { lang?: string } | null;
+      if (saved?.lang && saved.lang !== lang) clearLevelProgress();
+    } catch { clearLevelProgress(); }
+    start();
+  }
 }
 
 function loadHistory(): Record<string, string[]> {
@@ -412,12 +419,45 @@ function packForCurrentLevel(): { word: string; picture: string }[] {
   return pack;
 }
 
-function start(): void {
-  state = createPackLevel(packForCurrentLevel(), n + 1);
-  wordHintCount = 0; revealedWord = false; hintPiece = null;
+function clearLevelProgress(): void {
+  localStorage.removeItem(SNAPSHOT_KEY);
+}
+function saveLevelProgress(): void {
+  if (!state || state.done) {
+    clearLevelProgress();
+    return;
+  }
+  localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+    v: LEVEL_SNAPSHOT_VERSION, n, lang, state,
+    wordHintCount, revealedWord, hintPiece, streak,
+  }));
+}
+function restoreLevelProgress(): boolean {
+  try {
+    const snap = parseLevelSnapshot(JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null'), n, lang);
+    if (!snap) return false;
+    state = snap.state;
+    wordHintCount = snap.wordHintCount;
+    revealedWord = snap.revealedWord;
+    hintPiece = snap.hintPiece;
+    streak = snap.streak;
+    return true;
+  } catch {
+    clearLevelProgress();
+    return false;
+  }
+}
+
+function start(fresh = false): void {
+  if (fresh) clearLevelProgress();
+  if (!restoreLevelProgress()) {
+    state = createPackLevel(packForCurrentLevel(), n + 1);
+    wordHintCount = 0; revealedWord = false; hintPiece = null;
+  }
   delete document.documentElement.dataset.completedWord;
   delete document.documentElement.dataset.wordClip;
   closeRestartModal();
+  saveLevelProgress();
   render('');
 }
 
@@ -501,6 +541,7 @@ function onTap(piece: Piece): void {
   if (!r.ok) {
     streak = 0; thudSound();
     state = r.state;
+    saveLevelProgress();
     render(r.reason === 'blocked' || r.reason === 'stuck'
       ? (r.reason === 'stuck' ? (dict?.ui?.stuck || dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.') : (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.'))
       : (dict?.ui?.wrong || 'Esa letra va después. Sin prisa.'));
@@ -587,12 +628,14 @@ function onTap(piece: Piece): void {
     wordHintCount = 0;
     revealedWord = false;
   }
+  saveLevelProgress();
   const wordAudio = finished
     ? letterAudio.then(dur => playCompletedWord(finished.word, dur)).then(() => { if (state.done) winSound(); })
     : Promise.resolve();
   const runDone = new Promise<void>(resolve => { setTimeout(resolve, runMs + 40); });
   void Promise.all([runDone, wordAudio]).then(() => {
     if (state.done) {
+      clearLevelProgress();
       const s = score(state);
       stars += s;
       localStorage.setItem('el-stars', String(stars));
@@ -641,6 +684,7 @@ $('hint').onclick = () => {
     pt: w => `💡 A palavra é ${w}`,
   };
   const word = currentWord(state).word;
+  saveLevelProgress();
   render(revealedWord ? (revealT[lang] ?? revealT.en)?.(word) ?? word : ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
   speakLetter(h.letter, true);
 };
@@ -671,7 +715,7 @@ function closeRestartModal(): void {
 }
 $('restart').onclick = openRestartModal;
 $('restartNo').onclick = closeRestartModal;
-$('restartYes').onclick = () => { closeRestartModal(); start(); };
+$('restartYes').onclick = () => { closeRestartModal(); start(true); };
 $('next').onclick = () => {
   $('overlay').hidden = true;
   n++; localStorage.setItem('el-level', String(n));

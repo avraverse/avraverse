@@ -439,3 +439,74 @@ export function completedWord(prev: LevelState, next: LevelState): PackWord | nu
   if (next.next <= prev.next) return null;
   return prev.words.find(w => prev.next < w.start + w.word.length && next.next >= w.start + w.word.length) ?? null;
 }
+
+export const LEVEL_SNAPSHOT_VERSION = 1;
+export interface LevelSnapshot {
+  v: number;
+  n: number;
+  lang: string;
+  state: LevelState;
+  wordHintCount: number;
+  revealedWord: boolean;
+  hintPiece: string | null;
+  streak: number;
+}
+
+const SNAPSHOT_DIRS = new Set<Dir>(['up', 'down', 'left', 'right']);
+
+function isCell(value: unknown): value is Cell {
+  return Array.isArray(value) && value.length === 2 && Number.isInteger(value[0]) && Number.isInteger(value[1]);
+}
+
+function isPiece(value: unknown): value is Piece {
+  if (!value || typeof value !== 'object') return false;
+  const piece = value as Piece;
+  return typeof piece.id === 'string'
+    && typeof piece.letter === 'string'
+    && Number.isInteger(piece.order)
+    && Number.isInteger(piece.wordIndex)
+    && SNAPSHOT_DIRS.has(piece.dir)
+    && isCell(piece.head)
+    && Array.isArray(piece.path)
+    && piece.path.every(isCell)
+    && typeof piece.animal === 'string';
+}
+
+function isPackWord(value: unknown): value is PackWord {
+  if (!value || typeof value !== 'object') return false;
+  const word = value as PackWord;
+  return typeof word.word === 'string' && typeof word.picture === 'string' && Number.isInteger(word.start);
+}
+
+export function isLevelState(value: unknown): value is LevelState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as LevelState;
+  return typeof state.word === 'string'
+    && Array.isArray(state.words) && state.words.every(isPackWord)
+    && Number.isInteger(state.total)
+    && Number.isInteger(state.cols) && state.cols > 0
+    && Number.isInteger(state.rows) && state.rows > 0
+    && Array.isArray(state.pieces) && state.pieces.every(isPiece)
+    && Number.isInteger(state.next) && state.next >= 0
+    && Number.isInteger(state.hints) && state.hints >= 0
+    && Number.isInteger(state.mistakes) && state.mistakes >= 0
+    && typeof state.done === 'boolean'
+    && typeof state.picture === 'string';
+}
+
+export function parseLevelSnapshot(raw: unknown, n: number, lang: string): LevelSnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const snap = raw as LevelSnapshot;
+  if (snap.v !== LEVEL_SNAPSHOT_VERSION) return null;
+  if (snap.n !== n || snap.lang !== lang) return null;
+  if (!isLevelState(snap.state) || snap.state.done) return null;
+  if (!Number.isInteger(snap.wordHintCount) || snap.wordHintCount < 0) return null;
+  if (typeof snap.revealedWord !== 'boolean') return null;
+  if (snap.hintPiece !== null && typeof snap.hintPiece !== 'string') return null;
+  if (!Number.isInteger(snap.streak) || snap.streak < 0) return null;
+  return {
+    v: snap.v, n: snap.n, lang: snap.lang, state: snap.state,
+    wordHintCount: snap.wordHintCount, revealedWord: snap.revealedWord,
+    hintPiece: snap.hintPiece, streak: snap.streak,
+  };
+}

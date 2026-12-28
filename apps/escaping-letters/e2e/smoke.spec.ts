@@ -288,6 +288,39 @@ test("a returning player with a shared profile skips Welcome", async ({ page }) 
   await expect(page.locator("#hint")).toContainText("Hint");
 });
 
+test("reloading restores the same mid-level board progress", async ({ page }) => {
+  await openReturningGame(page);
+  await page.locator("#board .next-piece").first().click();
+  await waitForBoardIdle(page);
+  await page.locator("#board .next-piece").first().click();
+  await waitForBoardIdle(page);
+
+  const before = await page.evaluate(() => ({
+    tiles: [...document.querySelectorAll("#board .tile")].map((tile) => {
+      const el = tile as HTMLElement;
+      return `${el.dataset.piece}:${el.dataset.letter}:${el.dataset.dir}`;
+    }).sort(),
+    slots: [...document.querySelectorAll(".word-group.active-word .slot")].map((slot) => slot.textContent),
+    meter: document.querySelector("#wordMeter")?.textContent ?? "",
+    level: document.querySelector("#level")?.textContent ?? "",
+  }));
+  expect(before.tiles.length).toBeGreaterThan(0);
+  expect(before.slots.some((slot) => slot && slot !== "?")).toBe(true);
+
+  await page.reload();
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  const after = await page.evaluate(() => ({
+    tiles: [...document.querySelectorAll("#board .tile")].map((tile) => {
+      const el = tile as HTMLElement;
+      return `${el.dataset.piece}:${el.dataset.letter}:${el.dataset.dir}`;
+    }).sort(),
+    slots: [...document.querySelectorAll(".word-group.active-word .slot")].map((slot) => slot.textContent),
+    meter: document.querySelector("#wordMeter")?.textContent ?? "",
+    level: document.querySelector("#level")?.textContent ?? "",
+  }));
+  expect(after).toEqual(before);
+});
+
 test("the avatar pill opens Profile and Settings and saves changes", async ({ page }) => {
   await openReturningGame(page);
   await page.locator("#profilePill").click();

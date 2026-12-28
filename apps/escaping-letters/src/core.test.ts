@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, levelPlan, boardFor, SEAGULL_PICTURE, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, levelPlan, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -272,6 +272,31 @@ test('picking another word tile swaps colours and never leaves a word short', ()
   expect(r.state.pieces.filter(p => p.wordIndex === 0).map(p => p.letter)).toEqual(['L']);
   expect(r.state.pieces.filter(p => p.wordIndex === 1).map(p => p.letter).sort().join('')).toBe('OOS');
   expect(wordLetterBagsMatch(r.state)).toBe(true);
+});
+
+test('level snapshot restores mid-level progress and ignores old or corrupt data', () => {
+  let state = createPackLevel(packFor(0, es.words), 1);
+  const first = validNextPieces(state)[0] as NonNullable<(typeof state.pieces)[number]>;
+  const after = tap(state, first.id);
+  expect(after.ok).toBe(true);
+  state = { ...after.state, hints: 1, mistakes: 2 };
+  const snap = {
+    v: LEVEL_SNAPSHOT_VERSION, n: 0, lang: 'es', state,
+    wordHintCount: 1, revealedWord: false, hintPiece: first.id, streak: 3,
+  };
+  const restored = parseLevelSnapshot(snap, 0, 'es');
+  expect(restored?.state.next).toBe(1);
+  expect(restored?.state.pieces.map(p => p.id).sort()).toEqual(state.pieces.map(p => p.id).sort());
+  expect(restored?.state.words.map(w => w.word)).toEqual(state.words.map(w => w.word));
+  expect(restored?.state.hints).toBe(1);
+  expect(restored?.state.mistakes).toBe(2);
+  expect(restored?.streak).toBe(3);
+  expect(parseLevelSnapshot({ ...snap, v: 0 }, 0, 'es')).toBeNull();
+  expect(parseLevelSnapshot({ ...snap, n: 4 }, 0, 'es')).toBeNull();
+  expect(parseLevelSnapshot({ ...snap, lang: 'en' }, 0, 'es')).toBeNull();
+  expect(parseLevelSnapshot({ ...snap, state: { ...state, done: true } }, 0, 'es')).toBeNull();
+  expect(parseLevelSnapshot({ hello: 'nope' }, 0, 'es')).toBeNull();
+  expect(parseLevelSnapshot(null, 0, 'es')).toBeNull();
 });
 
 test('welcome and settings texts exist in every language', () => {
