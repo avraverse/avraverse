@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v27");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v28");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,7 +49,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v27 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v28 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -336,4 +336,175 @@ test("the avatar pill opens Profile and Settings and saves changes", async ({ pa
   await expect(page.locator("#hint")).toContainText("Hint");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("avraverse.profile") || "null"));
   expect(stored).toMatchObject({ nickname: "Kind Panda", avatar: "🐼", language: "en", saved: true });
+});
+
+type SpokenUtterance = {
+  text: string;
+  onstart: ((event: Event) => void) | null;
+  onend: ((event: Event) => void) | null;
+};
+
+async function karaokeMask(page: Page): Promise<boolean[]> {
+  return page.locator(".word-group.active-word .slot").evaluateAll((slots) =>
+    slots.map((slot) => slot.classList.contains("karaoke")),
+  );
+}
+
+async function installSpeechMock(page: Page, withVoices: boolean): Promise<void> {
+  await page.addInitScript((voicesEnabled) => {
+    const spoken: SpeechSynthesisUtterance[] = [];
+    (window as unknown as { __spoken: SpeechSynthesisUtterance[] }).__spoken = spoken;
+    const voice = {
+      name: "Test Voice",
+      lang: "es-ES",
+      localService: true,
+      default: true,
+      voiceURI: "test-voice",
+    };
+    const synth = {
+      speaking: false,
+      pending: false,
+      paused: false,
+      onvoiceschanged: null,
+      getVoices: () => (voicesEnabled ? [voice] : []),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => true,
+      resume() {},
+      pause() {},
+      cancel() {
+        this.speaking = false;
+        this.pending = false;
+      },
+      speak(utterance: SpeechSynthesisUtterance) {
+        spoken.push(utterance);
+        this.speaking = true;
+      },
+    };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: synth });
+  }, withVoices);
+}
+
+async function spokenCount(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { __spoken?: unknown[] }).__spoken?.length ?? 0);
+}
+
+async function fireSpoken(page: Page, index: number, phase: "start" | "end"): Promise<void> {
+  await page.evaluate(({ i, kind }) => {
+    const utterance = (window as unknown as { __spoken: SpokenUtterance[] }).__spoken[i];
+    if (!utterance) throw new Error(`missing utterance ${i}`);
+    const event = new Event(kind === "start" ? "start" : "end");
+    if (kind === "start") utterance.onstart?.(event);
+    else utterance.onend?.(event);
+  }, { i: index, kind: phase });
+}
+
+test("Listen karaoke follows speech events and skips slots during the whole word", async ({ page }) => {
+  test.setTimeout(60_000);
+  await installSpeechMock(page, true);
+  await openReturningGame(page);
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(letters).toBeGreaterThan(1);
+
+  await page.locator("#speak").click();
+  await expect.poll(() => spokenCount(page)).toBe(1);
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+
+  await fireSpoken(page, 0, "start");
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+  await fireSpoken(page, 0, "end");
+
+  for (let i = 0; i < letters; i++) {
+    await expect.poll(() => spokenCount(page)).toBe(i + 2);
+    await fireSpoken(page, i + 1, "start");
+    expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === i));
+    await fireSpoken(page, i + 1, "end");
+    expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+  }
+
+  await expect.poll(() => spokenCount(page)).toBe(letters + 2);
+  await fireSpoken(page, letters + 1, "start");
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+  await fireSpoken(page, letters + 1, "end");
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+});
+
+test("Listen again or tapping a letter clears karaoke highlights", async ({ page }) => {
+  test.setTimeout(60_000);
+  await installSpeechMock(page, true);
+  await openReturningGame(page);
+  const letters = await page.locator(".word-group.active-word .slot").count();
+
+  await page.locator("#speak").click();
+  await expect.poll(() => spokenCount(page)).toBe(1);
+  await fireSpoken(page, 0, "start");
+  await fireSpoken(page, 0, "end");
+  await expect.poll(() => spokenCount(page)).toBe(2);
+  await fireSpoken(page, 1, "start");
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === 0));
+
+  // The Listen button pulses while speaking, so the second click uses force.
+  await page.locator("#speak").click({ force: true });
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+  await fireSpoken(page, 1, "start");
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+
+  await expect.poll(() => spokenCount(page)).toBeGreaterThan(2);
+  const restarted = (await spokenCount(page)) - 1;
+  await fireSpoken(page, restarted, "start");
+  await fireSpoken(page, restarted, "end");
+  await expect.poll(() => spokenCount(page)).toBe(restarted + 2);
+  await fireSpoken(page, restarted + 1, "start");
+  expect((await karaokeMask(page)).some(Boolean)).toBe(true);
+
+  await page.locator("#board .next-piece").first().click();
+  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+});
+
+test("recorded Listen clips highlight each slot only while that letter clip plays", async ({ page }) => {
+  test.setTimeout(60_000);
+  await installSpeechMock(page, false);
+  await page.addInitScript(() => {
+    const starts: { karaoke: boolean[]; duration: number }[] = [];
+    (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number }[] }).__clipStarts = starts;
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function start(when?: number, offset?: number, duration?: number) {
+      starts.push({
+        karaoke: [...document.querySelectorAll(".word-group.active-word .slot")].map((slot) =>
+          slot.classList.contains("karaoke"),
+        ),
+        duration: this.buffer?.duration ?? 0,
+      });
+      return original.call(this, when, offset, duration);
+    };
+  });
+  await openReturningGame(page);
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(letters).toBeGreaterThan(1);
+
+  await page.locator("#speak").click();
+  await expect
+    .poll(async () => page.evaluate(() =>
+      (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number }[] }).__clipStarts
+        .filter((clip) => clip.duration > 0.05 && clip.karaoke.some(Boolean)).length,
+    ), { timeout: 20_000 })
+    .toBeGreaterThanOrEqual(letters);
+
+  const starts = await page.evaluate(() =>
+    (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number }[] }).__clipStarts
+      .filter((clip) => clip.duration > 0.05)
+      .map((clip) => clip.karaoke),
+  );
+  const letterStarts = starts.filter((mask) => mask.some(Boolean));
+  expect(letterStarts).toHaveLength(letters);
+  for (let i = 0; i < letters; i++) {
+    expect(letterStarts[i]).toEqual(Array.from({ length: letters }, (_, slot) => slot === i));
+  }
+  for (const mask of starts.filter((item) => !item.some(Boolean))) {
+    expect(mask).toEqual(Array.from({ length: letters }, () => false));
+  }
+  if (starts.length >= letters + 2) {
+    expect(starts[0]).toEqual(Array.from({ length: letters }, () => false));
+    expect(starts[letters + 1]).toEqual(Array.from({ length: letters }, () => false));
+  }
 });
