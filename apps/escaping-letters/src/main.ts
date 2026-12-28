@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v22';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -198,6 +198,20 @@ async function playLetterClips(letters: string[]): Promise<void> {
     await new Promise(r => setTimeout(r, dur ? dur * 1000 + 180 : 120));
   }
 }
+async function playWordClip(word: string): Promise<void> {
+  try {
+    unlockAudio(); if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    const mod = lang === 'en' ? await import('./audio/words-en') : lang === 'it' ? await import('./audio/words-it') : lang === 'fr' ? await import('./audio/words-fr') : lang === 'de' ? await import('./audio/words-de') : lang === 'pt' ? await import('./audio/words-pt') : await import('./audio/words-es');
+    const b64 = mod?.WORD_AUDIO[word.toUpperCase()];
+    if (!b64) { speak(word.toLowerCase(), { rate: 0.72 }); return; }
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    src.connect(audioCtx.destination); src.start();
+    diag(`${dlabel('recorded')} [${lang}]: ${word}`);
+  } catch {}
+}
 const hasRecorded = (): boolean => ['es','en','it','fr','de','pt'].includes(lang);
 
 // Android Chrome bug: cancel() immediately before speak() can swallow the
@@ -291,7 +305,7 @@ function speakWord(): void {
         { rate: 0.7, pauseMs: 320 });
     } else if (hasRecorded()) {
       diag(dlabel('noVoice'));
-      void playLetterClips([...word]);
+      void playLetterClips([...word]).then(() => playWordClip(word));
     } else {
       speakQueue([`${word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
     }
@@ -453,7 +467,7 @@ function onTap(piece: Piece): void {
       $('ovPic').textContent = state.picture;
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
       $('overlay').hidden = false; confetti(); winSound();
-      if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
+      if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])).then(async () => { for (const w of state.words) await playWordClip(w.word); }); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
     }
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
     if (!state.done) $('picture').classList.add('bounce');

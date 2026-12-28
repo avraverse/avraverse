@@ -229,3 +229,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cell.runner[data-dir="left"] .speed-lines{right:-80px;transform:scaleX(-1)}
 .cell.runner[data-dir="up"] .speed-lines{left:18%;top:auto;bottom:-80px;transform:rotate(90deg)}
 .cell.runner[data-dir="down"] .speed-lines{left:18%;top:-80px;transform:rotate(-90deg)}
+
+/* v22: no next-letter glow (hint still highlights on demand) */
+.cell.next-piece{animation:none;filter:none;outline:none;box-shadow:none}
