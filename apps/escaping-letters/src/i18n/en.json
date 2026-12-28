@@ -3,7 +3,7 @@
   "speech": "en-GB",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Many words hide on one board! Each tile is ONE letter shaped like an arrow. Tap in number order, word by word: it grows legs and runs away when its lane is clear.",
+    "how": "Many words hide on one board! Each tile is ONE letter shaped like an arrow. Follow the word and the glowing letter: it grows legs and runs away when its lane is clear.",
     "level": "Level",
     "next": "Next",
     "retry": "Try again",

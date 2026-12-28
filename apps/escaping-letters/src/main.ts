@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v17';
+const APP_VERSION = 'v18';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -29,6 +29,14 @@ let streak = 0;
 const PRAISE: Record<string, string[]> = {
   es: ['¡Bien! 🎉','¡Eso es! ⭐','¡Genial! 🚀','¡Sigue así! 🌈','¡Bravo! 👏'],
   en: ['Well done! 🎉','That is it! ⭐','Great! 🚀','Keep going! 🌈','Bravo! 👏'],
+  it: ['Bene! 🎉','Esatto! ⭐','Fantastico! 🚀','Continua così! 🌈','Bravo! 👏'],
+  fr: ['Bien ! 🎉',"C'est ça ! ⭐",'Génial ! 🚀','Continue comme ça ! 🌈','Bravo ! 👏'],
+  de: ['Gut gemacht! 🎉','Genau! ⭐','Toll! 🚀','Weiter so! 🌈','Bravo! 👏'],
+  pt: ['Muito bem! 🎉','É isso! ⭐','Genial! 🚀','Continua assim! 🌈','Bravo! 👏'],
+};
+const NEXT_Q: Record<string, string> = {
+  es: '¿Cuál sigue?', en: 'Which one is next?', it: 'Quale viene dopo?',
+  fr: 'Laquelle vient ensuite ?', de: 'Welcher kommt als Nächstes?', pt: 'Qual vem a seguir?',
 };
 const praise = (): string => ((PRAISE[lang] ?? PRAISE.es) as string[])[(streak - 1) % 5] as string;
 
@@ -330,9 +338,9 @@ function render(msg = ''): void {
         cell.dataset.piece = piece.id;
         cell.classList.toggle('hint', hintPiece === piece.id);
         cell.classList.toggle('next-piece', piece.order === state.next);
-        cell.setAttribute('aria-label', `${piece.letter}, ${piece.order + 1}, ${piece.dir}`);
+        cell.setAttribute('aria-label', `${piece.letter}, ${piece.dir}`);
         cell.dataset.dir = piece.dir;
-        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="order">${piece.order + 1}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
+        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -388,7 +396,7 @@ function onTap(piece: Piece): void {
       $('overlay').hidden = false; confetti(); winSound();
       if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
     }
-    render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()}${lang === 'en' ? ' Which one is next?' : ' ¿Cuál sigue?'}`);
+    render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
   }, 920);
@@ -408,11 +416,17 @@ $('hint').onclick = () => {
   const h = hint(state, hintStep++);
   state.hints++;
   hintPiece = h.pieceId ?? null;
-  const dirNames: Record<string, Record<string, string>> = {es:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},en:{up:'up',down:'down',left:'left',right:'right'}};
-  const dirName = (h.dir && dirNames[lang]?.[h.dir]) || h.dir || '';
-  render(lang === 'en'
-    ? `💡 Hint: tap the letter ${h.letter} (${letterName(h.letter, lang)}), number ${state.next + 1}. It is glowing and leaves ${dirName} ${h.dir ? ARROW[h.dir] : ''}`
-    : `💡 Pista: toca la letra ${h.letter} (${letterName(h.letter, lang)}), número ${state.next + 1}. Está brillando y sale hacia ${dirName} ${h.dir ? ARROW[h.dir] : ''}`);
+  const HINT_T: Record<string, {dirs: Record<string,string>; text: (l:string,n:string,d:string,a:string)=>string}> = {
+    es:{dirs:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},text:(l,n,d,a)=>`💡 Pista: toca la letra ${l} (${n}). Está brillando y sale hacia ${d} ${a}`},
+    en:{dirs:{up:'up',down:'down',left:'left',right:'right'},text:(l,n,d,a)=>`💡 Hint: tap the letter ${l} (${n}). It is glowing and leaves ${d} ${a}`},
+    it:{dirs:{up:'su',down:'giù',left:'sinistra',right:'destra'},text:(l,n,d,a)=>`💡 Aiuto: tocca la lettera ${l} (${n}). Sta brillando ed esce verso ${d} ${a}`},
+    fr:{dirs:{up:'en haut',down:'en bas',left:'à gauche',right:'à droite'},text:(l,n,d,a)=>`💡 Indice : touche la lettre ${l} (${n}). Elle brille et sort ${d} ${a}`},
+    de:{dirs:{up:'nach oben',down:'nach unten',left:'nach links',right:'nach rechts'},text:(l,n,d,a)=>`💡 Tipp: Tippe auf den Buchstaben ${l} (${n}). Er leuchtet und läuft ${d} ${a}`},
+    pt:{dirs:{up:'para cima',down:'para baixo',left:'para a esquerda',right:'para a direita'},text:(l,n,d,a)=>`💡 Dica: toca na letra ${l} (${n}). Está a brilhar e sai ${d} ${a}`},
+  };
+  const ht = (HINT_T[lang] ?? HINT_T.en) as NonNullable<typeof HINT_T.en>;
+  const dirName = (h.dir && ht.dirs[h.dir]) || h.dir || '';
+  render(ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
   speakLetter(h.letter, true);
 };
 $('restart').onclick = start;

@@ -4,7 +4,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v17");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v18");
 
   await page.locator("#hint").click();
   await expect(page.locator("#msg")).toContainText(/Pista|Hint/);
@@ -16,7 +16,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v17 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v18 · .*\d{1,2}:\d{2}/);
   await expect(page.locator("#board .tile")).toHaveCount(24);
 
   // Parents PIN: in-app modal, English, no account/cloud explanation.
