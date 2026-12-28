@@ -109,7 +109,8 @@ export function recordedClipsMatchGender(_gender: VoiceGender): boolean {
   return false;
 }
 
-export function listenEngineFor(options: {
+/** Shared policy for Listen, letter taps, hints, word completion and sound test. */
+export function speechEngineFor(options: {
   voices: readonly SpeechVoiceLike[];
   langTag: string;
   gender: VoiceGender;
@@ -123,3 +124,5 @@ export function listenEngineFor(options: {
   }
   return 'tts-fallback';
 }
+
+export const listenEngineFor = speechEngineFor;

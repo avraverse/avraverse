@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v32");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v33");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,7 +49,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v32 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v33 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -236,6 +236,49 @@ test("finishing a word plays the recorded whole-word clip after the last letter"
   }
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe(word);
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
+});
+
+test("letter taps and word completion use the selected TTS voice and skip recorded clips", async ({ page }) => {
+  test.setTimeout(60_000);
+  await installSpeechMock(page, true);
+  await page.addInitScript(() => {
+    localStorage.setItem("el-voice", "female");
+    const starts: number[] = [];
+    (window as unknown as { __clipStarts: number[] }).__clipStarts = starts;
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function start(when?: number, offset?: number, duration?: number) {
+      starts.push(this.buffer?.duration ?? 0);
+      return original.call(this, when, offset, duration);
+    };
+  });
+  await openReturningGame(page);
+  const word = (await page.locator(".word-chip.current").getAttribute("title")) ?? "";
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(word.length).toBe(letters);
+
+  await page.locator("#board .next-piece").first().click();
+  await expect.poll(() => spokenCount(page)).toBeGreaterThan(0);
+  const firstSpoken = await page.evaluate(() =>
+    (window as unknown as { __spoken: { text: string }[] }).__spoken.map((item) => item.text),
+  );
+  expect(firstSpoken.some((text) => text.length > 0)).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __clipStarts: number[] }).__clipStarts.filter((d) => d > 0.05))).toEqual([]);
+
+  await expect(page.locator(".escape-flyer")).toHaveCount(0, { timeout: 12000 });
+  for (let i = 1; i < letters; i++) {
+    await page.locator("#board .next-piece").first().click();
+    await expect(page.locator(".escape-flyer")).toHaveCount(0, { timeout: 12000 });
+  }
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("playing");
+  await expect.poll(() => spokenCount(page)).toBeGreaterThan(letters);
+  const spoken = await page.evaluate(() =>
+    (window as unknown as { __spoken: { text: string }[] }).__spoken.map((item) => item.text.toLowerCase()),
+  );
+  expect(spoken.some((text) => text.includes(word.toLowerCase()))).toBe(true);
+  const last = (await spokenCount(page)) - 1;
+  await fireSpoken(page, last, "end");
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
+  expect(await page.evaluate(() => (window as unknown as { __clipStarts: number[] }).__clipStarts.filter((d) => d > 0.05))).toEqual([]);
 });
 
 test("a matching letter from another word can be tapped", async ({ page }) => {

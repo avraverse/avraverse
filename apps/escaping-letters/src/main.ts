@@ -17,10 +17,10 @@ import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, setListening, type Kar
 import { bufferAudibleRange } from './audio-trim';
 import { listenPauseAfter, createSpeechStartGate, speechHighlightDelayMs } from './speech-sync';
 import {
-  listenEngineFor,
   loadVoicePreference,
   pickSpeechVoice,
   saveVoicePreference,
+  speechEngineFor,
   type VoiceGender,
 } from './voice';
 import {
@@ -41,7 +41,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v32';
+const APP_VERSION = 'v33';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -299,8 +299,21 @@ function preloadLetterClips(letters: string[]): void {
     })();
   }
 }
+function currentSpeechEngine(voices: SpeechSynthesisVoice[]): 'tts' | 'clips' | 'tts-fallback' {
+  return speechEngineFor({
+    voices,
+    langTag: dict?.speech || 'es-ES',
+    gender: voiceGender,
+    hasRecorded: hasRecorded(),
+  });
+}
 async function playWordClip(word: string, recordedOnly = false): Promise<number> {
   try {
+    const voices = await ensureVoices();
+    if (currentSpeechEngine(voices) !== 'clips') {
+      speak(word.toLowerCase(), { rate: 0.72 });
+      return 0;
+    }
     const buf = await decodeWordClip(word);
     if (!buf || !audioCtx) {
       if (!recordedOnly) speak(word.toLowerCase(), { rate: 0.72 });
@@ -354,13 +367,30 @@ async function playListenClips(word: string, gen: number): Promise<void> {
   cueIfCurrent(gen, { kind: 'word' }, 'end');
   clearKaraoke();
 }
+function speakAndWait(text: string, rate = 0.72): Promise<void> {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    speakQueue([{ text, onEnd: finish }], { rate, onDone: finish });
+    setTimeout(finish, 4000);
+  });
+}
 async function playCompletedWord(word: string, letterDur: number): Promise<void> {
   document.documentElement.dataset.completedWord = word;
   document.documentElement.dataset.wordClip = 'waiting-letter';
   await new Promise(r => setTimeout(r, letterDur ? letterDur * 1000 + 180 : 280));
   document.documentElement.dataset.wordClip = 'playing';
-  const wordDur = await playWordClip(word, true);
-  await new Promise(r => setTimeout(r, wordDur ? wordDur * 1000 + 80 : 0));
+  const voices = await ensureVoices();
+  if (currentSpeechEngine(voices) !== 'clips') {
+    await speakAndWait(word.toLowerCase(), 0.72);
+  } else {
+    const wordDur = await playWordClip(word, true);
+    await new Promise(r => setTimeout(r, wordDur ? wordDur * 1000 + 80 : 0));
+  }
   document.documentElement.dataset.wordClip = 'done';
 }
 const hasRecorded = (): boolean => ['es','en','it','fr','de','pt'].includes(lang);
@@ -477,11 +507,16 @@ function speakLetter(letter: string, keepMsg = false): Promise<number> {
   cancelListen();
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
-  // Recorded clips for every language: heard even with 0 device voices,
-  // no lang/voice mismatch (Italian was silent before v17).
-  if (hasRecorded()) return playLetterClip(letter);
-  speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
-  return Promise.resolve(0);
+  return ensureVoices().then(voices => {
+    if (currentSpeechEngine(voices) !== 'clips') {
+      speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
+      return 0;
+    }
+    // Recorded clips only when the device has no language TTS voice.
+    if (hasRecorded()) return playLetterClip(letter);
+    speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
+    return 0;
+  });
 }
 
 function speakWord(): void {
@@ -510,12 +545,7 @@ function speakWord(): void {
   };
   void ensureVoices().then(voices => {
     if (gen !== listenGen) return;
-    const engine = listenEngineFor({
-      voices,
-      langTag: dict?.speech || 'es-ES',
-      gender: voiceGender,
-      hasRecorded: hasRecorded(),
-    });
+    const engine = currentSpeechEngine(voices);
     if (engine === 'clips') {
       diag(dlabel('noVoice'));
       void playListenClips(word, gen);
@@ -1016,8 +1046,7 @@ $('testSound').onclick = () => {
   diag(dlabel('test'));
   [523, 659, 784].forEach((f, i) => { beep(f, .16, 'triangle', .16, i * .18); });
   setTimeout(() => {
-    if (hasRecorded()) void playLetterClip('L');
-    else speak(spokenLetter('L', lang), { rate: 0.8 });
+    void speakLetter('L', true);
   }, 650);
   setTimeout(showDiag, 900);
 };

@@ -3,6 +3,7 @@ import {
   DEFAULT_VOICE,
   detectVoiceGender,
   listenEngineFor,
+  speechEngineFor,
   loadVoicePreference,
   pickSpeechVoice,
   recordedClipsMatchGender,
@@ -55,4 +56,12 @@ test('Listen uses TTS when a language voice exists, because recorded word and le
   expect(recordedClipsMatchGender('male')).toBe(false);
   expect(listenEngineFor({ voices, langTag: 'es-ES', gender: 'female', hasRecorded: true })).toBe('tts');
   expect(listenEngineFor({ voices: [], langTag: 'es-ES', gender: 'male', hasRecorded: true })).toBe('clips');
+});
+
+test('letter taps, hints and word completion use the same TTS voice policy as Listen', () => {
+  expect(speechEngineFor({ voices, langTag: 'es-ES', gender: 'female', hasRecorded: true })).toBe('tts');
+  expect(speechEngineFor({ voices, langTag: 'es-ES', gender: 'male', hasRecorded: true })).toBe('tts');
+  expect(speechEngineFor({ voices: [], langTag: 'es-ES', gender: 'female', hasRecorded: true })).toBe('clips');
+  expect(pickSpeechVoice(voices, 'es-ES', 'female')?.voiceURI).toBe('es-female');
+  expect(pickSpeechVoice(voices, 'es-ES', 'male')?.voiceURI).toBe('es-male');
 });
