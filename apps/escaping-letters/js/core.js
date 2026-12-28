@@ -8,6 +8,16 @@ export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_NAMES = Object.keys(DIRS);
 export const WORDS = [['SOL','☀️'],['LUNA','🌙'],['GATO','🐱'],['PERRO','🐶'],['CASA','🏠'],['ARBOL','🌳'],['FLOR','🌸'],['MAR','🌊'],['PAN','🍞'],['LECHE','🥛']];
 export const SOUNDS = {A:'a',B:'be',C:'ce',D:'de',E:'e',F:'efe',G:'ge',H:'hache',I:'i',J:'jota',K:'ka',L:'ele',M:'eme',N:'ene','Ñ':'eñe',O:'o',P:'pe',Q:'cu',R:'erre',S:'ese',T:'te',U:'u',V:'uve',W:'uve doble',X:'equis',Y:'ye',Z:'zeta'};
+// Full spoken phrase per letter: a lone short name ('ele', 'a', 'i') is easy
+// for Android TTS to clip or swallow, especially next to a pop sound. A
+// repeated phrase at a slower rate is heard, and doubles as teaching.
+export function spokenLetter(letter) {
+  const name = SOUNDS[letter] || letter.toLowerCase();
+  return `¡${name}! La letra ${name}.`;
+}
+export function spelledWord(word) {
+  return [...word.toUpperCase()].map(c => SOUNDS[c] || c.toLowerCase());
+}
 const ANIMALS = ['🦊','🐰','🐢','🦉','🐼','🐸','🦁','🐨'];
 const key = (x, y) => x + ',' + y;
 
