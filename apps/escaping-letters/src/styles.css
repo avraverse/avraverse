@@ -183,3 +183,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cell.tile[data-dir="left"] .shape{clip-path:polygon(100% 14%,48% 14%,48% 0,0 50%,48% 100%,48% 86%,100% 86%)}
 .cell.tile[data-dir="up"] .shape{clip-path:polygon(14% 100%,14% 48%,0 48%,50% 0,100% 48%,86% 48%,86% 100%)}
 .cell.tile[data-dir="down"] .shape{clip-path:polygon(14% 0,14% 52%,0 52%,50% 100%,100% 52%,86% 52%,86% 0)}
+
+/* v18: PIN modal fits phone width; order badge sits inside the arrow body */
+#pinModal{padding:14px;overflow-y:auto}
+.pin-card{width:min(420px,100%);max-width:100%;min-width:0;padding:22px 18px}
+.pin-card>*{min-width:0;max-width:100%}
+#pinExplain{overflow-wrap:break-word}
+#pinInput,#pinConfirm{width:100%;min-width:0;font-size:clamp(20px,6vw,28px);letter-spacing:8px;padding:12px 8px}
+#pinInput::placeholder,#pinConfirm::placeholder{font-size:16px;letter-spacing:normal;font-weight:700}
+.cell .order{z-index:4;min-width:21px;width:auto;height:21px;padding:0 4px;border:2px solid #fff;box-shadow:0 2px 6px #0005}
+.cell.tile[data-dir="up"] .order{top:auto;bottom:3px;left:19%}
+.cell.tile[data-dir="down"] .order{top:3px;left:19%}
+.cell.tile[data-dir="right"] .order{top:19%;left:3px}
+.cell.tile[data-dir="left"] .order{top:19%;left:auto;right:3px}
