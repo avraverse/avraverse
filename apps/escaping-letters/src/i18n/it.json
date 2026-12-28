@@ -1,0 +1,64 @@
+{
+  "name": "Italiano",
+  "speech": "it-IT",
+  "ui": {
+    "title": "Escaping Letters",
+    "how": "Tocca le lettere nell'ordine della parola. Ogni lettera è un percorso che si piega ed esce dalla parte in cui punta la testa, se la strada è libera.",
+    "level": "Livello",
+    "next": "Avanti",
+    "retry": "Riprova",
+    "wrong": "Quella lettera non va ancora!",
+    "blocked": "C'è qualcuno in mezzo. Libera prima la strada!",
+    "win": "Bravissimo! Hai scritto",
+    "lang": "Lingua",
+    "privacy": "Questo gioco non raccoglie dati personali. I progressi restano solo su questo dispositivo.",
+    "speak": "Ascolta",
+    "hint": "Aiuto",
+    "parents": "Genitori",
+    "nick": "Soprannome",
+    "animal": "Animale",
+    "testSound": "Prova audio"
+  },
+  "words": [
+    {
+      "word": "libro",
+      "emoji": "📚"
+    },
+    {
+      "word": "volpe",
+      "emoji": "🦊"
+    },
+    {
+      "word": "fiore",
+      "emoji": "🌸"
+    },
+    {
+      "word": "gatto",
+      "emoji": "🐱"
+    },
+    {
+      "word": "barca",
+      "emoji": "⛵"
+    },
+    {
+      "word": "zebra",
+      "emoji": "🦓"
+    },
+    {
+      "word": "giraffa",
+      "emoji": "🦒"
+    },
+    {
+      "word": "torta",
+      "emoji": "🎂"
+    },
+    {
+      "word": "scarpa",
+      "emoji": "👟"
+    },
+    {
+      "word": "cane",
+      "emoji": "🐶"
+    }
+  ]
+}

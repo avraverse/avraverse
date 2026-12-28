@@ -1,0 +1,64 @@
+{
+  "name": "Español",
+  "speech": "es-ES",
+  "ui": {
+    "title": "Escaping Letters",
+    "how": "Cada color es UNA letra: la cabeza grande con flecha y número. El cuerpo son puntos. Tocá las letras en orden y salen si el camino está libre.",
+    "level": "Nivel",
+    "next": "Siguiente",
+    "retry": "Reintentar",
+    "wrong": "¡Esa letra no va ahora!",
+    "blocked": "Hay alguien en el camino. ¡Liberalo primero!",
+    "win": "¡Muy bien! Escribiste",
+    "lang": "Idioma",
+    "privacy": "Este juego no recoge datos personales. El progreso se guarda solo en este dispositivo.",
+    "speak": "Escuchar palabra",
+    "hint": "Pista",
+    "parents": "Padres",
+    "nick": "Apodo",
+    "animal": "Animal",
+    "testSound": "Probar sonido"
+  },
+  "words": [
+    {
+      "word": "zapato",
+      "emoji": "👞"
+    },
+    {
+      "word": "libro",
+      "emoji": "📚"
+    },
+    {
+      "word": "jirafa",
+      "emoji": "🦒"
+    },
+    {
+      "word": "gaviota",
+      "emoji": "🐦"
+    },
+    {
+      "word": "zorro",
+      "emoji": "🦊"
+    },
+    {
+      "word": "globo",
+      "emoji": "🎈"
+    },
+    {
+      "word": "flor",
+      "emoji": "🌸"
+    },
+    {
+      "word": "taza",
+      "emoji": "☕"
+    },
+    {
+      "word": "bota",
+      "emoji": "👢"
+    },
+    {
+      "word": "gato",
+      "emoji": "🐱"
+    }
+  ]
+}

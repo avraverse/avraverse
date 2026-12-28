@@ -1,0 +1,64 @@
+{
+  "name": "Português",
+  "speech": "pt-PT",
+  "ui": {
+    "title": "Escaping Letters",
+    "how": "Toque nas letras na ordem da palavra. Cada letra é um caminho que se dobra e sai para o lado que a cabeça aponta, se o caminho estiver livre.",
+    "level": "Nível",
+    "next": "Próximo",
+    "retry": "Tentar de novo",
+    "wrong": "Essa letra ainda não!",
+    "blocked": "Tem alguém no caminho. Libere primeiro!",
+    "win": "Muito bem! Você escreveu",
+    "lang": "Idioma",
+    "privacy": "Este jogo não recolhe dados pessoais. O progresso fica só neste dispositivo.",
+    "speak": "Ouvir",
+    "hint": "Dica",
+    "parents": "Pais",
+    "nick": "Apelido",
+    "animal": "Animal",
+    "testSound": "Testar som"
+  },
+  "words": [
+    {
+      "word": "livro",
+      "emoji": "📚"
+    },
+    {
+      "word": "gato",
+      "emoji": "🐱"
+    },
+    {
+      "word": "flor",
+      "emoji": "🌸"
+    },
+    {
+      "word": "sapato",
+      "emoji": "👞"
+    },
+    {
+      "word": "barco",
+      "emoji": "⛵"
+    },
+    {
+      "word": "girafa",
+      "emoji": "🦒"
+    },
+    {
+      "word": "raposa",
+      "emoji": "🦊"
+    },
+    {
+      "word": "zebra",
+      "emoji": "🦓"
+    },
+    {
+      "word": "bolo",
+      "emoji": "🎂"
+    },
+    {
+      "word": "bola",
+      "emoji": "⚽"
+    }
+  ]
+}
