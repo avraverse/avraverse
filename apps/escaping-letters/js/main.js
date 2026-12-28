@@ -1,6 +1,7 @@
 import { createLevel, canEscape, tap, hint, score, levelFor, SOUNDS, DIRS, spokenLetter, spelledWord } from './core.js';
 
 const $ = id => document.getElementById(id);
+const APP_VERSION = 'v12 · 2026-12-28';
 const ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
 const COLORS = [['#ffd166','#ff9e00'],['#8ecae6','#4361ee'],['#ffb4a2','#ef476f'],['#b7e4c7','#06d6a0'],['#ffc8dd','#ff5d8f'],['#cdb4db','#7c3aed'],['#a2d2ff','#00b4d8'],['#f1c0e8','#b5179e']];
 let n = +localStorage.getItem('el-level') || 0;
@@ -15,10 +16,44 @@ $('lang').value = lang;
 
 // --- Sound: speech + tiny WebAudio pops (no assets) ---
 let audioCtx = null;
-function beep(freq = 660, dur = 0.09, type = 'sine', gain = 0.12, delay = 0) {
+const diagLog = [];
+function diag(line) {
+  diagLog.push(new Date().toLocaleTimeString() + ' ' + line);
+  const el = $('diag');
+  if (el && !el.hidden) el.textContent = diagLines();
+}
+function diagLines() {
+  const voices = ('speechSynthesis' in window) ? (speechSynthesis.getVoices() || []) : [];
+  const es = voices.filter(v => v.lang?.toLowerCase().startsWith('es'));
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  return [
+    'Avraverse Escaping Letters ' + APP_VERSION,
+    'Modo: ' + (standalone ? 'app instalada' : 'navegador'),
+    'Voz (speechSynthesis): ' + ('speechSynthesis' in window ? 'sí' : 'NO'),
+    'Voces totales: ' + voices.length + ' · en español: ' + es.length +
+      (es.length ? ' (' + es.map(v => v.name + ' ' + v.lang).join(', ') + ')' : ''),
+    'AudioContext: ' + (audioCtx ? audioCtx.state : 'sin crear (toca un botón)'),
+    'Service worker: ' + (navigator.serviceWorker?.controller ? 'activo' : 'sin control (recarga)'),
+    ...diagLog.slice(-8),
+  ].join('\n');
+}
+function unlockAudio() {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
+    const b = audioCtx.createBuffer(1, 1, 22050);
+    const src = audioCtx.createBufferSource(); src.buffer = b;
+    src.connect(audioCtx.destination); src.start(0);
+  } catch {}
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+}
+// First tap anywhere unlocks WebAudio + warms the voice list, inside the
+// user gesture Android Chrome requires.
+addEventListener('pointerdown', unlockAudio, { capture: true });
+function beep(freq = 660, dur = 0.09, type = 'sine', gain = 0.12, delay = 0) {
+  try {
+    unlockAudio();
+    if (!audioCtx) return;
     const t = audioCtx.currentTime + delay;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -34,8 +69,9 @@ const thudSound = () => beep(160, .14, 'sine', .16);
 function pickVoice(langTag) {
   const voices = speechSynthesis.getVoices() || [];
   const base = langTag.split('-')[0].toLowerCase();
-  return voices.find(v => v.lang?.toLowerCase() === langTag.toLowerCase())
-    || voices.find(v => v.lang?.toLowerCase().startsWith(base)) || null;
+  const match = voices.filter(v => v.lang?.toLowerCase().startsWith(base));
+  return match.find(v => v.lang?.toLowerCase() === langTag.toLowerCase() && v.localService)
+    || match.find(v => v.localService) || match[0] || null;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
 
@@ -65,19 +101,42 @@ function speakQueue(texts, { visual = '', rate = 0.72, pauseMs = 260 } = {}) {
     u.lang = dict?.speech || 'es-ES';
     const v = pickVoice(u.lang); if (v) u.voice = v;
     u.rate = rate; u.pitch = 1.05; u.volume = 1;
-    u.onstart = () => btn?.classList.add('speaking');
-    u.onend = u.onerror = () => setTimeout(() => sayAt(i + 1), pauseMs);
+    let started = false;
+    u.onstart = () => { started = true; btn?.classList.add('speaking'); diag('voz empezó: ' + texts[i]); };
+    u.onend = () => { diag('voz terminó: ' + texts[i]); setTimeout(() => sayAt(i + 1), pauseMs); };
+    u.onerror = e => {
+      diag('voz ERROR ' + (e.error || '') + ': ' + texts[i]);
+      if (!started) fallbackBeeps();
+      setTimeout(() => sayAt(i + 1), pauseMs);
+    };
     speechSynthesis.resume();
     speechSynthesis.speak(u);
+    // Watchdog: if the engine never starts (no Spanish voice downloaded,
+    // TTS disabled...), say so on screen and beep instead of silence.
+    setTimeout(() => {
+      if (gen === speakGen && !started && !speechSynthesis.speaking) {
+        diag('voz NO arrancó: ' + texts[i] + ' — revisa Ajustes > Texto a voz, voz en español');
+        if (i === 0) fallbackBeeps();
+      }
+    }, 1800);
   };
-  const begin = () => setTimeout(() => sayAt(0), 120);
+  // Speak synchronously inside the tap gesture. The old 120+120ms
+  // setTimeout chain could lose Android Chrome's user activation and the
+  // utterance was dropped silently. Only after cancel() do we wait a beat
+  // (cancel+speak same tick is swallowed), still inside the activation.
   if (speechSynthesis.speaking || speechSynthesis.pending) {
     speechSynthesis.cancel();
-    setTimeout(begin, 120);
-  } else begin();
+    setTimeout(() => sayAt(0), 80);
+  } else sayAt(0);
   return true;
 }
 
+let lastFallback = 0;
+function fallbackBeeps() {
+  if (Date.now() - lastFallback < 3000) return;
+  lastFallback = Date.now();
+  [660, 880, 660].forEach((f, i) => beep(f, .14, 'triangle', .16, i * .16));
+}
 function speakLetter(letter) {
   const name = SOUNDS[letter] || letter.toLowerCase();
   speak(spokenLetter(letter), { visual: `🔊 ${letter} — ${name}`, rate: 0.68 });
@@ -100,9 +159,20 @@ async function loadLang() {
     dict = await (await fetch(`i18n/${lang}.json`)).json();
   } catch { dict = null; }
   if (dict?.ui) {
-    $('how').textContent = dict.ui.how || '';
-    $('speak').textContent = '🔊 ' + (dict.ui.speak || 'Escuchar');
-    $('next').textContent = dict.ui.next || 'Siguiente';
+    const ui = dict.ui;
+    $('how').textContent = ui.how || '';
+    $('speak').textContent = '🔊 ' + (ui.speak || 'Escuchar');
+    $('hint').textContent = '💡 ' + (ui.hint || 'Pista');
+    $('parent').textContent = ui.parents || 'Padres';
+    $('nick').placeholder = ui.nick || 'Apodo';
+    $('nick').setAttribute('aria-label', ui.nick || 'Apodo');
+    $('animal').setAttribute('aria-label', ui.animal || 'Animal');
+    $('lang').setAttribute('aria-label', ui.lang || 'Idioma');
+    $('restart').setAttribute('aria-label', ui.retry || 'Reintentar');
+    $('restart').title = ui.retry || 'Reintentar';
+    if (ui.privacy) $('privacy').textContent = ui.privacy;
+    $('testSound').textContent = '🔊 ' + (ui.testSound || 'Probar sonido');
+    $('next').textContent = ui.next || 'Siguiente';
     document.documentElement.lang = lang;
   }
   start();
@@ -141,6 +211,7 @@ function render(msg = '') {
   const board = $('board');
   board.innerHTML = '';
   board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
+  board.style.gridTemplateRows = `repeat(${state.rows}, 1fr)`;
   for (let y = 0; y < state.rows; y++) {
     for (let x = 0; x < state.cols; x++) {
       const piece = state.pieces.find(p => p.path.some(([cx, cy]) => cx === x && cy === y));
@@ -223,7 +294,8 @@ $('hint').onclick = () => {
   const h = hint(state, hintStep++);
   state.hints++;
   hintPiece = h.pieceId;
-  render(`${h.message}: ${h.letter} (${h.sound}) ${ARROW[h.dir] || ''}`);
+  const dirName = { up: 'arriba', down: 'abajo', left: 'izquierda', right: 'derecha' }[h.dir] || h.dir;
+  render(`💡 Pista: toca la letra ${h.letter} (${h.sound}), número ${state.next + 1}. Está brillando y sale hacia ${dirName} ${ARROW[h.dir] || ''}`);
   speak(spokenLetter(h.letter), { rate: 0.68 });
 };
 $('restart').onclick = start;
@@ -245,8 +317,21 @@ $('parent').onclick = () => {
     const p = prompt('Crea PIN de padres (4 dígitos)');
     if (/^\d{4}$/.test(p || '')) localStorage.setItem('el-pin', p);
   } else if (prompt('PIN de padres') === pin) {
-    alert(`Nivel ${n + 1}\nEstrellas privadas ${stars}\nSin anuncios ni ranking público.`);
+    showDiag();
   } else alert('PIN no válido');
 };
+function showDiag() {
+  const el = $('diag'); el.hidden = false; el.textContent = diagLines();
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('testSound').onclick = () => {
+  unlockAudio();
+  showDiag();
+  diag('prueba: pitidos + voz');
+  [523, 659, 784].forEach((f, i) => beep(f, .16, 'triangle', .16, i * .18));
+  setTimeout(() => speak('Hola. Soy la letra ele.', { rate: 0.8 }), 650);
+  setTimeout(showDiag, 900);
+};
+$('version').textContent = 'Avraverse Escaping Letters ' + APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 loadLang();

@@ -13,7 +13,11 @@
     "lang": "Idioma",
     "privacy": "Este juego no recoge datos personales. El progreso se guarda solo en este dispositivo.",
     "speak": "Escuchar palabra",
-    "hint": "Pista"
+    "hint": "Pista",
+    "parents": "Padres",
+    "nick": "Apodo",
+    "animal": "Animal",
+    "testSound": "Probar sonido"
   },
   "words": [
     {

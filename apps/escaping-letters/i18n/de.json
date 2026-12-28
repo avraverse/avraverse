@@ -13,7 +13,11 @@
     "lang": "Sprache",
     "privacy": "Dieses Spiel sammelt keine persönlichen Daten. Der Fortschritt bleibt nur auf diesem Gerät.",
     "speak": "Anhören",
-    "hint": "Hint"
+    "hint": "Tipp",
+    "parents": "Eltern",
+    "nick": "Spitzname",
+    "animal": "Tier",
+    "testSound": "Ton testen"
   },
   "words": [
     {
