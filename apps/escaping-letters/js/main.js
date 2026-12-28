@@ -1,4 +1,4 @@
-import { createLevel, canEscape, tap, hint, score, levelFor, SOUNDS, DIRS, spokenLetter, spelledWord } from './core.js';
+import { createLevel, canEscape, tap, hint, score, levelFor, SOUNDS, DIRS, spokenLetter, spelledWord, letterName } from './core.js';
 
 const $ = id => document.getElementById(id);
 const APP_VERSION = 'v12 · 2026-12-28';
@@ -8,7 +8,11 @@ let n = +localStorage.getItem('el-level') || 0;
 let stars = +localStorage.getItem('el-stars') || 0;
 let lang = localStorage.getItem('el-lang') || 'es';
 let dict = null, state, hintStep = 0, hintPiece = null, busy = false, streak = 0;
-const PRAISE = ['¡Bien! 🎉','¡Eso es! ⭐','¡Genial! 🚀','¡Sigue así! 🌈','¡Bravo! 👏'];
+const PRAISE = {
+  es: ['¡Bien! 🎉','¡Eso es! ⭐','¡Genial! 🚀','¡Sigue así! 🌈','¡Bravo! 👏'],
+  en: ['Well done! 🎉','That is it! ⭐','Great! 🚀','Keep going! 🌈','Bravo! 👏'],
+};
+const praise = () => (PRAISE[lang] || PRAISE.es)[(streak - 1) % 5];
 
 $('nick').value = localStorage.getItem('el-nick') || '';
 $('animal').value = localStorage.getItem('el-animal') || '🦊';
@@ -138,12 +142,12 @@ function fallbackBeeps() {
   [660, 880, 660].forEach((f, i) => beep(f, .14, 'triangle', .16, i * .16));
 }
 function speakLetter(letter) {
-  const name = SOUNDS[letter] || letter.toLowerCase();
-  speak(spokenLetter(letter), { visual: `🔊 ${letter} — ${name}`, rate: 0.68 });
+  const name = letterName(letter, lang);
+  speak(spokenLetter(letter, lang), { visual: `🔊 ${letter} — ${name}`, rate: 0.68 });
 }
 
 function speakWord() {
-  const spelled = spelledWord(state.word);
+  const spelled = spelledWord(state.word, lang);
   // No beep here: it masked the first letter name. Word, then each letter
   // name as its own utterance, then the word again.
   speakQueue([state.word.toLowerCase() + '.', ...spelled.map(n => n + '.'), state.word.toLowerCase() + '.'],
@@ -274,7 +278,7 @@ function onTap(piece) {
       $('overlay').hidden = false; confetti(); winSound();
       speak(state.word.toLowerCase());
     }
-    render(state.done ? '' : `🔊 ${piece.letter} — ${SOUNDS[piece.letter] || piece.letter} · ` + PRAISE[(streak - 1) % PRAISE.length] + ' ¿Cuál sigue?');
+    render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ` + praise() + (lang === 'en' ? ' Which one is next?' : ' ¿Cuál sigue?'));
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
   }, 400);
@@ -294,9 +298,11 @@ $('hint').onclick = () => {
   const h = hint(state, hintStep++);
   state.hints++;
   hintPiece = h.pieceId;
-  const dirName = { up: 'arriba', down: 'abajo', left: 'izquierda', right: 'derecha' }[h.dir] || h.dir;
-  render(`💡 Pista: toca la letra ${h.letter} (${h.sound}), número ${state.next + 1}. Está brillando y sale hacia ${dirName} ${ARROW[h.dir] || ''}`);
-  speak(spokenLetter(h.letter), { rate: 0.68 });
+  const dirName = ({es:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},en:{up:'up',down:'down',left:'left',right:'right'}}[lang] || {})[h.dir] || h.dir;
+  render(lang === 'en'
+    ? `💡 Hint: tap the letter ${h.letter} (${letterName(h.letter, lang)}), number ${state.next + 1}. It is glowing and leaves ${dirName} ${ARROW[h.dir] || ''}`
+    : `💡 Pista: toca la letra ${h.letter} (${letterName(h.letter, lang)}), número ${state.next + 1}. Está brillando y sale hacia ${dirName} ${ARROW[h.dir] || ''}`);
+  speak(spokenLetter(h.letter, lang), { rate: 0.68 });
 };
 $('restart').onclick = start;
 $('next').onclick = () => {
@@ -329,7 +335,7 @@ $('testSound').onclick = () => {
   showDiag();
   diag('prueba: pitidos + voz');
   [523, 659, 784].forEach((f, i) => beep(f, .16, 'triangle', .16, i * .18));
-  setTimeout(() => speak('Hola. Soy la letra ele.', { rate: 0.8 }), 650);
+  setTimeout(() => speak(lang === 'en' ? 'Hello. I am the letter el.' : 'Hola. Soy la letra ele.', { rate: 0.8 }), 650);
   setTimeout(showDiag, 900);
 };
 $('version').textContent = 'Avraverse Escaping Letters ' + APP_VERSION;
