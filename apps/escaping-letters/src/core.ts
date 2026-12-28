@@ -107,12 +107,14 @@ function allPaths(cols: number, rows: number, occupied: Set<string>, length: num
   };
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++)
     if (!occupied.has(key(x, y))) walk([[x, y]]);
-  // Shuffle, preferring short exit lanes (heads near edge stay clear).
+  // Prefer interior cells so the few cells left empty end up on the edge,
+  // not as holes in the middle of the board (Fabio v18 screenshots).
   return out.map(c => {
     const [hx, hy] = c.path[c.path.length - 1] as Cell;
     const [dx, dy] = DIRS[c.dir];
     const lane = dx > 0 ? cols - 1 - hx : dx < 0 ? hx : dy > 0 ? rows - 1 - hy : hy;
-    return { c, k: lane * 0.6 + rand() * 3 };
+    const edgeDist = Math.min(hx, cols - 1 - hx, hy, rows - 1 - hy);
+    return { c, k: lane * 0.35 - edgeDist * 1.6 + rand() * 2.4 };
   }).sort((a, b) => a.k - b.k).map(o => o.c);
 }
 
@@ -122,7 +124,7 @@ export function createLevel(word = 'SOL', seed = 1, picture?: string): LevelStat
 
 // A level pack: several words share one filled board. Letters escape in
 // global order (word 1, then word 2...), order badges keep it clear.
-// One tile per letter, many words: ~21-24 letters fill a 6x5 board.
+// One tile per letter, many words: 27-30 letters nearly fill a 6x5 board.
 export function createPackLevel(entries: { word: string; picture: string }[], seed = 1): LevelState {
   const words: PackWord[] = [];
   let total = 0;
@@ -143,8 +145,8 @@ export function createPackLevel(entries: { word: string; picture: string }[], se
     let nodes = 0;
     const place = (i: number): boolean => {
       if (i < 0) return true;
-      if (++nodes > 20000) return false;
-      const candidates = allPaths(cols, rows, occupied, length, rand).slice(0, 40);
+      if (++nodes > 60000) return false;
+      const candidates = allPaths(cols, rows, occupied, length, rand).slice(0, 90);
       for (const placed of candidates) {
         placed.path.forEach(([x, y]) => { occupied.add(key(x, y)); });
         pieces[i] = {
@@ -156,7 +158,7 @@ export function createPackLevel(entries: { word: string; picture: string }[], se
         };
         if (place(i - 1)) return true;
         placed.path.forEach(([x, y]) => { occupied.delete(key(x, y)); });
-        if (nodes > 20000) return false;
+        if (nodes > 60000) return false;
       }
       return false;
     };
@@ -220,11 +222,12 @@ export function levelFor(n: number, words: WordEntry[] = WORDS): [string, string
 export function packFor(n: number, words: WordEntry[] = WORDS): { word: string; picture: string }[] {
   const pack: { word: string; picture: string }[] = [];
   let total = 0;
-  // One tile per letter: ~21-24 letters fill most of a 6x5 board.
-  for (let i = 0; pack.length < 6 && total < 21 && i < words.length * 3; i++) {
+  // One tile per letter: 27-30 letters nearly fill the 6x5 board, so there
+  // are no empty holes in the middle (Fabio v18 screenshots).
+  for (let i = 0; pack.length < 7 && total < 28 && i < words.length * 3; i++) {
     const [word, picture] = levelFor(n + i, words);
     if (pack.some(p => p.word === word)) continue;
-    if (total + word.length > 24) continue;
+    if (total + word.length > 30) continue;
     pack.push({ word, picture }); total += word.length;
   }
   return pack;

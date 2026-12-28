@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -366,23 +366,37 @@ function onTap(piece: Piece): void {
   busy = true; streak++; setTimeout(popSound, 700);
   if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
+  // Run THROUGH its own lane, cell by cell, then off the board edge.
+  // (v18 flew 760% in one glide and the legs were inside the arrow.)
+  const [hx, hy] = piece.head;
+  const steps = dx > 0 ? state.cols - hx : dx < 0 ? hx + 1 : dy > 0 ? state.rows - hy : hy + 1;
+  const travelMs = Math.max(520, steps * 170);
   document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
-    // Trail along the escape lane, then the tile slides off the board.
     const board = $('board');
-    const trail = document.createElement('div');
-    trail.className = 'escape-trail';
-    const w = el.offsetWidth, h = el.offsetHeight;
-    trail.style.left = `${dx < 0 ? 0 : el.offsetLeft}px`;
-    trail.style.top = `${dy < 0 ? 0 : el.offsetTop}px`;
-    trail.style.width = `${dx !== 0 ? (dx > 0 ? board.clientWidth - el.offsetLeft : el.offsetLeft + w) : w}px`;
-    trail.style.height = `${dy !== 0 ? (dy > 0 ? board.clientHeight - el.offsetTop : el.offsetTop + h) : h}px`;
-    board.append(trail);
-    setTimeout(() => trail.remove(), 600);
-    el.classList.add('escaping'); // legs grow + start running (CSS)
+    // Light each lane cell in sequence as the letter runs through it.
+    const cells = [...board.children] as HTMLElement[];
+    for (let i = 1; i < steps; i++) {
+      const laneCell = cells[(hy + dy * i) * state.cols + (hx + dx * i)];
+      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 220 + i * 170);
+    }
+    el.classList.add('escaping'); // legs grow OUTSIDE below the arrow (CSS)
+    const cellW = el.offsetWidth + 5; // tile + grid gap
+    const cellH = el.offsetHeight + 5;
+    const frames: Keyframe[] = [{ transform: 'translate(0,0)', opacity: 1 }];
+    for (let i = 1; i <= steps; i++) {
+      // Hop into each lane cell: small bounce midway, land on the grid line.
+      frames.push({
+        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 7}px) rotate(${dx * 4}deg)`,
+        opacity: 1, offset: (i - 0.5) / steps,
+      });
+      frames.push({
+        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i}px)`,
+        opacity: i === steps ? 0 : 1, offset: i / steps,
+      });
+    }
     setTimeout(() => {
-      el.style.transform = `translate(${dx * 760}%, ${dy * 760}%) rotate(${dx * 10}deg) scale(.85)`;
-      el.style.opacity = '0';
-    }, 220); // brief leg-grow beat before it runs off the board
+      el.animate(frames, { duration: travelMs, easing: 'linear', fill: 'forwards' });
+    }, 220); // brief leg-grow beat before it runs through the lane
   });
   state = r.state;
   hintPiece = null;
@@ -399,7 +413,7 @@ function onTap(piece: Piece): void {
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
-  }, 920);
+  }, 260 + travelMs);
 }
 
 function confetti(): void {

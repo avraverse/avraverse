@@ -94,7 +94,14 @@ test('pack: multiple words fill the board, global order solution exists', () => 
     expect(pack.length).toBeGreaterThanOrEqual(4);
     let state = createPackLevel(pack, seed);
     const tiles = state.pieces.flatMap(p => p.path);
-    expect(tiles.length / (state.cols * state.rows)).toBeGreaterThanOrEqual(0.65);
+    expect(tiles.length / (state.cols * state.rows)).toBeGreaterThanOrEqual(0.85);
+    // No empty holes in the board interior: empties belong on the edge.
+    const occupied = new Set(tiles.map(c => c.join(',')));
+    let interiorEmpty = 0;
+    for (let y = 1; y < state.rows - 1; y++)
+      for (let x = 1; x < state.cols - 1; x++)
+        if (!occupied.has(`${x},${y}`)) interiorEmpty++;
+    expect(interiorEmpty).toBeLessThanOrEqual(1);
     expect(new Set(tiles.map(c => c.join(','))).size).toBe(tiles.length);
     for (const piece of [...state.pieces].sort((a,b)=>a.order-b.order)) {
       const r = tap(state, piece.id);
