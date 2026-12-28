@@ -1,6 +1,8 @@
-const CACHE = 'escaping-letters-v3';
+const CACHE = 'escaping-letters-v4';
 const FILES = ['.', 'index.html', 'css/styles.css', 'js/main.js', 'js/core.js',
-  'manifest.webmanifest', 'icons/icon.svg',
+  'manifest.webmanifest', 'icons/favicon.ico', 'icons/apple-touch-icon.png',
+  'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',
   'i18n/index.json', 'i18n/es.json', 'i18n/en.json', 'i18n/it.json',
   'i18n/fr.json', 'i18n/de.json', 'i18n/pt.json'];
 self.addEventListener('install', e => e.waitUntil(
