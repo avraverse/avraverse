@@ -3,7 +3,7 @@
   "speech": "en-GB",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Tap the letters in the order of the word. Each letter is a bending path that leaves the way its head points, if the lane is clear.",
+    "how": "Many words hide on one board! Each tile is ONE letter with an arrow. Tap in number order, word by word. A letter escapes when its arrow lane is clear.",
     "level": "Level",
     "next": "Next",
     "retry": "Try again",

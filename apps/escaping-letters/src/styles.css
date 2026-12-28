@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 #picture{font-size:64px;line-height:1;filter:drop-shadow(0 6px 6px #0003);animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-5px) rotate(-3deg)}}
 #slots{display:flex;gap:6px;flex:1;flex-wrap:wrap}
-.slot{width:clamp(38px,11vw,52px);height:clamp(44px,12vw,58px);display:grid;place-items:center;border-radius:14px;
+.slot{width:clamp(30px,8.5vw,44px);height:clamp(36px,10vw,50px);display:grid;place-items:center;border-radius:14px;
  font-size:clamp(24px,7vw,34px);font-weight:950;color:#24143d55;background:#24143d0d;border:3px dashed #24143d2a}
 .slot.filled{color:#fff;border-style:solid;border-color:#fff;background:linear-gradient(145deg,#06d6a0,#0f766e);box-shadow:0 5px 0 #0b4f4a;animation:pop .35s ease}
 .slot.current{border-color:var(--gold);color:#b45309;animation:pulse 0.8s ease-in-out infinite alternate}
@@ -139,3 +139,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 #pinSubmit{background:linear-gradient(145deg,#06d6a0,#0f766e);color:#fff;border:none}
 #pinReset{background:linear-gradient(145deg,#ef476f,#b5179e);color:#fff;border:none}
 @media(prefers-color-scheme:dark){.pin-card{background:linear-gradient(160deg,#2d1b4e,#24143d);color:#fff}}
+.word-group{display:inline-flex;align-items:center;gap:3px;margin:2px 6px;padding:4px 6px;border-radius:14px;background:rgba(255,255,255,.45)}
+.word-group.active-word{outline:3px solid #ffd166;background:#fff8e1}
+.word-group.done-word{opacity:.75;background:#e8f8e8}
+.word-pic{font-size:1.3rem;margin-right:2px}
+#slots{display:flex;flex-wrap:wrap;justify-content:center}

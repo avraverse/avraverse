@@ -6,8 +6,9 @@
 // Pieces must escape in word order, so spelling and order-thinking combine.
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type Cell = [number, number];
-export interface Piece { id: string; letter: string; order: number; path: Cell[]; dir: Dir; head: Cell; animal: string }
-export interface LevelState { word: string; cols: number; rows: number; pieces: Piece[]; next: number; hints: number; mistakes: number; done: boolean; picture: string }
+export interface Piece { id: string; letter: string; order: number; wordIndex: number; path: Cell[]; dir: Dir; head: Cell; animal: string }
+export interface PackWord { word: string; picture: string; start: number }
+export interface LevelState { word: string; words: PackWord[]; total: number; cols: number; rows: number; pieces: Piece[]; next: number; hints: number; mistakes: number; done: boolean; picture: string }
 export interface TapResult { ok: boolean; reason?: string; state: LevelState }
 export type WordEntry = [string, string] | { word: string; emoji: string };
 export const DIRS: Record<Dir, Cell> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -79,65 +80,94 @@ function laneFree(path: Cell[], dir: Dir, cols: number, rows: number, occupied: 
   }
 }
 
-function randomPath(rand: () => number, cols: number, rows: number, occupied: Set<string>, length: number): { path: Cell[]; dir: Dir } | null {
-  for (let tries = 0; tries < 400; tries++) {
-    const start: Cell = [Math.floor(rand() * cols), Math.floor(rand() * rows)];
-    if (occupied.has(key(start[0], start[1]))) continue;
-    const path: Cell[] = [start];
-    const used = new Set([key(start[0], start[1])]);
-    while (path.length < length) {
-      const [cx, cy] = path[path.length - 1] as Cell;
-      const options = DIR_NAMES
-        .map((d): Cell => [cx + (DIRS[d] as Cell)[0], cy + (DIRS[d] as Cell)[1]])
-        .filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && !used.has(key(x, y)) && !occupied.has(key(x, y)));
-      if (!options.length) break;
-      const prev: Cell | null = path.length > 1 ? [cx - (path[path.length-2] as Cell)[0], cy - (path[path.length-2] as Cell)[1]] : null;
-      const turning = prev ? options.filter(([x, y]) => x - cx !== prev[0] || y - cy !== prev[1]) : options;
-      const pool = turning.length && rand() < 0.75 ? turning : options;
-      const next = pool[Math.floor(rand() * pool.length)] as Cell;
-      path.push(next); used.add(key(next[0], next[1]));
+function allPaths(cols: number, rows: number, occupied: Set<string>, length: number, rand: () => number): { path: Cell[]; dir: Dir }[] {
+  const out: { path: Cell[]; dir: Dir }[] = [];
+  const walk = (path: Cell[]): void => {
+    if (path.length === length) {
+      if (length === 1) {
+        for (const dir of DIR_NAMES)
+          if (laneFree(path, dir, cols, rows, occupied)) out.push({ path: [...path], dir });
+        return;
+      }
+      if (bends(path) < 1) return;
+      const [hx, hy] = path[path.length - 1] as Cell;
+      const [px, py] = path[path.length - 2] as Cell;
+      const dir = DIR_NAMES.find(d => (DIRS[d] as Cell)[0] === hx - px && (DIRS[d] as Cell)[1] === hy - py) as Dir;
+      if (laneFree(path, dir, cols, rows, occupied)) out.push({ path: [...path], dir });
+      return;
     }
-    if (path.length < length || bends(path) < 1) continue;
-    const [hx, hy] = path[path.length - 1] as Cell;
-    const [px, py] = path[path.length - 2] as Cell;
-    const dir = DIR_NAMES.find(d => (DIRS[d] as Cell)[0] === hx - px && (DIRS[d] as Cell)[1] === hy - py) as Dir;
-    if (laneFree(path, dir, cols, rows, occupied)) return { path, dir };
-  }
-  return null;
+    const [cx, cy] = path[path.length - 1] as Cell;
+    for (const d of DIR_NAMES) {
+      const [dx, dy] = DIRS[d] as Cell;
+      const n: Cell = [cx + dx, cy + dy];
+      if (n[0] < 0 || n[1] < 0 || n[0] >= cols || n[1] >= rows) continue;
+      if (occupied.has(key(n[0], n[1])) || path.some(([x, y]) => x === n[0] && y === n[1])) continue;
+      path.push(n); walk(path); path.pop();
+    }
+  };
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++)
+    if (!occupied.has(key(x, y))) walk([[x, y]]);
+  // Shuffle, preferring short exit lanes (heads near edge stay clear).
+  return out.map(c => {
+    const [hx, hy] = c.path[c.path.length - 1] as Cell;
+    const [dx, dy] = DIRS[c.dir];
+    const lane = dx > 0 ? cols - 1 - hx : dx < 0 ? hx : dy > 0 ? rows - 1 - hy : hy;
+    return { c, k: lane * 0.6 + rand() * 3 };
+  }).sort((a, b) => a.k - b.k).map(o => o.c);
 }
 
 export function createLevel(word = 'SOL', seed = 1, picture?: string): LevelState {
-  word = word.toUpperCase();
-  const cols = word.length >= 6 ? 7 : 6;
-  const rows = cols;
-  const length = 4; // short paths: one clear head + dotted body, less visual noise
-  for (let attempt = 0; attempt < 300; attempt++) {
-    const rand = rng(seed * 7919 + attempt * 104729 + word.length);
+  return createPackLevel([{ word, picture: picture || '⭐' }], seed);
+}
+
+// A level pack: several words share one filled board. Letters escape in
+// global order (word 1, then word 2...), order badges keep it clear.
+// One tile per letter, many words: ~21-24 letters fill a 6x5 board.
+export function createPackLevel(entries: { word: string; picture: string }[], seed = 1): LevelState {
+  const words: PackWord[] = [];
+  let total = 0;
+  for (const e of entries) { const w = e.word.toUpperCase(); words.push({ word: w, picture: e.picture, start: total }); total += w.length; }
+  const word = (words[0] as PackWord).word;
+  const cols = 6;
+  const rows = 5;
+  const length = 1; // ONE tile per letter: letter + arrow, no body tiles
+  const letters: { letter: string; wordIndex: number }[] = [];
+  words.forEach((w, wi) => { [...w.word].forEach(letter => { letters.push({ letter, wordIndex: wi }); }); });
+  // Backtracking in reverse escape order: dense packed boards need search,
+  // greedy placement paints itself into a corner. Lane must avoid pieces
+  // placed already (= letters that escape later), guaranteeing solution.
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const rand = rng(seed * 7919 + attempt * 104729 + total);
     const occupied = new Set<string>();
-    const pieces = new Array<Piece>(word.length);
-    let ok = true;
-    // Place in reverse escape order: when letter i escapes, letters after it
-    // are still on the board, so its lane must avoid exactly those pieces.
-    // That guarantees the word-order solution always exists.
-    for (let i = word.length - 1; i >= 0; i--) {
-      const placed = randomPath(rand, cols, rows, occupied, length);
-      if (!placed) { ok = false; break; }
-      placed.path.forEach(([x, y]) => { occupied.add(key(x, y)); });
-      pieces[i] = {
-        id: `p${i}`, letter: word[i] as string, order: i,
-        path: placed.path, dir: placed.dir,
-        head: placed.path[placed.path.length - 1] as Cell,
-        animal: ANIMALS[i % ANIMALS.length] as string,
-      };
-    }
-    if (ok) {
+    const pieces = new Array<Piece>(total);
+    let nodes = 0;
+    const place = (i: number): boolean => {
+      if (i < 0) return true;
+      if (++nodes > 20000) return false;
+      const candidates = allPaths(cols, rows, occupied, length, rand).slice(0, 40);
+      for (const placed of candidates) {
+        placed.path.forEach(([x, y]) => { occupied.add(key(x, y)); });
+        pieces[i] = {
+          id: `p${i}`, letter: (letters[i] as {letter:string}).letter, order: i,
+          wordIndex: (letters[i] as {wordIndex:number}).wordIndex,
+          path: placed.path, dir: placed.dir,
+          head: placed.path[placed.path.length - 1] as Cell,
+          animal: ANIMALS[i % ANIMALS.length] as string,
+        };
+        if (place(i - 1)) return true;
+        placed.path.forEach(([x, y]) => { occupied.delete(key(x, y)); });
+        if (nodes > 20000) return false;
+      }
+      return false;
+    };
+    if (place(total - 1)) {
       return {
-        word, cols, rows, pieces, next: 0, hints: 0, mistakes: 0, done: false,
-        picture: picture || (WORDS.find(w => Array.isArray(w) && w[0] === word) as [string, string] | undefined)?.[1] || '⭐',
+        word, words, total, cols, rows, pieces, next: 0, hints: 0, mistakes: 0, done: false,
+        picture: (words[0] as PackWord).picture,
       };
     }
   }
-  throw new Error(`could not generate level for ${word}`);
+  throw new Error(`could not generate level for ${words.map(w=>w.word).join('+')}`);
 }
 
 export function canEscape(state: LevelState, id: string): boolean {
@@ -156,9 +186,11 @@ export function tap(state: LevelState, id: string): TapResult {
   }
   if (!canEscape(state, id)) return { ok: false, reason: 'blocked', state };
   const next = state.next + 1;
+  const cur = [...state.words].reverse().find(w => next >= w.start && next < w.start + w.word.length) ?? state.words[state.words.length - 1];
   return {
     ok: true,
-    state: { ...state, pieces: state.pieces.filter(q => q.id !== id), next, done: next >= state.word.length },
+    state: { ...state, pieces: state.pieces.filter(q => q.id !== id), next, done: next >= state.total,
+      word: (cur as PackWord).word, picture: (cur as PackWord).picture },
   };
 }
 
@@ -166,7 +198,7 @@ export function hint(state: LevelState, step = state.hints): { kind: string; pie
   const target = state.pieces.find(p => p.order === state.next);
   const kinds = ['lane', 'sound', 'outline'];
   const kind = kinds[Math.min(step, 2)] as string;
-  const letter = state.word[state.next] as string;
+  const letter = (state.pieces.find(p => p.order === state.next)?.letter ?? state.word[0]) as string;
   return {
     kind, pieceId: target?.id, letter,
     sound: SOUNDS[letter] ?? letter,
@@ -183,4 +215,21 @@ export function score(state: Pick<LevelState, 'hints' | 'mistakes'>): number {
 export function levelFor(n: number, words: WordEntry[] = WORDS): [string, string] {
   const w = words[n % words.length] as WordEntry;
   return Array.isArray(w) ? w : [w.word.toUpperCase(), w.emoji];
+}
+
+export function packFor(n: number, words: WordEntry[] = WORDS): { word: string; picture: string }[] {
+  const pack: { word: string; picture: string }[] = [];
+  let total = 0;
+  // One tile per letter: ~21-24 letters fill most of a 6x5 board.
+  for (let i = 0; pack.length < 6 && total < 21 && i < words.length * 3; i++) {
+    const [word, picture] = levelFor(n + i, words);
+    if (pack.some(p => p.word === word)) continue;
+    if (total + word.length > 24) continue;
+    pack.push({ word, picture }); total += word.length;
+  }
+  return pack;
+}
+export function currentWord(state: LevelState): PackWord {
+  return [...state.words].reverse().find(w => state.next >= w.start && state.next < w.start + w.word.length)
+    ?? (state.words[state.words.length - 1] as PackWord);
 }
