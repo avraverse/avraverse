@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { createLevel, canEscape, tap, hint, score, bends, SOUNDS, spokenLetter, spelledWord } from '../js/core.js';
+import { createLevel, canEscape, tap, hint, score, bends, SOUNDS, spokenLetter, spelledWord, letterName } from '../js/core.js';
 
 test('letters are short bending arrow paths, clear not crowded', () => {
   const l = createLevel('GATO', 3);
@@ -78,4 +78,14 @@ test('every letter has a full spoken phrase, L is ele repeated', () => {
   }
   assert.equal(spokenLetter('L'), '¡ele! La letra ele.');
   assert.deepEqual(spelledWord('LIBRO'), ['ele', 'i', 'be', 'erre', 'o']);
+});
+
+test('spoken letter names follow the language, FOX in English', () => {
+  assert.deepEqual(spelledWord('FOX', 'en'), ['ef', 'oh', 'ex']);
+  assert.deepEqual(spelledWord('FOX', 'es'), ['efe', 'o', 'equis']);
+  assert.equal(spokenLetter('F', 'en'), 'ef! The letter ef.');
+  assert.equal(letterName('L', 'en'), 'el');
+  for (const lang of ['es','en','it','fr','de','pt'])
+    for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+      assert.ok(letterName(letter, lang), `${lang} ${letter}`);
 });
