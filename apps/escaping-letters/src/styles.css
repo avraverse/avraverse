@@ -256,3 +256,35 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .runner[data-dir="left"] .speed-lines{right:-80px;transform:scaleX(-1)}
 .runner[data-dir="up"] .speed-lines{left:18%;top:auto;bottom:-80px;transform:rotate(90deg)}
 .runner[data-dir="down"] .speed-lines{left:18%;top:-80px;transform:rotate(-90deg)}
+
+/* v24: clear cool run cycle. v23 legs were straight sticks flipping
+   +-58deg every .09s = blur. Now: bigger bent-knee legs, oversized
+   shoes, .36s opposite-phase cycle (swing + knee bend + lift), body
+   bob, 5 dust puffs. Pivots come from --hip/--knee in runnerSvg. */
+.runner-svg{left:-8%;width:116%;height:190%;animation:runnerBob .18s ease-in-out infinite alternate}
+@keyframes runnerBob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-6%) rotate(2deg)}}
+.runner .svg-leg{transform-box:view-box;transform-origin:var(--hip);animation:legSwing .36s linear infinite}
+.runner .svg-leg.leg-b{animation-delay:-.18s}
+.runner .svg-shin{transform-box:view-box;transform-origin:var(--knee);animation:kneeBend .36s linear infinite}
+.runner .leg-b .svg-shin{animation-delay:-.18s}
+@keyframes legSwing{
+ 0%{transform:rotate(42deg) translateY(0)}
+ 25%{transform:rotate(6deg) translateY(-5px)}
+ 50%{transform:rotate(-44deg) translateY(0)}
+ 75%{transform:rotate(-8deg) translateY(-7px)}
+ 100%{transform:rotate(42deg) translateY(0)}}
+@keyframes kneeBend{
+ 0%{transform:rotate(8deg)}
+ 25%{transform:rotate(58deg)}
+ 50%{transform:rotate(12deg)}
+ 75%{transform:rotate(72deg)}
+ 100%{transform:rotate(8deg)}}
+.runner .dust{bottom:-52px;width:38px;height:38px;animation-duration:.45s}
+.runner .dust-a{left:-6%}.runner .dust-b{left:22%;animation-delay:.05s}
+.runner .dust-c{left:48%;animation-delay:.1s}.runner .dust-d{left:70%;animation-delay:.15s}
+.runner .dust-e{left:88%;animation-delay:.2s}
+.runner .speed-lines{width:96px;background:repeating-linear-gradient(0deg,transparent 0 6px,#fff 6px 12px,transparent 12px 20px)}
+.runner[data-dir="right"] .speed-lines{left:-100px}
+.runner[data-dir="left"] .speed-lines{right:-100px}
+@media (prefers-reduced-motion: reduce){
+ .runner-svg,.runner .svg-leg,.runner .svg-shin{animation:none}}
