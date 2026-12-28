@@ -17,7 +17,12 @@
     "parents": "Pais",
     "nick": "Apelido",
     "animal": "Animal",
-    "testSound": "Testar som"
+    "testSound": "Testar som",
+    "stuck": "Essa letra fecharia o resto. Tenta outra igual.",
+    "restartTitle": "Começar de novo?",
+    "restartAsk": "As letras deste tabuleiro serão apagadas.",
+    "restartYes": "Sim, começar de novo",
+    "restartNo": "Continuar a jogar"
   },
   "words": [
     {

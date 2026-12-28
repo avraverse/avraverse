@@ -17,7 +17,12 @@
     "parents": "Parents",
     "nick": "Surnom",
     "animal": "Animal",
-    "testSound": "Tester le son"
+    "testSound": "Tester le son",
+    "stuck": "Cette lettre bloquerait la suite. Essaie une autre pareille.",
+    "restartTitle": "Recommencer ?",
+    "restartAsk": "Les lettres de ce plateau seront effacées.",
+    "restartYes": "Oui, recommencer",
+    "restartNo": "Continuer"
   },
   "words": [
     {

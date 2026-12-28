@@ -17,7 +17,12 @@
     "parents": "Genitori",
     "nick": "Soprannome",
     "animal": "Animale",
-    "testSound": "Prova audio"
+    "testSound": "Prova audio",
+    "stuck": "Quella lettera chiuderebbe il resto. Prova un'altra uguale.",
+    "restartTitle": "Ricominciare?",
+    "restartAsk": "Si cancellano le lettere di questa tavola.",
+    "restartYes": "Sì, ricomincia",
+    "restartNo": "Continua a giocare"
   },
   "words": [
     {

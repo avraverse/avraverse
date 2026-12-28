@@ -1,6 +1,6 @@
 import './styles.css';
 import { formatDeployTime } from '@avraverse/platform/build-info';
-import { createPackLevel, packFor, currentWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, type LevelState, type Piece, type Dir } from './core';
+import { createPackLevel, packFor, currentWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, type LevelState, type Piece, type Dir } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -12,17 +12,21 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
-const COLORS = [['#ffd166','#ff9e00'],['#8ecae6','#4361ee'],['#ffb4a2','#ef476f'],['#b7e4c7','#06d6a0'],['#ffc8dd','#ff5d8f'],['#cdb4db','#7c3aed'],['#a2d2ff','#00b4d8'],['#f1c0e8','#b5179e']];
+// Maximally separated hues so young kids can tell words apart. No teal/blue
+// or red/orange pairs. A small shape mark is a second cue, never an order number.
+const COLORS = [['#e11d48','#9f1239'],['#1d4ed8','#1e3a8a'],['#047857','#064e3b'],['#d97706','#92400e'],['#6d28d9','#4c1d95'],['#c026d3','#86198f'],['#334155','#0f172a']];
+const WORD_MARKS = ['●','■','▲','◆','✚','★','⬢'];
 let n = +(localStorage.getItem('el-level') ?? 0) || 0;
 let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
 let lang = localStorage.getItem('el-lang') || 'es';
 let dict: Dict | null = null;
 let state: LevelState;
-let hintStep = 0;
+let wordHintCount = 0;
+let revealedWord = false;
 let hintPiece: string | null = null;
 let busy = false;
 let streak = 0;
@@ -328,8 +332,10 @@ function loadLang(): void {
     $('nick').setAttribute('aria-label', ui.nick || 'Apodo');
     $('animal').setAttribute('aria-label', ui.animal || 'Animal');
     $('lang').setAttribute('aria-label', ui.lang || 'Idioma');
+    $('restart').textContent = `↺ ${ui.retry || 'Reintentar'}`;
     $('restart').setAttribute('aria-label', ui.retry || 'Reintentar');
     $('restart').title = ui.retry || 'Reintentar';
+    renderRestartModal();
     if (ui.privacy) $('privacy').textContent = ui.privacy;
     $('testSound').textContent = `🔊 ${ui.testSound || 'Probar sonido'}`;
     $('next').textContent = ui.next || 'Siguiente';
@@ -343,8 +349,9 @@ function loadLang(): void {
 function start(): void {
   const words = dict?.words?.length ? dict.words : undefined;
   state = createPackLevel(packFor(n, words), n + 1);
-  hintStep = 0; hintPiece = null;
-  render(dict?.ui?.how || 'Cada color es UNA letra. Tocá la cabeza grande con flecha: sale si el camino está libre.');
+  wordHintCount = 0; revealedWord = false; hintPiece = null;
+  closeRestartModal();
+  render('');
 }
 
 function render(msg = ''): void {
@@ -352,8 +359,9 @@ function render(msg = ''): void {
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
   $('stars').textContent = `⭐ ${stars}`;
   $('picture').textContent = currentWord(state).picture;
+  const active = currentWord(state);
   $('slots').innerHTML = state.words.map(w =>
-    `<span class="word-group${state.next >= w.start + w.word.length ? ' done-word' : state.next >= w.start ? ' active-word' : ''}"><span class="word-pic">${w.picture}</span>${[...w.word].map((c,i)=>{const g=w.start+i;return `<span class="slot${g<state.next?' filled':g===state.next?' current':''}">${g<state.next?c:'?'}</span>`;}).join('')}</span>`
+    `<span class="word-group${state.next >= w.start + w.word.length ? ' done-word' : state.next >= w.start ? ' active-word' : ''}"><span class="word-pic">${w.picture}</span>${[...w.word].map((c,i)=>{const g=w.start+i; const filled=g<state.next; const preview=revealedWord && w.start===active.start && !filled; return `<span class="slot${filled?' filled':preview?' revealed':g===state.next?' current':''}">${filled||preview?c:'?'}</span>`;}).join('')}</span>`
   ).join('');
   $('boardPic').textContent = currentWord(state).picture;
   (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.total));
@@ -363,6 +371,7 @@ function render(msg = ''): void {
   board.innerHTML = '';
   board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
   board.style.gridTemplateRows = `repeat(${state.rows}, 1fr)`;
+  const nextIds = new Set(validNextPieces(state).map(p => p.id));
   for (let y = 0; y < state.rows; y++) {
     for (let x = 0; x < state.cols; x++) {
       const piece = state.pieces.find(p => p.path.some(([cx, cy]) => cx === x && cy === y));
@@ -372,11 +381,14 @@ function render(msg = ''): void {
         const [c1,c2]=COLORS[piece.wordIndex % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
         cell.classList.add('head');
         cell.dataset.piece = piece.id;
+        cell.dataset.letter = piece.letter;
+        cell.dataset.word = String(piece.wordIndex);
         cell.classList.toggle('hint', hintPiece === piece.id);
-        cell.classList.toggle('next-piece', piece.order === state.next);
+        cell.classList.toggle('next-piece', nextIds.has(piece.id));
         cell.setAttribute('aria-label', `${piece.letter}, ${piece.dir}`);
         cell.dataset.dir = piece.dir;
-        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
+        const mark = WORD_MARKS[piece.wordIndex % WORD_MARKS.length] as string;
+        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="word-mark" aria-hidden="true">${mark}</span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -397,25 +409,27 @@ const ARROW_POINTS: Record<Dir, string> = {
 function runnerSvg(letter: string, dir: Dir): string {
   const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
   const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
-  // v24: BIG bent-knee cartoon legs. Each leg = thigh + shin (own knee
-  // joint) + oversized shoe with white sole/stripe, white outline under
-  // every stroke so it reads on any tile colour. Hip/knee pivots are
-  // passed as CSS vars; styles.css runs a real opposite-phase cycle.
+  // v25: original cartoon runner (not a copyrighted character). BIG
+  // bent-knee legs, oversized sneakers, figure-8 stride, speed arcs
+  // around the feet. Hip/knee pivots are CSS vars; styles.css loops a
+  // high-cadence opposite-phase cycle.
   const leg = (cls: string, hip: number): string => {
-    const knee = hip - 7; const foot = hip + 9;
+    const knee = hip - 8; const foot = hip + 11;
     const seg = (d: string): string =>
-      `<path d="${d}" fill="none" stroke="#fff" stroke-width="23" stroke-linecap="round"/>`
-      + `<path d="${d}" fill="none" stroke="#24143d" stroke-width="15" stroke-linecap="round"/>`;
+      `<path d="${d}" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/>`
+      + `<path d="${d}" fill="none" stroke="#24143d" stroke-width="17" stroke-linecap="round"/>`;
     return `<g class="svg-leg ${cls}" style="--hip:${hip}px 88px;--knee:${knee}px 124px">`
       + seg(`M${hip} 88 L${knee} 124`)
       + `<g class="svg-shin">${seg(`M${knee} 124 L${foot} 154`)}`
-      + `<g class="svg-shoe"><path d="M${foot - 15} 150 q30 -13 46 2 q4 12 -9 14 l-37 2 q-11 -3 0 -18z" fill="#ff7b00" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`
-      + `<path d="M${foot - 13} 163 l44 -2" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`
-      + `<path d="M${foot + 2} 146 l7 12 M${foot + 13} 145 l7 12" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g></g>`;
+      + `<g class="svg-shoe"><path d="M${foot - 18} 148 q34 -16 52 3 q5 13 -10 16 l-42 2 q-13 -3 0 -21z" fill="#ff7b00" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`
+      + `<path d="M${foot - 15} 164 l50 -2" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`
+      + `<path d="M${foot + 2} 145 l8 13 M${foot + 14} 144 l8 13" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g></g>`;
   };
   return `<svg class="runner-svg" viewBox="-8 0 116 190" aria-hidden="true">`
     + `<defs><linearGradient id="runnerGrad" x1="0" y1="0" x2="1" y2="1">`
     + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
+    + `<g class="speed-arcs" aria-hidden="true"><ellipse cx="28" cy="158" rx="16" ry="7" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/>`
+    + `<ellipse cx="70" cy="162" rx="18" ry="8" fill="none" stroke="#ffe08a" stroke-width="3" opacity=".8"/></g>`
     + `<g class="svg-legs">${leg('leg-a', 30)}${leg('leg-b', 66)}</g>`
     + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#runnerGrad)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
     + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`;
@@ -428,8 +442,8 @@ function onTap(piece: Piece): void {
   if (!r.ok) {
     streak = 0; thudSound();
     state = r.state;
-    render(r.reason === 'blocked'
-      ? (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.')
+    render(r.reason === 'blocked' || r.reason === 'stuck'
+      ? (r.reason === 'stuck' ? (dict?.ui?.stuck || dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.') : (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.'))
       : (dict?.ui?.wrong || 'Esa letra va después. Sin prisa.'));
     document.querySelectorAll(`[data-piece="${piece.id}"]`)
       .forEach(el => { el.classList.add('shake'); });
@@ -443,22 +457,20 @@ function onTap(piece: Piece): void {
   // (v18 flew 760% in one glide and the legs were inside the arrow.)
   const [hx, hy] = piece.head;
   const steps = dx > 0 ? state.cols - hx : dx < 0 ? hx + 1 : dy > 0 ? state.rows - hy : hy + 1;
-  const travelMs = Math.min(430, 230 + steps * 48); // v20: explosive, not a hop
+  const travelMs = 560 + steps * 175; // v25: readable cartoon run, not a rocket
   document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
     const board = $('board');
     // Light each lane cell in sequence as the letter runs through it.
     const cells = [...board.children] as HTMLElement[];
     for (let i = 1; i < steps; i++) {
       const laneCell = cells[(hy + dy * i) * state.cols + (hx + dx * i)];
-      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 90 + i * 48);
+      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 160 + i * 150);
     }
     el.classList.add('escaping');
     // v23: the v20 overlay runner was still a cloned <button>, and Android
     // Chrome clips button descendants that overflow the button box, so the
-    // legs below the tile never painted on Fabio's phone (v22 video: fast
-    // escape, no legs in any frame). The runner is now a plain <div> whose
-    // whole body is ONE inline SVG: arrow + letter + legs + shoes are a
-    // single image with a taller viewBox, so nothing can clip the legs.
+    // legs below the tile never painted. The runner stays a plain <div>
+    // whose whole body is ONE inline SVG: arrow + letter + legs + shoes.
     const wrap = el.closest('.board-wrap') as HTMLElement;
     const runner = document.createElement('div');
     runner.className = 'runner';
@@ -474,19 +486,21 @@ function onTap(piece: Piece): void {
     wrap.append(runner);
     const cellW = el.offsetWidth + 5; // tile + grid gap
     const cellH = el.offsetHeight + 5;
+    const lean = dx !== 0 ? dx * 12 : dy * 6;
     const frames: Keyframe[] = [
-      { transform: 'translate(0,0) scale(1.28,.78)', opacity: 1, offset: 0 },
-      { transform: `translate(${dx * cellW * .35}px, ${dy * cellH * .35 - 10}px) scale(1.12) rotate(${dx * 7}deg)`, opacity: 1, offset: .16 },
+      { transform: 'translate(0,0) scale(1.22,.78)', opacity: 1, offset: 0 },
+      { transform: `translate(${-dx * 8}px, ${-dy * 8 - 10}px) scale(1.1) rotate(${lean}deg)`, opacity: 1, offset: .1 },
+      { transform: `translate(${dx * cellW * .28}px, ${dy * cellH * .28 - 14}px) scale(1.06) rotate(${lean}deg)`, opacity: 1, offset: .18 },
     ];
     for (let i = 1; i <= steps; i++) {
-      // Hop into each lane cell: small bounce midway, land on the grid line.
+      // Cartoon stride: bounce midway, land on the grid line, keep the lean.
       frames.push({
-        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 12}px) rotate(${dx * 8}deg) scale(1.08)`,
-        opacity: 1, offset: .16 + .84 * ((i - 0.5) / steps),
+        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 16}px) rotate(${lean}deg) scale(1.05)`,
+        opacity: 1, offset: .18 + .82 * ((i - 0.5) / steps),
       });
       frames.push({
-        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i}px)`,
-        opacity: i === steps ? 0 : 1, offset: .16 + .84 * (i / steps),
+        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i - 4}px) rotate(${lean * .6}deg)`,
+        opacity: i === steps ? 0 : 1, offset: .18 + .82 * (i / steps),
       });
     }
     // Legs pop on tap; run starts exactly when letter audio starts
@@ -494,13 +508,18 @@ function onTap(piece: Piece): void {
     void Promise.race([audioStarted, new Promise(r => setTimeout(r, 220))]).then(() => {
       setTimeout(() => {
         popSound();
-        runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.12,.9,.22,1)', fill: 'forwards' });
+        runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'forwards' });
         setTimeout(() => runner.remove(), travelMs + 120);
       }, 90);
     });
   });
+  const prevWordStart = currentWord(state).start;
   state = r.state;
   hintPiece = null;
+  if (state.done || currentWord(state).start !== prevWordStart) {
+    wordHintCount = 0;
+    revealedWord = false;
+  }
   setTimeout(() => {
     if (state.done) {
       const s = score(state);
@@ -528,9 +547,11 @@ function confetti(): void {
 }
 $('speak').onclick = speakWord;
 $('hint').onclick = () => {
-  const h = hint(state, hintStep++);
+  wordHintCount++;
+  const h = hint(state, wordHintCount - 1);
   state.hints++;
   hintPiece = h.pieceId ?? null;
+  if (h.revealWord) revealedWord = true;
   const HINT_T: Record<string, {dirs: Record<string,string>; text: (l:string,n:string,d:string,a:string)=>string}> = {
     es:{dirs:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},text:(l,n,d,a)=>`💡 Pista: toca la letra ${l} (${n}). Está brillando y sale hacia ${d} ${a}`},
     en:{dirs:{up:'up',down:'down',left:'left',right:'right'},text:(l,n,d,a)=>`💡 Hint: tap the letter ${l} (${n}). It is glowing and leaves ${d} ${a}`},
@@ -541,10 +562,46 @@ $('hint').onclick = () => {
   };
   const ht = (HINT_T[lang] ?? HINT_T.en) as NonNullable<typeof HINT_T.en>;
   const dirName = (h.dir && ht.dirs[h.dir]) || h.dir || '';
-  render(ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
+  const revealT: Record<string, (w: string) => string> = {
+    es: w => `💡 La palabra es ${w}`,
+    en: w => `💡 The word is ${w}`,
+    it: w => `💡 La parola è ${w}`,
+    fr: w => `💡 Le mot est ${w}`,
+    de: w => `💡 Das Wort ist ${w}`,
+    pt: w => `💡 A palavra é ${w}`,
+  };
+  const word = currentWord(state).word;
+  render(revealedWord ? (revealT[lang] ?? revealT.en)?.(word) ?? word : ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
   speakLetter(h.letter, true);
 };
-$('restart').onclick = start;
+function restartCopy(k: string): string {
+  return dict?.ui?.[k] || ({
+    restartTitle: 'Start again?',
+    restartAsk: 'This clears the letters on this board.',
+    restartYes: 'Yes, start again',
+    restartNo: 'Keep playing',
+  } as Record<string, string>)[k] || k;
+}
+function renderRestartModal(): void {
+  const modal = $('restartModal');
+  if (!modal) return;
+  $('restartTitle').textContent = restartCopy('restartTitle');
+  $('restartAsk').textContent = restartCopy('restartAsk');
+  $('restartYes').textContent = restartCopy('restartYes');
+  $('restartNo').textContent = restartCopy('restartNo');
+}
+function openRestartModal(): void {
+  renderRestartModal();
+  $('restartModal').hidden = false;
+  setTimeout(() => $('restartNo').focus(), 40);
+}
+function closeRestartModal(): void {
+  const modal = $('restartModal');
+  if (modal) modal.hidden = true;
+}
+$('restart').onclick = openRestartModal;
+$('restartNo').onclick = closeRestartModal;
+$('restartYes').onclick = () => { closeRestartModal(); start(); };
 $('next').onclick = () => {
   $('overlay').hidden = true;
   n++; localStorage.setItem('el-level', String(n));

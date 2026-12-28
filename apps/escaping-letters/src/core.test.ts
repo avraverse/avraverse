@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, type LevelState } from './core';
 
 test('one tile per letter, arrow tile only', () => {
   const l = createLevel('GATO', 3);
@@ -60,6 +60,8 @@ test('hint ladder lane sound outline', () => {
   expect(hint(l, 1).kind).toBe('sound');
   expect(hint(l, 2).kind).toBe('outline');
   expect(hint(l, 0).letter).toBe('S');
+  expect(hint(l, 0).revealWord).toBe(false);
+  expect(hint(l, 1).revealWord).toBe(true);
 });
 
 test('private stars score', () => {
@@ -109,5 +111,91 @@ test('pack: multiple words fill the board, global order solution exists', () => 
       state = r.state;
     }
     expect(state.done).toBe(true);
+    expect(isSolvable(createPackLevel(pack, seed))).toBe(true);
   }
+});
+
+test('any matching letter with a clear lane can escape, including a tile from another word', () => {
+  let foundSwap = false;
+  for (let seed = 1; seed <= 40 && !foundSwap; seed++) {
+    const pack = packFor(seed);
+    let state = createPackLevel(pack, seed);
+    expect(isSolvable(state)).toBe(true);
+    while (!state.done) {
+      const need = neededLetter(state);
+      const options = validNextPieces(state);
+      expect(options.length).toBeGreaterThan(0);
+      const currentIndex = state.words.findIndex(w => w.start === currentWord(state).start);
+      const otherWord = options.find(p => p.wordIndex !== currentIndex);
+      const pick = otherWord ?? options[0];
+      if (otherWord) {
+        const before = currentWord(state);
+        const r = tap(state, otherWord.id);
+        expect(r.ok, `seed ${seed} tap ${need} from another word: ${r.reason}`).toBe(true);
+        expect(r.state.pieces.some(p => p.id === otherWord.id)).toBe(false);
+        expect(wordLetterBagsMatch(r.state)).toBe(true);
+        expect(isSolvable(r.state) || r.state.done).toBe(true);
+        // Remaining words still own a full set of their letters.
+        for (const w of r.state.words) {
+          const remainingLetters = [...w.word].filter((_, i) => w.start + i >= r.state.next);
+          const owned = r.state.pieces.filter(p => p.wordIndex === r.state.words.indexOf(w)).map(p => p.letter).sort().join('');
+          expect(owned).toBe([...remainingLetters].sort().join(''));
+        }
+        expect(currentWord(r.state).word === before.word || r.state.next >= before.start + before.word.length).toBe(true);
+        foundSwap = true;
+        state = r.state;
+        break;
+      }
+      const r = tap(state, (pick as NonNullable<typeof pick>).id);
+      expect(r.ok).toBe(true);
+      state = r.state;
+    }
+  }
+  expect(foundSwap).toBe(true);
+});
+
+test('duplicate letters inside one word are interchangeable when the lane is clear', () => {
+  const s: LevelState = {
+    cols: 6, rows: 5, next: 1, word: 'PERRO', words: [{ word: 'PERRO', picture: '🐶', start: 0 }], total: 5,
+    hints: 0, mistakes: 0, done: false, picture: '🐶',
+    pieces: [
+      { id: 'e', letter: 'E', order: 1, wordIndex: 0, dir: 'right', head: [0, 0], animal: '🦊', path: [[0, 0]] },
+      { id: 'r1', letter: 'R', order: 2, wordIndex: 0, dir: 'right', head: [5, 1], animal: '🐰', path: [[5, 1]] },
+      { id: 'r2', letter: 'R', order: 3, wordIndex: 0, dir: 'down', head: [4, 4], animal: '🐢', path: [[4, 4]] },
+      { id: 'o', letter: 'O', order: 4, wordIndex: 0, dir: 'left', head: [0, 4], animal: '🦉', path: [[0, 4]] },
+    ],
+  };
+  expect(neededLetter(s)).toBe('E');
+  const afterE = tap(s, 'e');
+  expect(afterE.ok).toBe(true);
+  expect(neededLetter(afterE.state)).toBe('R');
+  const laterR = tap(afterE.state, 'r2');
+  expect(laterR.ok).toBe(true);
+  expect(laterR.state.pieces.map(p => p.id).sort()).toEqual(['o', 'r1']);
+  expect(wordLetterBagsMatch(laterR.state)).toBe(true);
+});
+
+test('picking another word tile swaps colours and never leaves a word short', () => {
+  const s: LevelState = {
+    cols: 6, rows: 5, next: 1, word: 'SOL', words: [
+      { word: 'SOL', picture: '☀️', start: 0 },
+      { word: 'OSO', picture: '🐻', start: 3 },
+    ], total: 6, hints: 0, mistakes: 0, done: false, picture: '☀️',
+    pieces: [
+      { id: 'sol-o', letter: 'O', order: 1, wordIndex: 0, dir: 'right', head: [0, 1], animal: '🦊', path: [[0, 1]] },
+      { id: 'sol-l', letter: 'L', order: 2, wordIndex: 0, dir: 'down', head: [2, 0], animal: '🐰', path: [[2, 0]] },
+      { id: 'oso-o1', letter: 'O', order: 3, wordIndex: 1, dir: 'left', head: [5, 2], animal: '🐢', path: [[5, 2]] },
+      { id: 'oso-s', letter: 'S', order: 4, wordIndex: 1, dir: 'up', head: [3, 4], animal: '🦉', path: [[3, 4]] },
+      { id: 'oso-o2', letter: 'O', order: 5, wordIndex: 1, dir: 'up', head: [1, 4], animal: '🐼', path: [[1, 4]] },
+    ],
+  };
+  expect(neededLetter(s)).toBe('O');
+  const r = tap(s, 'oso-o1');
+  expect(r.ok).toBe(true);
+  expect(r.state.pieces.find(p => p.id === 'oso-o1')).toBeUndefined();
+  const swapped = r.state.pieces.find(p => p.id === 'sol-o');
+  expect(swapped?.wordIndex).toBe(1);
+  expect(r.state.pieces.filter(p => p.wordIndex === 0).map(p => p.letter)).toEqual(['L']);
+  expect(r.state.pieces.filter(p => p.wordIndex === 1).map(p => p.letter).sort().join('')).toBe('OOS');
+  expect(wordLetterBagsMatch(r.state)).toBe(true);
 });
