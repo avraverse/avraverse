@@ -3,7 +3,7 @@
   "speech": "es-ES",
   "ui": {
     "title": "Escaping Letters",
-    "how": "¡Muchas palabras en un tablero! Cada ficha es UNA letra con flecha. Tocá en orden de número, palabra por palabra. La letra sale si el camino de su flecha está libre.",
+    "how": "¡Muchas palabras en un tablero! Cada ficha es UNA letra con forma de flecha. Tocá en orden de número, palabra por palabra: le crecen piernas y escapa si el camino está libre.",
     "level": "Nivel",
     "next": "Siguiente",
     "retry": "Reintentar",

@@ -3,7 +3,7 @@
   "speech": "pt-PT",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Toque nas letras na ordem da palavra. Cada letra é um caminho que se dobra e sai para o lado que a cabeça aponta, se o caminho estiver livre.",
+    "how": "Muitas palavras num tabuleiro! Cada peça é UMA letra em forma de seta. Toque na ordem dos números, palavra por palavra: nascem pernas e ela foge se o caminho estiver livre.",
     "level": "Nível",
     "next": "Próximo",
     "retry": "Tentar de novo",

@@ -3,7 +3,7 @@
   "speech": "fr-FR",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Touche les lettres dans l'ordre du mot. Chaque lettre est un chemin qui se plie et sort du côté où pointe sa tête, si le chemin est libre.",
+    "how": "Plein de mots sur un plateau ! Chaque tuile est UNE lettre en forme de flèche. Touche dans l'ordre des numéros, mot par mot : des jambes poussent et elle s'enfuit si le chemin est libre.",
     "level": "Niveau",
     "next": "Suivant",
     "retry": "Réessayer",
