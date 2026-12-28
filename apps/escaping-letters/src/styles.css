@@ -190,3 +190,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 #pinInput::placeholder,#pinConfirm::placeholder{font-size:16px;letter-spacing:normal;font-weight:700}
 .cell.next-piece{animation:nextPulse .7s ease-in-out infinite alternate}
 @keyframes nextPulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+
+/* v19: legs OUTSIDE below the arrow, lane run, no empty-hole look.
+   v18 anchored legs at bottom:-4px with height growing upward, so they
+   rendered inside the arrow shape and were barely visible. */
+.cell .legs{top:calc(100% - 7px);bottom:auto;z-index:6;gap:11px;
+ filter:drop-shadow(0 2px 2px #0007)}
+.cell .leg{width:8px;height:27px;background:#24143d;box-shadow:0 0 0 2px #ffffffcc}
+.cell .leg::after{left:-3px;bottom:-5px;width:17px;height:8px;background:#24143d;
+ box-shadow:0 0 0 2px #ffffffcc}
+.cell.escaping{z-index:10}
+.cell.lane-step{box-shadow:inset 0 0 0 4px #ffb703;background:#ffd16666}
+.cell.empty{background:#ffffff38;border:2px solid #ffffff55}
+@media(prefers-color-scheme:dark){.cell.empty{background:#ffffff08;border-color:#ffffff14}}
