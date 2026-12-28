@@ -6,18 +6,76 @@ const COLORS = [['#ffd166','#ff9e00'],['#8ecae6','#4361ee'],['#ffb4a2','#ef476f'
 let n = +localStorage.getItem('el-level') || 0;
 let stars = +localStorage.getItem('el-stars') || 0;
 let lang = localStorage.getItem('el-lang') || 'es';
-let dict = null, state, hintStep = 0, hintPiece = null, busy = false;
+let dict = null, state, hintStep = 0, hintPiece = null, busy = false, streak = 0;
+const PRAISE = ['¡Bien! 🎉','¡Eso es! ⭐','¡Genial! 🚀','¡Sigue así! 🌈','¡Bravo! 👏'];
 
 $('nick').value = localStorage.getItem('el-nick') || '';
 $('animal').value = localStorage.getItem('el-animal') || '🦊';
 $('lang').value = lang;
 
-function speak(text) {
-  if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = dict?.speech || 'es-ES';
-  speechSynthesis.speak(u);
+// --- Sound: speech + tiny WebAudio pops (no assets) ---
+let audioCtx = null;
+function beep(freq = 660, dur = 0.09, type = 'sine', gain = 0.12, delay = 0) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime + delay;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+const popSound = () => { beep(520, .08, 'triangle', .14); beep(880, .12, 'triangle', .14, .07); };
+const winSound = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, .16, 'triangle', .15, i * .11));
+const thudSound = () => beep(160, .14, 'sine', .16);
+
+function pickVoice(langTag) {
+  const voices = speechSynthesis.getVoices() || [];
+  const base = langTag.split('-')[0].toLowerCase();
+  return voices.find(v => v.lang?.toLowerCase() === langTag.toLowerCase())
+    || voices.find(v => v.lang?.toLowerCase().startsWith(base)) || null;
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+
+// Android Chrome bug: cancel() immediately before speak() can swallow the
+// utterance silently. Only cancel when actually speaking, then wait a beat,
+// resume() (Chrome pauses synthesis), pick a matching voice, and always
+// show the spoken text visually as fallback.
+function speak(text, { visual = '' } = {}) {
+  const btn = $('speak');
+  if (visual) $('msg').textContent = visual;
+  if (!('speechSynthesis' in window)) {
+    if (visual) $('msg').textContent = visual + ' (sin voz en este navegador)';
+    return false;
+  }
+  const say = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = dict?.speech || 'es-ES';
+    const v = pickVoice(u.lang); if (v) u.voice = v;
+    u.rate = 0.82; u.pitch = 1.05; u.volume = 1;
+    u.onstart = () => btn?.classList.add('speaking');
+    u.onend = u.onerror = () => btn?.classList.remove('speaking');
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+  };
+  if (speechSynthesis.speaking || speechSynthesis.pending) {
+    speechSynthesis.cancel();
+    setTimeout(say, 90);
+  } else say();
+  return true;
+}
+
+function speakWord() {
+  beep(740, .07, 'triangle', .08);
+  const spelled = [...state.word].map(c => SOUNDS[c] || c).join(', ');
+  speak(state.word.toLowerCase() + '. ' + spelled + '. ' + state.word.toLowerCase(),
+    { visual: `🔊 ${state.word} — ${spelled}` });
+  // Karaoke: light each slot in turn, works even if TTS is silent.
+  [...document.querySelectorAll('.slot')].forEach((el, i) => {
+    setTimeout(() => { el.classList.add('karaoke'); setTimeout(() => el.classList.remove('karaoke'), 420); }, 350 + i * 430);
+  });
 }
 
 async function loadLang() {
@@ -38,7 +96,7 @@ function start() {
   const [word, pic] = levelFor(n, words);
   state = createLevel(word, n + 1, pic);
   hintStep = 0; hintPiece = null;
-  render(dict?.ui?.how || 'Tocá una letra: su camino sale hacia donde apunta la cabeza.');
+  render(dict?.ui?.how || 'Cada color es UNA letra. Tocá la cabeza grande con flecha: sale si el camino está libre.');
 }
 
 function tileFor(piece, x, y) {
@@ -80,8 +138,12 @@ function render(msg = '') {
         cell.classList.toggle('next-piece', piece.order === state.next);
         cell.dataset.sides = t.sides;
         cell.setAttribute('aria-label', `Letra ${piece.letter}${t.isHead ? ', cabeza, sale hacia ' + piece.dir : ''}`);
-        cell.innerHTML = `<span class="letter">${piece.letter}</span>` +
-          (t.isHead ? `<span class="arrow">${ARROW[piece.dir]}</span><span class="critter">${piece.animal}</span>` : '');
+        const isTail = piece.path[0][0] === x && piece.path[0][1] === y;
+        cell.classList.toggle('body-tile', !t.isHead);
+        cell.innerHTML = t.isHead
+          ? `<span class="letter">${piece.letter}</span><span class="arrow">${ARROW[piece.dir]}</span><span class="critter">${piece.animal}</span><span class="order">${piece.order + 1}</span>`
+          : isTail ? `<span class="tail-letter">${piece.letter}</span>`
+          : `<span class="dot">•</span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -94,6 +156,7 @@ function onTap(piece) {
   speak(SOUNDS[piece.letter] || piece.letter);
   const r = tap(state, piece.id);
   if (!r.ok) {
+    streak = 0; thudSound();
     state = r.state;
     render(r.reason === 'blocked'
       ? (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.')
@@ -103,7 +166,7 @@ function onTap(piece) {
     return;
   }
   // Slide the whole letter-path out along its escape direction, then remove.
-  busy = true;
+  busy = true; streak++; popSound();
   if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
   document.querySelectorAll(`[data-piece="${piece.id}"]`).forEach(el => {
@@ -120,10 +183,11 @@ function onTap(piece) {
       localStorage.setItem('el-stars', stars);
       $('ovPic').textContent = state.picture;
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.word} ${'⭐'.repeat(s)}`;
-      $('overlay').hidden = false; confetti();
+      $('overlay').hidden = false; confetti(); winSound();
       speak(state.word.toLowerCase());
     }
-    render(state.done ? '' : '¡Bien! ¿Cuál sigue?');
+    render(state.done ? '' : PRAISE[(streak - 1) % PRAISE.length] + ' ¿Cuál sigue?');
+    if (!state.done) $('picture').classList.add('bounce');
     busy = false;
   }, 400);
 }
@@ -137,7 +201,7 @@ function confetti(){
     s.style.fontSize=(14+Math.random()*22)+'px';box.append(s);}
   setTimeout(()=>box.innerHTML='',3200);
 }
-$('speak').onclick = () => speak(state.word.toLowerCase());
+$('speak').onclick = speakWord;
 $('hint').onclick = () => {
   const h = hint(state, hintStep++);
   state.hints++;

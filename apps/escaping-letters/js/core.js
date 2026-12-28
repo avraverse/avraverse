@@ -1,6 +1,7 @@
 // Escaping Letters core: pure logic, no DOM.
 // The arrows ARE the letters: each piece is a bending path of tiles that all
-// show the same letter. The head tile points the escape direction; tapping a
+// show the same letter on the head (body tiles are dots in the UI). The head
+// tile points the escape direction; tapping a
 // piece slides the whole letter-path off the board when its lane is clear.
 // Pieces must escape in word order, so spelling and order-thinking combine.
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -72,7 +73,7 @@ export function createLevel(word = 'SOL', seed = 1, picture) {
   word = word.toUpperCase();
   const cols = word.length >= 6 ? 7 : 6;
   const rows = cols;
-  const length = word.length <= 4 ? 7 : 6;
+  const length = 4; // short paths: one clear head + dotted body, less visual noise
   for (let attempt = 0; attempt < 300; attempt++) {
     const rand = rng(seed * 7919 + attempt * 104729 + word.length);
     const occupied = new Set();

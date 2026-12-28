@@ -104,3 +104,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .foot-mail{display:inline-flex;align-items:center;min-height:48px;font-weight:700}
 .foot-social{display:flex;flex-wrap:wrap;justify-content:center;max-width:320px;gap:4px 12px;margin:0;padding:0;list-style:none}
 .foot-social a{display:grid;place-items:center;width:48px;height:48px}
+
+/* clarity + engagement pass */
+.cell .dot{font-size:30px;opacity:.55;pointer-events:none;line-height:1}
+.cell .tail-letter{font-size:17px;font-weight:900;opacity:.75;pointer-events:none}
+.cell.body-tile{filter:brightness(.96) saturate(.92)}
+.cell.head .letter{font-size:clamp(27px,8.5vw,44px)}
+.cell .order{position:absolute;top:-7px;left:-5px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:950;box-shadow:0 3px 8px #0004;z-index:2;pointer-events:none}
+.cell.next-piece{outline:4px solid #fff;outline-offset:-4px;animation:nextGlow .7s ease-in-out infinite alternate}
+@keyframes nextGlow{from{filter:brightness(1.02)}to{filter:brightness(1.22) saturate(1.35)}}
+#speak.speaking{animation:pulse .45s ease-in-out infinite alternate;filter:brightness(1.2)}
+.slot.karaoke{background:linear-gradient(145deg,#ffb703,#ff7b00)!important;color:#fff!important;border-color:#fff!important;transform:scale(1.14)}
+#picture.bounce{animation:picBounce .55s cubic-bezier(.3,1.6,.4,1)}
+@keyframes picBounce{40%{transform:translateY(-12px) scale(1.15) rotate(4deg)}}

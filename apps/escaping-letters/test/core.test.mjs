@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { createLevel, canEscape, tap, hint, score, bends } from '../js/core.js';
 
-test('letters are bending arrow paths filling the grid', () => {
+test('letters are short bending arrow paths, clear not crowded', () => {
   const l = createLevel('GATO', 3);
   const tiles = l.pieces.flatMap(p => p.path);
   assert.equal(new Set(tiles.map(c => c.join(','))).size, tiles.length, 'no overlapping tiles');
-  assert.ok(tiles.length / (l.cols * l.rows) >= 0.5, 'grid is filled');
+  assert.ok(tiles.length / (l.cols * l.rows) >= 0.35, 'board has room to read paths');
+  assert.ok(tiles.length / (l.cols * l.rows) <= 0.75, 'board is not crowded');
   for (const p of l.pieces) {
-    assert.ok(p.path.length >= 4, 'path made of letter tiles');
+    assert.equal(p.path.length, 4, 'short path: head + dotted body, no letter spam');
     assert.ok(bends(p.path) >= 1, 'path bends');
     assert.deepEqual(p.head, p.path[p.path.length - 1]);
     for (let i = 1; i < p.path.length; i++) {
