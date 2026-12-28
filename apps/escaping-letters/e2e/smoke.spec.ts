@@ -128,6 +128,53 @@ test("first hint hides the word, second hint reveals it, restart asks first", as
   expect(afterRestart.every((t) => t === "?")).toBe(true);
 });
 
+test("phone layout shows one word, readable hints, and no overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+
+  await expect(page.locator(".word-group")).toHaveCount(1);
+  await expect(page.locator("#wordMeter")).toContainText(/1\s*\/\s*\d+/);
+  await expect(page.locator("#picture")).toBeVisible();
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+
+  const marks = await page.locator(".word-group.active-word .slot").evaluateAll((slots) =>
+    slots.map((slot) => {
+      const style = getComputedStyle(slot);
+      return { text: slot.textContent, color: style.color, background: style.backgroundColor };
+    }),
+  );
+  expect(marks.length).toBeGreaterThan(1);
+  expect(marks.every((m) => m.text === "?")).toBe(true);
+  for (const mark of marks) {
+    const parse = (value: string): number[] => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const [fr, fg, fb] = parse(mark.color);
+    const [br, bg, bb] = parse(mark.background);
+    const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    expect(Math.abs(lum(fr ?? 0, fg ?? 0, fb ?? 0) - lum(br ?? 0, bg ?? 0, bb ?? 0))).toBeGreaterThan(80);
+  }
+
+  const parentContrast = await page.locator("#parent").evaluate((el) => {
+    const style = getComputedStyle(el);
+    const parse = (value: string): number[] => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const lum = (rgb: number[]) => 0.2126 * (rgb[0] ?? 0) + 0.7152 * (rgb[1] ?? 0) + 0.0722 * (rgb[2] ?? 0);
+    const fg = lum(parse(style.color));
+    const bg = lum(parse(style.backgroundColor));
+    return Math.abs(fg - bg);
+  });
+  expect(parentContrast).toBeGreaterThan(80);
+
+  const boardBox = await page.locator("#board").boundingBox();
+  expect(boardBox).toBeTruthy();
+  expect((boardBox?.y ?? 9999) + (boardBox?.height ?? 0)).toBeLessThan(844);
+});
+
 test("a matching letter from another word can be tapped", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/");

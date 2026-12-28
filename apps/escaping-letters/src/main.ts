@@ -358,11 +358,20 @@ function render(msg = ''): void {
   $('avatar').textContent = $<HTMLSelectElement>('animal').value;
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
   $('stars').textContent = `⭐ ${stars}`;
-  $('picture').textContent = currentWord(state).picture;
   const active = currentWord(state);
-  $('slots').innerHTML = state.words.map(w =>
-    `<span class="word-group${state.next >= w.start + w.word.length ? ' done-word' : state.next >= w.start ? ' active-word' : ''}"><span class="word-pic">${w.picture}</span>${[...w.word].map((c,i)=>{const g=w.start+i; const filled=g<state.next; const preview=revealedWord && w.start===active.start && !filled; return `<span class="slot${filled?' filled':preview?' revealed':g===state.next?' current':''}">${filled||preview?c:'?'}</span>`;}).join('')}</span>`
-  ).join('');
+  $('picture').textContent = active.picture;
+  const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
+  const doneCount = state.words.filter(w => state.next >= w.start + w.word.length).length;
+  const shown = state.done ? state.words.length : currentIndex + 1;
+  $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
+    `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${w.picture}</span>`
+  ).join('')}</span>`;
+  $('slots').innerHTML = `<span class="word-group active-word">${[...active.word].map((c, i) => {
+    const g = active.start + i;
+    const filled = g < state.next;
+    const preview = revealedWord && !filled;
+    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : g === state.next ? ' current' : ''}">${filled || preview ? c : '?'}</span>`;
+  }).join('')}</span>`;
   $('boardPic').textContent = currentWord(state).picture;
   (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.total));
   $('msg').textContent = msg;
