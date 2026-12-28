@@ -10,7 +10,7 @@ export const brand = {
 export const appNames = {
   myDay: "Avra My Day",
   workout: "Avra Workout",
-  escapingLetters: "Escaping Letters",
+  escapingLetters: "Avraverse Escaping Letters",
   familyPantry: "Family Pantry",
 } as const;
 
