@@ -73,8 +73,11 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await page.locator("#parent").click();
   await expect(page.locator("#pinModal")).toBeVisible();
   await expect(page.locator("#pinExplain")).toContainText("No account");
+  await expect(page.locator("#pinConfirm")).toBeVisible();
   await page.locator("#pinInput").fill("1234");
   await page.locator("#pinConfirm").fill("1234");
+  await expect(page.locator("#pinInput")).toHaveValue("1234");
+  await expect(page.locator("#pinConfirm")).toHaveValue("1234");
   await page.locator("#pinSubmit").click();
   await expect(page.locator("#pinError")).toContainText("unlocked");
   await expect(page.locator("#pinReset")).toBeVisible();

@@ -593,7 +593,7 @@ function renderRestartModal(): void {
 function openRestartModal(): void {
   renderRestartModal();
   $('restartModal').hidden = false;
-  setTimeout(() => $('restartNo').focus(), 40);
+  $('restartNo').focus();
 }
 function closeRestartModal(): void {
   const modal = $('restartModal');
@@ -670,7 +670,9 @@ function openPin(): void {
   $<HTMLInputElement>('pinConfirm').value = '';
   $('pinModal').hidden = false;
   renderPin();
-  setTimeout(() => $<HTMLInputElement>('pinInput').focus(), 50);
+  // Focus immediately. A delayed focus() can steal the caret from the
+  // confirm field while a parent is typing the PIN a second time.
+  $<HTMLInputElement>('pinInput').focus();
 }
 function closePin(): void { $('pinModal').hidden = true; }
 $('parent').onclick = openPin;
