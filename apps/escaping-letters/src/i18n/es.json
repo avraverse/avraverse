@@ -3,7 +3,7 @@
   "speech": "es-ES",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Cada color es UNA letra: la cabeza grande con flecha y número. El cuerpo son puntos. Tocá las letras en orden y salen si el camino está libre.",
+    "how": "¡Tres palabras en un tablero! Tocá las letras en orden de número: primero la palabra 1, después la 2 y la 3. Cada color es UNA letra.",
     "level": "Nivel",
     "next": "Siguiente",
     "retry": "Reintentar",

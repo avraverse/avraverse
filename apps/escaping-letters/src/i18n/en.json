@@ -3,7 +3,7 @@
   "speech": "en-GB",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Tap the letters in the order of the word. Each letter is a bending path that leaves the way its head points, if the lane is clear.",
+    "how": "Three words hide on one board! Tap letters in number order: finish word 1, then word 2, then word 3. Each color is ONE letter path.",
     "level": "Level",
     "next": "Next",
     "retry": "Try again",

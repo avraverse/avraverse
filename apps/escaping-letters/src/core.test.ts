@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, canEscape, tap, hint, score, bends, SOUNDS, spokenLetter, spelledWord, letterName, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, bends, SOUNDS, spokenLetter, spelledWord, letterName, type LevelState } from './core';
 
 test('letters are short bending arrow paths, clear not crowded', () => {
   const l = createLevel('GATO', 3);
@@ -35,10 +35,10 @@ test('word-order solution always exists', () => {
 
 test('blocked lane cannot escape', () => {
   const s: LevelState = {
-    cols: 6, rows: 6, next: 0, word: 'SO', hints: 0, mistakes: 0, done: false, picture: '⭐',
+    cols: 6, rows: 6, next: 0, word: 'SO', words: [{word:'SO',picture:'⭐',start:0}], total: 2, hints: 0, mistakes: 0, done: false, picture: '⭐',
     pieces: [
-      { id: 'a', letter: 'S', order: 0, dir: 'right', head: [2, 1], animal: '🦊', path: [[0,0],[1,0],[1,1],[2,1]] },
-      { id: 'b', letter: 'O', order: 1, dir: 'up', head: [3, 3], animal: '🐰', path: [[4,1],[4,2],[3,2],[3,3]] },
+      { id: 'a', letter: 'S', order: 0, wordIndex: 0, dir: 'right', head: [2, 1], animal: '🦊', path: [[0,0],[1,0],[1,1],[2,1]] },
+      { id: 'b', letter: 'O', order: 1, wordIndex: 0, dir: 'up', head: [3, 3], animal: '🐰', path: [[4,1],[4,2],[3,2],[3,3]] },
     ],
   };
   expect(canEscape(s, 'a')).toBe(false);
@@ -87,4 +87,21 @@ test('spoken letter names follow the language, FOX in English', () => {
   for (const lang of ['es','en','it','fr','de','pt'])
     for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
       expect(letterName(letter, lang)).toBeTruthy();
+});
+
+test('pack: multiple words fill the board, global order solution exists', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const pack = packFor(seed);
+    expect(pack.length).toBeGreaterThanOrEqual(2);
+    let state = createPackLevel(pack, seed);
+    const tiles = state.pieces.flatMap(p => p.path);
+    expect(tiles.length / (state.cols * state.rows)).toBeGreaterThanOrEqual(0.65);
+    expect(new Set(tiles.map(c => c.join(','))).size).toBe(tiles.length);
+    for (const piece of [...state.pieces].sort((a,b)=>a.order-b.order)) {
+      const r = tap(state, piece.id);
+      expect(r.ok, `seed ${seed} ${piece.letter}: ${r.reason}`).toBe(true);
+      state = r.state;
+    }
+    expect(state.done).toBe(true);
+  }
 });

@@ -1,6 +1,6 @@
 import './styles.css';
 import { formatDeployTime } from '@avraverse/platform/build-info';
-import { createLevel, tap, hint, score, levelFor, DIRS, spokenLetter, spelledWord, letterName, type LevelState, type Piece, type Dir } from './core';
+import { createPackLevel, packFor, currentWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, type LevelState, type Piece, type Dir } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v14';
+const APP_VERSION = 'v15';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -156,7 +156,7 @@ async function playLetterClip(letter: string, useLang = lang): Promise<boolean> 
     }
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     src.connect(audioCtx.destination); src.start();
-    diag(`${dlabel('recorded')}: ${letter}`);
+    diag(`${dlabel('recorded')} [${useLang}]: ${letter}`);
     return true;
   } catch { return false; }
 }
@@ -243,21 +243,21 @@ function speakLetter(letter: string, keepMsg = false): void {
 }
 
 function speakWord(): void {
-  const spelled = spelledWord(state.word, lang);
+  const spelled = spelledWord(currentWord(state).word, lang);
   // No beep here: it masked the first letter name. Word, then each letter
   // name as its own utterance, then the word again.
-  $('msg').textContent = `🔊 ${state.word} — ${spelled.join(', ')}`;
+  $('msg').textContent = `🔊 ${currentWord(state).word} — ${spelled.join(', ')}`;
   void ensureVoices().then(voices => {
     const base = (dict?.speech || 'es-ES').split('-')[0]?.toLowerCase();
     const matching = voices.some(v => v.lang?.toLowerCase().startsWith(base as string));
     if (matching) {
-      speakQueue([`${state.word.toLowerCase()}.`, ...spelled.map(n => `${n}.`), `${state.word.toLowerCase()}.`],
+      speakQueue([`${currentWord(state).word.toLowerCase()}.`, ...spelled.map(n => `${n}.`), `${currentWord(state).word.toLowerCase()}.`],
         { rate: 0.7, pauseMs: 320 });
     } else if (hasRecorded()) {
       diag(dlabel('noVoice'));
-      void playLetterClips([...state.word]);
+      void playLetterClips([...currentWord(state).word]);
     } else {
-      speakQueue([`${state.word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
+      speakQueue([`${currentWord(state).word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
     }
   });
   // Karaoke: light each slot in turn, works even if TTS is silent.
@@ -292,8 +292,7 @@ function loadLang(): void {
 
 function start(): void {
   const words = dict?.words?.length ? dict.words : undefined;
-  const [word, pic] = levelFor(n, words);
-  state = createLevel(word, n + 1, pic);
+  state = createPackLevel(packFor(n, words), n + 1);
   hintStep = 0; hintPiece = null;
   render(dict?.ui?.how || 'Cada color es UNA letra. Tocá la cabeza grande con flecha: sale si el camino está libre.');
 }
@@ -314,12 +313,14 @@ function render(msg = ''): void {
   $('avatar').textContent = $<HTMLSelectElement>('animal').value;
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
   $('stars').textContent = `⭐ ${stars}`;
-  $('picture').textContent = state.picture;
-  $('slots').innerHTML = [...state.word].map((c,i)=>`<span class="slot${i<state.next?' filled':i===state.next?' current':''}">${i<state.next?c:'?'}</span>`).join('');
-  $('boardPic').textContent = state.picture;
-  (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.word.length));
+  $('picture').textContent = currentWord(state).picture;
+  $('slots').innerHTML = state.words.map(w =>
+    `<span class="word-group${state.next >= w.start + w.word.length ? ' done-word' : state.next >= w.start ? ' active-word' : ''}"><span class="word-pic">${w.picture}</span>${[...w.word].map((c,i)=>{const g=w.start+i;return `<span class="slot${g<state.next?' filled':g===state.next?' current':''}">${g<state.next?c:'?'}</span>`;}).join('')}</span>`
+  ).join('');
+  $('boardPic').textContent = currentWord(state).picture;
+  (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.total));
   $('msg').textContent = msg;
-  $('progressBar').style.width = `${state.next / state.word.length * 100}%`;
+  $('progressBar').style.width = `${state.next / state.total * 100}%`;
   const board = $('board');
   board.innerHTML = '';
   board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
@@ -332,7 +333,7 @@ function render(msg = ''): void {
       if (piece) {
         const t = tileFor(piece, x, y) as { isHead: boolean; sides: string };
         cell.dataset.piece = piece.id;
-        const [c1,c2]=COLORS[piece.order % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
+        const [c1,c2]=COLORS[(piece.order + piece.wordIndex * 3) % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
         cell.classList.toggle('head', t.isHead);
         cell.classList.toggle('hint', hintPiece === piece.id);
         cell.classList.toggle('next-piece', piece.order === state.next);
@@ -383,9 +384,9 @@ function onTap(piece: Piece): void {
       stars += s;
       localStorage.setItem('el-stars', String(stars));
       $('ovPic').textContent = state.picture;
-      $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.word} ${'⭐'.repeat(s)}`;
+      $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
       $('overlay').hidden = false; confetti(); winSound();
-      if (hasRecorded()) void playLetterClips([...state.word]); else speak(state.word.toLowerCase());
+      if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
     }
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()}${lang === 'en' ? ' Which one is next?' : ' ¿Cuál sigue?'}`);
     if (!state.done) $('picture').classList.add('bounce');
