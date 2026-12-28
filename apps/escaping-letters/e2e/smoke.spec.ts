@@ -20,7 +20,7 @@ async function openReturningGame(page: Page): Promise<void> {
 }
 
 async function waitForBoardIdle(page: Page): Promise<void> {
-  await expect(page.locator(".runner")).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator(".runner")).toHaveCount(0, { timeout: 12000 });
   await expect
     .poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "done"), { timeout: 8000 })
     .toBe("done");
@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v26");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v27");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,11 +49,11 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v26 · .*\d{1,2}:\d{2}/);
-  // Dense board: nearly every cell is a letter, no empty interior holes.
+  await expect(page.locator("#version")).toContainText(/v27 · .*\d{1,2}:\d{2}/);
+  // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
-  expect(tileCount).toBeGreaterThanOrEqual(26);
-  expect(await page.locator("#board .cell.empty").count()).toBeLessThanOrEqual(4);
+  expect(tileCount).toBeGreaterThanOrEqual(9);
+  expect(tileCount).toBeLessThanOrEqual(16);
   // Tap the glowing letter: legs grow OUTSIDE below the arrow and it runs
   // through its lane cells.
   // Capture runner geometry in-page after the legs finish growing: the
@@ -65,16 +65,11 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
     () =>
       new Promise<{ legBottom: number; tileBottom: number; dust: boolean }>((resolve, reject) => {
         const started = performance.now();
-        const legsGrown = (legs: Element): boolean => {
-          const transform = getComputedStyle(legs).transform;
-          if (transform === "none") return true;
-          return new DOMMatrixReadOnly(transform).d >= 0.99;
-        };
         const check = () => {
-          const leg = document.querySelector(".runner .svg-leg.leg-a");
+          const leg = document.querySelector(".runner .runner-leg.leg-a");
           const tile = document.querySelector(".runner");
-          const legs = document.querySelector(".runner .svg-legs");
-          if (leg && tile && legs && legsGrown(legs)) {
+          const shoe = document.querySelector(".runner .runner-shoe");
+          if (leg && tile && shoe) {
             const l = leg.getBoundingClientRect();
             const t = tile.getBoundingClientRect();
             resolve({

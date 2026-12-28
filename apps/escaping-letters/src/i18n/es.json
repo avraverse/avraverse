@@ -34,32 +34,96 @@
   },
   "words": [
     {
-      "word": "zapato",
-      "emoji": "👞"
+      "word": "sol",
+      "emoji": "☀️"
     },
     {
-      "word": "libro",
-      "emoji": "📚"
+      "word": "luna",
+      "emoji": "🌙"
     },
     {
-      "word": "jirafa",
-      "emoji": "🦒"
+      "word": "gato",
+      "emoji": "🐱"
     },
     {
-      "word": "gaviota",
-      "emoji": "🐦"
+      "word": "perro",
+      "emoji": "🐶"
     },
     {
-      "word": "zorro",
-      "emoji": "🦊"
+      "word": "casa",
+      "emoji": "🏠"
     },
     {
-      "word": "globo",
-      "emoji": "🎈"
+      "word": "pan",
+      "emoji": "🍞"
+    },
+    {
+      "word": "oso",
+      "emoji": "🐻"
+    },
+    {
+      "word": "pez",
+      "emoji": "🐟"
+    },
+    {
+      "word": "tren",
+      "emoji": "🚂"
     },
     {
       "word": "flor",
       "emoji": "🌸"
+    },
+    {
+      "word": "mesa",
+      "emoji": "🪑"
+    },
+    {
+      "word": "pato",
+      "emoji": "🦆"
+    },
+    {
+      "word": "rana",
+      "emoji": "🐸"
+    },
+    {
+      "word": "leon",
+      "emoji": "🦁"
+    },
+    {
+      "word": "mano",
+      "emoji": "✋"
+    },
+    {
+      "word": "nube",
+      "emoji": "☁️"
+    },
+    {
+      "word": "fresa",
+      "emoji": "🍓"
+    },
+    {
+      "word": "queso",
+      "emoji": "🧀"
+    },
+    {
+      "word": "huevo",
+      "emoji": "🥚"
+    },
+    {
+      "word": "barco",
+      "emoji": "⛵"
+    },
+    {
+      "word": "coche",
+      "emoji": "🚗"
+    },
+    {
+      "word": "playa",
+      "emoji": "🏖️"
+    },
+    {
+      "word": "libro",
+      "emoji": "📚"
     },
     {
       "word": "taza",
@@ -70,8 +134,204 @@
       "emoji": "👢"
     },
     {
-      "word": "gato",
-      "emoji": "🐱"
+      "word": "zorro",
+      "emoji": "🦊"
+    },
+    {
+      "word": "globo",
+      "emoji": "🎈"
+    },
+    {
+      "word": "zapato",
+      "emoji": "👞"
+    },
+    {
+      "word": "jirafa",
+      "emoji": "🦒"
+    },
+    {
+      "word": "gaviota",
+      "emoji": "svg:seagull"
+    },
+    {
+      "word": "silla",
+      "emoji": "🪑"
+    },
+    {
+      "word": "tigre",
+      "emoji": "🐯"
+    },
+    {
+      "word": "mono",
+      "emoji": "🐵"
+    },
+    {
+      "word": "pera",
+      "emoji": "🍐"
+    },
+    {
+      "word": "uva",
+      "emoji": "🍇"
+    },
+    {
+      "word": "limon",
+      "emoji": "🍋"
+    },
+    {
+      "word": "agua",
+      "emoji": "💧"
+    },
+    {
+      "word": "fuego",
+      "emoji": "🔥"
+    },
+    {
+      "word": "avion",
+      "emoji": "✈️"
+    },
+    {
+      "word": "reloj",
+      "emoji": "⏰"
+    },
+    {
+      "word": "pelota",
+      "emoji": "⚽"
+    },
+    {
+      "word": "lapiz",
+      "emoji": "✏️"
+    },
+    {
+      "word": "papel",
+      "emoji": "📄"
+    },
+    {
+      "word": "estrella",
+      "emoji": "⭐"
+    },
+    {
+      "word": "tortuga",
+      "emoji": "🐢"
+    },
+    {
+      "word": "caballo",
+      "emoji": "🐴"
+    },
+    {
+      "word": "oveja",
+      "emoji": "🐑"
+    },
+    {
+      "word": "raton",
+      "emoji": "🐭"
+    },
+    {
+      "word": "manzana",
+      "emoji": "🍎"
+    },
+    {
+      "word": "helado",
+      "emoji": "🍦"
+    },
+    {
+      "word": "pizza",
+      "emoji": "🍕"
+    },
+    {
+      "word": "vaca",
+      "emoji": "🐮"
+    },
+    {
+      "word": "conejo",
+      "emoji": "🐰"
+    },
+    {
+      "word": "naranja",
+      "emoji": "🍊"
+    },
+    {
+      "word": "galleta",
+      "emoji": "🍪"
+    },
+    {
+      "word": "platano",
+      "emoji": "🍌"
+    },
+    {
+      "word": "mariposa",
+      "emoji": "🦋"
+    },
+    {
+      "word": "leche",
+      "emoji": "🥛"
+    },
+    {
+      "word": "arbol",
+      "emoji": "🌳"
+    },
+    {
+      "word": "miel",
+      "emoji": "🍯"
+    },
+    {
+      "word": "camisa",
+      "emoji": "👕"
+    },
+    {
+      "word": "ventana",
+      "emoji": "🪟"
+    },
+    {
+      "word": "escuela",
+      "emoji": "🏫"
+    },
+    {
+      "word": "montana",
+      "emoji": "⛰️"
+    },
+    {
+      "word": "castillo",
+      "emoji": "🏰"
+    },
+    {
+      "word": "princesa",
+      "emoji": "👸"
+    },
+    {
+      "word": "pirata",
+      "emoji": "🏴‍☠️"
+    },
+    {
+      "word": "tesoro",
+      "emoji": "💎"
+    },
+    {
+      "word": "cohete",
+      "emoji": "🚀"
+    },
+    {
+      "word": "planeta",
+      "emoji": "🪐"
+    },
+    {
+      "word": "cometa",
+      "emoji": "☄️"
+    },
+    {
+      "word": "puente",
+      "emoji": "🌉"
+    },
+    {
+      "word": "camino",
+      "emoji": "🛤️"
+    },
+    {
+      "word": "jardin",
+      "emoji": "🌷"
+    },
+    {
+      "word": "semilla",
+      "emoji": "🌱"
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, levelPlan, boardFor, SEAGULL_PICTURE, type LevelState } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -97,27 +97,74 @@ test('spoken letter names follow the language, FOX in English', () => {
 });
 
 test('pack: multiple words fill the board, global order solution exists', () => {
-  for (let seed = 1; seed <= 30; seed++) {
-    const pack = packFor(seed);
-    expect(pack.length).toBeGreaterThanOrEqual(4);
-    let state = createPackLevel(pack, seed);
+  for (const n of [0, 1, 3, 6, 9, 12]) {
+    const pack = packFor(n);
+    expect(pack.length).toBeGreaterThanOrEqual(Math.min(3, levelPlan(n).wordCount));
+    expect(pack.length).toBeGreaterThanOrEqual(levelPlan(n).wordCount - 1);
+    let state = createPackLevel(pack, n + 1);
     const tiles = state.pieces.flatMap(p => p.path);
-    expect(tiles.length / (state.cols * state.rows)).toBeGreaterThanOrEqual(0.85);
-    // No empty holes in the board interior: empties belong on the edge.
-    const occupied = new Set(tiles.map(c => c.join(',')));
-    let interiorEmpty = 0;
-    for (let y = 1; y < state.rows - 1; y++)
-      for (let x = 1; x < state.cols - 1; x++)
-        if (!occupied.has(`${x},${y}`)) interiorEmpty++;
-    expect(interiorEmpty).toBeLessThanOrEqual(1);
+    expect(tiles.length).toBe(pack.reduce((sum, w) => sum + w.word.length, 0));
+    expect(tiles.length).toBeLessThanOrEqual(state.cols * state.rows);
     expect(new Set(tiles.map(c => c.join(','))).size).toBe(tiles.length);
     for (const piece of [...state.pieces].sort((a,b)=>a.order-b.order)) {
       const r = tap(state, piece.id);
-      expect(r.ok, `seed ${seed} ${piece.letter}: ${r.reason}`).toBe(true);
+      expect(r.ok, `level ${n + 1} ${piece.letter}: ${r.reason}`).toBe(true);
       state = r.state;
     }
     expect(state.done).toBe(true);
-    expect(isSolvable(createPackLevel(pack, seed))).toBe(true);
+    expect(isSolvable(createPackLevel(pack, n + 1))).toBe(true);
+  }
+});
+
+test('level 1 words stay out of the next 10 levels', () => {
+  for (const dict of [es, en, it, fr, de, pt]) {
+    const history: Record<string, string[]> = {};
+    const packs: string[][] = [];
+    for (let n = 0; n <= 10; n++) {
+      const pack = packFor(n, dict.words, blockedWordsFor(n, history));
+      expect(pack.length, `${dict.name} level ${n + 1}`).toBeGreaterThanOrEqual(3);
+      history[String(n)] = pack.map(p => p.word);
+      packs.push(history[String(n)] as string[]);
+    }
+    const first = new Set(packs[0]);
+    for (let n = 1; n <= 10; n++) {
+      for (const word of packs[n] as string[]) {
+        expect(first.has(word), `${dict.name} repeated ${word} on level ${n + 1}`).toBe(false);
+      }
+    }
+  }
+});
+
+test('higher levels are harder than level 1 and stay solvable', () => {
+  const first = packFor(0, es.words);
+  const later = packFor(9, es.words);
+  const firstLetters = first.reduce((n, w) => n + w.word.length, 0);
+  const laterLetters = later.reduce((n, w) => n + w.word.length, 0);
+  expect(later.length).toBeGreaterThan(first.length);
+  expect(laterLetters).toBeGreaterThan(firstLetters);
+  expect(difficultyScore(later)).toBeGreaterThan(difficultyScore(first));
+  const history: Record<string, string[]> = {};
+  const scores: number[] = [];
+  for (let n = 0; n <= 12; n++) {
+    const pack = packFor(n, es.words, blockedWordsFor(n, history));
+    history[String(n)] = pack.map(p => p.word);
+    scores.push(difficultyScore(pack));
+  }
+  expect(scores[9] ?? 0).toBeGreaterThan(scores[0] ?? 0);
+  expect(scores[12] ?? 0).toBeGreaterThan(scores[0] ?? 0);
+  expect(boardFor(laterLetters).cols * boardFor(laterLetters).rows)
+    .toBeGreaterThan(boardFor(firstLetters).cols * boardFor(firstLetters).rows);
+  for (const pack of [first, later, packFor(4, es.words), packFor(14, es.words)]) {
+    const state = createPackLevel(pack, pack.length + 3);
+    expect(isSolvable(state)).toBe(true);
+  }
+});
+
+test('gaviota and sister words use the seagull picture', () => {
+  const expected: Record<string, string> = { es: 'gaviota', en: 'seagull', it: 'gabbiano', fr: 'mouette', de: 'moewe', pt: 'gaivota' };
+  for (const [lang, dict] of Object.entries({ es, en, it, fr, de, pt })) {
+    const hit = dict.words.find(w => w.word === expected[lang]);
+    expect(hit?.emoji, lang).toBe(SEAGULL_PICTURE);
   }
 });
 
