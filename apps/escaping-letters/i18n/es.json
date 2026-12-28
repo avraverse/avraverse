@@ -3,7 +3,7 @@
   "speech": "es-ES",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Tocá las letras en el orden de la palabra. Cada letra es un camino que se dobla y sale hacia donde apunta su cabeza, si el camino está libre.",
+    "how": "Cada color es UNA letra: la cabeza grande con flecha y número. El cuerpo son puntos. Tocá las letras en orden y salen si el camino está libre.",
     "level": "Nivel",
     "next": "Siguiente",
     "retry": "Reintentar",
@@ -12,7 +12,7 @@
     "win": "¡Muy bien! Escribiste",
     "lang": "Idioma",
     "privacy": "Este juego no recoge datos personales. El progreso se guarda solo en este dispositivo.",
-    "speak": "Escuchar",
+    "speak": "Escuchar palabra",
     "hint": "Pista"
   },
   "words": [
