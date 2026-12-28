@@ -20,7 +20,7 @@ async function openReturningGame(page: Page): Promise<void> {
 }
 
 async function waitForBoardIdle(page: Page): Promise<void> {
-  await expect(page.locator(".runner")).toHaveCount(0, { timeout: 12000 });
+  await expect(page.locator(".escape-flyer")).toHaveCount(0, { timeout: 12000 });
   await expect
     .poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "done"), { timeout: 8000 })
     .toBe("done");
@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v28");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v29");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,38 +49,48 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v28 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v29 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
   expect(tileCount).toBeLessThanOrEqual(16);
-  // Tap the glowing letter: legs grow OUTSIDE below the arrow and it runs
-  // through its lane cells.
-  // Capture runner geometry in-page after the legs finish growing: the
-  // runner is removed after the cartoon run, so sequential locator
-  // assertions race its removal on slow CI runners (CI #278/#281).
-  // Measuring on the first frame is too early: legsPop starts at
-  // scaleY(0), so the collapsed legs still sit above the tile bottom.
+  // Sprint & Leap: overlay clone stays full size, legs follow the arrow,
+  // and the letter lands in the question-mark slot.
   const geometryPromise = page.evaluate(
     () =>
-      new Promise<{ legBottom: number; tileBottom: number; dust: boolean }>((resolve, reject) => {
+      new Promise<{
+        dir: string;
+        side: string;
+        scaleOk: boolean;
+        legsOriented: boolean;
+        dust: boolean;
+      }>((resolve, reject) => {
         const started = performance.now();
         const check = () => {
-          const leg = document.querySelector(".runner .runner-leg.leg-a");
-          const tile = document.querySelector(".runner");
-          const shoe = document.querySelector(".runner .runner-shoe");
-          if (leg && tile && shoe) {
-            const l = leg.getBoundingClientRect();
-            const t = tile.getBoundingClientRect();
+          const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
+          const svg = flyer?.querySelector(".escape-svg");
+          const legs = flyer?.querySelector(".escape-legs");
+          const shoe = flyer?.querySelector(".escape-shoe");
+          if (flyer && svg && legs && shoe && flyer.dataset.phase === "sprint") {
+            const tile = svg.getBoundingClientRect();
+            const boardTile = Number(flyer.dataset.startWidth || tile.width);
+            const side = legs.getAttribute("data-side") ?? "";
+            const dir = flyer.dataset.dir ?? "";
+            const legBox = legs.getBoundingClientRect();
+            const legsOriented = dir === "down"
+              ? legBox.top < tile.top + 12 && legBox.bottom <= tile.bottom
+              : legBox.bottom > tile.bottom - 12 && legBox.top >= tile.top;
             resolve({
-              legBottom: l.bottom,
-              tileBottom: t.bottom,
-              dust: Boolean(document.querySelector(".runner .dust-a")),
+              dir,
+              side,
+              scaleOk: tile.width >= boardTile * 0.92,
+              legsOriented,
+              dust: Boolean(document.querySelector(".escape-dust")),
             });
             return;
           }
           if (performance.now() - started > 2500) {
-            reject(new Error("runner legs did not grow below the tile"));
+            reject(new Error("escape flyer did not sprint with directional legs"));
             return;
           }
           requestAnimationFrame(check);
@@ -90,9 +100,13 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   );
   await page.locator("#board .next-piece").first().click();
   const geometry = await geometryPromise;
-  expect(geometry.dust).toBe(true);
-  expect(geometry.legBottom).toBeGreaterThan(geometry.tileBottom);
+  expect(geometry.scaleOk).toBe(true);
+  expect(geometry.legsOriented).toBe(true);
+  expect(geometry.side).toBe(geometry.dir === "down" ? "top" : "bottom");
+  await expect.poll(async () => page.locator(".escape-dust").count()).toBeGreaterThan(0);
   await waitForBoardIdle(page);
+  const landed = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(landed.some((slot) => slot && slot !== "?")).toBe(true);
   // Parents PIN: in-app modal, English, no account/cloud explanation.
   await page.locator("#parent").click();
   await expect(page.locator("#pinModal")).toBeVisible();
@@ -507,4 +521,144 @@ test("recorded Listen clips highlight each slot only while that letter clip play
     expect(starts[0]).toEqual(Array.from({ length: letters }, () => false));
     expect(starts[letters + 1]).toEqual(Array.from({ length: letters }, () => false));
   }
+});
+
+async function findVerticalNext(page: Page): Promise<string> {
+  for (let step = 0; step < 20; step++) {
+    const vertical = page.locator('#board .next-piece[data-dir="up"], #board .next-piece[data-dir="down"]');
+    if (await vertical.count()) {
+      return (await vertical.first().getAttribute("data-dir")) ?? "";
+    }
+    if (await page.locator("#overlay").isVisible()) break;
+    await page.locator("#board .next-piece").first().click();
+    await waitForBoardIdle(page);
+  }
+  throw new Error("no vertical next piece appeared");
+}
+
+test("a vertical tile sprints full size with directional legs, leaps, and lands in the slot", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReturningGame(page);
+  const dir = await findVerticalNext(page);
+  const snapshot = page.evaluate(
+    () =>
+      new Promise<{
+        dir: string;
+        sprintWidth: number;
+        startWidth: number;
+        side: string;
+        dust: boolean;
+        leapY: number;
+        slotY: number;
+        boardY: number;
+      }>((resolve, reject) => {
+        const started = performance.now();
+        let sprintWidth = 0;
+        let startWidth = 0;
+        let dir = "";
+        let side = "";
+        let dust = false;
+        const check = () => {
+          const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
+          const slot = document.querySelector(".word-group.active-word .slot.current, .word-group.active-word .slot") as HTMLElement | null;
+          const board = document.querySelector("#board");
+          if (flyer?.dataset.phase === "sprint") {
+            const svg = flyer.querySelector(".escape-svg")?.getBoundingClientRect();
+            sprintWidth = svg?.width ?? 0;
+            startWidth = Number(flyer.dataset.startWidth || sprintWidth);
+            dir = flyer.dataset.dir ?? "";
+            side = flyer.querySelector(".escape-legs")?.getAttribute("data-side") ?? "";
+            dust = dust || Boolean(document.querySelector(".escape-dust"));
+          }
+          if (flyer?.dataset.phase === "leap" && slot && board && sprintWidth) {
+            resolve({
+              dir,
+              sprintWidth,
+              startWidth,
+              side,
+              dust: dust || Boolean(document.querySelector(".escape-dust")),
+              leapY: flyer.getBoundingClientRect().top,
+              slotY: slot.getBoundingClientRect().top,
+              boardY: board.getBoundingClientRect().top,
+            });
+            return;
+          }
+          if (performance.now() - started > 4000) {
+            reject(new Error("vertical Sprint and Leap phases were not observed"));
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      }),
+  );
+  const seenPromise = snapshot;
+  await page.locator(`#board .next-piece[data-dir="${dir}"]`).first().click();
+  const seen = await seenPromise;
+  expect(seen.dir).toBe(dir);
+  expect(seen.sprintWidth).toBeGreaterThan(seen.startWidth * 0.92);
+  expect(seen.side).toBe(dir === "down" ? "top" : "bottom");
+  expect(seen.dust).toBe(true);
+  expect(Number.isFinite(seen.leapY)).toBe(true);
+  expect(seen.leapY).not.toBe(seen.boardY);
+  await waitForBoardIdle(page);
+  const slots = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(slots.some((slot) => slot && slot !== "?")).toBe(true);
+  await expect(page.locator(".escape-flyer")).toHaveCount(0);
+});
+
+test("rapid consecutive taps keep independent overlays and fill both slots", async ({ page }) => {
+  test.setTimeout(45_000);
+  await openReturningGame(page);
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(letters).toBeGreaterThan(1);
+  await page.locator("#board .next-piece").first().click();
+  await expect(page.locator(".escape-flyer")).toHaveCount(1);
+  await page.locator("#board .next-piece").first().click();
+  await expect(page.locator(".escape-flyer").count()).resolves.toBeGreaterThan(0);
+  await waitForBoardIdle(page);
+  const filled = (await page.locator(".word-group.active-word .slot").allTextContents()).filter((slot) => slot && slot !== "?");
+  expect(filled.length).toBeGreaterThanOrEqual(2);
+});
+
+test("restart clears in-flight escape overlays", async ({ page }) => {
+  await openReturningGame(page);
+  await page.locator("#board .next-piece").first().click();
+  await expect(page.locator(".escape-flyer")).toHaveCount(1);
+  await page.locator("#restart").click();
+  await page.locator("#restartYes").click();
+  await expect(page.locator(".escape-flyer")).toHaveCount(0);
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  const slots = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(slots.every((slot) => slot === "?")).toBe(true);
+});
+
+test("reduced motion glides the tile into the slot without a sprint", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openReturningGame(page);
+  const phasePromise = page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const started = performance.now();
+        const check = () => {
+          const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
+          if (flyer?.dataset.phase) {
+            resolve(flyer.dataset.phase);
+            return;
+          }
+          if (performance.now() - started > 2000) {
+            reject(new Error("reduced-motion flyer did not appear"));
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      }),
+  );
+  await page.locator("#board .next-piece").first().click();
+  expect(await phasePromise).toBe("glide");
+  await waitForBoardIdle(page);
+  const slots = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(slots.some((slot) => slot && slot !== "?")).toBe(true);
 });

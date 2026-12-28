@@ -11,9 +11,15 @@ import {
   type AvraverseProfile,
   type ProfileDraft,
 } from '@avraverse/platform/profile';
-import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
+import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
 import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, type KaraokeCue } from './karaoke';
+import {
+  cancelAllEscapeAnimations,
+  playEscapeFlight,
+  playLandingCelebration,
+  prefersReducedMotion,
+} from './escape-animation';
 import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome } from './profile-ui';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
@@ -26,7 +32,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v28';
+const APP_VERSION = 'v29';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -46,8 +52,11 @@ let state: LevelState;
 let wordHintCount = 0;
 let revealedWord = false;
 let hintPiece: string | null = null;
-let busy = false;
 let streak = 0;
+const pendingSlots = new Map<number, string>();
+let lockedWordStart: number | null = null;
+let landChain: Promise<void> = Promise.resolve();
+let escapeGeneration = 0;
 const PRAISE: Record<string, string[]> = {
   es: ['¡Bien! 🎉','¡Eso es! ⭐','¡Genial! 🚀','¡Sigue así! 🌈','¡Bravo! 👏'],
   en: ['Well done! 🎉','That is it! ⭐','Great! 🚀','Keep going! 🌈','Bravo! 👏'],
@@ -557,8 +566,28 @@ function restoreLevelProgress(): boolean {
   }
 }
 
+function displayedWord(): ReturnType<typeof currentWord> {
+  if (lockedWordStart !== null) {
+    return state.words.find(word => word.start === lockedWordStart) ?? currentWord(state);
+  }
+  return currentWord(state);
+}
+
+function slotIsFilled(globalIndex: number): boolean {
+  return globalIndex < state.next && !pendingSlots.has(globalIndex);
+}
+
+function resetEscapeFlights(): void {
+  escapeGeneration++;
+  cancelAllEscapeAnimations();
+  pendingSlots.clear();
+  lockedWordStart = null;
+  landChain = Promise.resolve();
+}
+
 function start(fresh = false): void {
   cancelListen();
+  resetEscapeFlights();
   if (fresh) clearLevelProgress();
   if (!restoreLevelProgress()) {
     state = createPackLevel(packForCurrentLevel(), n + 1);
@@ -575,21 +604,25 @@ function render(msg = ''): void {
   if (profile) renderProfilePill(profile, dict?.ui?.settings || 'Profile and settings');
   $('level').textContent = `${dict?.ui?.level || 'Nivel'} ${n + 1}`;
   $('stars').textContent = `⭐ ${stars}`;
-  const active = currentWord(state);
+  const active = displayedWord();
   setPicture($('picture'), active.picture);
   const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
-  const doneCount = state.words.filter(w => state.next >= w.start + w.word.length).length;
-  const shown = state.done ? state.words.length : currentIndex + 1;
+  const doneCount = state.words.filter(w => {
+    const end = w.start + w.word.length;
+    return state.next >= end && ![...pendingSlots.keys()].some(g => g >= w.start && g < end);
+  }).length;
+  const shown = state.done && pendingSlots.size === 0 ? state.words.length : currentIndex + 1;
   $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
     `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
   $('slots').innerHTML = `<span class="word-group active-word">${[...active.word].map((c, i) => {
     const g = active.start + i;
-    const filled = g < state.next;
-    const preview = revealedWord && !filled;
-    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : g === state.next ? ' current' : ''}">${filled || preview ? c : '?'}</span>`;
+    const filled = slotIsFilled(g);
+    const preview = revealedWord && !filled && lockedWordStart === null;
+    const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
+    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? c : '?'}</span>`;
   }).join('')}</span>`;
-  setPicture($('boardPic'), currentWord(state).picture);
+  setPicture($('boardPic'), active.picture);
   (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.total));
   $('msg').textContent = msg;
   $('progressBar').style.width = `${state.next / state.total * 100}%`;
@@ -613,7 +646,7 @@ function render(msg = ''): void {
         cell.classList.toggle('next-piece', nextIds.has(piece.id));
         cell.setAttribute('aria-label', `${piece.letter}, ${piece.dir}`);
         cell.dataset.dir = piece.dir;
-        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
+        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -622,31 +655,35 @@ function render(msg = ''): void {
   preloadLetterClips([...currentWord(state).word]);
 }
 
-// One inline SVG = arrow tile + letter + cartoon legs/shoes (v23).
-// viewBox is taller than the tile (100x158): the arrow lives in the top
-// 100x100 square, legs hang below it inside the same image.
-const ARROW_POINTS: Record<Dir, string> = {
-  right: '0,14 52,14 52,0 100,50 52,100 52,86 0,86',
-  left: '100,14 48,14 48,0 0,50 48,100 48,86 100,86',
-  up: '14,100 14,48 0,48 50,0 100,48 86,48 86,100',
-  down: '14,0 14,52 0,52 50,100 100,52 86,52 86,0',
-};
-function runnerSvg(letter: string, dir: Dir): string {
-  const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
-  const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
-  // v27: HTML legs sit outside the SVG so mobile browsers cannot hide them
-  // behind transform-origin variables or a scaleY(0) pop-in.
-  return `<svg class="runner-svg" viewBox="0 0 100 100" aria-hidden="true">`
-    + `<defs><linearGradient id="runnerGrad" x1="0" y1="0" x2="1" y2="1">`
-    + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
-    + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#runnerGrad)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
-    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`
-    + `<div class="runner-legs" aria-hidden="true"><span class="runner-leg leg-a"><span class="runner-shoe"></span></span><span class="runner-leg leg-b"><span class="runner-shoe"></span></span></div>`;
+function slotElement(globalIndex: number): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.word-group.active-word .slot[data-slot="${globalIndex}"]`);
+}
+
+function revealLandedSlot(globalIndex: number, letter: string): void {
+  pendingSlots.delete(globalIndex);
+  const slot = slotElement(globalIndex);
+  if (!slot) return;
+  slot.textContent = letter;
+  slot.classList.remove('current', 'revealed');
+  slot.classList.add('filled');
+  playLandingCelebration(slot);
+}
+
+function wordStillPending(wordStart: number, wordLength: number): boolean {
+  return [...pendingSlots.keys()].some(index => index >= wordStart && index < wordStart + wordLength);
 }
 
 function onTap(piece: Piece): void {
-  if (busy) return;
+  if (lockedWordStart !== null) return;
   const letterAudio = speakLetter(piece.letter);
+  const tileEl = document.querySelector<HTMLElement>(`[data-piece="${piece.id}"]`);
+  const slotIndex = state.next;
+  const targetSlot = document.querySelector<HTMLElement>('.word-group.active-word .slot.current')
+    ?? document.querySelectorAll<HTMLElement>('.word-group.active-word .slot')[slotIndex - displayedWord().start]
+    ?? null;
+  const tileRect = tileEl?.getBoundingClientRect();
+  const slotRect = targetSlot?.getBoundingClientRect();
+  const boardRect = $('board').getBoundingClientRect();
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
@@ -659,103 +696,70 @@ function onTap(piece: Piece): void {
       .forEach(el => { el.classList.add('shake'); });
     return;
   }
-  // Slide the whole letter-path out along its escape direction, then remove.
-  busy = true; streak++;
+  streak++;
   if (navigator.vibrate) navigator.vibrate(25);
-  const [dx, dy] = DIRS[piece.dir];
-  // Run THROUGH its own lane, cell by cell, then off the board edge.
-  // (v18 flew 760% in one glide and the legs were inside the arrow.)
-  const [hx, hy] = piece.head;
-  const steps = dx > 0 ? state.cols - hx : dx < 0 ? hx + 1 : dy > 0 ? state.rows - hy : hy + 1;
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const windupMs = 120;
-  const travelMs = Math.min(1100, Math.max(750, 520 + steps * 160));
-  const runMs = reduceMotion ? 480 : windupMs + travelMs;
-  document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
-    const board = $('board');
-    const cells = [...board.children] as HTMLElement[];
-    for (let i = 1; i < steps; i++) {
-      const laneCell = cells[(hy + dy * i) * state.cols + (hx + dx * i)];
-      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), windupMs + i * (travelMs / Math.max(steps, 1)));
-    }
-    el.classList.add('escaping');
-    const wrap = el.closest('.board-wrap') as HTMLElement;
-    const runner = document.createElement('div');
-    runner.className = 'runner';
-    runner.dataset.dir = piece.dir;
-    runner.setAttribute('aria-hidden', 'true');
-    const [rc1, rc2] = COLORS[piece.wordIndex % COLORS.length] as [string, string];
-    runner.style.setProperty('--c1', rc1); runner.style.setProperty('--c2', rc2);
-    runner.innerHTML = runnerSvg(piece.letter, piece.dir)
-      + ['speed-lines','dust dust-a','dust dust-b','dust dust-c','dust dust-d','dust dust-e'].map(c=>`<span class="${c}" aria-hidden="true"></span>`).join('');
-    const er = el.getBoundingClientRect(); const wr = wrap.getBoundingClientRect();
-    runner.style.left = `${er.left - wr.left}px`; runner.style.top = `${er.top - wr.top}px`;
-    runner.style.width = `${er.width}px`; runner.style.height = `${er.height}px`;
-    wrap.append(runner);
-    const cellW = el.offsetWidth + 5;
-    const cellH = el.offsetHeight + 5;
-    const lean = dx !== 0 ? dx * 10 : dy * 6;
-    const exit = steps + 1.15;
-    const frames: Keyframe[] = [
-      { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
-    ];
-    for (let i = 1; i <= steps; i++) {
-      frames.push({
-        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 12}px) rotate(${lean}deg) scale(1)`,
-        opacity: 1, offset: (i - 0.5) / exit,
-      });
-      frames.push({
-        transform: `translate(${dx * cellW * i}px, ${dy * cellH * i - 2}px) rotate(${lean * 0.45}deg) scale(1)`,
-        opacity: 1, offset: i / exit,
-      });
-    }
-    frames.push({
-      transform: `translate(${dx * cellW * (exit - 0.2)}px, ${dy * cellH * (exit - 0.2)}px) rotate(${lean * 0.3}deg) scale(1)`,
-      opacity: 1, offset: 0.92,
-    });
-    frames.push({
-      transform: `translate(${dx * cellW * exit}px, ${dy * cellH * exit}px) rotate(${lean * 0.3}deg) scale(1)`,
-      opacity: 0, offset: 1,
-    });
-    runner.classList.add('winding');
-    if (reduceMotion) {
-      setTimeout(() => runner.remove(), runMs);
-    } else {
-      setTimeout(() => {
-        popSound();
-        runner.classList.remove('winding');
-        runner.classList.add('sprinting');
-        runner.animate(frames, { duration: travelMs, easing: 'linear', fill: 'forwards' });
-        setTimeout(() => runner.remove(), travelMs + 80);
-      }, windupMs);
-    }
-  });
-  const prevWordStart = currentWord(state).start;
+  tileEl?.classList.add('escaping');
+  const prevWord = currentWord(state);
   const finished = completedWord(state, r.state);
+  pendingSlots.set(slotIndex, piece.letter);
+  if (finished) lockedWordStart = prevWord.start;
   state = r.state;
   hintPiece = null;
-  if (state.done || currentWord(state).start !== prevWordStart) {
+  if (state.done || currentWord(state).start !== prevWord.start) {
     wordHintCount = 0;
     revealedWord = false;
   }
   saveLevelProgress();
-  const wordAudio = finished
-    ? letterAudio.then(dur => playCompletedWord(finished.word, dur)).then(() => { if (state.done) winSound(); })
-    : Promise.resolve();
-  const runDone = new Promise<void>(resolve => { setTimeout(resolve, runMs + 40); });
-  void Promise.all([runDone, wordAudio]).then(() => {
-    if (state.done) {
-      clearLevelProgress();
-      const s = score(state);
-      stars += s;
-      localStorage.setItem('el-stars', String(stars));
-      setPicture($('ovPic'), state.picture);
-      $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
-      $('overlay').hidden = false; confetti();
+  render('');
+  const colors = COLORS[piece.wordIndex % COLORS.length] as [string, string];
+  const reduceMotion = prefersReducedMotion();
+  const gen = escapeGeneration;
+  const flight = tileRect && slotRect
+    ? playEscapeFlight({
+      letter: piece.letter,
+      dir: piece.dir,
+      colors,
+      tileRect,
+      boardRect,
+      slotRect,
+      reducedMotion: reduceMotion,
+      onLand: () => {
+        if (gen !== escapeGeneration) return;
+        popSound();
+        revealLandedSlot(slotIndex, piece.letter);
+      },
+    })
+    : Promise.resolve().then(() => {
+      if (gen !== escapeGeneration) return;
+      revealLandedSlot(slotIndex, piece.letter);
+    });
+  landChain = landChain.then(() => flight).then(async () => {
+    if (gen !== escapeGeneration) return;
+    if (pendingSlots.has(slotIndex)) revealLandedSlot(slotIndex, piece.letter);
+    if (finished && !wordStillPending(prevWord.start, prevWord.word.length)) {
+      lockedWordStart = null;
+      await letterAudio.then(() => playCompletedWord(finished.word, 0));
+      if (gen !== escapeGeneration) return;
+      if (state.done && pendingSlots.size === 0) {
+        winSound();
+        clearLevelProgress();
+        const s = score(state);
+        stars += s;
+        localStorage.setItem('el-stars', String(stars));
+        setPicture($('ovPic'), state.picture);
+        $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
+        $('overlay').hidden = false; confetti();
+        render('');
+        return;
+      }
+      render(`🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
+      $('picture').classList.add('bounce');
+      return;
     }
-    render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
-    if (!state.done) $('picture').classList.add('bounce');
-    busy = false;
+    if (!finished) {
+      render(`🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
+      if (!state.done) $('picture').classList.add('bounce');
+    }
   });
 }
 

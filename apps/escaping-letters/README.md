@@ -17,6 +17,10 @@ es/en/it/fr/de/pt, word lists in `src/i18n/`), private stars, levels, parent
 PIN, first-time Welcome screen, compact avatar pill, Profile & Settings
 modal, sound test + diagnostic in the footer.
 
+A tapped letter plays the Sprint & Leap escape: anticipation crouch,
+full-size directional sprint off the board, then a parabolic leap into the
+matching `?` slot.
+
 No ads, no public leaderboard, no timer/hearts punishment, no child
 names/faces. Nickname, avatar and language live in the shared Avraverse
 profile (`@avraverse/platform/profile`) so Home and the other
