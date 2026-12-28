@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v21';
+const APP_VERSION = 'v23';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -198,6 +198,20 @@ async function playLetterClips(letters: string[]): Promise<void> {
     await new Promise(r => setTimeout(r, dur ? dur * 1000 + 180 : 120));
   }
 }
+async function playWordClip(word: string): Promise<void> {
+  try {
+    unlockAudio(); if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    const mod = lang === 'en' ? await import('./audio/words-en') : lang === 'it' ? await import('./audio/words-it') : lang === 'fr' ? await import('./audio/words-fr') : lang === 'de' ? await import('./audio/words-de') : lang === 'pt' ? await import('./audio/words-pt') : await import('./audio/words-es');
+    const b64 = mod?.WORD_AUDIO[word.toUpperCase()];
+    if (!b64) { speak(word.toLowerCase(), { rate: 0.72 }); return; }
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    src.connect(audioCtx.destination); src.start();
+    diag(`${dlabel('recorded')} [${lang}]: ${word}`);
+  } catch {}
+}
 const hasRecorded = (): boolean => ['es','en','it','fr','de','pt'].includes(lang);
 
 // Android Chrome bug: cancel() immediately before speak() can swallow the
@@ -291,7 +305,7 @@ function speakWord(): void {
         { rate: 0.7, pauseMs: 320 });
     } else if (hasRecorded()) {
       diag(dlabel('noVoice'));
-      void playLetterClips([...word]);
+      void playLetterClips([...word]).then(() => playWordClip(word));
     } else {
       speakQueue([`${word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
     }
@@ -371,6 +385,29 @@ function render(msg = ''): void {
   preloadLetterClips([...currentWord(state).word]);
 }
 
+// One inline SVG = arrow tile + letter + cartoon legs/shoes (v23).
+// viewBox is taller than the tile (100x158): the arrow lives in the top
+// 100x100 square, legs hang below it inside the same image.
+const ARROW_POINTS: Record<Dir, string> = {
+  right: '0,14 52,14 52,0 100,50 52,100 52,86 0,86',
+  left: '100,14 48,14 48,0 0,50 48,100 48,86 100,86',
+  up: '14,100 14,48 0,48 50,0 100,48 86,48 86,100',
+  down: '14,0 14,52 0,52 50,100 100,52 86,52 86,0',
+};
+function runnerSvg(letter: string, dir: Dir): string {
+  const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
+  const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
+  const leg = (cls: string, x: number): string =>
+    `<g class="svg-leg ${cls}"><rect x="${x}" y="90" width="13" height="44" rx="6.5" fill="#24143d" stroke="#fff" stroke-width="4"/>`
+    + `<rect x="${x - 9}" y="128" width="34" height="17" rx="8.5" fill="#ff7b00" stroke="#fff" stroke-width="4"/></g>`;
+  return `<svg class="runner-svg" viewBox="0 0 100 158" aria-hidden="true">`
+    + `<defs><linearGradient id="runnerGrad" x1="0" y1="0" x2="1" y2="1">`
+    + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
+    + `<g class="svg-legs">${leg('leg-a', 27)}${leg('leg-b', 60)}</g>`
+    + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#runnerGrad)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
+    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`;
+}
+
 function onTap(piece: Piece): void {
   if (busy) return;
   const audioStarted = speakLetter(piece.letter);
@@ -403,15 +440,21 @@ function onTap(piece: Piece): void {
       if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 90 + i * 48);
     }
     el.classList.add('escaping');
-    // v20: Android Chrome clips button children, so the legs inside the
-    // <button> never showed on Fabio's phone. Clone the tile into an
-    // overlay runner OUTSIDE the button, above the whole board.
+    // v23: the v20 overlay runner was still a cloned <button>, and Android
+    // Chrome clips button descendants that overflow the button box, so the
+    // legs below the tile never painted on Fabio's phone (v22 video: fast
+    // escape, no legs in any frame). The runner is now a plain <div> whose
+    // whole body is ONE inline SVG: arrow + letter + legs + shoes are a
+    // single image with a taller viewBox, so nothing can clip the legs.
     const wrap = el.closest('.board-wrap') as HTMLElement;
-    const runner = el.cloneNode(true) as HTMLElement;
-    runner.classList.remove('next-piece', 'hint');
-    runner.classList.add('runner');
-    runner.removeAttribute('id');
-    runner.innerHTML += '<span class="speed-lines" aria-hidden="true"></span><span class="dust dust-a" aria-hidden="true"></span><span class="dust dust-b" aria-hidden="true"></span><span class="dust dust-c" aria-hidden="true"></span>';
+    const runner = document.createElement('div');
+    runner.className = 'runner';
+    runner.dataset.dir = piece.dir;
+    runner.setAttribute('aria-hidden', 'true');
+    const [rc1, rc2] = COLORS[piece.wordIndex % COLORS.length] as [string, string];
+    runner.style.setProperty('--c1', rc1); runner.style.setProperty('--c2', rc2);
+    runner.innerHTML = runnerSvg(piece.letter, piece.dir)
+      + '<span class="speed-lines" aria-hidden="true"></span><span class="dust dust-a" aria-hidden="true"></span><span class="dust dust-b" aria-hidden="true"></span><span class="dust dust-c" aria-hidden="true"></span>';
     const er = el.getBoundingClientRect(); const wr = wrap.getBoundingClientRect();
     runner.style.left = `${er.left - wr.left}px`; runner.style.top = `${er.top - wr.top}px`;
     runner.style.width = `${er.width}px`; runner.style.height = `${er.height}px`;
@@ -453,7 +496,7 @@ function onTap(piece: Piece): void {
       $('ovPic').textContent = state.picture;
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
       $('overlay').hidden = false; confetti(); winSound();
-      if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
+      if (hasRecorded()) void playLetterClips(state.words.flatMap(w=>[...w.word])).then(async () => { for (const w of state.words) await playWordClip(w.word); }); else speak(state.words.map(w=>w.word.toLowerCase()).join('. '));
     }
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
     if (!state.done) $('picture').classList.add('bounce');
