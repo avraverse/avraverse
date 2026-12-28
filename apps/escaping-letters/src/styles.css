@@ -320,7 +320,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 @media (prefers-reduced-motion: reduce){
  .runner-svg,.runner .svg-leg,.runner .svg-shin{animation:none}}
 
-/* v25: distinct word colours + shape marks, restart away from hint,
+/* v25: distinct word colours, restart away from hint,
    two-step hint reveal, slower cartoon run with speed arcs. */
 .restart-row{display:flex;justify-content:center;margin:18px 0 8px}
 .restart-row #restart{min-width:min(100%,240px);padding:12px 22px}
@@ -336,12 +336,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
  .word-group.active-word .slot.current{color:#ffe08a;background:#3b2a12;border-color:#ffb703}
  .word-group.active-word .slot.revealed{color:#24143d;background:#fff;border-color:#c4b5fd}
 }
-.cell .word-mark{position:absolute;z-index:3;pointer-events:none;width:16px;height:16px;display:grid;place-items:center;
- font-size:12px;line-height:1;color:#fff;background:#0007;border-radius:99px;font-weight:900}
-.cell.tile[data-dir="right"] .word-mark{left:5px;top:5px}
-.cell.tile[data-dir="left"] .word-mark{right:5px;top:5px}
-.cell.tile[data-dir="up"] .word-mark{left:5px;bottom:6px}
-.cell.tile[data-dir="down"] .word-mark{left:5px;top:5px}
 .cell.tile{box-shadow:inset 0 0 0 3px #ffffffaa}
 .runner-svg{animation:runnerBob .14s ease-in-out infinite alternate}
 .runner[data-dir="right"] .runner-svg{animation-name:runnerBobRight}

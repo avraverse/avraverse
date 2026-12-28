@@ -140,6 +140,7 @@ test("phone layout shows one word, readable hints, and no overflow", async ({ pa
   await expect(page.locator(".word-group")).toHaveCount(1);
   await expect(page.locator("#wordMeter")).toContainText(/1\s*\/\s*\d+/);
   await expect(page.locator("#picture")).toBeVisible();
+  await expect(page.locator("#board .word-mark")).toHaveCount(0);
 
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,

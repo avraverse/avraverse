@@ -17,9 +17,8 @@ const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 // Maximally separated hues so young kids can tell words apart. No teal/blue
-// or red/orange pairs. A small shape mark is a second cue, never an order number.
+// or red/orange pairs.
 const COLORS = [['#e11d48','#9f1239'],['#1d4ed8','#1e3a8a'],['#047857','#064e3b'],['#d97706','#92400e'],['#6d28d9','#4c1d95'],['#c026d3','#86198f'],['#334155','#0f172a']];
-const WORD_MARKS = ['●','■','▲','◆','✚','★','⬢'];
 let n = +(localStorage.getItem('el-level') ?? 0) || 0;
 let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
 let lang = localStorage.getItem('el-lang') || 'es';
@@ -411,8 +410,7 @@ function render(msg = ''): void {
         cell.classList.toggle('next-piece', nextIds.has(piece.id));
         cell.setAttribute('aria-label', `${piece.letter}, ${piece.dir}`);
         cell.dataset.dir = piece.dir;
-        const mark = WORD_MARKS[piece.wordIndex % WORD_MARKS.length] as string;
-        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="word-mark" aria-hidden="true">${mark}</span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
+        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span><span class="legs" aria-hidden="true"><span class="leg leg-a"></span><span class="leg leg-b"></span></span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
