@@ -4,7 +4,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v22");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v23");
 
   await page.locator("#hint").click();
   await expect(page.locator("#msg")).toContainText(/Pista|Hint/);
@@ -16,7 +16,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v22 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v23 · .*\d{1,2}:\d{2}/);
   // Dense board: nearly every cell is a letter, no empty interior holes.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(26);
@@ -24,9 +24,10 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   // Tap the glowing letter: legs grow OUTSIDE below the arrow and it runs
   // through its lane cells.
   await page.locator("#board .next-piece").click();
-  await expect(page.locator(".runner .legs")).toBeVisible();
+  await expect(page.locator(".runner .svg-legs")).toBeVisible();
+  await expect(page.locator(".runner-svg")).toBeVisible();
   await expect(page.locator(".runner .dust-a")).toBeVisible();
-  const legBox = await page.locator(".runner .leg-a").boundingBox();
+  const legBox = await page.locator(".runner .svg-leg.leg-a").boundingBox();
   const tileBox = await page.locator(".runner").boundingBox();
   expect(legBox && tileBox && legBox.y + legBox.height).toBeGreaterThan(
     (tileBox?.y ?? 0) + (tileBox?.height ?? 0),

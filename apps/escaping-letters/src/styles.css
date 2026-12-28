@@ -232,3 +232,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 
 /* v22: no next-letter glow (hint still highlights on demand) */
 .cell.next-piece{animation:none;filter:none;outline:none;box-shadow:none}
+
+/* v23: runner is a plain div + ONE inline SVG (arrow+letter+legs+shoes).
+   A cloned <button> clipped the overflowing legs on Android Chrome. */
+.runner{position:absolute;z-index:60;pointer-events:none;margin:0;overflow:visible}
+.runner-svg{position:absolute;left:0;top:0;width:100%;height:158%;overflow:visible;
+ filter:drop-shadow(0 8px 10px #24143d55)}
+.runner .svg-legs{transform-box:fill-box;transform-origin:50% 0;animation:legsPop .12s ease-out forwards}
+@keyframes legsPop{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.runner .svg-leg{transform-box:fill-box;transform-origin:50% 0}
+.runner .svg-leg.leg-a{animation:runA .09s ease-in-out infinite alternate}
+.runner .svg-leg.leg-b{animation:runB .09s ease-in-out infinite alternate}
+.runner .dust{position:absolute;bottom:-34px;left:8%;width:26px;height:26px;border-radius:50%;
+ background:radial-gradient(circle,#fff 0 35%,#ffd166cc 60%,transparent 72%);z-index:65;pointer-events:none;
+ animation:dustPuff .38s ease-out forwards}
+.runner .dust-b{left:42%;animation-delay:.06s}
+.runner .dust-c{left:72%;animation-delay:.12s}
+.runner .speed-lines{position:absolute;top:18%;width:76px;height:64%;z-index:-1;pointer-events:none;opacity:.9;
+ background:repeating-linear-gradient(0deg,transparent 0 7px,#fff 7px 11px,transparent 11px 18px);
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000);mask-image:linear-gradient(90deg,transparent,#000)}
+.runner[data-dir="right"] .speed-lines{left:-80px}
+.runner[data-dir="left"] .speed-lines{right:-80px;transform:scaleX(-1)}
+.runner[data-dir="up"] .speed-lines{left:18%;top:auto;bottom:-80px;transform:rotate(90deg)}
+.runner[data-dir="down"] .speed-lines{left:18%;top:-80px;transform:rotate(-90deg)}
