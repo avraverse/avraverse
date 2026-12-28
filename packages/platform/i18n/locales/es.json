@@ -81,6 +81,13 @@
   },
   "home": {
     "intro": "Elige una app para abrirla.",
+    "profileTitle": "Tu perfil",
+    "profileHint": "Un apodo, un animal y un idioma, compartidos con todas las apps de Avraverse. Sin iniciar sesión.",
+    "nickname": "Apodo",
+    "avatar": "Animal",
+    "shuffle": "Otro apodo",
+    "saveProfile": "Guardar perfil",
+    "profileLanguage": "Idioma del perfil",
     "notReady": "Todavía no está lista",
     "apps": {
       "myDay": {

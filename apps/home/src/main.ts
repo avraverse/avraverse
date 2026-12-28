@@ -1,17 +1,33 @@
 import { brand } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
-import { setLocale, startLocale } from "@avraverse/platform/i18n";
+import { type Locale, saveLocale, setLocale, startLocale } from "@avraverse/platform/i18n";
+import {
+  browserLanguages,
+  draftFromBrowser,
+  loadProfile,
+  saveProfile,
+} from "@avraverse/platform/profile";
 import { renderBuildInfo, renderContact, renderLanguageChoice } from "@avraverse/platform/ui";
 import { apps } from "./apps";
 import { renderHome } from "./home";
+import { renderProfileEditor } from "./profile";
 
 const isLinksPath = (): boolean => {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   return path === "/links";
 };
 
+const homeLocaleFromProfile = (language: string | undefined): Locale | undefined =>
+  language === "en" || language === "es" ? language : undefined;
+
 const mountHome = (): void => {
-  const locale = startLocale(window.localStorage, navigator.languages);
+  const profile = loadProfile();
+  const preferred = browserLanguages(navigator.languages, navigator.language);
+  const locale =
+    homeLocaleFromProfile(profile?.language) ?? startLocale(window.localStorage, preferred);
+  if (profile && homeLocaleFromProfile(profile.language)) {
+    saveLocale(window.localStorage, locale);
+  }
   setLocale(locale);
   document.documentElement.lang = locale;
   document.title = brand.name;
@@ -29,9 +45,32 @@ const mountHome = (): void => {
   header.className = "home-header";
   header.append(logo, name);
 
+  const editor = renderProfileEditor(profile ?? draftFromBrowser(preferred), (draft) => {
+    const saved = saveProfile(draft);
+    const nextLocale = homeLocaleFromProfile(saved.language);
+    if (nextLocale && nextLocale !== locale) {
+      saveLocale(window.localStorage, nextLocale);
+      window.location.reload();
+    }
+  });
+
+  const chooseLanguage = (next: Locale): void => {
+    saveLocale(window.localStorage, next);
+    const current = loadProfile();
+    if (current) saveProfile({ ...current, language: next });
+    window.location.reload();
+  };
+
   document
     .querySelector("#app")
-    ?.append(header, renderHome(apps), renderLanguageChoice(), renderContact(brand.name), renderBuildInfo(__BUILD_INFO__));
+    ?.append(
+      header,
+      editor.root,
+      renderHome(apps),
+      renderLanguageChoice(chooseLanguage),
+      renderContact(brand.name),
+      renderBuildInfo(__BUILD_INFO__),
+    );
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

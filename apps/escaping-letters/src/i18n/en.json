@@ -11,7 +11,7 @@
     "blocked": "Someone is in the way. Free the path first!",
     "win": "Great job! You spelled",
     "lang": "Language",
-    "privacy": "This game collects no personal data. Progress is saved only on this device.",
+    "privacy": "This game collects no personal data. Nickname, animal and language are shared with other Avraverse apps. Progress stays on this device.",
     "speak": "Listen",
     "hint": "Hint",
     "parents": "Parents",
@@ -22,7 +22,15 @@
     "restartTitle": "Start again?",
     "restartAsk": "This clears the letters on this board.",
     "restartYes": "Yes, start again",
-    "restartNo": "Keep playing"
+    "restartNo": "Keep playing",
+    "welcomeTitle": "Welcome!",
+    "welcomeHint": "Pick a nickname, an animal and a language. Then tap Play.",
+    "play": "Play",
+    "shuffle": "New nickname",
+    "settings": "Profile and settings",
+    "save": "Save",
+    "close": "Close",
+    "profile": "Profile"
   },
   "words": [
     {

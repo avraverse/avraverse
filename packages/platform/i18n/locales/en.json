@@ -81,6 +81,13 @@
   },
   "home": {
     "intro": "Pick an app to open it.",
+    "profileTitle": "Your profile",
+    "profileHint": "A nickname, an animal and a language, shared with every Avraverse app. No login.",
+    "nickname": "Nickname",
+    "avatar": "Animal",
+    "shuffle": "New nickname",
+    "saveProfile": "Save profile",
+    "profileLanguage": "Profile language",
     "notReady": "Not ready yet",
     "apps": {
       "myDay": {

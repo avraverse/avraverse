@@ -8,6 +8,7 @@
     "./brand/logo.svg": "./src/brand/logo.svg",
     "./build-info": "./src/build-info/index.ts",
     "./parental-gate": "./src/parental-gate/index.ts",
+    "./profile": "./src/profile/index.ts",
     "./i18n": "./i18n/index.ts",
     "./ui": "./src/ui/index.ts",
     "./ui/parts.css": "./src/ui/parts.css",

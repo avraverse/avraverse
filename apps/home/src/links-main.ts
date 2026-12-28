@@ -1,11 +1,16 @@
 import { brand, withBrand } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import { setLocale, startLocale, t } from "@avraverse/platform/i18n";
+import { loadProfile } from "@avraverse/platform/profile";
 import { renderLanguageChoice } from "@avraverse/platform/ui";
 import { renderLinksPage } from "./links";
 
 export const mountLinksPage = (): void => {
-  const locale = startLocale(window.localStorage, navigator.languages);
+  const profile = loadProfile();
+  const locale =
+    profile?.language === "en" || profile?.language === "es"
+      ? profile.language
+      : startLocale(window.localStorage, navigator.languages);
   setLocale(locale);
   document.documentElement.lang = locale;
   document.title = withBrand(t("links.pageTitle"));

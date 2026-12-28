@@ -21,6 +21,90 @@ body {
   padding: 0 1rem 2rem;
 }
 
+.home-profile {
+  max-width: 32rem;
+  margin: 1rem auto 0;
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  border: 3px solid var(--avra-line);
+  border-radius: var(--avra-radius);
+  background: var(--avra-surface);
+}
+
+.home-profile__title {
+  margin: 0;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.home-profile__hint {
+  margin: 0;
+  text-align: center;
+  color: var(--avra-ink-soft);
+}
+
+.home-profile__label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.home-profile input,
+.home-profile select,
+.home-profile button {
+  min-height: var(--avra-touch-target);
+  font: inherit;
+}
+
+.home-profile input,
+.home-profile select {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--avra-line);
+  border-radius: var(--avra-radius);
+  color: var(--avra-ink);
+  background: var(--avra-surface);
+}
+
+.home-profile__avatars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.home-profile__avatar {
+  width: var(--avra-touch-target);
+  font-size: 1.6rem;
+  border: 3px solid var(--avra-line);
+  border-radius: var(--avra-radius);
+  background: var(--avra-surface);
+}
+
+.home-profile__avatar[aria-pressed="true"] {
+  border-color: var(--avra-focus);
+}
+
+.home-profile__shuffle,
+.home-profile__save {
+  font-weight: 700;
+  border: 3px solid var(--avra-line);
+  border-radius: var(--avra-radius);
+  background: var(--avra-surface);
+  color: var(--avra-ink);
+}
+
+.home-profile__save {
+  border-color: var(--avra-focus);
+}
+
+.home-profile input:focus-visible,
+.home-profile select:focus-visible,
+.home-profile button:focus-visible {
+  outline: var(--avra-focus-ring);
+  outline-offset: var(--avra-focus-offset);
+}
+
 .home__intro {
   margin: 0.5rem 0 1.5rem;
   font-size: 1.25rem;

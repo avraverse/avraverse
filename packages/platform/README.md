@@ -10,6 +10,7 @@ The parts every Avraverse app can use. Each app takes what it needs from here, s
 | `@avraverse/platform/i18n` | Translated texts |
 | `@avraverse/platform/brand` | Public name, logo, app names and addresses, contact links, and the public links page |
 | `@avraverse/platform/parental-gate` | A multiplication to answer before anything leaves the app |
+| `@avraverse/platform/profile` | Shared nickname, avatar and language, kept in a cookie on `*.avraverse.app` and in `localStorage` everywhere else |
 | `@avraverse/platform/build-info` | The deployment time, in Spain time |
 
 ## Design
@@ -33,6 +34,18 @@ await speaker.say("Buenos días", "es"); // "clip", "voice" or "silent"
 
 - Create the speaker when the app starts, and call `say` from a tap: browsers block sound before one.
 - Voices that send the text to a server are never used. If the device has no voice of its own for the language, `say` returns `"silent"`, so always show the text too.
+
+## Shared profile
+
+```ts
+import { loadProfile, saveProfile, draftFromBrowser, browserLanguages } from "@avraverse/platform/profile";
+
+const existing = loadProfile();
+const draft = existing ?? draftFromBrowser(browserLanguages(navigator.languages, navigator.language));
+saveProfile({ nickname: draft.nickname, avatar: draft.avatar, language: draft.language });
+```
+
+The profile holds only a nickname, an avatar, a language and a saved marker. On `avraverse.app` and `*.avraverse.app` it is stored in the `avraverse.profile` cookie (`Domain=.avraverse.app; Path=/; SameSite=Lax; Secure`) so every small app can read it without a login. `localStorage` keeps the same copy for `localhost`, `*.pages.dev` previews and offline launches.
 
 ## Test
 

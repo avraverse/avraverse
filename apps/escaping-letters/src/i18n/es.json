@@ -11,7 +11,7 @@
     "blocked": "Hay alguien en el camino. ¡Liberalo primero!",
     "win": "¡Muy bien! Escribiste",
     "lang": "Idioma",
-    "privacy": "Este juego no recoge datos personales. El progreso se guarda solo en este dispositivo.",
+    "privacy": "Este juego no recoge datos personales. El apodo, el animal y el idioma se comparten con las demás apps de Avraverse. El progreso se queda en este dispositivo.",
     "speak": "Escuchar palabra",
     "hint": "Pista",
     "parents": "Padres",
@@ -22,7 +22,15 @@
     "restartTitle": "¿Empezar de nuevo?",
     "restartAsk": "Se borran las letras de este tablero.",
     "restartYes": "Sí, empezar de nuevo",
-    "restartNo": "Seguir jugando"
+    "restartNo": "Seguir jugando",
+    "welcomeTitle": "¡Hola!",
+    "welcomeHint": "Elige un apodo, un animal y un idioma. Luego toca Jugar.",
+    "play": "Jugar",
+    "shuffle": "Otro apodo",
+    "settings": "Perfil y ajustes",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "profile": "Perfil"
   },
   "words": [
     {
