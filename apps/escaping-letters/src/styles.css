@@ -167,6 +167,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 @keyframes nextGlow{from{filter:brightness(1.02)}to{filter:brightness(1.22) saturate(1.35)}}
 #speak.speaking{animation:pulse .45s ease-in-out infinite alternate;filter:brightness(1.2)}
 .slot.karaoke{background:linear-gradient(145deg,#ffb703,#ff7b00);color:#fff;border-color:#fff;transform:scale(1.14)}
+#picture.word-pulse,.word-group.active-word.word-pulse{animation:picBounce .55s cubic-bezier(.3,1.6,.4,1)}
 #picture.bounce{animation:picBounce .55s cubic-bezier(.3,1.6,.4,1)}
 @keyframes picBounce{40%{transform:translateY(-12px) scale(1.15) rotate(4deg)}}
 

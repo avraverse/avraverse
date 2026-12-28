@@ -13,6 +13,7 @@ import {
 } from '@avraverse/platform/profile';
 import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, DIRS, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
+import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, type KaraokeCue } from './karaoke';
 import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome } from './profile-ui';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
@@ -25,7 +26,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v27';
+const APP_VERSION = 'v28';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -179,22 +180,74 @@ if ('speechSynthesis' in window) {
   void ensureVoices(3000);
 }
 const clipCache = new Map<string, AudioBuffer>();
-let clipGen = 0;
+const wordClipCache = new Map<string, AudioBuffer>();
+let listenGen = 0;
+const activeClipStops = new Set<() => void>();
+function stopActiveClips(): void {
+  for (const stop of [...activeClipStops]) stop();
+  activeClipStops.clear();
+}
+async function decodeLetterClip(letter: string, useLang = lang): Promise<AudioBuffer | null> {
+  unlockAudio();
+  if (!audioCtx) return null;
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  const { loadLetterAudio } = await import('./letter-audio');
+  const b64 = (await loadLetterAudio(useLang))[letter.toUpperCase()];
+  if (!b64) return null;
+  const key = `${useLang}:${letter.toUpperCase()}`;
+  let buf = clipCache.get(key);
+  if (!buf) {
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
+    clipCache.set(key, buf);
+  }
+  return buf;
+}
+async function decodeWordClip(word: string): Promise<AudioBuffer | null> {
+  unlockAudio();
+  if (!audioCtx) return null;
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  const key = `${lang}:${word.toUpperCase()}`;
+  const cached = wordClipCache.get(key);
+  if (cached) return cached;
+  const mod = lang === 'en' ? await import('./audio/words-en') : lang === 'it' ? await import('./audio/words-it') : lang === 'fr' ? await import('./audio/words-fr') : lang === 'de' ? await import('./audio/words-de') : lang === 'pt' ? await import('./audio/words-pt') : await import('./audio/words-es');
+  const b64 = mod?.WORD_AUDIO[word.toUpperCase()];
+  if (!b64) return null;
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
+  wordClipCache.set(key, buf);
+  return buf;
+}
+function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?: () => void; onEnd?: () => void } = {}): Promise<void> {
+  return new Promise(resolve => {
+    if (!audioCtx || gen !== listenGen) { resolve(); return; }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    let finished = false;
+    const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      activeClipStops.delete(stop);
+      hooks.onEnd?.();
+      resolve();
+    };
+    const stop = (): void => {
+      try { src.stop(); } catch { /* already stopped */ }
+      finish();
+    };
+    activeClipStops.add(stop);
+    src.onended = finish;
+    hooks.onStart?.();
+    src.start();
+    // Safety net if the engine never fires ended: match the decoded duration.
+    setTimeout(finish, Math.max(0, buf.duration * 1000));
+  });
+}
 async function playLetterClip(letter: string, useLang = lang): Promise<number> {
   try {
-    unlockAudio();
-    if (!audioCtx) return 0;
-    if (audioCtx.state === 'suspended') await audioCtx.resume();
-    const { loadLetterAudio } = await import('./letter-audio');
-    const b64 = (await loadLetterAudio(useLang))[letter.toUpperCase()];
-    if (!b64) return 0;
-    const key = `${useLang}:${letter.toUpperCase()}`;
-    let buf = clipCache.get(key);
-    if (!buf) {
-      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-      buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
-      clipCache.set(key, buf);
-    }
+    const buf = await decodeLetterClip(letter, useLang);
+    if (!buf || !audioCtx) return 0;
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     src.connect(audioCtx.destination); src.start();
     diag(`${dlabel('recorded')} [${useLang}]: ${letter}`);
@@ -222,31 +275,57 @@ function preloadLetterClips(letters: string[]): void {
     })();
   }
 }
-async function playLetterClips(letters: string[]): Promise<void> {
-  const gen = ++clipGen; // a new sequence (or a tap) cancels the old one
-  for (const letter of letters) {
-    if (gen !== clipGen) return;
-    const dur = await playLetterClip(letter);
-    await new Promise(r => setTimeout(r, dur ? dur * 1000 + 180 : 120));
-  }
-}
 async function playWordClip(word: string, recordedOnly = false): Promise<number> {
   try {
-    unlockAudio(); if (!audioCtx) return 0;
-    if (audioCtx.state === 'suspended') await audioCtx.resume();
-    const mod = lang === 'en' ? await import('./audio/words-en') : lang === 'it' ? await import('./audio/words-it') : lang === 'fr' ? await import('./audio/words-fr') : lang === 'de' ? await import('./audio/words-de') : lang === 'pt' ? await import('./audio/words-pt') : await import('./audio/words-es');
-    const b64 = mod?.WORD_AUDIO[word.toUpperCase()];
-    if (!b64) {
+    const buf = await decodeWordClip(word);
+    if (!buf || !audioCtx) {
       if (!recordedOnly) speak(word.toLowerCase(), { rate: 0.72 });
       return 0;
     }
-    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-    const buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     src.connect(audioCtx.destination); src.start();
     diag(`${dlabel('recorded')} [${lang}]: ${word}`);
     return buf.duration;
   } catch { return 0; }
+}
+function cueIfCurrent(gen: number, cue: KaraokeCue, phase: 'start' | 'end'): void {
+  if (gen !== listenGen) return;
+  applyKaraokeCue(cue, phase);
+}
+async function playListenClips(word: string, gen: number): Promise<void> {
+  const letters = [...word];
+  const opening = await decodeWordClip(word);
+  if (gen !== listenGen) return;
+  if (opening) {
+    diag(`${dlabel('recorded')} [${lang}]: ${word}`);
+    await playDecodedClip(opening, gen, {
+      onStart: () => cueIfCurrent(gen, { kind: 'word' }, 'start'),
+      onEnd: () => cueIfCurrent(gen, { kind: 'word' }, 'end'),
+    });
+  }
+  for (const [index, letter] of letters.entries()) {
+    if (gen !== listenGen) return;
+    const buf = await decodeLetterClip(letter);
+    if (gen !== listenGen) return;
+    if (!buf) continue;
+    diag(`${dlabel('recorded')} [${lang}]: ${letter}`);
+    await playDecodedClip(buf, gen, {
+      onStart: () => cueIfCurrent(gen, { kind: 'letter', index }, 'start'),
+      onEnd: () => cueIfCurrent(gen, { kind: 'letter', index }, 'end'),
+    });
+  }
+  if (gen !== listenGen) return;
+  const closing = await decodeWordClip(word);
+  if (gen !== listenGen) return;
+  if (closing) {
+    diag(`${dlabel('recorded')} [${lang}]: ${word}`);
+    await playDecodedClip(closing, gen, {
+      onStart: () => cueIfCurrent(gen, { kind: 'word' }, 'start'),
+      onEnd: () => cueIfCurrent(gen, { kind: 'word' }, 'end'),
+    });
+  } else {
+    cueIfCurrent(gen, { kind: 'word' }, 'end');
+  }
 }
 async function playCompletedWord(word: string, letterDur: number): Promise<void> {
   document.documentElement.dataset.completedWord = word;
@@ -271,7 +350,11 @@ function speak(text: string, { visual = '', rate = 0.72 }: { visual?: string; ra
 // them. One long utterance ("libro. ele, i, be...") lets Android TTS clip the
 // first letter name after the period; separate utterances cannot be clipped
 // that way, and each letter gets its own slow, clear delivery.
-function speakQueue(texts: string[], { visual = '', rate = 0.72, pauseMs = 260 }: { visual?: string; rate?: number; pauseMs?: number } = {}): boolean {
+type SpeakItem = string | { text: string; onStart?: () => void; onEnd?: () => void };
+function speakItemText(item: SpeakItem): string {
+  return typeof item === 'string' ? item : item.text;
+}
+function speakQueue(texts: SpeakItem[], { visual = '', rate = 0.72, pauseMs = 260 }: { visual?: string; rate?: number; pauseMs?: number } = {}): boolean {
   const btn = $('speak');
   if (visual) $('msg').textContent = visual;
   if (!('speechSynthesis' in window)) {
@@ -281,15 +364,28 @@ function speakQueue(texts: string[], { visual = '', rate = 0.72, pauseMs = 260 }
   const gen = ++speakGen;
   const sayAt = (i: number): void => {
     if (gen !== speakGen || i >= texts.length) { btn?.classList.remove('speaking'); return; }
-    const u = new SpeechSynthesisUtterance(texts[i] as string);
+    const item = texts[i] as SpeakItem;
+    const text = speakItemText(item);
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = dict?.speech || 'es-ES';
-    const v = pickVoice(u.lang); if (v) u.voice = v;
+    const v = pickVoice(u.lang);
+    if (v) {
+      try { u.voice = v; } catch { /* Engine rejected a non-native voice object. */ }
+    }
     u.rate = rate; u.pitch = 1.05; u.volume = 1;
     let started = false;
-    u.onstart = () => { started = true; btn?.classList.add('speaking'); diag(`${dlabel('started')}: ${texts[i]}`); };
-    u.onend = () => { diag(`${dlabel('ended')}: ${texts[i]}`); setTimeout(() => sayAt(i + 1), pauseMs); };
+    u.onstart = () => {
+      started = true; btn?.classList.add('speaking'); diag(`${dlabel('started')}: ${text}`);
+      if (typeof item !== 'string') item.onStart?.();
+    };
+    u.onend = () => {
+      diag(`${dlabel('ended')}: ${text}`);
+      if (typeof item !== 'string') item.onEnd?.();
+      setTimeout(() => sayAt(i + 1), pauseMs);
+    };
     u.onerror = e => {
-      diag(`${dlabel('error')} ${e.error || ''}: ${texts[i]}`);
+      diag(`${dlabel('error')} ${e.error || ''}: ${text}`);
+      if (typeof item !== 'string') item.onEnd?.();
       if (!started) fallbackBeeps();
       setTimeout(() => sayAt(i + 1), pauseMs);
     };
@@ -299,7 +395,7 @@ function speakQueue(texts: string[], { visual = '', rate = 0.72, pauseMs = 260 }
     // TTS disabled...), say so on screen and beep instead of silence.
     setTimeout(() => {
       if (gen === speakGen && !started && !speechSynthesis.speaking) {
-        diag(`${dlabel('noStart')}: ${texts[i]}`);
+        diag(`${dlabel('noStart')}: ${text}`);
         if (i === 0) fallbackBeeps();
       }
     }, 1800);
@@ -324,8 +420,18 @@ function fallbackBeeps(): void {
   lastFallback = Date.now();
   [660, 880, 660].forEach((f, i) => { beep(f, .14, 'triangle', .16, i * .16); });
 }
+function cancelListen(): void {
+  listenGen++;
+  speakGen++;
+  stopActiveClips();
+  clearKaraoke();
+  $('speak')?.classList.remove('speaking');
+  if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) {
+    speechSynthesis.cancel();
+  }
+}
 function speakLetter(letter: string, keepMsg = false): Promise<number> {
-  clipGen++;
+  cancelListen();
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
   // Recorded clips for every language: heard even with 0 device voices,
@@ -338,30 +444,33 @@ function speakLetter(letter: string, keepMsg = false): Promise<number> {
 function speakWord(): void {
   // ONLY the current word (the highlighted group), captured once so a tap
   // during the async voice check cannot change what is read. Never the
-  // whole pack: Fabio heard Listen reading every word on the board.
+  // whole pack: Listen must read the active word, not every word on the board.
+  cancelListen();
+  const gen = listenGen;
   const word = currentWord(state).word;
   const spelled = spelledWord(word, lang);
   $('msg').textContent = `🔊 ${word} — ${spelled.join(', ')}`;
+  const speakPlan = (closeWithWord: boolean): void => {
+    speakQueue(listenSpeechPlan(word, spelled, closeWithWord).map(item => ({
+      text: item.text,
+      onStart: () => cueIfCurrent(gen, item.cue, 'start'),
+      onEnd: () => cueIfCurrent(gen, item.cue, 'end'),
+    })), { rate: 0.7, pauseMs: 320 });
+  };
   void ensureVoices().then(voices => {
+    if (gen !== listenGen) return;
     const base = (dict?.speech || 'es-ES').split('-')[0]?.toLowerCase();
     const matching = voices.some(v => v.lang?.toLowerCase().startsWith(base as string));
-    if (matching) {
-      speakQueue([`${word.toLowerCase()}.`, ...spelled.map(n => `${n}.`), `${word.toLowerCase()}.`],
-        { rate: 0.7, pauseMs: 320 });
-    } else if (hasRecorded()) {
+    if (matching) speakPlan(true);
+    else if (hasRecorded()) {
       diag(dlabel('noVoice'));
-      void playLetterClips([...word]).then(() => playWordClip(word));
-    } else {
-      speakQueue([`${word.toLowerCase()}.`, ...spelled.map(n => `${n}.`)], { rate: 0.7, pauseMs: 320 });
-    }
-  });
-  // Karaoke: light only the current word's slots, in turn.
-  document.querySelectorAll('.word-group.active-word .slot').forEach((el, i) => {
-    setTimeout(() => { el.classList.add('karaoke'); setTimeout(() => el.classList.remove('karaoke'), 520); }, 300 + i * 760);
+      void playListenClips(word, gen);
+    } else speakPlan(false);
   });
 }
 
 function loadLang(): void {
+  cancelListen();
   dict = DICTS[lang] ?? DICTS.es ?? null;
   if (dict?.ui) {
     const ui = dict.ui;
@@ -449,6 +558,7 @@ function restoreLevelProgress(): boolean {
 }
 
 function start(fresh = false): void {
+  cancelListen();
   if (fresh) clearLevelProgress();
   if (!restoreLevelProgress()) {
     state = createPackLevel(packForCurrentLevel(), n + 1);
