@@ -2,7 +2,7 @@ import { createLevel, canEscape, tap, hint, score, levelFor, SOUNDS, DIRS } from
 
 const $ = id => document.getElementById(id);
 const ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
-const COLORS = ['#ffd166', '#8ecae6', '#ffb4a2', '#b7e4c7', '#ffc8dd', '#cdb4db', '#a2d2ff', '#f1c0e8'];
+const COLORS = [['#ffd166','#ff9e00'],['#8ecae6','#4361ee'],['#ffb4a2','#ef476f'],['#b7e4c7','#06d6a0'],['#ffc8dd','#ff5d8f'],['#cdb4db','#7c3aed'],['#a2d2ff','#00b4d8'],['#f1c0e8','#b5179e']];
 let n = +localStorage.getItem('el-level') || 0;
 let stars = +localStorage.getItem('el-stars') || 0;
 let lang = localStorage.getItem('el-lang') || 'es';
@@ -58,7 +58,9 @@ function render(msg = '') {
   $('level').textContent = (dict?.ui?.level || 'Nivel') + ' ' + (n + 1);
   $('stars').textContent = '⭐ ' + stars;
   $('picture').textContent = state.picture;
-  $('slots').textContent = [...state.word].map((c, i) => i < state.next ? c : '_').join(' ');
+  $('slots').innerHTML = [...state.word].map((c,i)=>`<span class="slot${i<state.next?' filled':i===state.next?' current':''}">${i<state.next?c:'?'}</span>`).join('');
+  $('boardPic').textContent = state.picture;
+  document.querySelector('.board-wrap').style.setProperty('--reveal', (state.next/state.word.length));
   $('msg').textContent = msg;
   $('progressBar').style.width = (state.next / state.word.length * 100) + '%';
   const board = $('board');
@@ -72,7 +74,7 @@ function render(msg = '') {
       if (piece) {
         const t = tileFor(piece, x, y);
         cell.dataset.piece = piece.id;
-        cell.style.background = COLORS[piece.order % COLORS.length];
+        const [c1,c2]=COLORS[piece.order % COLORS.length];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
         cell.classList.toggle('head', t.isHead);
         cell.classList.toggle('hint', hintPiece === piece.id);
         cell.classList.toggle('next-piece', piece.order === state.next);
@@ -118,7 +120,7 @@ function onTap(piece) {
       localStorage.setItem('el-stars', stars);
       $('ovPic').textContent = state.picture;
       $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.word} ${'⭐'.repeat(s)}`;
-      $('overlay').hidden = false;
+      $('overlay').hidden = false; confetti();
       speak(state.word.toLowerCase());
     }
     render(state.done ? '' : '¡Bien! ¿Cuál sigue?');
@@ -126,6 +128,15 @@ function onTap(piece) {
   }, 400);
 }
 
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box=$('confetti'); box.innerHTML='';
+  const bits=['⭐','🎉','✨','🟡','🔵','🟣','🟢'];
+  for(let i=0;i<60;i++){const s=document.createElement('span');s.textContent=bits[i%bits.length];
+    s.style.left=(Math.random()*100)+'vw';s.style.animationDelay=(Math.random()*.5)+'s';
+    s.style.fontSize=(14+Math.random()*22)+'px';box.append(s);}
+  setTimeout(()=>box.innerHTML='',3200);
+}
 $('speak').onclick = () => speak(state.word.toLowerCase());
 $('hint').onclick = () => {
   const h = hint(state, hintStep++);
