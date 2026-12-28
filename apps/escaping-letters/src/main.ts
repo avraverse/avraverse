@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v20';
+const APP_VERSION = 'v21';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -169,6 +169,27 @@ async function playLetterClip(letter: string, useLang = lang): Promise<number> {
     return buf.duration;
   } catch { return 0; }
 }
+const preloadPending = new Set<string>();
+// v21: first letter was out of sync: lazy chunk + decode happened AFTER tap.
+// Preload/decode current word clips on render so tap audio starts instantly.
+function preloadLetterClips(letters: string[]): void {
+  if (!hasRecorded()) return;
+  for (const letter of letters) {
+    const key = `${lang}:${letter.toUpperCase()}`;
+    if (clipCache.has(key) || preloadPending.has(key)) continue;
+    preloadPending.add(key);
+    void (async () => {
+      try {
+        unlockAudio(); if (!audioCtx) return;
+        const { loadLetterAudio } = await import('./letter-audio');
+        const b64 = (await loadLetterAudio(lang))[letter.toUpperCase()];
+        if (!b64) return;
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        clipCache.set(key, await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer));
+      } catch {} finally { preloadPending.delete(key); }
+    })();
+  }
+}
 async function playLetterClips(letters: string[]): Promise<void> {
   const gen = ++clipGen; // a new sequence (or a tap) cancels the old one
   for (const letter of letters) {
@@ -244,14 +265,15 @@ function fallbackBeeps(): void {
   lastFallback = Date.now();
   [660, 880, 660].forEach((f, i) => { beep(f, .14, 'triangle', .16, i * .16); });
 }
-function speakLetter(letter: string, keepMsg = false): void {
+function speakLetter(letter: string, keepMsg = false): Promise<void> {
   clipGen++;
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
   // Recorded clips for every language: heard even with 0 device voices,
   // no lang/voice mismatch (Italian was silent before v17).
-  if (hasRecorded()) { void playLetterClip(letter); return; }
+  if (hasRecorded()) return playLetterClip(letter).then(() => undefined);
   speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
+  return Promise.resolve();
 }
 
 function speakWord(): void {
@@ -346,11 +368,12 @@ function render(msg = ''): void {
       board.append(cell);
     }
   }
+  preloadLetterClips([...currentWord(state).word]);
 }
 
 function onTap(piece: Piece): void {
   if (busy) return;
-  speakLetter(piece.letter);
+  const audioStarted = speakLetter(piece.letter);
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
@@ -363,7 +386,7 @@ function onTap(piece: Piece): void {
     return;
   }
   // Slide the whole letter-path out along its escape direction, then remove.
-  busy = true; streak++; setTimeout(popSound, 260);
+  busy = true; streak++;
   if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
   // Run THROUGH its own lane, cell by cell, then off the board edge.
@@ -410,10 +433,15 @@ function onTap(piece: Piece): void {
         opacity: i === steps ? 0 : 1, offset: .16 + .84 * (i / steps),
       });
     }
-    setTimeout(() => {
-      runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.12,.9,.22,1)', fill: 'forwards' });
-      setTimeout(() => runner.remove(), travelMs + 120);
-    }, 90); // legs pop out, then BOOM
+    // Legs pop on tap; run starts exactly when letter audio starts
+    // (race a cap so a slow clip never freezes the game).
+    void Promise.race([audioStarted, new Promise(r => setTimeout(r, 220))]).then(() => {
+      setTimeout(() => {
+        popSound();
+        runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.12,.9,.22,1)', fill: 'forwards' });
+        setTimeout(() => runner.remove(), travelMs + 120);
+      }, 90);
+    });
   });
   state = r.state;
   hintPiece = null;
