@@ -12,7 +12,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v19';
+const APP_VERSION = 'v20';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -363,40 +363,57 @@ function onTap(piece: Piece): void {
     return;
   }
   // Slide the whole letter-path out along its escape direction, then remove.
-  busy = true; streak++; setTimeout(popSound, 700);
+  busy = true; streak++; setTimeout(popSound, 260);
   if (navigator.vibrate) navigator.vibrate(25);
   const [dx, dy] = DIRS[piece.dir];
   // Run THROUGH its own lane, cell by cell, then off the board edge.
   // (v18 flew 760% in one glide and the legs were inside the arrow.)
   const [hx, hy] = piece.head;
   const steps = dx > 0 ? state.cols - hx : dx < 0 ? hx + 1 : dy > 0 ? state.rows - hy : hy + 1;
-  const travelMs = Math.max(520, steps * 170);
+  const travelMs = Math.min(430, 230 + steps * 48); // v20: explosive, not a hop
   document.querySelectorAll<HTMLElement>(`[data-piece="${piece.id}"]`).forEach(el => {
     const board = $('board');
     // Light each lane cell in sequence as the letter runs through it.
     const cells = [...board.children] as HTMLElement[];
     for (let i = 1; i < steps; i++) {
       const laneCell = cells[(hy + dy * i) * state.cols + (hx + dx * i)];
-      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 220 + i * 170);
+      if (laneCell) setTimeout(() => laneCell.classList.add('lane-step'), 90 + i * 48);
     }
-    el.classList.add('escaping'); // legs grow OUTSIDE below the arrow (CSS)
+    el.classList.add('escaping');
+    // v20: Android Chrome clips button children, so the legs inside the
+    // <button> never showed on Fabio's phone. Clone the tile into an
+    // overlay runner OUTSIDE the button, above the whole board.
+    const wrap = el.closest('.board-wrap') as HTMLElement;
+    const runner = el.cloneNode(true) as HTMLElement;
+    runner.classList.remove('next-piece', 'hint');
+    runner.classList.add('runner');
+    runner.removeAttribute('id');
+    runner.innerHTML += '<span class="speed-lines" aria-hidden="true"></span><span class="dust dust-a" aria-hidden="true"></span><span class="dust dust-b" aria-hidden="true"></span><span class="dust dust-c" aria-hidden="true"></span>';
+    const er = el.getBoundingClientRect(); const wr = wrap.getBoundingClientRect();
+    runner.style.left = `${er.left - wr.left}px`; runner.style.top = `${er.top - wr.top}px`;
+    runner.style.width = `${er.width}px`; runner.style.height = `${er.height}px`;
+    wrap.append(runner);
     const cellW = el.offsetWidth + 5; // tile + grid gap
     const cellH = el.offsetHeight + 5;
-    const frames: Keyframe[] = [{ transform: 'translate(0,0)', opacity: 1 }];
+    const frames: Keyframe[] = [
+      { transform: 'translate(0,0) scale(1.28,.78)', opacity: 1, offset: 0 },
+      { transform: `translate(${dx * cellW * .35}px, ${dy * cellH * .35 - 10}px) scale(1.12) rotate(${dx * 7}deg)`, opacity: 1, offset: .16 },
+    ];
     for (let i = 1; i <= steps; i++) {
       // Hop into each lane cell: small bounce midway, land on the grid line.
       frames.push({
-        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 7}px) rotate(${dx * 4}deg)`,
-        opacity: 1, offset: (i - 0.5) / steps,
+        transform: `translate(${dx * cellW * (i - 0.5)}px, ${dy * cellH * (i - 0.5) - 12}px) rotate(${dx * 8}deg) scale(1.08)`,
+        opacity: 1, offset: .16 + .84 * ((i - 0.5) / steps),
       });
       frames.push({
         transform: `translate(${dx * cellW * i}px, ${dy * cellH * i}px)`,
-        opacity: i === steps ? 0 : 1, offset: i / steps,
+        opacity: i === steps ? 0 : 1, offset: .16 + .84 * (i / steps),
       });
     }
     setTimeout(() => {
-      el.animate(frames, { duration: travelMs, easing: 'linear', fill: 'forwards' });
-    }, 220); // brief leg-grow beat before it runs through the lane
+      runner.animate(frames, { duration: travelMs, easing: 'cubic-bezier(.12,.9,.22,1)', fill: 'forwards' });
+      setTimeout(() => runner.remove(), travelMs + 120);
+    }, 90); // legs pop out, then BOOM
   });
   state = r.state;
   hintPiece = null;
@@ -413,7 +430,7 @@ function onTap(piece: Piece): void {
     render(state.done ? '' : `🔊 ${piece.letter} — ${letterName(piece.letter, lang)} · ${praise()} ${NEXT_Q[lang] ?? NEXT_Q.en}`);
     if (!state.done) $('picture').classList.add('bounce');
     busy = false;
-  }, 260 + travelMs);
+  }, 140 + travelMs);
 }
 
 function confetti(): void {
