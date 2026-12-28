@@ -3,18 +3,17 @@
   "speech": "es-ES",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Tocá los animalitos en el orden de la palabra. Cada uno sale hacia donde mira, si el camino está libre.",
+    "how": "Tocá las letras en el orden de la palabra. Cada letra es un camino que se dobla y sale hacia donde apunta su cabeza, si el camino está libre.",
     "level": "Nivel",
     "next": "Siguiente",
     "retry": "Reintentar",
     "wrong": "¡Esa letra no va ahora!",
     "blocked": "Hay alguien en el camino. ¡Liberalo primero!",
-    "trap": "¡Casi! Probá con la otra",
     "win": "¡Muy bien! Escribiste",
-    "lost": "Sin corazones. ¡Probemos de nuevo!",
     "lang": "Idioma",
     "privacy": "Este juego no recoge datos personales. El progreso se guarda solo en este dispositivo.",
-    "speak": "Escuchar"
+    "speak": "Escuchar",
+    "hint": "Pista"
   },
   "words": [
     {

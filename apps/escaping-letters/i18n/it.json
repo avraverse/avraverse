@@ -3,18 +3,17 @@
   "speech": "it-IT",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Tocca gli animaletti nell'ordine della parola. Ognuno esce dalla parte in cui guarda, se la strada è libera.",
+    "how": "Tocca le lettere nell'ordine della parola. Ogni lettera è un percorso che si piega ed esce dalla parte in cui punta la testa, se la strada è libera.",
     "level": "Livello",
     "next": "Avanti",
     "retry": "Riprova",
     "wrong": "Quella lettera non va ancora!",
     "blocked": "C'è qualcuno in mezzo. Libera prima la strada!",
-    "trap": "Quasi! Prova con l'altra",
     "win": "Bravissimo! Hai scritto",
-    "lost": "Niente cuori. Riproviamo!",
     "lang": "Lingua",
     "privacy": "Questo gioco non raccoglie dati personali. I progressi restano solo su questo dispositivo.",
-    "speak": "Ascolta"
+    "speak": "Ascolta",
+    "hint": "Hint"
   },
   "words": [
     {

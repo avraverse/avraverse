@@ -3,18 +3,17 @@
   "speech": "de-DE",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Tippe die Tierchen in der Reihenfolge des Wortes an. Jedes läuft in seine Blickrichtung, wenn der Weg frei ist.",
+    "how": "Tippe die Buchstaben in der Reihenfolge des Wortes an. Jeder Buchstabe ist ein gebogener Weg und läuft in Richtung seines Kopfes, wenn der Weg frei ist.",
     "level": "Level",
     "next": "Weiter",
     "retry": "Nochmal",
     "wrong": "Dieser Buchstabe ist noch nicht dran!",
     "blocked": "Da steht jemand im Weg. Mach zuerst den Weg frei!",
-    "trap": "Fast! Versuch den anderen",
     "win": "Super! Du hast geschrieben",
-    "lost": "Keine Herzen mehr. Nochmal!",
     "lang": "Sprache",
     "privacy": "Dieses Spiel sammelt keine persönlichen Daten. Der Fortschritt bleibt nur auf diesem Gerät.",
-    "speak": "Anhören"
+    "speak": "Anhören",
+    "hint": "Hint"
   },
   "words": [
     {

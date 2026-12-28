@@ -1,178 +1,171 @@
-import { generateLevel, tap, isPathClear, DIRS } from './game.js';
+import { createLevel, canEscape, tap, hint, score, levelFor, SOUNDS, DIRS } from './core.js';
 
-const CRITTERS = ['🐸', '🐥', '🐢', '🐞', '🐰', '🐹', '🐧', '🦔'];
-const ARROW_ROT = { U: -90, R: 0, D: 90, L: 180 };
-const $ = s => document.querySelector(s);
+const $ = id => document.getElementById(id);
+const ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
+const COLORS = [['#ffd166','#ff9e00'],['#8ecae6','#4361ee'],['#ffb4a2','#ef476f'],['#b7e4c7','#06d6a0'],['#ffc8dd','#ff5d8f'],['#cdb4db','#7c3aed'],['#a2d2ff','#00b4d8'],['#f1c0e8','#b5179e']];
+let n = +localStorage.getItem('el-level') || 0;
+let stars = +localStorage.getItem('el-stars') || 0;
+let lang = localStorage.getItem('el-lang') || 'es';
+let dict = null, state, hintStep = 0, hintPiece = null, busy = false;
 
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('lqe.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('lqe.' + k, JSON.stringify(v)); } catch { /* no storage: carry on */ } },
-};
-
-let index, pack, lang, levelNo, state, hearts, busy = false;
-
-async function loadPack(code) {
-  const res = await fetch(`i18n/${code}.json`);
-  if (!res.ok) throw new Error('Could not load the language ' + code);
-  return res.json();
-}
-
-function pickLang() {
-  const saved = store.get('lang', null);
-  if (saved && index.available.includes(saved)) return saved;
-  const nav = (navigator.language || '').slice(0, 2).toLowerCase();
-  return index.available.includes(nav) ? nav : index.default;
-}
-
-function t(key) { return pack.ui[key] ?? key; }
-
-function renderStatic() {
-  document.documentElement.lang = lang;
-  document.title = t('title');
-  $('#title').textContent = t('title');
-  $('#how').textContent = t('how');
-  $('#privacy').textContent = t('privacy');
-  $('#langLabel').textContent = t('lang');
-  $('#speak').textContent = '🔊'; $('#speak').setAttribute('aria-label', t('speak')); $('#speak').title = t('speak');
-}
-
-function startLevel() {
-  const entry = pack.words[levelNo % pack.words.length];
-  const lvl = generateLevel(entry.word, 1000 + levelNo * 7 + entry.word.length);
-  state = { word: entry.word, size: lvl.size, pieces: lvl.pieces, pos: 0, emoji: entry.emoji };
-  hearts = 3; busy = false;
-  $('#emoji').textContent = entry.emoji;
-  $('#levelNo').textContent = `${t('level')} ${levelNo + 1}`;
-  $('#msg').textContent = ''; $('#msg').className = 'msg';
-  $('#overlay').hidden = true;
-  renderSlots(); renderHearts(); renderBoard();
-}
-
-function renderSlots() {
-  const box = $('#slots'); box.innerHTML = '';
-  [...state.word].forEach((ch, i) => {
-    const s = document.createElement('span');
-    s.className = 'slot' + (i < state.pos ? ' filled' : '') + (i === state.pos ? ' next' : '');
-    s.textContent = i < state.pos ? ch.toUpperCase() : '';
-    box.appendChild(s);
-  });
-}
-
-function renderHearts() { $('#hearts').textContent = '❤️'.repeat(hearts) + '🤍'.repeat(3 - hearts); }
-
-function renderBoard() {
-  const board = $('#board');
-  board.style.setProperty('--n', state.size);
-  board.innerHTML = '';
-  for (let i = 0; i < state.size * state.size; i++) {
-    const cell = document.createElement('div'); cell.className = 'cell';
-    cell.style.gridRow = Math.floor(i / state.size) + 1; cell.style.gridColumn = (i % state.size) + 1;
-    board.appendChild(cell);
-  }
-  for (const p of state.pieces) {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'piece';
-    el.style.gridRow = p.r + 1; el.style.gridColumn = p.c + 1;
-    el.setAttribute('aria-label', p.letter.toUpperCase());
-    el.innerHTML = `<span class="critter">${CRITTERS[p.idx % CRITTERS.length]}</span>
-      <span class="letter">${p.letter.toUpperCase()}</span>
-      <span class="nose" style="transform:rotate(${ARROW_ROT[p.dir]}deg)"><i></i></span>`;
-    el.addEventListener('click', () => onTap(p, el));
-    p.el = el;
-    board.appendChild(el);
-  }
-}
-
-function say(text, cls) { const m = $('#msg'); m.textContent = text; m.className = 'msg ' + (cls || ''); }
-
-let ac = null;
-function beep(freq, dur = 0.12, type = 'sine') {
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.value = freq; o.connect(g); g.connect(ac.destination);
-    const n = ac.currentTime; g.gain.setValueAtTime(0.15, n); g.gain.exponentialRampToValueAtTime(0.001, n + dur);
-    o.start(n); o.stop(n + dur + 0.02);
-  } catch { /* no audio */ }
-}
+$('nick').value = localStorage.getItem('el-nick') || '';
+$('animal').value = localStorage.getItem('el-animal') || '🦊';
+$('lang').value = lang;
 
 function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = dict?.speech || 'es-ES';
+  speechSynthesis.speak(u);
+}
+
+async function loadLang() {
   try {
-    if (!('speechSynthesis' in window)) return;
-    const u = new SpeechSynthesisUtterance(text); u.lang = pack.speech; u.rate = 0.85;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch { /* no speech */ }
+    dict = await (await fetch(`i18n/${lang}.json`)).json();
+  } catch { dict = null; }
+  if (dict?.ui) {
+    $('how').textContent = dict.ui.how || '';
+    $('speak').textContent = '🔊 ' + (dict.ui.speak || 'Escuchar');
+    $('next').textContent = dict.ui.next || 'Siguiente';
+    document.documentElement.lang = lang;
+  }
+  start();
 }
 
-function onTap(p, el) {
+function start() {
+  const words = dict?.words?.length ? dict.words : undefined;
+  const [word, pic] = levelFor(n, words);
+  state = createLevel(word, n + 1, pic);
+  hintStep = 0; hintPiece = null;
+  render(dict?.ui?.how || 'Tocá una letra: su camino sale hacia donde apunta la cabeza.');
+}
+
+function tileFor(piece, x, y) {
+  const idx = piece.path.findIndex(([cx, cy]) => cx === x && cy === y);
+  if (idx < 0) return null;
+  const isHead = idx === piece.path.length - 1;
+  const links = [];
+  if (idx > 0) links.push(piece.path[idx - 1]);
+  if (idx < piece.path.length - 1) links.push(piece.path[idx + 1]);
+  const sides = links.map(([lx, ly]) =>
+    lx < x ? 'l' : lx > x ? 'r' : ly < y ? 't' : 'b').join('');
+  return { isHead, sides };
+}
+
+function render(msg = '') {
+  $('avatar').textContent = $('animal').value;
+  $('level').textContent = (dict?.ui?.level || 'Nivel') + ' ' + (n + 1);
+  $('stars').textContent = '⭐ ' + stars;
+  $('picture').textContent = state.picture;
+  $('slots').innerHTML = [...state.word].map((c,i)=>`<span class="slot${i<state.next?' filled':i===state.next?' current':''}">${i<state.next?c:'?'}</span>`).join('');
+  $('boardPic').textContent = state.picture;
+  document.querySelector('.board-wrap').style.setProperty('--reveal', (state.next/state.word.length));
+  $('msg').textContent = msg;
+  $('progressBar').style.width = (state.next / state.word.length * 100) + '%';
+  const board = $('board');
+  board.innerHTML = '';
+  board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
+  for (let y = 0; y < state.rows; y++) {
+    for (let x = 0; x < state.cols; x++) {
+      const piece = state.pieces.find(p => p.path.some(([cx, cy]) => cx === x && cy === y));
+      const cell = document.createElement(piece ? 'button' : 'div');
+      cell.className = 'cell' + (piece ? ' tile' : ' empty');
+      if (piece) {
+        const t = tileFor(piece, x, y);
+        cell.dataset.piece = piece.id;
+        const [c1,c2]=COLORS[piece.order % COLORS.length];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
+        cell.classList.toggle('head', t.isHead);
+        cell.classList.toggle('hint', hintPiece === piece.id);
+        cell.classList.toggle('next-piece', piece.order === state.next);
+        cell.dataset.sides = t.sides;
+        cell.setAttribute('aria-label', `Letra ${piece.letter}${t.isHead ? ', cabeza, sale hacia ' + piece.dir : ''}`);
+        cell.innerHTML = `<span class="letter">${piece.letter}</span>` +
+          (t.isHead ? `<span class="arrow">${ARROW[piece.dir]}</span><span class="critter">${piece.animal}</span>` : '');
+        cell.onclick = () => onTap(piece);
+      }
+      board.append(cell);
+    }
+  }
+}
+
+function onTap(piece) {
   if (busy) return;
-  const res = tap(state, p);
-  if (res === 'escape') {
-    busy = true; beep(660 + state.pos * 60);
-    const [dr, dc] = DIRS[p.dir];
-    el.style.setProperty('--dx', dc * 120 + 'vw'); el.style.setProperty('--dy', dr * 120 + 'vh');
-    el.classList.add('escape');
-    renderSlots(); say('');
-    setTimeout(() => { el.remove(); busy = false; if (state.pos === state.word.length) win(); else hint(); }, 380);
-  } else if (res === 'blocked') {
-    beep(220, 0.1, 'square'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-    say(t('blocked'));
-  } else if (res === 'trap') {
-    beep(330, 0.1, 'triangle'); say(`${t('trap')} ${p.letter.toUpperCase()}`);
-  } else {
-    hearts -= 1; renderHearts(); beep(160, 0.2, 'sawtooth');
-    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
-    say(t('wrong'), 'bad');
-    if (hearts <= 0) setTimeout(() => showOverlay(false), 500);
+  speak(SOUNDS[piece.letter] || piece.letter);
+  const r = tap(state, piece.id);
+  if (!r.ok) {
+    state = r.state;
+    render(r.reason === 'blocked'
+      ? (dict?.ui?.blocked || 'Ese camino está bloqueado. Piensa el orden.')
+      : (dict?.ui?.wrong || 'Esa letra va después. Sin prisa.'));
+    document.querySelectorAll(`[data-piece="${piece.id}"]`)
+      .forEach(el => el.classList.add('shake'));
+    return;
   }
+  // Slide the whole letter-path out along its escape direction, then remove.
+  busy = true;
+  if (navigator.vibrate) navigator.vibrate(25);
+  const [dx, dy] = DIRS[piece.dir];
+  document.querySelectorAll(`[data-piece="${piece.id}"]`).forEach(el => {
+    el.classList.add('escaping');
+    el.style.transform = `translate(${dx * 650}%, ${dy * 650}%) scale(.85)`;
+    el.style.opacity = '0';
+  });
+  state = r.state;
+  hintPiece = null;
+  setTimeout(() => {
+    if (state.done) {
+      const s = score(state);
+      stars += s;
+      localStorage.setItem('el-stars', stars);
+      $('ovPic').textContent = state.picture;
+      $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.word} ${'⭐'.repeat(s)}`;
+      $('overlay').hidden = false; confetti();
+      speak(state.word.toLowerCase());
+    }
+    render(state.done ? '' : '¡Bien! ¿Cuál sigue?');
+    busy = false;
+  }, 400);
 }
 
-// Gentle hint: if the next letter is free, make it pulse a little
-function hint() {
-  for (const q of state.pieces) q.el && q.el.classList.remove('pulse');
-  const need = state.word[state.pos];
-  const free = state.pieces.find(q => q.letter === need && isPathClear(state.size, state.pieces, q));
-  if (free && free.el) setTimeout(() => free.el.classList.add('pulse'), 2500);
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box=$('confetti'); box.innerHTML='';
+  const bits=['⭐','🎉','✨','🟡','🔵','🟣','🟢'];
+  for(let i=0;i<60;i++){const s=document.createElement('span');s.textContent=bits[i%bits.length];
+    s.style.left=(Math.random()*100)+'vw';s.style.animationDelay=(Math.random()*.5)+'s';
+    s.style.fontSize=(14+Math.random()*22)+'px';box.append(s);}
+  setTimeout(()=>box.innerHTML='',3200);
 }
-
-function win() {
-  beep(880, 0.15); setTimeout(() => beep(1175, 0.3), 160);
-  speak(state.word);
-  levelNo += 1; store.set('level', levelNo);
-  showOverlay(true);
-}
-
-function showOverlay(ok) {
-  $('#overlay').hidden = false;
-  $('#ovEmoji').textContent = ok ? state.emoji : '💫';
-  $('#ovText').textContent = ok ? `${t('win')}: ${state.word.toUpperCase()}` : t('lost');
-  $('#ovBtn').textContent = ok ? t('next') : t('retry');
-  $('#ovBtn').onclick = () => { if (!ok) {/* same level */} startLevel(); };
-}
-
-async function setLang(code) {
-  lang = code; store.set('lang', code);
-  pack = await loadPack(code);
-  levelNo = store.get('level', 0);
-  renderStatic(); startLevel();
-}
-
-async function boot() {
-  index = await (await fetch('i18n/index.json')).json();
-  const sel = $('#lang');
-  for (const code of index.available) {
-    const p = await loadPack(code);
-    const o = document.createElement('option'); o.value = code; o.textContent = p.name; sel.appendChild(o);
-  }
-  lang = pickLang(); sel.value = lang;
-  sel.addEventListener('change', () => setLang(sel.value));
-  $('#speak').addEventListener('click', () => speak(state.word));
-  $('#restart').addEventListener('click', () => startLevel());
-  await setLang(lang);
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
-}
-
-boot().catch(err => { document.body.insertAdjacentHTML('beforeend', `<p class="err">${err.message}</p>`); });
+$('speak').onclick = () => speak(state.word.toLowerCase());
+$('hint').onclick = () => {
+  const h = hint(state, hintStep++);
+  state.hints++;
+  hintPiece = h.pieceId;
+  render(`${h.message}: ${h.letter} (${h.sound}) ${ARROW[h.dir] || ''}`);
+  speak(h.sound);
+};
+$('restart').onclick = start;
+$('next').onclick = () => {
+  $('overlay').hidden = true;
+  n++; localStorage.setItem('el-level', n);
+  start();
+};
+$('lang').onchange = e => {
+  lang = e.target.value;
+  localStorage.setItem('el-lang', lang);
+  loadLang();
+};
+$('nick').onchange = e => localStorage.setItem('el-nick', e.target.value);
+$('animal').onchange = e => { localStorage.setItem('el-animal', e.target.value); render(); };
+$('parent').onclick = () => {
+  const pin = localStorage.getItem('el-pin');
+  if (!pin) {
+    const p = prompt('Crea PIN de padres (4 dígitos)');
+    if (/^\d{4}$/.test(p || '')) localStorage.setItem('el-pin', p);
+  } else if (prompt('PIN de padres') === pin) {
+    alert(`Nivel ${n + 1}\nEstrellas privadas ${stars}\nSin anuncios ni ranking público.`);
+  } else alert('PIN no válido');
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+loadLang();
