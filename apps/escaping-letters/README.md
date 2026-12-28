@@ -1,32 +1,38 @@
-# Escaping Letters
+# Avraverse Escaping Letters
 
-Standalone PWA beside apps/workout, apps/learning, apps/home. Static files,
-no build step, offline-first.
+Same stack as My Day (`apps/web`): Vite 8 + TypeScript (vanilla DOM), Turbo +
+pnpm workspace, Node >= 26, Vitest unit tests, Playwright smoke test.
+PWA, offline-first, Cloudflare Pages project `avraverse-escaping-letters`
+(build `pnpm --filter @avraverse/escaping-letters build`, output
+`apps/escaping-letters/dist`).
 
-The arrows are the letters: each piece is a bending path of tiles that all
-show the same letter, filling the grid like Arrows/Amaze GO. The head tile
-points the escape direction; tapping a piece slides the whole letter-path
-off the board when its lane is clear. Pieces escape in word order, so kids
-spell and think about order at the same time. The generator places pieces in
-reverse escape order, which guarantees a solution always exists.
+The arrows are the letters: each piece is a short bending path, letter on the
+big head with arrow + order number, dotted body. Tapping a piece slides the
+whole letter-path off the board when its lane is clear. Pieces escape in word
+order; the generator places pieces in reverse escape order, so a solution
+always exists.
 
-Picture reveal, hint ladder lane→sound→outline, Spanish letter sounds
-say-aloud, private stars, levels, parent PIN, animal avatar + nickname only,
-6 languages (es/en/it/fr/de/pt) with their original word lists restored.
+Picture reveal, hint ladder, letter sounds say-aloud per language (6:
+es/en/it/fr/de/pt, word lists in `src/i18n/`), private stars, levels, parent
+PIN, animal avatar + nickname only, sound test + diagnostic in the footer.
 
 No ads, no public leaderboard, no timer/hearts punishment, no child
 names/faces. Home login: return to Home; this app stores only
 nickname/animal/language/progress locally.
 
-Run: `python3 -m http.server --directory apps/escaping-letters 8080`
-Test: `node --test apps/escaping-letters/test/core.test.mjs`
+Run: `pnpm --filter @avraverse/escaping-letters dev`
+Test: `pnpm --filter @avraverse/escaping-letters test`
+E2E smoke: `pnpm --filter @avraverse/escaping-letters e2e`
+Build: `pnpm --filter @avraverse/escaping-letters build`
 
-Structure matches other apps: index.html, css/, js/ (core pure logic + main
-UI), i18n/, icons/, manifest.webmanifest, sw.js, README.md, test/.
+Structure matches My Day: `index.html`, `src/` (core.ts pure logic, main.ts
+UI, styles.css, i18n/, core.test.ts), `public/` (manifest, sw.js, _headers,
+icons/), `e2e/`, vite/playwright/tsconfig.
 
 ## Icons
 
 Family icon (navy, gold border, 3D E arrow, A badge). Binaries are stored as
-base64 text (`icons/*.b64`) because the GitHub connector cannot push binary
-files; Cloudflare Pages build command `bash apps/escaping-letters/tools/decode-icons.sh`
-materialises them at deploy time. Run the same script locally after cloning.
+base64 text (`public/icons/*.b64`) because the GitHub connector cannot push
+binary files; the build decodes them into `dist/icons` via
+`tools/decode-icons.sh`. Committing real binaries from a laptop later removes
+that step.

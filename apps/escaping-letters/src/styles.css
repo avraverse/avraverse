@@ -93,17 +93,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
  .card{background:linear-gradient(160deg,#2d1b4e,#24143d);color:#fff}
  #msg{text-shadow:none}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms;animation-iteration-count:1;transition-duration:.01ms}}
 
 /* Parent footer: socials, same pattern as Workout */
 .foot{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;padding:16px 8px 20px;border-top:1px solid #7c3aed33;text-align:center;font-size:.88rem;line-height:1.5;opacity:.92}
 .foot p{margin:0;text-wrap:balance}
 .foot svg{width:22px;height:22px;fill:currentColor;flex-shrink:0}
-.foot a{color:inherit}
-.foot a:focus-visible{outline:3px solid #7c3aed;outline-offset:2px;border-radius:8px}
 .foot-mail{display:inline-flex;align-items:center;min-height:48px;font-weight:700}
+.foot a{color:inherit}
 .foot-social{display:flex;flex-wrap:wrap;justify-content:center;max-width:320px;gap:4px 12px;margin:0;padding:0;list-style:none}
 .foot-social a{display:grid;place-items:center;width:48px;height:48px}
+.foot a:focus-visible{outline:3px solid #7c3aed;outline-offset:2px;border-radius:8px}
 
 /* clarity + engagement pass */
 .cell .dot{font-size:30px;opacity:.55;pointer-events:none;line-height:1}
@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cell.next-piece{outline:4px solid #fff;outline-offset:-4px;animation:nextGlow .7s ease-in-out infinite alternate}
 @keyframes nextGlow{from{filter:brightness(1.02)}to{filter:brightness(1.22) saturate(1.35)}}
 #speak.speaking{animation:pulse .45s ease-in-out infinite alternate;filter:brightness(1.2)}
-.slot.karaoke{background:linear-gradient(145deg,#ffb703,#ff7b00)!important;color:#fff!important;border-color:#fff!important;transform:scale(1.14)}
+.slot.karaoke{background:linear-gradient(145deg,#ffb703,#ff7b00);color:#fff;border-color:#fff;transform:scale(1.14)}
 #picture.bounce{animation:picBounce .55s cubic-bezier(.3,1.6,.4,1)}
 @keyframes picBounce{40%{transform:translateY(-12px) scale(1.15) rotate(4deg)}}
 
@@ -122,3 +122,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .version{font-weight:900;opacity:.75}
 #testSound{min-height:48px}
 #diag{white-space:pre-wrap;text-align:left;font-size:13px;line-height:1.5;background:#24143d;color:#fff;border-radius:16px;padding:14px;width:min(100%,520px);margin:0}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

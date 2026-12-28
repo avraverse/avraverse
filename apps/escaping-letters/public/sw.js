@@ -1,10 +1,7 @@
-const CACHE = 'escaping-letters-v12';
-const FILES = ['.', 'index.html', 'css/styles.css', 'js/main.js', 'js/core.js',
-  'manifest.webmanifest', 'icons/icon.svg', 'icons/favicon.ico', 'icons/apple-touch-icon.png',
-  'icons/icon-192.png', 'icons/icon-512.png',
-  'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',
-  'i18n/index.json', 'i18n/es.json', 'i18n/en.json', 'i18n/it.json',
-  'i18n/fr.json', 'i18n/de.json', 'i18n/pt.json'];
+const CACHE = 'escaping-letters-v13';
+const FILES = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg',
+  '/icons/favicon.ico', '/icons/apple-touch-icon.png', '/icons/icon-192.png',
+  '/icons/icon-512.png', '/icons/icon-maskable-192.png', '/icons/icon-maskable-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
@@ -24,13 +21,13 @@ async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request);
-    if (response && response.ok) cache.put(request, response.clone());
+    if (response?.ok) cache.put(request, response.clone());
     return response;
   } catch {
     const cached = await cache.match(request);
     if (cached) return cached;
     if (request.mode === 'navigate') {
-      const shell = (await cache.match('index.html')) || (await cache.match('.'));
+      const shell = (await cache.match('/index.html')) || (await cache.match('/'));
       if (shell) return shell;
     }
     throw new Error('Offline and no cached response');
