@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://workout.avraverse.app/sitemap.xml
