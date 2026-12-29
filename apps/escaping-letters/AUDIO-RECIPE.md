@@ -55,3 +55,6 @@ Asked in hub T-26 on 2026-12-29: exact voice IDs/settings/prompts he
 used pre-v36, script location, and whether letters/words used different
 voices (the mixed-gender bug). No answer received as of the v37
 regeneration; fold his exact settings in here when he replies.
+
+v37 verification (2026-12-29): 1,214/1,214 clips, unit 53/53,
+typecheck clean, build OK, Playwright 20/20 locally.
