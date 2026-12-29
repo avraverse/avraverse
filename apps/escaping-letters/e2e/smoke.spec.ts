@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v36");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v38");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -54,48 +54,46 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v36 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v38 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
   expect(tileCount).toBeLessThanOrEqual(16);
-  // Sprint & Leap: overlay clone stays full size, legs follow the arrow,
-  // and the letter lands in the question-mark slot.
+  // Slide & Wobble (variant B, no legs): overlay clone stays full size,
+  // leans and slides along its lane with a ghost trail, letter readable,
+  // then settles into the question-mark slot. Zero legs in the DOM.
   const geometryPromise = page.evaluate(
     () =>
       new Promise<{
         dir: string;
-        side: string;
         scaleOk: boolean;
-        legsOriented: boolean;
-        dust: boolean;
+        ghosts: number;
+        legCount: number;
+        durationMs: number;
       }>((resolve, reject) => {
         const started = performance.now();
+        let seen: { dir: string; scaleOk: boolean; ghosts: number; legCount: number } | null = null;
         const check = () => {
           const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
-          const svg = flyer?.querySelector(".escape-svg");
-          const legs = flyer?.querySelector(".escape-legs");
-          const shoe = flyer?.querySelector(".escape-shoe");
-          if (flyer && svg && legs && shoe && flyer.dataset.phase === "sprint") {
-            const tile = svg.getBoundingClientRect();
-            const boardTile = Number(flyer.dataset.startWidth || tile.width);
-            const side = legs.getAttribute("data-side") ?? "";
-            const dir = flyer.dataset.dir ?? "";
-            const legBox = legs.getBoundingClientRect();
-            const legsOriented = dir === "down"
-              ? legBox.top < tile.top + 12 && legBox.bottom <= tile.bottom
-              : legBox.bottom > tile.bottom - 12 && legBox.top >= tile.top;
-            resolve({
-              dir,
-              side,
-              scaleOk: tile.width >= boardTile * 0.92,
-              legsOriented,
-              dust: Boolean(document.querySelector(".escape-dust")),
-            });
+          if (flyer && flyer.dataset.phase === "slide" && !seen) {
+            const svg = flyer.querySelector(":scope > .escape-svg");
+            const tile = svg?.getBoundingClientRect();
+            const boardTile = Number(flyer.dataset.startWidth || tile?.width || 0);
+            seen = {
+              dir: flyer.dataset.dir ?? "",
+              scaleOk: Boolean(tile && tile.width >= boardTile * 0.92),
+              ghosts: flyer.querySelectorAll(".escape-ghost").length,
+              legCount: document.querySelectorAll(
+                ".escape-legs, .escape-leg, .escape-shin, .escape-shoe, .escape-dust, .escape-speed",
+              ).length,
+            };
+          }
+          if (seen && !flyer) {
+            resolve({ ...seen, durationMs: performance.now() - started });
             return;
           }
-          if (performance.now() - started > 2500) {
-            reject(new Error("escape flyer did not sprint with directional legs"));
+          if (performance.now() - started > 4000) {
+            reject(new Error("escape flyer did not slide without legs"));
             return;
           }
           requestAnimationFrame(check);
@@ -106,9 +104,11 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await page.locator("#board .next-piece").first().click();
   const geometry = await geometryPromise;
   expect(geometry.scaleOk).toBe(true);
-  expect(geometry.legsOriented).toBe(true);
-  expect(geometry.side).toBe(geometry.dir === "down" ? "top" : "bottom");
-  await expect.poll(async () => page.locator(".escape-dust").count()).toBeGreaterThan(0);
+  expect(geometry.ghosts).toBe(3);
+  expect(geometry.legCount).toBe(0);
+  // About one second end to end, clearly slower than the old 420ms sprint.
+  expect(geometry.durationMs).toBeGreaterThan(800);
+  expect(geometry.durationMs).toBeLessThan(2500);
   await waitForBoardIdle(page);
   const landed = await page.locator(".word-group.active-word .slot").allTextContents();
   expect(landed.some((slot) => slot && slot !== "?")).toBe(true);
@@ -671,8 +671,14 @@ test("recorded Listen clips highlight each slot only while that letter clip play
     expect(mask).toEqual(Array.from({ length: letters }, () => false));
   }
   const lastLetterAt = starts.findLastIndex((mask) => mask.some(Boolean));
-  expect(lastLetterAt).toBe(starts.length - 1);
-  expect(starts.at(-1)).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  // Listen is word -> letters -> whole word, so one trailing no-karaoke
+  // whole-word clip may already have started when the snapshot is taken
+  // (shorter v37 letter clips made this race deterministic in CI).
+  expect(lastLetterAt).toBeGreaterThanOrEqual(starts.length - 2);
+  expect(starts[lastLetterAt]).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  for (const mask of starts.slice(lastLetterAt + 1)) {
+    expect(mask).toEqual(Array.from({ length: letters }, () => false));
+  }
   if (starts.length > letters) {
     expect(starts[0]).toEqual(Array.from({ length: letters }, () => false));
   }
@@ -691,7 +697,7 @@ async function findVerticalNext(page: Page): Promise<string> {
   throw new Error("no vertical next piece appeared");
 }
 
-test("a vertical tile sprints full size with directional legs, leaps, and lands in the slot", async ({ page }) => {
+test("a vertical tile slides full size without legs, settles, and lands in the slot", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await openReturningGame(page);
@@ -700,47 +706,49 @@ test("a vertical tile sprints full size with directional legs, leaps, and lands 
     () =>
       new Promise<{
         dir: string;
-        sprintWidth: number;
+        slideWidth: number;
         startWidth: number;
-        side: string;
-        dust: boolean;
-        leapY: number;
+        ghosts: number;
+        legCount: number;
+        settleY: number;
         slotY: number;
         boardY: number;
       }>((resolve, reject) => {
         const started = performance.now();
-        let sprintWidth = 0;
+        let slideWidth = 0;
         let startWidth = 0;
         let dir = "";
-        let side = "";
-        let dust = false;
+        let ghosts = 0;
+        let legCount = 0;
         const check = () => {
           const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
           const slot = document.querySelector(".word-group.active-word .slot.current, .word-group.active-word .slot") as HTMLElement | null;
           const board = document.querySelector("#board");
-          if (flyer?.dataset.phase === "sprint") {
-            const svg = flyer.querySelector(".escape-svg")?.getBoundingClientRect();
-            sprintWidth = svg?.width ?? 0;
-            startWidth = Number(flyer.dataset.startWidth || sprintWidth);
+          if (flyer?.dataset.phase === "slide") {
+            const svg = flyer.querySelector(":scope > .escape-svg")?.getBoundingClientRect();
+            slideWidth = svg?.width ?? 0;
+            startWidth = Number(flyer.dataset.startWidth || slideWidth);
             dir = flyer.dataset.dir ?? "";
-            side = flyer.querySelector(".escape-legs")?.getAttribute("data-side") ?? "";
-            dust = dust || Boolean(document.querySelector(".escape-dust"));
+            ghosts = flyer.querySelectorAll(".escape-ghost").length;
+            legCount = document.querySelectorAll(
+              ".escape-legs, .escape-leg, .escape-shin, .escape-shoe, .escape-dust, .escape-speed",
+            ).length;
           }
-          if (flyer?.dataset.phase === "leap" && slot && board && sprintWidth) {
+          if (flyer?.dataset.phase === "settle" && slot && board && slideWidth) {
             resolve({
               dir,
-              sprintWidth,
+              slideWidth,
               startWidth,
-              side,
-              dust: dust || Boolean(document.querySelector(".escape-dust")),
-              leapY: flyer.getBoundingClientRect().top,
+              ghosts,
+              legCount,
+              settleY: flyer.getBoundingClientRect().top,
               slotY: slot.getBoundingClientRect().top,
               boardY: board.getBoundingClientRect().top,
             });
             return;
           }
-          if (performance.now() - started > 4000) {
-            reject(new Error("vertical Sprint and Leap phases were not observed"));
+          if (performance.now() - started > 5000) {
+            reject(new Error("vertical slide and settle phases were not observed"));
             return;
           }
           requestAnimationFrame(check);
@@ -752,11 +760,11 @@ test("a vertical tile sprints full size with directional legs, leaps, and lands 
   await page.locator(`#board .next-piece[data-dir="${dir}"]`).first().click();
   const seen = await seenPromise;
   expect(seen.dir).toBe(dir);
-  expect(seen.sprintWidth).toBeGreaterThan(seen.startWidth * 0.92);
-  expect(seen.side).toBe(dir === "down" ? "top" : "bottom");
-  expect(seen.dust).toBe(true);
-  expect(Number.isFinite(seen.leapY)).toBe(true);
-  expect(seen.leapY).not.toBe(seen.boardY);
+  expect(seen.slideWidth).toBeGreaterThan(seen.startWidth * 0.92);
+  expect(seen.ghosts).toBe(3);
+  expect(seen.legCount).toBe(0);
+  expect(Number.isFinite(seen.settleY)).toBe(true);
+  expect(seen.settleY).not.toBe(seen.boardY);
   await waitForBoardIdle(page);
   const slots = await page.locator(".word-group.active-word .slot").allTextContents();
   expect(slots.some((slot) => slot && slot !== "?")).toBe(true);
@@ -772,6 +780,9 @@ test("rapid consecutive taps keep independent overlays and fill both slots", asy
   await expect(page.locator(".escape-flyer")).toHaveCount(1);
   await page.locator("#board .next-piece").first().click();
   await expect(page.locator(".escape-flyer").count()).resolves.toBeGreaterThan(0);
+  await expect(
+    page.locator(".escape-legs, .escape-leg, .escape-shin, .escape-shoe, .escape-dust, .escape-speed"),
+  ).toHaveCount(0);
   await waitForBoardIdle(page);
   const filled = (await page.locator(".word-group.active-word .slot").allTextContents()).filter((slot) => slot && slot !== "?");
   expect(filled.length).toBeGreaterThanOrEqual(2);
@@ -789,7 +800,7 @@ test("restart clears in-flight escape overlays", async ({ page }) => {
   expect(slots.every((slot) => slot === "?")).toBe(true);
 });
 
-test("reduced motion glides the tile into the slot without a sprint", async ({ page }) => {
+test("reduced motion glides the tile into the slot without slide, wobble or ghost trail", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openReturningGame(page);
   const phasePromise = page.evaluate(

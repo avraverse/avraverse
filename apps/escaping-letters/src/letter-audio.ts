@@ -1,6 +1,6 @@
 // Recorded clips for every app language and voice gender, one lazy chunk
 // per language+gender so a phone only downloads what it uses. Every pack
-// is one pinned voice for all letters and all words (v36), heard even with
+// is one pinned voice for all letters and all words (v37), heard even with
 // 0 device TTS voices (Fabio's phone), never a mixed-gender surprise.
 import type { VoiceGender } from './voice';
 

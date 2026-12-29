@@ -1,26 +1,23 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, expect, test } from 'vitest';
 import {
-  CROUCH_SCALE,
   ESCAPE_TIMING,
-  LEGS_FADE_START,
+  GHOST_COUNT,
+  LEAN_RAD,
   cancelAllEscapeAnimations,
-  crouchScaleAt,
   dirVector,
   easeInOutCubic,
   escapeDurationMs,
-  leapControlPoint,
-  leapScale,
-  leapTilt,
-  legSideForDir,
-  legSideForMotion,
+  ghostTrail,
+  glideControlPoint,
+  glideScale,
   playEscapeFlight,
   quadraticBezier,
-  runLegPose,
-  sprintTilt,
-  stridePhase,
-  sprintExitTopLeft,
-  verticalLegPose,
+  settleBounceScale,
+  slideExitTopLeft,
+  slideLean,
+  slideTilt,
+  wobbleOffset,
   type Rect,
 } from './escape-animation';
 
@@ -40,54 +37,67 @@ test('cardinal directions keep a unit vector', () => {
   expect(dirVector('down')).toEqual({ x: 0, y: 1 });
 });
 
-test('left, right and up tiles keep legs on the bottom edge', () => {
-  expect(legSideForDir('right')).toBe('bottom');
-  expect(legSideForDir('left')).toBe('bottom');
-  expect(legSideForDir('up')).toBe('bottom');
-});
-
-test('down tiles put legs on the trailing top edge so the tile never crushes them', () => {
-  expect(legSideForDir('down')).toBe('top');
-});
-
-test('diagonal motion places legs on the trailing side of the vector', () => {
-  expect(legSideForMotion(1, 1)).toBe('top');
-  expect(legSideForMotion(-1, 1)).toBe('top');
-  expect(legSideForMotion(1, -1)).toBe('bottom');
-  expect(legSideForMotion(-1, -1)).toBe('bottom');
-  expect(legSideForMotion(1, 0.2)).toBe('left');
-  expect(legSideForMotion(-1, 0.2)).toBe('right');
-});
-
-test('sprint exit sits just outside the board along the arrow, tile stays full size', () => {
-  const right = sprintExitTopLeft(tile, board, 'right');
+test('slide exit sits just outside the board along the arrow, tile stays full size', () => {
+  const right = slideExitTopLeft(tile, board, 'right');
   expect(right.x).toBeGreaterThan(board.left + board.width);
   expect(right.y).toBe(tile.top);
 
-  const left = sprintExitTopLeft(tile, board, 'left');
+  const left = slideExitTopLeft(tile, board, 'left');
   expect(left.x + tile.width).toBeLessThan(board.left);
   expect(left.y).toBe(tile.top);
 
-  const up = sprintExitTopLeft(tile, board, 'up');
+  const up = slideExitTopLeft(tile, board, 'up');
   expect(up.y + tile.height).toBeLessThan(board.top);
   expect(up.x).toBe(tile.left);
 
-  const down = sprintExitTopLeft(tile, board, 'down');
+  const down = slideExitTopLeft(tile, board, 'down');
   expect(down.y).toBeGreaterThan(board.top + board.height);
   expect(down.x).toBe(tile.left);
 });
 
-test('anticipation crouch reaches the cartoon squash scale', () => {
-  expect(crouchScaleAt(0)).toEqual({ x: 1, y: 1 });
-  const crouched = crouchScaleAt(1);
-  expect(crouched.x).toBeCloseTo(CROUCH_SCALE.x);
-  expect(crouched.y).toBeCloseTo(CROUCH_SCALE.y);
+test('lean points into travel and stays small enough to read the letter', () => {
+  expect(slideLean('right')).toBe(LEAN_RAD);
+  expect(slideLean('left')).toBe(-LEAN_RAD);
+  expect(slideLean('down')).toBeGreaterThan(0);
+  expect(slideLean('up')).toBeLessThan(0);
+  for (const dir of ['right', 'left', 'up', 'down'] as const) {
+    for (let ms = 0; ms <= ESCAPE_TIMING.slideMs; ms += 40) {
+      expect(Math.abs(slideTilt(dir, ms))).toBeLessThan(0.16);
+    }
+  }
+});
+
+test('wobble sways perpendicular to travel and rests at both ends', () => {
+  expect(wobbleOffset('right', 0)).toEqual({ x: 0, y: 0 });
+  expect(wobbleOffset('right', ESCAPE_TIMING.slideMs).y).toBeCloseTo(0);
+  const midRight = wobbleOffset('right', ESCAPE_TIMING.slideMs / 8);
+  expect(midRight.x).toBe(0);
+  expect(Math.abs(midRight.y)).toBeGreaterThan(0);
+  const midDown = wobbleOffset('down', ESCAPE_TIMING.slideMs / 8);
+  expect(midDown.y).toBe(0);
+  expect(Math.abs(midDown.x)).toBeGreaterThan(0);
+});
+
+test('ghost trail trails opposite travel, strongest mid-slide, gone at the ends', () => {
+  for (const dir of ['right', 'left', 'up', 'down'] as const) {
+    const motion = dirVector(dir);
+    const mid = ghostTrail(dir, 0.5);
+    expect(mid).toHaveLength(GHOST_COUNT);
+    for (const ghost of mid) {
+      expect(ghost.offset.x * motion.x + ghost.offset.y * motion.y).toBeLessThan(0);
+      expect(ghost.opacity).toBeGreaterThan(0);
+    }
+    expect(mid[0]?.opacity ?? 0).toBeGreaterThan(mid[GHOST_COUNT - 1]?.opacity ?? 0);
+    for (const end of [ghostTrail(dir, 0), ghostTrail(dir, 1)]) {
+      for (const ghost of end) expect(ghost.opacity).toBe(0);
+    }
+  }
 });
 
 test('quadratic bezier starts at the exit, ends at the slot, and bows outward', () => {
   const from = { x: 200, y: 260 };
   const to = { x: 180, y: 140 };
-  const control = leapControlPoint(from, to, board);
+  const control = glideControlPoint(from, to, board);
   expect(quadraticBezier(from, control, to, 0)).toEqual(from);
   expect(quadraticBezier(from, control, to, 1)).toEqual(to);
   const mid = quadraticBezier(from, control, to, 0.5);
@@ -96,27 +106,27 @@ test('quadratic bezier starts at the exit, ends at the slot, and bows outward', 
   expect(Math.abs(control.x - (from.x + to.x) / 2)).toBeGreaterThan(40);
 });
 
-test('leap scale matches the question-mark slot and tilt peaks mid-air', () => {
-  expect(leapScale(0, tile.width, slot.width)).toBe(1);
-  expect(leapScale(1, tile.width, slot.width)).toBeCloseTo(slot.width / tile.width);
-  expect(leapTilt(0, 'up')).toBeCloseTo(0);
-  expect(leapTilt(1, 'up')).toBeCloseTo(0);
-  expect(Math.abs(leapTilt(0.5, 'right'))).toBeCloseTo(0.2);
-  expect(Math.sign(leapTilt(0.5, 'left'))).toBe(-1);
+test('settle scale matches the slot and the end bounce returns to rest', () => {
+  expect(glideScale(0, tile.width, slot.width)).toBe(1);
+  expect(glideScale(1, tile.width, slot.width)).toBeCloseTo(slot.width / tile.width);
+  expect(settleBounceScale(0)).toBe(1);
+  expect(settleBounceScale(0.65)).toBe(1);
+  expect(settleBounceScale(0.825)).toBeCloseTo(1.1);
+  expect(settleBounceScale(1)).toBeCloseTo(1);
 });
 
-test('full Sprint and Leap timing stays near one second and reduced motion is shorter', () => {
-  expect(ESCAPE_TIMING.crouchMs).toBe(130);
-  expect(ESCAPE_TIMING.sprintMs).toBe(420);
-  expect(ESCAPE_TIMING.leapMs).toBe(400);
-  expect(escapeDurationMs(false)).toBe(950);
-  expect(escapeDurationMs(true)).toBeLessThan(escapeDurationMs(false));
-  expect(LEGS_FADE_START).toBe(0.7);
+test('slide and wobble timing is about one second, reduced motion is a short glide', () => {
+  expect(ESCAPE_TIMING.leanMs).toBe(120);
+  expect(ESCAPE_TIMING.slideMs).toBe(560);
+  expect(ESCAPE_TIMING.settleMs).toBe(340);
+  expect(escapeDurationMs(false)).toBe(1020);
+  expect(escapeDurationMs(true)).toBe(240);
   expect(easeInOutCubic(0)).toBe(0);
   expect(easeInOutCubic(1)).toBe(1);
+  expect(easeInOutCubic(0.5)).toBeCloseTo(0.5);
 });
 
-test('playEscapeFlight mounts a full-size overlay clone with directional legs', async () => {
+test('playEscapeFlight mounts a full-size overlay clone with ghost trail and no legs', async () => {
   const flyerReady = playEscapeFlight({
     letter: 'A',
     dir: 'up',
@@ -129,30 +139,49 @@ test('playEscapeFlight mounts a full-size overlay clone with directional legs', 
   const flyer = document.querySelector<HTMLElement>('.escape-flyer');
   expect(flyer).toBeTruthy();
   expect(flyer?.dataset.dir).toBe('up');
-  expect(flyer?.dataset.phase).toBe('crouch');
+  expect(flyer?.dataset.phase).toBe('lean');
   expect(flyer?.style.width).toBe('64px');
   expect(flyer?.style.height).toBe('64px');
-  expect(flyer?.querySelector('.escape-legs')?.getAttribute('data-side')).toBe('bottom');
-  expect(flyer?.querySelectorAll('.escape-shoe')).toHaveLength(2);
-  expect(flyer?.querySelectorAll('.escape-shin')).toHaveLength(2);
-  expect(flyer?.querySelectorAll('.escape-speed span')).toHaveLength(3);
+  expect(flyer?.querySelectorAll('.escape-ghost')).toHaveLength(GHOST_COUNT);
+  expect(flyer?.querySelectorAll('.escape-legs, .escape-leg, .escape-shin, .escape-shoe')).toHaveLength(0);
+  expect(flyer?.querySelectorAll('.escape-speed, .escape-dust')).toHaveLength(0);
   cancelAllEscapeAnimations();
   await flyerReady;
   expect(document.querySelectorAll('.escape-flyer')).toHaveLength(0);
 });
 
-test('a down flyer hangs its legs from the top edge', async () => {
+test('every direction flies without legs, shoes, dust or speed lines', async () => {
+  for (const dir of ['right', 'left', 'up', 'down'] as const) {
+    const done = playEscapeFlight({
+      letter: 'L',
+      dir,
+      colors: ['#1d4ed8', '#1e3a8a'],
+      tileRect: tile,
+      boardRect: board,
+      slotRect: slot,
+      reducedMotion: false,
+    });
+    const flyer = document.querySelector<HTMLElement>('.escape-flyer');
+    expect(flyer?.dataset.dir).toBe(dir);
+    expect(flyer?.querySelectorAll('.escape-legs, .escape-shoe, .escape-dust, .escape-speed')).toHaveLength(0);
+    cancelAllEscapeAnimations();
+    await done;
+  }
+});
+
+test('reduced motion is a simple glide with no ghost trail or wobble', async () => {
   const done = playEscapeFlight({
-    letter: 'L',
-    dir: 'down',
-    colors: ['#1d4ed8', '#1e3a8a'],
+    letter: 'R',
+    dir: 'right',
+    colors: ['#047857', '#064e3b'],
     tileRect: tile,
     boardRect: board,
     slotRect: slot,
-    reducedMotion: false,
+    reducedMotion: true,
   });
   const flyer = document.querySelector<HTMLElement>('.escape-flyer');
-  expect(flyer?.querySelector('.escape-legs')?.getAttribute('data-side')).toBe('top');
+  expect(flyer?.dataset.phase).toBe('glide');
+  expect(flyer?.querySelectorAll('.escape-ghost')).toHaveLength(0);
   cancelAllEscapeAnimations();
   await done;
 });
@@ -180,47 +209,25 @@ test('cancelAllEscapeAnimations clears every in-flight overlay', async () => {
   cancelAllEscapeAnimations();
   await Promise.all([first, second]);
   expect(document.querySelectorAll('.escape-flyer')).toHaveLength(0);
-  expect(document.querySelectorAll('.escape-dust')).toHaveLength(0);
+  expect(document.querySelectorAll('.escape-ghost')).toHaveLength(0);
 });
 
-test('run cycle: knee bends on swing-through, extends on reach and push-off', () => {
-  const swingThrough = runLegPose('right', 0, -1);
-  const reach = runLegPose('right', 0.25, -1);
-  const pushOff = runLegPose('right', 0.75, -1);
-  const knee = (pose: { shin: string }): number => Number(/rotate\((-?[\d.]+)deg\)/.exec(pose.shin)?.[1]);
-  expect(knee(swingThrough)).toBeLessThan(-60);
-  expect(knee(reach)).toBeGreaterThan(-20);
-  expect(knee(pushOff)).toBeGreaterThan(-20);
-  // Thigh reaches forward, then drives back for push-off.
-  expect(reach.thigh).toContain('rotate(42.0deg)');
-  expect(pushOff.thigh).toContain('rotate(-42.0deg)');
-  // Shoe rotates toe-up on reach, toe-off at push-off, never flat both times.
-  expect(reach.shoe).toContain('rotate(-24.0deg)');
-  expect(pushOff.shoe).toContain('rotate(40.0deg)');
-  // Left mirrors the swing into the run direction.
-  expect(runLegPose('left', 0.25, -1).thigh).toContain('rotate(-42.0deg)');
-});
-
-test('variant A vertical legs trail outside the tile, never translating into it', () => {
-  for (const dir of ['up', 'down'] as const) {
-    for (let i = 0; i < 20; i++) {
-      for (const side of [-1, 1] as const) {
-        const pose = runLegPose(dir, i / 20, side);
-        const ty = /translateY\((-?[\d.]+)px\)/.exec(pose.thigh);
-        expect(Number(ty?.[1] ?? 0)).toBeGreaterThanOrEqual(0);
-      }
-    }
-  }
-  // Down reuses the up local pose; the flipped container mirrors it.
-  expect(runLegPose('down', 0.3, -1)).toEqual(runLegPose('up', 0.3, -1));
-  expect(verticalLegPose('down', 1).a).toBe(verticalLegPose('up', 1).a);
-});
-
-test('stride fits at least two full cycles into the sprint, tilt leans forward', () => {
-  expect(ESCAPE_TIMING.sprintMs / 190).toBeGreaterThanOrEqual(2);
-  expect(stridePhase(0)).toBe(0);
-  expect(stridePhase(190)).toBe(0);
-  expect(stridePhase(95)).toBeCloseTo(0.5);
-  expect(sprintTilt('right', 0)).toBeGreaterThan(0);
-  expect(sprintTilt('left', 0)).toBeLessThan(0);
+test('rapid consecutive flights stay independent and both land', async () => {
+  let landed = 0;
+  const flights = [0, 1, 2].map(i =>
+    playEscapeFlight({
+      letter: 'ABC'.charAt(i),
+      dir: 'right',
+      colors: ['#047857', '#064e3b'],
+      tileRect: { ...tile, left: 60 + i * 70 },
+      boardRect: board,
+      slotRect: { ...slot, left: 120 + i * 44 },
+      reducedMotion: true,
+      onLand: () => landed++,
+    }),
+  );
+  expect(document.querySelectorAll('.escape-flyer')).toHaveLength(3);
+  await Promise.all(flights);
+  expect(landed).toBe(3);
+  expect(document.querySelectorAll('.escape-flyer')).toHaveLength(0);
 });
