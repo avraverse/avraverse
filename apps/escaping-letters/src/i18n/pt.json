@@ -38,7 +38,17 @@
     "footerInvite": "Perguntas, ideias ou sugestões? Deixa um comentário nas redes sociais ou envia-nos um e-mail. Obrigado desde já!",
     "allLinks": "Todas as ligações",
     "social": "Avraverse nas redes sociais",
-    "aboutGame": "Sobre este jogo: em Avraverse Escaping Letters, cada letra escapa pelo seu carril ao ser tocada e ouve-se o nome da letra e a palavra completa. Ensina letras e primeiras palavras em espanhol, inglês, italiano, francês, alemão e português, com modo de letra ligada. Sem anúncios nem ranking público, feito pela Avraverse, um pai que cria apps familiares em público."
+    "aboutGame": "Sobre este jogo: em Avraverse Escaping Letters, cada letra escapa pelo seu carril ao ser tocada e ouve-se o nome da letra e a palavra completa. Ensina letras e primeiras palavras em espanhol, inglês, italiano, francês, alemão e português, com modo de letra ligada. Sem anúncios nem ranking público, feito pela Avraverse, um pai que cria apps familiares em público.",
+    "categoryLabel": "Palavras",
+    "categories": {
+      "all": "Todas",
+      "animals": "Animais",
+      "food": "Comida",
+      "nature": "Natureza",
+      "home": "Casa e coisas",
+      "transport": "Viagens",
+      "stories": "Histórias"
+    }
   },
   "words": [
     {

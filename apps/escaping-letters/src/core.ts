@@ -424,6 +424,57 @@ export function packFor(n: number, words: WordEntry[] = WORDS, blocked: Iterable
   return pack;
 }
 
+
+// Word categories (v43): derived from each word's picture, so every
+// language shares one honest mapping and no new audio is needed --
+// every word already has female+male clips in all six languages.
+// Counts per language (75 words each): animals 19-21, food 11-15,
+// nature 11-13, home 13-16, transport 5-7, stories 6-9. Body (only
+// "hand") and flowers (only "flower"/"garden") are too thin to stand
+// alone, so they live inside stories/nature instead of faking a theme.
+export type WordCategory = 'all' | 'animals' | 'food' | 'nature' | 'home' | 'transport' | 'stories';
+export const WORD_CATEGORIES: { id: WordCategory; icon: string }[] = [
+  { id: 'all', icon: '🌈' },
+  { id: 'animals', icon: '🦊' },
+  { id: 'food', icon: '🍓' },
+  { id: 'nature', icon: '🌸' },
+  { id: 'home', icon: '🏠' },
+  { id: 'transport', icon: '🚂' },
+  { id: 'stories', icon: '🏰' },
+];
+const CATEGORY_BY_PICTURE: Record<string, Exclude<WordCategory, 'all'>> = {};
+for (const [category, pictures] of Object.entries({
+  animals: ['🐱','🐶','🐻','🐟','🦆','🐸','🦁','🦊','🦒','🐯','🐵','🦋','🐢','🐴','🐑','🐭','🐮','🐰','🦓','🐷','🐦','svg:seagull'],
+  food: ['🍞','🍓','🧀','🥚','🍐','🍇','🍋','🍎','🍦','🍕','🍊','🍪','🍌','🥛','🍯','🍑','🍅','🎂'],
+  nature: ['☀️','🌙','🌸','☁️','🏖️','💧','🔥','⭐','🌳','🌷','🌱','⛰️','🌊','❄️','🌧️','🏞️','🪺'],
+  home: ['🏠','🪑','📚','☕','👢','🎈','👞','👟','⏰','⚽','✏️','📄','👕','🪟','🏫','🥄','🪨','🪁','🎩'],
+  transport: ['🚂','⛵','🚗','✈️','🚀','🚌','🚢'],
+  stories: ['👸','🏴‍☠️','👑','💎','🏰','🪐','☄️','🌉','🛤️','✋'],
+} as Record<string, string[]>)) {
+  for (const picture of pictures) CATEGORY_BY_PICTURE[picture] = category as Exclude<WordCategory, 'all'>;
+}
+export function categoryOf(entry: WordEntry): Exclude<WordCategory, 'all'> | null {
+  const picture = Array.isArray(entry) ? entry[1] : entry.emoji;
+  return CATEGORY_BY_PICTURE[picture] ?? null;
+}
+export function wordsInCategory(words: WordEntry[], category: WordCategory): WordEntry[] {
+  if (category === 'all') return words;
+  return words.filter(entry => categoryOf(entry) === category);
+}
+export function isWordCategory(value: string | null | undefined): value is WordCategory {
+  return WORD_CATEGORIES.some(c => c.id === value);
+}
+// A themed board: every word from the chosen category, never mixed.
+// Small categories (transport 5-7 words) cap the board at their pool
+// size and relax the cooldown instead of borrowing other themes.
+export function packForCategory(n: number, words: WordEntry[], category: WordCategory, blocked: Iterable<string> = []): { word: string; picture: string }[] {
+  const pool = wordsInCategory(words, category);
+  if (category === 'all' || pool.length >= 12) return packFor(n, pool, blocked);
+  const blockedSet = new Set([...blocked].map(w => w.toUpperCase()));
+  const open = pool.filter(entry => !blockedSet.has((Array.isArray(entry) ? entry[0] : entry.word).toUpperCase()));
+  return packFor(n, open.length >= 3 ? open : pool, []);
+}
+
 export function difficultyScore(pack: { word: string }[], board = boardFor(pack.reduce((n, w) => n + w.word.length, 0))): number {
   const letters = pack.reduce((n, w) => n + w.word.length, 0);
   const avgLen = pack.length ? letters / pack.length : 0;

@@ -11,7 +11,7 @@ import {
   type AvraverseProfile,
   type ProfileDraft,
 } from '@avraverse/platform/profile';
-import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
+import { createPackLevel, packForCategory, WORD_CATEGORIES, wordsInCategory, isWordCategory, type WordCategory, currentWord, completedWord, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
 import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, setListening, type KaraokeCue } from './karaoke';
 import { bufferAudibleRange } from './audio-trim';
@@ -54,13 +54,15 @@ import fr from './i18n/fr.json';
 import de from './i18n/de.json';
 import pt from './i18n/pt.json';
 
-interface Dict { speech: string; ui: Record<string, string>; words: { word: string; emoji: string }[] }
-const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
+interface Dict { speech: string; ui: Record<string, string> & { categories?: Record<string, string> }; words: { word: string; emoji: string }[] }
+const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v42';
+const APP_VERSION = 'v43';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
+const CATEGORY_KEY = 'el-word-category';
+let wordCategory: WordCategory = isWordCategory(localStorage.getItem(CATEGORY_KEY)) ? (localStorage.getItem(CATEGORY_KEY) as WordCategory) : 'all';
 const versionStamp = (): string =>
   `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -595,11 +597,41 @@ function speakWord(): void {
   }
 }
 
+function renderCategoryPicker(): void {
+  const box = document.getElementById('categoryPicker');
+  if (!box) return;
+  const ui = dict?.ui ?? ({} as Record<string, string>);
+  const labels = dict?.ui.categories ?? {};
+  box.setAttribute('aria-label', ui.categoryLabel || 'Words');
+  box.innerHTML = '';
+  for (const category of WORD_CATEGORIES) {
+    const count = wordsInCategory(wordBank(), category.id).length;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'category-chip';
+    btn.dataset.category = category.id;
+    btn.setAttribute('aria-pressed', String(wordCategory === category.id));
+    btn.innerHTML = `<span aria-hidden="true">${category.icon}</span> ${labels[category.id] || category.id} <span class="category-count">${count}</span>`;
+    btn.addEventListener('click', () => {
+      if (wordCategory === category.id) return;
+      wordCategory = category.id;
+      localStorage.setItem(CATEGORY_KEY, wordCategory);
+      const history = loadHistory();
+      delete history[String(n)];
+      saveHistory(history);
+      clearLevelProgress();
+      renderCategoryPicker();
+      if (gameStarted) start(true);
+    });
+    box.appendChild(btn);
+  }
+}
+
 function loadLang(): void {
   cancelListen();
   dict = DICTS[lang] ?? DICTS.es ?? null;
   if (dict?.ui) {
-    const ui = dict.ui;
+    const ui = dict.ui as Record<string, string>;
     $('how').textContent = ui.how || '';
     $('speak').textContent = `🔊 ${ui.speak || 'Escuchar'}`;
     renderHintButton();
@@ -623,6 +655,7 @@ function loadLang(): void {
     }
     document.documentElement.lang = lang;
     $('version').textContent = versionStamp();
+    renderCategoryPicker();
     renderPin();
   }
   if (gameStarted) {
@@ -653,11 +686,12 @@ function packForCurrentLevel(): { word: string; picture: string }[] {
   const history = loadHistory();
   const saved = history[String(n)] ?? [];
   const bank = wordBank();
-  const known = new Set(bank.map(entry => (Array.isArray(entry) ? entry[0] : entry.word).toUpperCase()));
+  const pool = wordsInCategory(bank, wordCategory);
+  const known = new Set(pool.map(entry => (Array.isArray(entry) ? entry[0] : entry.word).toUpperCase()));
   if (saved.length && saved.every(word => known.has(word.toUpperCase()))) {
     return saved.map(word => ({ word: word.toUpperCase(), picture: pictureForWord(word) }));
   }
-  const pack = packFor(n, bank, blockedWordsFor(n, history));
+  const pack = packForCategory(n, bank, wordCategory, blockedWordsFor(n, history));
   history[String(n)] = pack.map(item => item.word);
   saveHistory(history);
   return pack;

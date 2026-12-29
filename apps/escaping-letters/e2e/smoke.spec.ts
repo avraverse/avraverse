@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v42");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v43");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -54,7 +54,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v42 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v43 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -895,4 +895,20 @@ test("footer about appears once in the UI language and follows language switch (
   await expect(page.locator("#aboutGame")).toHaveCount(1);
   await expect(page.locator("#aboutGame")).toContainText("About this game");
   await expect(page.locator("#aboutGame")).toHaveAttribute("lang", "en");
+});
+
+test("category picker themes the board and persists (v43)", async ({ page }) => {
+  await openReturningGame(page);
+  const animals = page.locator('[data-category="animals"]');
+  await expect(animals).toContainText("Animales");
+  await animals.click();
+  await expect(animals).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  const stored = await page.evaluate(() => localStorage.getItem("el-word-category"));
+  expect(stored).toBe("animals");
+  await page.reload();
+  await expect(page.locator('[data-category="animals"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-category="food"]').click();
+  await expect(page.locator('[data-category="food"]')).toContainText("Comida");
+  await expect(page.locator('[data-category="food"]')).toHaveAttribute("aria-pressed", "true");
 });

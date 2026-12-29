@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, levelPlan, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, WORD_CATEGORIES, categoryOf, wordsInCategory, packForCategory, levelPlan, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -312,6 +312,35 @@ test('welcome and settings texts exist in every language', () => {
   for (const dict of [es, en, it, fr, de, pt]) {
     for (const key of keys) {
       expect(dict.ui[key as keyof typeof dict.ui], `${dict.name} ${key}`).toBeTruthy();
+    }
+  }
+});
+
+test('word categories cover every word in all six languages (v43 audit)', () => {
+  for (const dict of [es, en, it, fr, de, pt]) {
+    expect(dict.words).toHaveLength(75);
+    for (const entry of dict.words) expect(categoryOf(entry)).not.toBeNull();
+    const counts = Object.fromEntries(WORD_CATEGORIES.filter(c => c.id !== 'all').map(c => [c.id, wordsInCategory(dict.words, c.id).length]));
+    expect(counts.animals).toBeGreaterThanOrEqual(19);
+    expect(counts.food).toBeGreaterThanOrEqual(11);
+    expect(counts.nature).toBeGreaterThanOrEqual(11);
+    expect(counts.home).toBeGreaterThanOrEqual(13);
+    expect(counts.transport).toBeGreaterThanOrEqual(5);
+    expect(counts.stories).toBeGreaterThanOrEqual(6);
+  }
+});
+
+test('themed boards never mix categories, any language, any level', () => {
+  for (const dict of [es, en, it, fr, de, pt]) {
+    for (const category of WORD_CATEGORIES) {
+      for (let n = 0; n < 30; n++) {
+        const pack = packForCategory(n, dict.words, category.id);
+        expect(pack.length).toBeGreaterThanOrEqual(3);
+        expect(new Set(pack.map(w => w.word)).size).toBe(pack.length);
+        if (category.id !== 'all') {
+          for (const item of pack) expect(categoryOf([item.word, item.picture])).toBe(category.id);
+        }
+      }
     }
   }
 });
