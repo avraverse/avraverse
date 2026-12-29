@@ -4,9 +4,9 @@
 
 export const ANDROID_TTS_LEAD_MS = 220;
 /** Pause after the opening whole word, before the first letter. */
-export const LISTEN_WORD_PAUSE_MS = 450;
+export const LISTEN_WORD_PAUSE_MS = 240;
 /** Clean silence after each letter finishes, before the next letter. */
-export const LISTEN_LETTER_PAUSE_MS = 400;
+export const LISTEN_LETTER_PAUSE_MS = 170;
 /** @deprecated Use LISTEN_LETTER_PAUSE_MS. Kept so older tests can migrate. */
 export const LISTEN_PAUSE_MS = LISTEN_LETTER_PAUSE_MS;
 

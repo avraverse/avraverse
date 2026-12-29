@@ -140,7 +140,7 @@ def process(raw, kind):
     out = raw.replace(".mp3", ".final.mp3")
     r = run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.3f}",
              "-to", f"{end:.3f}", "-i", raw, "-af",
-             "loudnorm=I=-16.5:TP=-2:LRA=7,aresample=22050",
+             "silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.01,loudnorm=I=-16.5:TP=-2:LRA=7,aresample=22050",
              "-ac", "1", "-ar", "22050", "-codec:a", "libmp3lame",
              "-q:a", "5", out])
     if r.returncode != 0:
