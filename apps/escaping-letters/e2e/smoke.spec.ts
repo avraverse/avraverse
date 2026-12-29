@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v36");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v37");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -54,7 +54,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v36 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v37 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -671,8 +671,14 @@ test("recorded Listen clips highlight each slot only while that letter clip play
     expect(mask).toEqual(Array.from({ length: letters }, () => false));
   }
   const lastLetterAt = starts.findLastIndex((mask) => mask.some(Boolean));
-  expect(lastLetterAt).toBe(starts.length - 1);
-  expect(starts.at(-1)).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  // Listen is word -> letters -> whole word, so one trailing no-karaoke
+  // whole-word clip may already have started when the snapshot is taken
+  // (shorter v37 letter clips made this race deterministic in CI).
+  expect(lastLetterAt).toBeGreaterThanOrEqual(starts.length - 2);
+  expect(starts[lastLetterAt]).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  for (const mask of starts.slice(lastLetterAt + 1)) {
+    expect(mask).toEqual(Array.from({ length: letters }, () => false));
+  }
   if (starts.length > letters) {
     expect(starts[0]).toEqual(Array.from({ length: letters }, () => false));
   }
