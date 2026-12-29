@@ -300,6 +300,9 @@ test("letter tap sound starts trimmed and fast, no voice wait (v40 latency)", as
   await page.addInitScript(() => {
     const starts: { at: number; offset: number; duration: number }[] = [];
     (window as unknown as { __tapClips: typeof starts }).__tapClips = starts;
+    addEventListener("click", () => {
+      (window as unknown as { __tapAt: number }).__tapAt = performance.now();
+    }, { capture: true });
     const original = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function start(when?: number, offset?: number, duration?: number) {
       starts.push({ at: performance.now(), offset: offset ?? 0, duration: this.buffer?.duration ?? 0 });
@@ -308,8 +311,8 @@ test("letter tap sound starts trimmed and fast, no voice wait (v40 latency)", as
   });
   await openReturningGame(page);
   await page.waitForTimeout(600); // let preload/decode of current word finish
-  const tapAt = await page.evaluate(() => performance.now());
   await page.locator("#board .next-piece").first().click();
+  const tapAt = await page.evaluate(() => (window as unknown as { __tapAt: number }).__tapAt);
   await expect
     .poll(async () =>
       page.evaluate(
