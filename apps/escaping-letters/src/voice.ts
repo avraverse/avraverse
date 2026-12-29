@@ -1,6 +1,7 @@
 // Listen voice: one gender for the whole word+letters sequence.
-// Recorded word clips and letter clips were generated separately and do not
-// share a gender, so Listen uses them only when no language TTS voice exists.
+// Recorded packs are generated per language AND gender with one pinned
+// voice for every letter and every word (v36), so the recorded path can
+// never mix a feminine letter with a masculine word.
 
 export type VoiceGender = 'female' | 'male';
 
@@ -19,7 +20,7 @@ const FEMALE_HINT =
   /female|mujer|woman|girl|femenin|féminin|feminin|weiblich|femminil|mulher|#female|\+female|\bfemale\b|monica|paulina|helena|laura|luciana|amelie|amélie|anna|alice|elsa|katja|joana|samantha|karen|moira|tessa|fiona|victoria|susan|zira|hazel|sara|lucia|lucía|marisol|penelope|isabela|x-eea|x-eee|x-sfc|x-sfb|x-gba/i;
 
 const MALE_HINT =
-  /male|hombre|\bman\b|\bboy\b|masculin|männlich|maschile|maschio|#male|\+male|jorge|pablo|diego|thomas|luca|hans|joao|joão|daniel|david|mark|james|george|fred|ralph|x-eed|x-sfm|x-esc|x-iom/i;
+  /(?<!fe)male|hombre|\bman\b|\bboy\b|masculin|männlich|maschile|maschio|#male|\+male|jorge|pablo|diego|thomas|luca|hans|joao|joão|daniel|david|mark|james|george|fred|ralph|x-eed|x-sfm|x-esc|x-iom/i;
 
 export function isVoiceGender(value: unknown): value is VoiceGender {
   return value === 'female' || value === 'male';
@@ -76,7 +77,14 @@ export function pickSpeechVoice(
   gender: VoiceGender,
 ): SpeechVoiceLike | null {
   const base = langBase(langTag);
-  const matching = voices.filter((voice) => voice.lang?.toLowerCase().startsWith(base));
+  // Never hand back a voice of the opposite gender: if the device only has
+  // a masculine voice and female is selected, returning it is exactly the
+  // "one letter in a masculine voice" surprise. Unknown-gender voices are
+  // allowed; opposite-gender voices are not, so the caller falls back to
+  // the recorded pack in the selected gender instead.
+  const matching = voices.filter((voice) =>
+    voice.lang?.toLowerCase().startsWith(base)
+    && detectVoiceGender(voice) !== (gender === 'female' ? 'male' : 'female'));
   if (!matching.length) return null;
 
   const pinKey = `${base}|${gender}`;
@@ -104,9 +112,9 @@ function scoreVoice(voice: SpeechVoiceLike, langTag: string, gender: VoiceGender
   return score;
 }
 
-/** Recorded packs currently mix a lower word voice with higher letter voices. */
+/** v36 recorded packs: one pinned voice per language+gender, letters+words. */
 export function recordedClipsMatchGender(_gender: VoiceGender): boolean {
-  return false;
+  return true;
 }
 
 /** Shared policy for Listen, letter taps, hints, word completion and sound test. */

@@ -32,6 +32,8 @@ export const SPRINT_BOUNCE_PX = 6;
 export const UP_WIGGLE_PX = 2.5;
 export const LEGS_FADE_START = 0.7;
 export const SPRINT_EXIT_GAP = 12;
+/** One full stride (both legs) in ms: the 420ms sprint shows >2 strides. */
+export const STRIDE_MS = 190;
 
 const ARROW_POINTS: Record<Dir, string> = {
   right: '0,14 52,14 52,0 100,50 52,100 52,86 0,86',
@@ -44,6 +46,8 @@ const SPARK_COLORS = ['#ffb703', '#ef476f', '#06d6a0', '#4361ee', '#7c3aed', '#f
 
 export interface EscapeFlightOptions {
   letter: string;
+  /** Letra ligada mode: render the flying letter in joined cursive too. */
+  cursive?: boolean;
   dir: Dir;
   colors: [string, string];
   tileRect: Rect;
@@ -212,7 +216,7 @@ export function playEscapeFlight(options: EscapeFlightOptions): Promise<void> {
     const slotCenter = rectCenter(options.slotRect);
     const control = leapControlPoint(exitCenter, slotCenter, options.boardRect);
     const motion = dirVector(options.dir);
-    let lastDustAt = 0;
+    let lastPushOff = -1;
 
     const finish = (landed: boolean): void => {
       if (settled) return;
@@ -270,11 +274,14 @@ export function playEscapeFlight(options: EscapeFlightOptions): Promise<void> {
           y: startCenter.y + (exitCenter.y - startCenter.y) * t + bounce.y,
         };
         flyer.dataset.phase = 'sprint';
-        placeFlyer(flyer, center, options.tileRect, sx, sy, 0);
+        placeFlyer(flyer, center, options.tileRect, sx, sy, sprintTilt(options.dir, sprintElapsed));
         setLegs(flyer, 1, elapsed, 1);
-        if (lastDustAt === 0 || sprintElapsed - lastDustAt > 60) {
+        // One dust puff per push-off: each leg pushes once per stride,
+        // so puffs land every half stride, synced to the feet.
+        const pushOff = Math.floor((elapsed / STRIDE_MS) * 2);
+        if (pushOff !== lastPushOff) {
           spawnDust(layer, center, options.tileRect, options.dir, motion);
-          lastDustAt = sprintElapsed;
+          lastPushOff = pushOff;
         }
         raf = requestAnimationFrame(tick);
         return;
@@ -304,11 +311,31 @@ function clamp01(t: number): number {
   return Math.min(1, Math.max(0, t));
 }
 
+/** Stride phase in [0, 1): 0 swing-through, 0.25 reach, 0.5 stance, 0.75 push-off. */
+export function stridePhase(elapsedMs: number): number {
+  const p = (elapsedMs / STRIDE_MS) % 1;
+  return p < 0 ? p + 1 : p;
+}
+
 function sprintBounce(dir: Dir, elapsed: number): Point {
-  const wave = Math.sin(elapsed / 70);
-  if (dir === 'up') return { x: wave * UP_WIGGLE_PX, y: 0 };
-  if (dir === 'down') return { x: wave * UP_WIGGLE_PX, y: 0 };
-  return { x: 0, y: -Math.abs(wave) * SPRINT_BOUNCE_PX };
+  // Two bobs per stride, synced to the feet: the tile lifts as each leg
+  // swings through and settles as it lands.
+  const lift = Math.abs(Math.sin(stridePhase(elapsed) * Math.PI * 2));
+  if (dir === 'up' || dir === 'down') {
+    const surge = (lift - 0.5) * UP_WIGGLE_PX * 2;
+    return { x: Math.sin(stridePhase(elapsed) * Math.PI * 4) * 1.2, y: dir === 'down' ? surge : -surge };
+  }
+  return { x: 0, y: -lift * SPRINT_BOUNCE_PX };
+}
+
+/** Slight forward lean into the run, breathing with the stride. */
+export function sprintTilt(dir: Dir, elapsedMs: number): number {
+  const breathe = Math.sin(stridePhase(elapsedMs) * Math.PI * 4) * 0.035;
+  const lean = 0.07 + breathe;
+  if (dir === 'right') return lean;
+  if (dir === 'left') return -lean;
+  if (dir === 'down') return lean * 0.6;
+  return -lean * 0.6;
 }
 
 function placeFlyer(
@@ -336,23 +363,81 @@ function setLegs(
   const legs = flyer.querySelector<HTMLElement>('.escape-legs');
   if (!legs) return;
   legs.style.opacity = String(opacity * Math.min(1, pop * 1.4));
-  const stride = leapPose ? 0.15 : Math.sin(elapsed / 55);
-  const a = flyer.querySelector<HTMLElement>('.leg-a');
-  const b = flyer.querySelector<HTMLElement>('.leg-b');
-  const dir = flyer.dataset.dir;
-  if (leapPose) {
-    if (a) a.style.transform = 'rotate(18deg)';
-    if (b) b.style.transform = 'rotate(-12deg)';
-    return;
-  }
+  const dir = (flyer.dataset.dir ?? 'right') as Dir;
+  const phase = leapPose ? 0.3 : stridePhase(elapsed);
+  applyLegPose(flyer, '.leg-a', runLegPose(dir, phase, -1));
+  applyLegPose(flyer, '.leg-b', runLegPose(dir, phase + 0.5, 1));
+}
+
+function applyLegPose(flyer: HTMLElement, selector: string, pose: LegPose): void {
+  const leg = flyer.querySelector<HTMLElement>(selector);
+  if (!leg) return;
+  leg.style.transform = pose.thigh;
+  const shin = leg.querySelector<HTMLElement>('.escape-shin');
+  if (shin) shin.style.transform = pose.shin;
+  const shoe = leg.querySelector<HTMLElement>('.escape-shoe');
+  if (shoe) shoe.style.transform = pose.shoe;
+}
+
+export interface LegPose {
+  thigh: string;
+  shin: string;
+  shoe: string;
+}
+
+const deg = (n: number): string => `${n.toFixed(1)}deg`;
+
+/**
+ * Run cycle (v36, variant A trailing legs, Fabio 2026-12-29): legs always
+ * trail behind the direction of travel and never overlap the tile or the
+ * letter. Two-segment legs: the thigh swings, the knee bends hard while
+ * the leg swings through and extends for reach and push-off, and the shoe
+ * rotates toe-up on reach and toe-off at push-off instead of staying flat.
+ * `phase` is the stride phase in [0, 1); the two legs run anti-phase.
+ * `sideSign` is -1 for leg A, +1 for leg B (splay direction).
+ *
+ * Local space: legs hang from the trailing edge (bottom for right/left/up,
+ * flipped container on top for down), so a positive thigh rotation swings
+ * the foot toward +x. For 'left' the swing mirrors so the reach points
+ * into the run. For up/down the same cycle becomes a flutter kick along
+ * the travel axis: extend outward on push, tuck with a bent knee, toes
+ * pointing back away from travel — with zero translate into the tile,
+ * which is what made the old down pose cover the letter.
+ */
+export function runLegPose(dir: Dir, phase: number, sideSign: -1 | 1): LegPose {
+  const p = ((phase % 1) + 1) % 1;
+  const theta = p * Math.PI * 2;
+  const swing = Math.sin(theta); // 1 reach forward, -1 push-off back
+  const swingThrough = Math.max(0, Math.cos(theta)); // 1 mid-swing
   if (dir === 'up' || dir === 'down') {
-    if (a) a.style.transform = `translateY(${stride * 5}px) rotate(${stride * 16}deg)`;
-    if (b) b.style.transform = `translateY(${-stride * 5}px) rotate(${-stride * 16}deg)`;
-    return;
+    const extend = Math.max(0, -swing); // push back against travel
+    const tuck = swingThrough;
+    const thighRot = sideSign * (16 + extend * 18 - tuck * 4);
+    const knee = (12 + tuck * 58 + extend * 8) * -sideSign;
+    const shoeRot = sideSign * (26 + extend * 36 - tuck * 12);
+    return {
+      thigh: `translateY(${(extend * 6).toFixed(1)}px) rotate(${deg(thighRot)})`,
+      shin: `rotate(${deg(knee)})`,
+      shoe: `rotate(${deg(shoeRot)})`,
+    };
   }
-  const swing = dir === 'left' ? -stride : stride;
-  if (a) a.style.transform = `rotate(${swing * 38}deg)`;
-  if (b) b.style.transform = `rotate(${-swing * 38}deg)`;
+  const mirror = dir === 'left' ? -1 : 1;
+  const thighRot = mirror * swing * 42;
+  const knee = mirror * -(14 + swingThrough ** 1.5 * 64);
+  const reach = Math.max(0, swing);
+  const pushOff = Math.max(0, -swing);
+  const shoeRot = mirror * (-24 * reach + 40 * pushOff + 8 * swingThrough);
+  return {
+    thigh: `rotate(${deg(thighRot)})`,
+    shin: `rotate(${deg(knee)})`,
+    shoe: `rotate(${deg(shoeRot)})`,
+  };
+}
+
+/** Back-compat wrapper: vertical pose at a sine stride in [-1, 1]. */
+export function verticalLegPose(dir: 'up' | 'down', stride: number): { a: string; b: string } {
+  const phase = Math.asin(Math.max(-1, Math.min(1, stride))) / (Math.PI * 2);
+  return { a: runLegPose(dir, phase, -1).thigh, b: runLegPose(dir, phase + 0.5, 1).thigh };
 }
 
 function spawnDust(layer: HTMLElement, center: Point, tile: Rect, dir: Dir, motion: Point): void {
@@ -385,24 +470,27 @@ function buildFlyer(options: EscapeFlightOptions, reduced: boolean): HTMLElement
   const motion = dirVector(options.dir);
   const side = legSideForMotion(motion.x, motion.y);
   const gradId = `escapeGrad${++flightSerial}`;
-  flyer.innerHTML = tileSvg(options.letter, options.dir, gradId)
+  const legHtml = (cls: string): string =>
+    `<span class="escape-leg ${cls}"><span class="escape-shin"><span class="escape-shoe"></span></span></span>`;
+  flyer.innerHTML = tileSvg(options.letter, options.dir, gradId, options.cursive)
     + (reduced
       ? ''
-      : `<div class="escape-legs" data-side="${side}" aria-hidden="true">`
-        + '<span class="escape-leg leg-a"><span class="escape-shoe"></span></span>'
-        + '<span class="escape-leg leg-b"><span class="escape-shoe"></span></span>'
+      : '<div class="escape-speed" aria-hidden="true"><span></span><span></span><span></span></div>'
+        + `<div class="escape-legs" data-side="${side}" aria-hidden="true">`
+        + legHtml('leg-a')
+        + legHtml('leg-b')
         + '</div>');
   const start = rectCenter(options.tileRect);
   placeFlyer(flyer, start, options.tileRect, 1, 1, 0);
   return flyer;
 }
 
-function tileSvg(letter: string, dir: Dir, gradId: string): string {
+function tileSvg(letter: string, dir: Dir, gradId: string, cursive = false): string {
   const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
   const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
   return `<svg class="escape-svg" viewBox="0 0 100 100" aria-hidden="true">`
     + `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">`
     + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
     + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#${gradId})" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
-    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`;
+    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="${cursive ? 400 : 950}"${cursive ? ' font-family="Playwrite ES, cursive"' : ''} fill="#fff">${letter}</text></svg>`;
 }

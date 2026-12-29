@@ -21,12 +21,12 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
-test('casa listen plan speaks the whole word once, then each letter, and never repeats the word', () => {
+test('casa listen plan speaks the whole word, each letter, then the whole word completely again', () => {
   const plan = listenSpeechPlan('casa', ['ce', 'a', 'ese', 'a']);
-  expect(plan.map(item => item.text)).toEqual(['casa.', 'ce.', 'a.', 'ese.', 'a.']);
-  expect(plan.map(item => karaokeIndexForCue(item.cue))).toEqual([null, 0, 1, 2, 3]);
-  expect(plan.filter(item => item.cue.kind === 'word')).toHaveLength(1);
-  expect(plan.at(-1)?.cue).toEqual({ kind: 'letter', index: 3 });
+  expect(plan.map(item => item.text)).toEqual(['casa.', 'ce.', 'a.', 'ese.', 'a.', 'casa.']);
+  expect(plan.map(item => karaokeIndexForCue(item.cue))).toEqual([null, 0, 1, 2, 3, null]);
+  expect(plan.filter(item => item.cue.kind === 'word')).toHaveLength(2);
+  expect(plan.at(-1)?.cue).toEqual({ kind: 'word' });
 });
 
 test('the opening whole-word cue never highlights a question-mark slot', () => {

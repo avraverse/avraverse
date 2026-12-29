@@ -16,7 +16,11 @@ import {
   legSideForMotion,
   playEscapeFlight,
   quadraticBezier,
+  runLegPose,
+  sprintTilt,
+  stridePhase,
   sprintExitTopLeft,
+  verticalLegPose,
   type Rect,
 } from './escape-animation';
 
@@ -130,6 +134,8 @@ test('playEscapeFlight mounts a full-size overlay clone with directional legs', 
   expect(flyer?.style.height).toBe('64px');
   expect(flyer?.querySelector('.escape-legs')?.getAttribute('data-side')).toBe('bottom');
   expect(flyer?.querySelectorAll('.escape-shoe')).toHaveLength(2);
+  expect(flyer?.querySelectorAll('.escape-shin')).toHaveLength(2);
+  expect(flyer?.querySelectorAll('.escape-speed span')).toHaveLength(3);
   cancelAllEscapeAnimations();
   await flyerReady;
   expect(document.querySelectorAll('.escape-flyer')).toHaveLength(0);
@@ -175,4 +181,46 @@ test('cancelAllEscapeAnimations clears every in-flight overlay', async () => {
   await Promise.all([first, second]);
   expect(document.querySelectorAll('.escape-flyer')).toHaveLength(0);
   expect(document.querySelectorAll('.escape-dust')).toHaveLength(0);
+});
+
+test('run cycle: knee bends on swing-through, extends on reach and push-off', () => {
+  const swingThrough = runLegPose('right', 0, -1);
+  const reach = runLegPose('right', 0.25, -1);
+  const pushOff = runLegPose('right', 0.75, -1);
+  const knee = (pose: { shin: string }): number => Number(/rotate\((-?[\d.]+)deg\)/.exec(pose.shin)?.[1]);
+  expect(knee(swingThrough)).toBeLessThan(-60);
+  expect(knee(reach)).toBeGreaterThan(-20);
+  expect(knee(pushOff)).toBeGreaterThan(-20);
+  // Thigh reaches forward, then drives back for push-off.
+  expect(reach.thigh).toContain('rotate(42.0deg)');
+  expect(pushOff.thigh).toContain('rotate(-42.0deg)');
+  // Shoe rotates toe-up on reach, toe-off at push-off, never flat both times.
+  expect(reach.shoe).toContain('rotate(-24.0deg)');
+  expect(pushOff.shoe).toContain('rotate(40.0deg)');
+  // Left mirrors the swing into the run direction.
+  expect(runLegPose('left', 0.25, -1).thigh).toContain('rotate(-42.0deg)');
+});
+
+test('variant A vertical legs trail outside the tile, never translating into it', () => {
+  for (const dir of ['up', 'down'] as const) {
+    for (let i = 0; i < 20; i++) {
+      for (const side of [-1, 1] as const) {
+        const pose = runLegPose(dir, i / 20, side);
+        const ty = /translateY\((-?[\d.]+)px\)/.exec(pose.thigh);
+        expect(Number(ty?.[1] ?? 0)).toBeGreaterThanOrEqual(0);
+      }
+    }
+  }
+  // Down reuses the up local pose; the flipped container mirrors it.
+  expect(runLegPose('down', 0.3, -1)).toEqual(runLegPose('up', 0.3, -1));
+  expect(verticalLegPose('down', 1).a).toBe(verticalLegPose('up', 1).a);
+});
+
+test('stride fits at least two full cycles into the sprint, tilt leans forward', () => {
+  expect(ESCAPE_TIMING.sprintMs / 190).toBeGreaterThanOrEqual(2);
+  expect(stridePhase(0)).toBe(0);
+  expect(stridePhase(190)).toBe(0);
+  expect(stridePhase(95)).toBeCloseTo(0.5);
+  expect(sprintTilt('right', 0)).toBeGreaterThan(0);
+  expect(sprintTilt('left', 0)).toBeLessThan(0);
 });

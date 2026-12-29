@@ -52,7 +52,7 @@
 <section class="target">
   <div id="picture" aria-hidden="true"></div>
   <div id="wordMeter" class="word-meter" aria-live="polite"></div>
-  <div id="slots"></div>
+  <div class="slots-row"><div id="slots"></div><button type="button" id="letterMode" aria-pressed="false" aria-label="Letra ligada"><span class="mode-sample mode-ligada">Aa</span></button></div>
 </section>
 <div class="actions">
   <button type="button" id="speak">🔊 Escuchar</button>
@@ -66,7 +66,7 @@
 </div>
 <p class="privacy" id="privacy">Sin anuncios. Sin ranking público. Solo apodo y animal, en este dispositivo. Login de casa: vuelve a Home para entrar.</p>
 <footer class="foot">
-<p class="version" id="version">Avraverse Escaping Letters v35</p>
+<p class="version" id="version">Avraverse Escaping Letters v36</p>
 <p id="footerInvite">Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!</p>
 <a class="foot-mail" href="mailto:hello.avraverse@gmail.com?subject=Avraverse%20Escaping%20Letters%20feedback">hello.avraverse@gmail.com</a>
 <ul class="foot-social" id="footSocial" aria-label="Avraverse on social media">
@@ -111,7 +111,8 @@
 </div>
 </div>
 </div>
-<div id="overlay" hidden><div id="confetti" aria-hidden="true"></div><div class="card"><div id="ovPic"></div><p id="ovText"></p><button type="button" id="next">Siguiente</button></div></div>
+<div id="confetti" aria-hidden="true"></div>
+<div id="overlay" hidden><div class="card"><div id="ovPic"></div><p id="ovText"></p><button type="button" id="next">Siguiente</button></div></div>
 <div id="profileModal" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle">
 <div class="pin-card profile-card">
 <h2 id="profileTitle">Profile and settings</h2>

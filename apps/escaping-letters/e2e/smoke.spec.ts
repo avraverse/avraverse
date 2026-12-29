@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v35");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v36");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -39,8 +39,9 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
 
-  await page.locator("#hint").click();
-  await expect(page.locator("#msg")).toContainText(/Pista|Hint/);
+  // Hint starts locked for each word: it unlocks after 2 missed tries.
+  await expect(page.locator("#hint")).toBeDisabled();
+  await expect(page.locator("#hint")).toContainText(/prueba 2|try 2/i);
 
   await page.locator("#profilePill").click();
   await expect(page.locator("#profileModal")).toBeVisible();
@@ -53,7 +54,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v35 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v36 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -128,19 +129,37 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#diag")).toContainText("Total voices");
 });
 
-test("first hint hides the word, second hint reveals it, restart asks first", async ({ page }) => {
+test("hint ladder: locked, highlight, say word, reveal; restart asks first", async ({ page }) => {
   await openReturningGame(page);
 
   const hidden = await page.locator(".word-group.active-word .slot").allTextContents();
   expect(hidden.length).toBeGreaterThan(1);
   expect(hidden.every((t) => t === "?")).toBe(true);
+  await expect(page.locator("#hint")).toBeDisabled();
 
+  // Two missed tries unlock the hint.
+  const wrong = page.locator("#board .tile:not(.next-piece)").first();
+  await wrong.click();
+  await expect(page.locator("#hint")).toBeDisabled();
+  await wrong.click();
+  await expect(page.locator("#hint")).toBeEnabled();
+
+  // Hint 1: highlight next tile, letters stay hidden.
   await page.locator("#hint").click();
   await expect(page.locator("#msg")).toContainText(/Pista|Hint/);
-  const afterFirst = await page.locator(".word-group.active-word .slot").allTextContents();
-  expect(afterFirst.every((t) => t === "?")).toBe(true);
+  expect((await page.locator(".word-group.active-word .slot").allTextContents())
+    .every((t) => t === "?")).toBe(true);
   await expect(page.locator("#board .hint")).toHaveCount(1);
 
+  // Hint 2: whole word spoken, letters still hidden.
+  await page.locator("#hint").click();
+  await expect(page.locator("#msg")).toContainText(/Escucha|Listen/i);
+  expect((await page.locator(".word-group.active-word .slot").allTextContents())
+    .every((t) => t === "?")).toBe(true);
+  await expect.poll(async () =>
+    page.evaluate(() => document.documentElement.dataset.hintStage)).toBe("2");
+
+  // Hint 3: only now all letters show.
   await page.locator("#hint").click();
   const revealed = await page.locator(".word-group.active-word .slot").allTextContents();
   expect(revealed.every((t) => t !== "?" && t.length === 1)).toBe(true);
@@ -167,6 +186,35 @@ test("first hint hides the word, second hint reveals it, restart asks first", as
   await expect(page.locator("#restartModal")).toBeHidden();
   const afterRestart = await page.locator(".word-group.active-word .slot").allTextContents();
   expect(afterRestart.every((t) => t === "?")).toBe(true);
+  await expect(page.locator("#hint")).toBeDisabled();
+});
+
+test("letra ligada toggle swaps target block and tiles, yellow fits letters", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReturningGame(page);
+  await expect(page.locator("#letterMode")).toBeVisible();
+  const group = page.locator(".word-group.active-word");
+  const slotsBox = await page.locator("#slots").boundingBox();
+  const groupBox = await group.boundingBox();
+  expect(groupBox && slotsBox).toBeTruthy();
+  // Yellow background is snug: no wider than the letters block plus padding.
+  expect((groupBox?.width ?? 0)).toBeLessThanOrEqual((slotsBox?.width ?? 0) + 2);
+  expect((groupBox?.width ?? 0)).toBeLessThan(390 - 40);
+
+  await page.locator("#letterMode").click();
+  await expect.poll(async () =>
+    page.evaluate(() => document.documentElement.dataset.letterMode)).toBe("ligada");
+  const tileLetters = await page.locator("#board .tile .letter").allTextContents();
+  expect(tileLetters.some((t) => t === t.toLowerCase() && t !== t.toUpperCase())).toBe(true);
+  // Choice persists across reload.
+  await page.reload();
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  await expect.poll(async () =>
+    page.evaluate(() => document.documentElement.dataset.letterMode)).toBe("ligada");
+  // Tapping the letters block itself swaps back.
+  await page.locator(".word-group.active-word").click();
+  await expect.poll(async () =>
+    page.evaluate(() => document.documentElement.dataset.letterMode)).toBe("print");
 });
 
 test("phone layout shows one word, readable hints, and no overflow", async ({ page }) => {
@@ -236,8 +284,13 @@ test("finishing a word plays the recorded whole-word clip after the last letter"
 
   for (let i = 1; i < letters; i++) {
     await page.locator("#board .next-piece").first().click();
-    await waitForBoardIdle(page);
+    if (i < letters - 1) await waitForBoardIdle(page);
   }
+  // v36: finishing a word celebrates before the next word replaces it.
+  await expect
+    .poll(async () => page.evaluate(() => document.documentElement.dataset.celebration ?? ""), { timeout: 15000 })
+    .toMatch(/word|level/);
+  await expect(page.locator(".word-group.active-word.word-celebrate")).toHaveCount(1);
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe(word);
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
 });
