@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v40");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v41");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -54,7 +54,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v40 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v41 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -671,12 +671,12 @@ test("Listen again or tapping a letter clears karaoke highlights", async ({ page
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
 });
 
-test("recorded Listen clips highlight each slot only while that letter clip plays", async ({ page }) => {
+test("recorded Listen clips highlight each slot in sync, calm breath pacing (v41)", async ({ page }) => {
   test.setTimeout(60_000);
   await installSpeechMock(page, false);
   await page.addInitScript(() => {
-    const starts: { karaoke: boolean[]; duration: number }[] = [];
-    (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number }[] }).__clipStarts = starts;
+    const starts: { karaoke: boolean[]; duration: number; at: number }[] = [];
+    (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number; at: number }[] }).__clipStarts = starts;
     const original = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function start(when?: number, offset?: number, duration?: number) {
       starts.push({
@@ -684,6 +684,7 @@ test("recorded Listen clips highlight each slot only while that letter clip play
           slot.classList.contains("karaoke"),
         ),
         duration: this.buffer?.duration ?? 0,
+        at: performance.now(),
       });
       return original.call(this, when, offset, duration);
     };
@@ -695,16 +696,26 @@ test("recorded Listen clips highlight each slot only while that letter clip play
   await page.locator("#speak").click();
   await expect
     .poll(async () => page.evaluate(() =>
-      (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number }[] }).__clipStarts
+      (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number; at: number }[] }).__clipStarts
         .filter((clip) => clip.duration > 0.05 && clip.karaoke.some(Boolean)).length,
     ), { timeout: 20_000 })
     .toBeGreaterThanOrEqual(letters);
 
-  const starts = await page.evaluate(() =>
-    (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number }[] }).__clipStarts
-      .filter((clip) => clip.duration > 0.05)
-      .map((clip) => clip.karaoke),
+  const timed = await page.evaluate(() =>
+    (window as unknown as { __clipStarts: { karaoke: boolean[]; duration: number; at: number }[] }).__clipStarts
+      .filter((clip) => clip.duration > 0.05),
   );
+  const starts = timed.map((clip) => clip.karaoke);
+  // v41 calm pacing: consecutive letter starts are one breath apart
+  // (~750-900ms target; bounds allow decode/timer jitter), never the
+  // v40 robotic ~330-590ms. Highlight mask at each start is asserted
+  // below, so highlight and clip start stay in sync.
+  const letterAts = timed.filter((clip) => clip.karaoke.some(Boolean)).map((clip) => clip.at);
+  for (let i = 1; i < letterAts.length; i++) {
+    const step = (letterAts[i] ?? 0) - (letterAts[i - 1] ?? 0);
+    expect(step).toBeGreaterThanOrEqual(650);
+    expect(step).toBeLessThanOrEqual(1100);
+  }
   const letterStarts = starts.filter((mask) => mask.some(Boolean));
   expect(letterStarts).toHaveLength(letters);
   for (let i = 0; i < letters; i++) {

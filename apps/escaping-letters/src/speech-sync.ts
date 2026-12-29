@@ -3,15 +3,35 @@
 // as the real start, and fall back to a short delay when no boundary arrives.
 
 export const ANDROID_TTS_LEAD_MS = 220;
-/** Pause after the opening whole word, before the first letter. */
-export const LISTEN_WORD_PAUSE_MS = 240;
-/** Clean silence after each letter finishes, before the next letter. */
-export const LISTEN_LETTER_PAUSE_MS = 170;
+// v41 pacing (Fabio v40 phone test: too fast, robotic). Listen is a
+// teaching moment, not a race: each letter gets its clip plus a natural
+// breath so the total step lands near 820ms, and the karaoke highlight
+// starts with the clip and dwells through the breath.
+/** Pause after the opening/closing whole word, before the letters. */
+export const LISTEN_WORD_PAUSE_MS = 600;
+/** TTS-path pause after each letter (utterance length unknown). */
+export const LISTEN_LETTER_PAUSE_MS = 420;
+/** Target total per-letter step: audible clip + breath pause. */
+export const LISTEN_LETTER_STEP_MS = 820;
+/** Breath pause bounds around a recorded letter clip. */
+export const LISTEN_LETTER_BREATH_MIN_MS = 240;
+export const LISTEN_LETTER_BREATH_MAX_MS = 560;
 /** @deprecated Use LISTEN_LETTER_PAUSE_MS. Kept so older tests can migrate. */
 export const LISTEN_PAUSE_MS = LISTEN_LETTER_PAUSE_MS;
 
 export function listenPauseAfter(kind: 'word' | 'letter'): number {
   return kind === 'word' ? LISTEN_WORD_PAUSE_MS : LISTEN_LETTER_PAUSE_MS;
+}
+
+/**
+ * Breath pause after a recorded clip so clip + pause ~= one calm step.
+ * Short clips (es A ~157ms audible) get the max breath; long clips keep
+ * at least the min breath. Word clips always get the longer word pause.
+ */
+export function listenClipPauseMs(kind: 'word' | 'letter', audibleMs: number): number {
+  if (kind === 'word') return LISTEN_WORD_PAUSE_MS;
+  const breath = LISTEN_LETTER_STEP_MS - Math.max(0, audibleMs);
+  return Math.min(LISTEN_LETTER_BREATH_MAX_MS, Math.max(LISTEN_LETTER_BREATH_MIN_MS, breath));
 }
 
 export function isAndroidSpeech(userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {

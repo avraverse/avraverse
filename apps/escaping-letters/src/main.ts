@@ -15,7 +15,7 @@ import { createPackLevel, packFor, currentWord, completedWord, tap, hint, score,
 import { pictureMarkup, setPicture } from './pictures';
 import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, setListening, type KaraokeCue } from './karaoke';
 import { bufferAudibleRange } from './audio-trim';
-import { listenPauseAfter, createSpeechStartGate, speechHighlightDelayMs } from './speech-sync';
+import { listenPauseAfter, listenClipPauseMs, createSpeechStartGate, speechHighlightDelayMs } from './speech-sync';
 import {
   loadVoicePreference,
   pickSpeechVoice,
@@ -58,7 +58,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v40';
+const APP_VERSION = 'v41';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -253,11 +253,11 @@ async function decodeWordClip(word: string): Promise<AudioBuffer | null> {
   wordClipCache.set(key, buf);
   return buf;
 }
-async function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?: () => void; onEnd?: () => void } = {}): Promise<void> {
+async function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?: () => void; onEnd?: () => void } = {}): Promise<number> {
   unlockAudio();
-  if (!audioCtx || gen !== listenGen) return;
+  if (!audioCtx || gen !== listenGen) return 0;
   if (audioCtx.state === 'suspended') await audioCtx.resume();
-  if (!audioCtx || gen !== listenGen) return;
+  if (!audioCtx || gen !== listenGen) return 0;
   const range = bufferAudibleRange(buf);
   const startAt = range.durationSec > 0.02 ? range.startSec : 0;
   const playDur = range.durationSec > 0.02 ? range.durationSec : buf.duration;
@@ -286,6 +286,7 @@ async function playDecodedClip(buf: AudioBuffer, gen: number, hooks: { onStart?:
     src.start(startedAt, startAt, playDur);
     setTimeout(finish, Math.max(0, playDur * 1000));
   });
+  return playDur * 1000;
 }
 async function playLetterClip(letter: string, useLang = lang): Promise<number> {
   try {
@@ -375,12 +376,12 @@ async function playListenClips(word: string, gen: number): Promise<void> {
   if (gen !== listenGen) return;
   if (opening) {
     diag(`${dlabel('recorded')} [${lang}]: ${word}`);
-    await playDecodedClip(opening, gen, {
+    const openingMs = await playDecodedClip(opening, gen, {
       onStart: () => cueIfCurrent(gen, { kind: 'word' }, 'start'),
       onEnd: () => cueIfCurrent(gen, { kind: 'word' }, 'end'),
     });
     if (gen !== listenGen) return;
-    await waitListen(listenPauseAfter('word'), gen);
+    await waitListen(listenClipPauseMs('word', openingMs), gen);
   }
   for (const [index, letter] of letters.entries()) {
     if (gen !== listenGen) return;
@@ -388,12 +389,14 @@ async function playListenClips(word: string, gen: number): Promise<void> {
     if (gen !== listenGen) return;
     if (!buf) continue;
     diag(`${dlabel('recorded')} [${lang}]: ${letter}`);
-    await playDecodedClip(buf, gen, {
+    // Highlight/pop starts exactly with the clip and dwells through the
+    // breath pause; the next letter (or closing word) moves it. Clearing
+    // on clip end made v40 blink robotically between letters.
+    const letterMs = await playDecodedClip(buf, gen, {
       onStart: () => cueIfCurrent(gen, { kind: 'letter', index }, 'start'),
-      onEnd: () => cueIfCurrent(gen, { kind: 'letter', index }, 'end'),
     });
     if (gen !== listenGen) return;
-    await waitListen(listenPauseAfter('letter'), gen);
+    await waitListen(listenClipPauseMs('letter', letterMs), gen);
   }
   if (gen !== listenGen) return;
   // End on the whole word spoken completely, same recorded voice.
