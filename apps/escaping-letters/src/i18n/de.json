@@ -11,6 +11,9 @@
     "blocked": "Da steht jemand im Weg. Mach zuerst den Weg frei!",
     "win": "Super! Du hast geschrieben",
     "lang": "Sprache",
+    "voice": "Stimme",
+    "voiceFemale": "Weiblich",
+    "voiceMale": "Männlich",
     "privacy": "Dieses Spiel sammelt keine persönlichen Daten. Spitzname, Tier und Sprache gelten in allen Avraverse-Apps. Der Fortschritt bleibt auf diesem Gerät.",
     "speak": "Anhören",
     "hint": "Tipp",
@@ -30,7 +33,11 @@
     "settings": "Profil und Einstellungen",
     "save": "Speichern",
     "close": "Schließen",
-    "profile": "Profil"
+    "profile": "Profil",
+    "home": "Start",
+    "footerInvite": "Fragen, Ideen oder Feedback? Hinterlasse einen Kommentar in den sozialen Medien oder schreib uns eine E-Mail. Danke im Voraus!",
+    "allLinks": "Alle Links",
+    "social": "Avraverse in sozialen Medien"
   },
   "words": [
     {

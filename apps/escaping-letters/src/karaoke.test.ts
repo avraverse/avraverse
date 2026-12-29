@@ -7,6 +7,7 @@ import {
   karaokeIndexForCue,
   listenSpeechPlan,
   setKaraokeSlot,
+  setListening,
 } from './karaoke';
 
 function mountSlots(count: number): HTMLElement[] {
@@ -20,17 +21,22 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
-test('casa listen plan speaks the whole word, then each letter, then the word again', () => {
+test('casa listen plan speaks the whole word once, then each letter, and never repeats the word', () => {
   const plan = listenSpeechPlan('casa', ['ce', 'a', 'ese', 'a']);
-  expect(plan.map(item => item.text)).toEqual(['casa.', 'ce.', 'a.', 'ese.', 'a.', 'casa.']);
-  expect(plan.map(item => karaokeIndexForCue(item.cue))).toEqual([null, 0, 1, 2, 3, null]);
+  expect(plan.map(item => item.text)).toEqual(['casa.', 'ce.', 'a.', 'ese.', 'a.']);
+  expect(plan.map(item => karaokeIndexForCue(item.cue))).toEqual([null, 0, 1, 2, 3]);
+  expect(plan.filter(item => item.cue.kind === 'word')).toHaveLength(1);
+  expect(plan.at(-1)?.cue).toEqual({ kind: 'letter', index: 3 });
 });
 
-test('opening and closing whole-word cues never highlight a question-mark slot', () => {
+test('the opening whole-word cue never highlights a question-mark slot', () => {
   const slots = mountSlots(4);
   applyKaraokeCue({ kind: 'word' }, 'start');
   expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
   expect(document.getElementById('picture')?.classList.contains('word-pulse')).toBe(true);
+
+  applyKaraokeCue({ kind: 'word' }, 'end');
+  expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
 
   applyKaraokeCue({ kind: 'letter', index: 0 }, 'start');
   expect(slots.map(slot => slot.classList.contains('karaoke'))).toEqual([true, false, false, false]);
@@ -42,7 +48,7 @@ test('opening and closing whole-word cues never highlight a question-mark slot',
   applyKaraokeCue({ kind: 'letter', index: 1 }, 'start');
   expect(slots.map(slot => slot.classList.contains('karaoke'))).toEqual([false, true, false, false]);
 
-  applyKaraokeCue({ kind: 'word' }, 'start');
+  applyKaraokeCue({ kind: 'letter', index: 1 }, 'end');
   expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
 });
 
@@ -52,6 +58,20 @@ test('setKaraokeSlot lights only the requested active-word slot and clears with 
   expect(slots.map(slot => slot.classList.contains('karaoke'))).toEqual([false, false, true, false]);
   setKaraokeSlot(null);
   expect(slots.every(slot => !slot.classList.contains('karaoke'))).toBe(true);
+});
+
+test('Listen marks the active word as listening so the orange slot can sit still', () => {
+  mountSlots(4);
+  const group = document.querySelector('.word-group.active-word');
+  group?.querySelector('.slot')?.classList.add('current');
+  setListening(true);
+  expect(group?.classList.contains('is-listening')).toBe(true);
+  applyKaraokeCue({ kind: 'letter', index: 0 }, 'start');
+  expect(group?.querySelector('.slot.current')?.classList.contains('karaoke')).toBe(true);
+  applyKaraokeCue({ kind: 'letter', index: 0 }, 'end');
+  expect(group?.querySelector('.slot')?.classList.contains('karaoke')).toBe(false);
+  clearKaraoke();
+  expect(group?.classList.contains('is-listening')).toBe(false);
 });
 
 test('cancelling a listen generation ignores stale karaoke callbacks', () => {

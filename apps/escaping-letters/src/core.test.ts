@@ -299,8 +299,15 @@ test('level snapshot restores mid-level progress and ignores old or corrupt data
   expect(parseLevelSnapshot(null, 0, 'es')).toBeNull();
 });
 
+test('footer invite and all-links texts are localized in every language', () => {
+  expect(es.ui.footerInvite).toContain('Preguntas');
+  expect(es.ui.allLinks).toBe('Todos los enlaces');
+  expect(en.ui.allLinks).toBe('All links');
+  expect(es.ui.footerInvite).not.toBe(en.ui.footerInvite);
+});
+
 test('welcome and settings texts exist in every language', () => {
-  const keys = ['welcomeTitle', 'welcomeHint', 'play', 'shuffle', 'settings', 'save', 'close', 'profile', 'nick', 'animal', 'lang'];
+  const keys = ['welcomeTitle', 'welcomeHint', 'play', 'shuffle', 'settings', 'save', 'close', 'profile', 'nick', 'animal', 'lang', 'voice', 'voiceFemale', 'voiceMale', 'home', 'footerInvite', 'allLinks', 'social'];
   for (const dict of [es, en, it, fr, de, pt]) {
     for (const key of keys) {
       expect(dict.ui[key as keyof typeof dict.ui], `${dict.name} ${key}`).toBeTruthy();

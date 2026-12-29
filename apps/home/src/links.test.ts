@@ -22,6 +22,8 @@ describe("links page", () => {
     expect(page.textContent).toContain("Avra My Day");
     expect(page.textContent).toContain("Avra Workout");
     expect(page.textContent).toContain("Avraverse Escaping Letters");
+    const escaping = [...page.querySelectorAll("a")].find((link) => link.textContent?.includes("Avraverse Escaping Letters"));
+    expect(escaping?.querySelector("img")?.getAttribute("src")).toBe("/app-icons/escaping-letters.png");
     expect(page.textContent).not.toContain("Not ready yet");
     expect(page.textContent).not.toContain("Family Pantry");
     expect(apps.some((app) => app.url === undefined)).toBe(true);

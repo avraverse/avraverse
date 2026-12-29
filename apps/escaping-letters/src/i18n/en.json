@@ -11,6 +11,9 @@
     "blocked": "Someone is in the way. Free the path first!",
     "win": "Great job! You spelled",
     "lang": "Language",
+    "voice": "Voice",
+    "voiceFemale": "Female",
+    "voiceMale": "Male",
     "privacy": "This game collects no personal data. Nickname, animal and language are shared with other Avraverse apps. Progress stays on this device.",
     "speak": "Listen",
     "hint": "Hint",
@@ -30,7 +33,11 @@
     "settings": "Profile and settings",
     "save": "Save",
     "close": "Close",
-    "profile": "Profile"
+    "profile": "Profile",
+    "home": "Home",
+    "footerInvite": "Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!",
+    "allLinks": "All links",
+    "social": "Avraverse on social media"
   },
   "words": [
     {

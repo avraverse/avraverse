@@ -11,6 +11,9 @@
     "blocked": "Tem alguém no caminho. Libere primeiro!",
     "win": "Muito bem! Você escreveu",
     "lang": "Idioma",
+    "voice": "Voz",
+    "voiceFemale": "Feminina",
+    "voiceMale": "Masculina",
     "privacy": "Este jogo não recolhe dados pessoais. A alcunha, o animal e o idioma são partilhados com as outras apps Avraverse. O progresso fica neste dispositivo.",
     "speak": "Ouvir",
     "hint": "Dica",
@@ -30,7 +33,11 @@
     "settings": "Perfil e definições",
     "save": "Guardar",
     "close": "Fechar",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "home": "Início",
+    "footerInvite": "Perguntas, ideias ou sugestões? Deixa um comentário nas redes sociais ou envia-nos um e-mail. Obrigado desde já!",
+    "allLinks": "Todas as ligações",
+    "social": "Avraverse nas redes sociais"
   },
   "words": [
     {

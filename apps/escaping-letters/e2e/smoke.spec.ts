@@ -20,7 +20,7 @@ async function openReturningGame(page: Page): Promise<void> {
 }
 
 async function waitForBoardIdle(page: Page): Promise<void> {
-  await expect(page.locator(".runner")).toHaveCount(0, { timeout: 12000 });
+  await expect(page.locator(".escape-flyer")).toHaveCount(0, { timeout: 12000 });
   await expect
     .poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "done"), { timeout: 8000 })
     .toBe("done");
@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v28");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v33");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,38 +49,48 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v28 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v33 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
   expect(tileCount).toBeLessThanOrEqual(16);
-  // Tap the glowing letter: legs grow OUTSIDE below the arrow and it runs
-  // through its lane cells.
-  // Capture runner geometry in-page after the legs finish growing: the
-  // runner is removed after the cartoon run, so sequential locator
-  // assertions race its removal on slow CI runners (CI #278/#281).
-  // Measuring on the first frame is too early: legsPop starts at
-  // scaleY(0), so the collapsed legs still sit above the tile bottom.
+  // Sprint & Leap: overlay clone stays full size, legs follow the arrow,
+  // and the letter lands in the question-mark slot.
   const geometryPromise = page.evaluate(
     () =>
-      new Promise<{ legBottom: number; tileBottom: number; dust: boolean }>((resolve, reject) => {
+      new Promise<{
+        dir: string;
+        side: string;
+        scaleOk: boolean;
+        legsOriented: boolean;
+        dust: boolean;
+      }>((resolve, reject) => {
         const started = performance.now();
         const check = () => {
-          const leg = document.querySelector(".runner .runner-leg.leg-a");
-          const tile = document.querySelector(".runner");
-          const shoe = document.querySelector(".runner .runner-shoe");
-          if (leg && tile && shoe) {
-            const l = leg.getBoundingClientRect();
-            const t = tile.getBoundingClientRect();
+          const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
+          const svg = flyer?.querySelector(".escape-svg");
+          const legs = flyer?.querySelector(".escape-legs");
+          const shoe = flyer?.querySelector(".escape-shoe");
+          if (flyer && svg && legs && shoe && flyer.dataset.phase === "sprint") {
+            const tile = svg.getBoundingClientRect();
+            const boardTile = Number(flyer.dataset.startWidth || tile.width);
+            const side = legs.getAttribute("data-side") ?? "";
+            const dir = flyer.dataset.dir ?? "";
+            const legBox = legs.getBoundingClientRect();
+            const legsOriented = dir === "down"
+              ? legBox.top < tile.top + 12 && legBox.bottom <= tile.bottom
+              : legBox.bottom > tile.bottom - 12 && legBox.top >= tile.top;
             resolve({
-              legBottom: l.bottom,
-              tileBottom: t.bottom,
-              dust: Boolean(document.querySelector(".runner .dust-a")),
+              dir,
+              side,
+              scaleOk: tile.width >= boardTile * 0.92,
+              legsOriented,
+              dust: Boolean(document.querySelector(".escape-dust")),
             });
             return;
           }
           if (performance.now() - started > 2500) {
-            reject(new Error("runner legs did not grow below the tile"));
+            reject(new Error("escape flyer did not sprint with directional legs"));
             return;
           }
           requestAnimationFrame(check);
@@ -90,9 +100,13 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   );
   await page.locator("#board .next-piece").first().click();
   const geometry = await geometryPromise;
-  expect(geometry.dust).toBe(true);
-  expect(geometry.legBottom).toBeGreaterThan(geometry.tileBottom);
+  expect(geometry.scaleOk).toBe(true);
+  expect(geometry.legsOriented).toBe(true);
+  expect(geometry.side).toBe(geometry.dir === "down" ? "top" : "bottom");
+  await expect.poll(async () => page.locator(".escape-dust").count()).toBeGreaterThan(0);
   await waitForBoardIdle(page);
+  const landed = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(landed.some((slot) => slot && slot !== "?")).toBe(true);
   // Parents PIN: in-app modal, English, no account/cloud explanation.
   await page.locator("#parent").click();
   await expect(page.locator("#pinModal")).toBeVisible();
@@ -162,6 +176,10 @@ test("phone layout shows one word, readable hints, and no overflow", async ({ pa
   await expect(page.locator("#wordMeter")).toContainText(/1\s*\/\s*\d+/);
   await expect(page.locator("#picture")).toBeVisible();
   await expect(page.locator("#board .word-mark")).toHaveCount(0);
+  await expect(page.locator("#footerInvite")).toContainText("Preguntas, ideas o sugerencias");
+  await expect(page.locator("#allLinks")).toHaveText("Todos los enlaces");
+  await expect(page.locator("footer")).not.toContainText("Questions, ideas or feedback");
+  await expect(page.locator("footer")).not.toContainText("All links");
 
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -218,6 +236,49 @@ test("finishing a word plays the recorded whole-word clip after the last letter"
   }
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe(word);
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
+});
+
+test("letter taps and word completion use the selected TTS voice and skip recorded clips", async ({ page }) => {
+  test.setTimeout(60_000);
+  await installSpeechMock(page, true);
+  await page.addInitScript(() => {
+    localStorage.setItem("el-voice", "female");
+    const starts: number[] = [];
+    (window as unknown as { __clipStarts: number[] }).__clipStarts = starts;
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function start(when?: number, offset?: number, duration?: number) {
+      starts.push(this.buffer?.duration ?? 0);
+      return original.call(this, when, offset, duration);
+    };
+  });
+  await openReturningGame(page);
+  const word = (await page.locator(".word-chip.current").getAttribute("title")) ?? "";
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(word.length).toBe(letters);
+
+  await page.locator("#board .next-piece").first().click();
+  await expect.poll(() => spokenCount(page)).toBeGreaterThan(0);
+  const firstSpoken = await page.evaluate(() =>
+    (window as unknown as { __spoken: { text: string }[] }).__spoken.map((item) => item.text),
+  );
+  expect(firstSpoken.some((text) => text.length > 0)).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __clipStarts: number[] }).__clipStarts.filter((d) => d > 0.05))).toEqual([]);
+
+  await expect(page.locator(".escape-flyer")).toHaveCount(0, { timeout: 12000 });
+  for (let i = 1; i < letters; i++) {
+    await page.locator("#board .next-piece").first().click();
+    await expect(page.locator(".escape-flyer")).toHaveCount(0, { timeout: 12000 });
+  }
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("playing");
+  await expect.poll(() => spokenCount(page)).toBeGreaterThan(letters);
+  const spoken = await page.evaluate(() =>
+    (window as unknown as { __spoken: { text: string }[] }).__spoken.map((item) => item.text.toLowerCase()),
+  );
+  expect(spoken.some((text) => text.includes(word.toLowerCase()))).toBe(true);
+  const last = (await spokenCount(page)) - 1;
+  await fireSpoken(page, last, "end");
+  await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
+  expect(await page.evaluate(() => (window as unknown as { __clipStarts: number[] }).__clipStarts.filter((d) => d > 0.05))).toEqual([]);
 });
 
 test("a matching letter from another word can be tapped", async ({ page }) => {
@@ -329,6 +390,8 @@ test("the avatar pill opens Profile and Settings and saves changes", async ({ pa
   await page.locator("#settingsNick").fill("Kind Panda");
   await page.locator("#settingsAvatars [data-avatar='🐼']").click();
   await page.locator("#settingsLang").selectOption("en");
+  await expect(page.locator("#settingsVoice")).toBeVisible();
+  await page.locator("#settingsVoice").selectOption("male");
   await page.locator("#settingsSave").click();
   await expect(page.locator("#profileModal")).toBeHidden();
   await expect(page.locator("#profilePill")).toContainText("Kind Panda");
@@ -336,6 +399,18 @@ test("the avatar pill opens Profile and Settings and saves changes", async ({ pa
   await expect(page.locator("#hint")).toContainText("Hint");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("avraverse.profile") || "null"));
   expect(stored).toMatchObject({ nickname: "Kind Panda", avatar: "🐼", language: "en", saved: true });
+  expect(await page.evaluate(() => localStorage.getItem("el-voice"))).toBe("male");
+});
+
+test("Profile and Settings shows the Spanish Voice preference", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReturningGame(page);
+  await page.locator("#profilePill").click();
+  await expect(page.locator("#profileModal")).toBeVisible();
+  await expect(page.locator("#settingsVoiceLabel")).toHaveText("Voz");
+  await expect(page.locator("#settingsVoice option[value='female']")).toHaveText("Femenina");
+  await expect(page.locator("#settingsVoice option[value='male']")).toHaveText("Masculina");
+  await expect(page.locator("#settingsVoice")).toHaveValue("female");
 });
 
 type SpokenUtterance = {
@@ -354,19 +429,27 @@ async function installSpeechMock(page: Page, withVoices: boolean): Promise<void>
   await page.addInitScript((voicesEnabled) => {
     const spoken: SpeechSynthesisUtterance[] = [];
     (window as unknown as { __spoken: SpeechSynthesisUtterance[] }).__spoken = spoken;
-    const voice = {
-      name: "Test Voice",
+    (window as unknown as { __spokenVoices: string[] }).__spokenVoices = [];
+    const female = {
+      name: "Test Voice Female",
       lang: "es-ES",
       localService: true,
       default: true,
-      voiceURI: "test-voice",
+      voiceURI: "test-voice-female",
+    };
+    const male = {
+      name: "Test Voice Male",
+      lang: "es-ES",
+      localService: true,
+      default: false,
+      voiceURI: "test-voice-male",
     };
     const synth = {
       speaking: false,
       pending: false,
       paused: false,
       onvoiceschanged: null,
-      getVoices: () => (voicesEnabled ? [voice] : []),
+      getVoices: () => (voicesEnabled ? [female, male] : []),
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
       dispatchEvent: () => true,
@@ -378,6 +461,9 @@ async function installSpeechMock(page: Page, withVoices: boolean): Promise<void>
       },
       speak(utterance: SpeechSynthesisUtterance) {
         spoken.push(utterance);
+        const used = (window as unknown as { __spokenVoices: string[] }).__spokenVoices ?? [];
+        used.push(utterance.voice?.voiceURI || utterance.voice?.name || utterance.lang || "default");
+        (window as unknown as { __spokenVoices: string[] }).__spokenVoices = used;
         this.speaking = true;
       },
     };
@@ -408,6 +494,7 @@ test("Listen karaoke follows speech events and skips slots during the whole word
 
   await page.locator("#speak").click();
   await expect.poll(() => spokenCount(page)).toBe(1);
+  await expect(page.locator(".word-group.active-word")).toHaveClass(/is-listening/);
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
 
   await fireSpoken(page, 0, "start");
@@ -417,16 +504,39 @@ test("Listen karaoke follows speech events and skips slots during the whole word
   for (let i = 0; i < letters; i++) {
     await expect.poll(() => spokenCount(page)).toBe(i + 2);
     await fireSpoken(page, i + 1, "start");
-    expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === i));
+    await expect.poll(() => karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === i));
     await fireSpoken(page, i + 1, "end");
     expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
   }
 
-  await expect.poll(() => spokenCount(page)).toBe(letters + 2);
-  await fireSpoken(page, letters + 1, "start");
+  await expect.poll(() => spokenCount(page)).toBe(letters + 1);
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
-  await fireSpoken(page, letters + 1, "end");
-  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
+  const usedVoices = await page.evaluate(() => (window as unknown as { __spokenVoices: string[] }).__spokenVoices);
+  expect(usedVoices).toHaveLength(letters + 1);
+  expect(new Set(usedVoices).size).toBe(1);
+});
+
+test("Listen karaoke hop lights the active orange question-mark slot", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSpeechMock(page, true);
+  await openReturningGame(page);
+  const current = page.locator(".word-group.active-word .slot.current");
+  await expect(current).toBeVisible();
+  await page.locator("#speak").click();
+  await expect.poll(() => spokenCount(page)).toBe(1);
+  await fireSpoken(page, 0, "start");
+  await fireSpoken(page, 0, "end");
+  await expect.poll(() => spokenCount(page)).toBe(2);
+  await fireSpoken(page, 1, "start");
+  await expect(current).toHaveClass(/karaoke/);
+  const hop = await current.evaluate((slot) => {
+    const style = getComputedStyle(slot);
+    return { transform: style.transform, animationName: style.animationName };
+  });
+  expect(hop.animationName === "karaokeHop" || hop.transform !== "none").toBe(true);
+  await fireSpoken(page, 1, "end");
+  await expect(current).not.toHaveClass(/karaoke/);
 });
 
 test("Listen again or tapping a letter clears karaoke highlights", async ({ page }) => {
@@ -441,7 +551,7 @@ test("Listen again or tapping a letter clears karaoke highlights", async ({ page
   await fireSpoken(page, 0, "end");
   await expect.poll(() => spokenCount(page)).toBe(2);
   await fireSpoken(page, 1, "start");
-  expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === 0));
+  await expect.poll(() => karaokeMask(page)).toEqual(Array.from({ length: letters }, (_, slot) => slot === 0));
 
   // The Listen button pulses while speaking, so the second click uses force.
   await page.locator("#speak").click({ force: true });
@@ -455,7 +565,7 @@ test("Listen again or tapping a letter clears karaoke highlights", async ({ page
   await fireSpoken(page, restarted, "end");
   await expect.poll(() => spokenCount(page)).toBe(restarted + 2);
   await fireSpoken(page, restarted + 1, "start");
-  expect((await karaokeMask(page)).some(Boolean)).toBe(true);
+  await expect.poll(async () => (await karaokeMask(page)).some(Boolean)).toBe(true);
 
   await page.locator("#board .next-piece").first().click();
   expect(await karaokeMask(page)).toEqual(Array.from({ length: letters }, () => false));
@@ -503,8 +613,150 @@ test("recorded Listen clips highlight each slot only while that letter clip play
   for (const mask of starts.filter((item) => !item.some(Boolean))) {
     expect(mask).toEqual(Array.from({ length: letters }, () => false));
   }
-  if (starts.length >= letters + 2) {
+  const lastLetterAt = starts.findLastIndex((mask) => mask.some(Boolean));
+  expect(lastLetterAt).toBe(starts.length - 1);
+  expect(starts.at(-1)).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  if (starts.length > letters) {
     expect(starts[0]).toEqual(Array.from({ length: letters }, () => false));
-    expect(starts[letters + 1]).toEqual(Array.from({ length: letters }, () => false));
   }
+});
+
+async function findVerticalNext(page: Page): Promise<string> {
+  for (let step = 0; step < 20; step++) {
+    const vertical = page.locator('#board .next-piece[data-dir="up"], #board .next-piece[data-dir="down"]');
+    if (await vertical.count()) {
+      return (await vertical.first().getAttribute("data-dir")) ?? "";
+    }
+    if (await page.locator("#overlay").isVisible()) break;
+    await page.locator("#board .next-piece").first().click();
+    await waitForBoardIdle(page);
+  }
+  throw new Error("no vertical next piece appeared");
+}
+
+test("a vertical tile sprints full size with directional legs, leaps, and lands in the slot", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReturningGame(page);
+  const dir = await findVerticalNext(page);
+  const snapshot = page.evaluate(
+    () =>
+      new Promise<{
+        dir: string;
+        sprintWidth: number;
+        startWidth: number;
+        side: string;
+        dust: boolean;
+        leapY: number;
+        slotY: number;
+        boardY: number;
+      }>((resolve, reject) => {
+        const started = performance.now();
+        let sprintWidth = 0;
+        let startWidth = 0;
+        let dir = "";
+        let side = "";
+        let dust = false;
+        const check = () => {
+          const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
+          const slot = document.querySelector(".word-group.active-word .slot.current, .word-group.active-word .slot") as HTMLElement | null;
+          const board = document.querySelector("#board");
+          if (flyer?.dataset.phase === "sprint") {
+            const svg = flyer.querySelector(".escape-svg")?.getBoundingClientRect();
+            sprintWidth = svg?.width ?? 0;
+            startWidth = Number(flyer.dataset.startWidth || sprintWidth);
+            dir = flyer.dataset.dir ?? "";
+            side = flyer.querySelector(".escape-legs")?.getAttribute("data-side") ?? "";
+            dust = dust || Boolean(document.querySelector(".escape-dust"));
+          }
+          if (flyer?.dataset.phase === "leap" && slot && board && sprintWidth) {
+            resolve({
+              dir,
+              sprintWidth,
+              startWidth,
+              side,
+              dust: dust || Boolean(document.querySelector(".escape-dust")),
+              leapY: flyer.getBoundingClientRect().top,
+              slotY: slot.getBoundingClientRect().top,
+              boardY: board.getBoundingClientRect().top,
+            });
+            return;
+          }
+          if (performance.now() - started > 4000) {
+            reject(new Error("vertical Sprint and Leap phases were not observed"));
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      }),
+  );
+  const seenPromise = snapshot;
+  await page.locator(`#board .next-piece[data-dir="${dir}"]`).first().click();
+  const seen = await seenPromise;
+  expect(seen.dir).toBe(dir);
+  expect(seen.sprintWidth).toBeGreaterThan(seen.startWidth * 0.92);
+  expect(seen.side).toBe(dir === "down" ? "top" : "bottom");
+  expect(seen.dust).toBe(true);
+  expect(Number.isFinite(seen.leapY)).toBe(true);
+  expect(seen.leapY).not.toBe(seen.boardY);
+  await waitForBoardIdle(page);
+  const slots = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(slots.some((slot) => slot && slot !== "?")).toBe(true);
+  await expect(page.locator(".escape-flyer")).toHaveCount(0);
+});
+
+test("rapid consecutive taps keep independent overlays and fill both slots", async ({ page }) => {
+  test.setTimeout(45_000);
+  await openReturningGame(page);
+  const letters = await page.locator(".word-group.active-word .slot").count();
+  expect(letters).toBeGreaterThan(1);
+  await page.locator("#board .next-piece").first().click();
+  await expect(page.locator(".escape-flyer")).toHaveCount(1);
+  await page.locator("#board .next-piece").first().click();
+  await expect(page.locator(".escape-flyer").count()).resolves.toBeGreaterThan(0);
+  await waitForBoardIdle(page);
+  const filled = (await page.locator(".word-group.active-word .slot").allTextContents()).filter((slot) => slot && slot !== "?");
+  expect(filled.length).toBeGreaterThanOrEqual(2);
+});
+
+test("restart clears in-flight escape overlays", async ({ page }) => {
+  await openReturningGame(page);
+  await page.locator("#board .next-piece").first().click();
+  await expect(page.locator(".escape-flyer")).toHaveCount(1);
+  await page.locator("#restart").click();
+  await page.locator("#restartYes").click();
+  await expect(page.locator(".escape-flyer")).toHaveCount(0);
+  await expect(page.locator("#board .tile").first()).toBeVisible();
+  const slots = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(slots.every((slot) => slot === "?")).toBe(true);
+});
+
+test("reduced motion glides the tile into the slot without a sprint", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openReturningGame(page);
+  const phasePromise = page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const started = performance.now();
+        const check = () => {
+          const flyer = document.querySelector(".escape-flyer") as HTMLElement | null;
+          if (flyer?.dataset.phase) {
+            resolve(flyer.dataset.phase);
+            return;
+          }
+          if (performance.now() - started > 2000) {
+            reject(new Error("reduced-motion flyer did not appear"));
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      }),
+  );
+  await page.locator("#board .next-piece").first().click();
+  expect(await phasePromise).toBe("glide");
+  await waitForBoardIdle(page);
+  const slots = await page.locator(".word-group.active-word .slot").allTextContents();
+  expect(slots.some((slot) => slot && slot !== "?")).toBe(true);
 });

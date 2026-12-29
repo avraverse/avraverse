@@ -11,6 +11,9 @@
     "blocked": "Quelqu'un bloque le chemin. Libère-le d'abord !",
     "win": "Bravo ! Tu as écrit",
     "lang": "Langue",
+    "voice": "Voix",
+    "voiceFemale": "Féminine",
+    "voiceMale": "Masculine",
     "privacy": "Ce jeu ne collecte aucune donnée personnelle. Le surnom, l'animal et la langue sont partagés avec les autres applis Avraverse. La progression reste sur cet appareil.",
     "speak": "Écouter",
     "hint": "Indice",
@@ -30,7 +33,11 @@
     "settings": "Profil et réglages",
     "save": "Enregistrer",
     "close": "Fermer",
-    "profile": "Profil"
+    "profile": "Profil",
+    "home": "Accueil",
+    "footerInvite": "Questions, idées ou avis ? Laisse un commentaire sur les réseaux ou envoie-nous un e-mail. Merci d'avance !",
+    "allLinks": "Tous les liens",
+    "social": "Avraverse sur les réseaux"
   },
   "words": [
     {

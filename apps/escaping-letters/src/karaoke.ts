@@ -8,13 +8,11 @@ export interface ListenUtterance {
   cue: KaraokeCue;
 }
 
-export function listenSpeechPlan(word: string, spelled: string[], closeWithWord = true): ListenUtterance[] {
-  const items: ListenUtterance[] = [
+export function listenSpeechPlan(word: string, spelled: string[]): ListenUtterance[] {
+  return [
     { text: `${word.toLowerCase()}.`, cue: { kind: 'word' } },
     ...spelled.map((name, index) => ({ text: `${name}.`, cue: { kind: 'letter' as const, index } })),
   ];
-  if (closeWithWord) items.push({ text: `${word.toLowerCase()}.`, cue: { kind: 'word' } });
-  return items;
 }
 
 export function karaokeIndexForCue(cue: KaraokeCue): number | null {
@@ -39,11 +37,16 @@ export function setWordPulse(on: boolean, root: ParentNode = document): void {
   root.querySelector('.word-group.active-word')?.classList.toggle('word-pulse', on);
 }
 
+export function setListening(on: boolean, root: ParentNode = document): void {
+  root.querySelector('.word-group.active-word')?.classList.toggle('is-listening', on);
+}
+
 export function clearKaraoke(root: ParentNode = document): void {
   setKaraokeSlot(null, root);
   setWordPulse(false, root);
-  for (const el of root.querySelectorAll('.karaoke, .word-pulse')) {
-    el.classList.remove('karaoke', 'word-pulse');
+  setListening(false, root);
+  for (const el of root.querySelectorAll('.karaoke, .word-pulse, .is-listening')) {
+    el.classList.remove('karaoke', 'word-pulse', 'is-listening');
   }
 }
 
