@@ -315,7 +315,7 @@ export function hint(state: LevelState, step = state.hints): { kind: string; pie
     kind, pieceId: target?.id, letter,
     sound: SOUNDS[letter] ?? letter,
     dir: target?.dir,
-    revealWord: step >= 1,
+    revealWord: step >= 2,
     message: kind === 'lane' ? 'Mira qué camino está libre'
       : kind === 'sound' ? 'Escucha el sonido' : 'Mira la forma de la letra',
   };

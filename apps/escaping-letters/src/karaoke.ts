@@ -9,9 +9,12 @@ export interface ListenUtterance {
 }
 
 export function listenSpeechPlan(word: string, spelled: string[]): ListenUtterance[] {
+  // Whole word, then each letter, then the whole word again completely:
+  // ending on the last letter left kids without hearing the word they built.
   return [
     { text: `${word.toLowerCase()}.`, cue: { kind: 'word' } },
     ...spelled.map((name, index) => ({ text: `${name}.`, cue: { kind: 'letter' as const, index } })),
+    { text: `${word.toLowerCase()}.`, cue: { kind: 'word' } },
   ];
 }
 

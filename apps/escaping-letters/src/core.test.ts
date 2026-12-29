@@ -67,7 +67,8 @@ test('hint ladder lane sound outline', () => {
   expect(hint(l, 2).kind).toBe('outline');
   expect(hint(l, 0).letter).toBe('S');
   expect(hint(l, 0).revealWord).toBe(false);
-  expect(hint(l, 1).revealWord).toBe(true);
+  expect(hint(l, 1).revealWord).toBe(false);
+  expect(hint(l, 2).revealWord).toBe(true);
 });
 
 test('private stars score', () => {

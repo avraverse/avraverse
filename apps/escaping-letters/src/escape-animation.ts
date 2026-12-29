@@ -44,6 +44,8 @@ const SPARK_COLORS = ['#ffb703', '#ef476f', '#06d6a0', '#4361ee', '#7c3aed', '#f
 
 export interface EscapeFlightOptions {
   letter: string;
+  /** Letra ligada mode: render the flying letter in joined cursive too. */
+  cursive?: boolean;
   dir: Dir;
   colors: [string, string];
   tileRect: Rect;
@@ -346,13 +348,37 @@ function setLegs(
     return;
   }
   if (dir === 'up' || dir === 'down') {
-    if (a) a.style.transform = `translateY(${stride * 5}px) rotate(${stride * 16}deg)`;
-    if (b) b.style.transform = `translateY(${-stride * 5}px) rotate(${-stride * 16}deg)`;
+    const pose = verticalLegPose(dir, stride);
+    if (a) a.style.transform = pose.a;
+    if (b) b.style.transform = pose.b;
     return;
   }
   const swing = dir === 'left' ? -stride : stride;
   if (a) a.style.transform = `rotate(${swing * 38}deg)`;
   if (b) b.style.transform = `rotate(${-swing * 38}deg)`;
+}
+
+/**
+ * Vertical escape legs (v36): the tile climbs/dives, so the legs kick
+ * against the travel direction like a swimmer's flutter kick. Legs stay
+ * on the trailing edge, splay outward, and alternate extend/tuck along
+ * the travel axis; shoes point backward, away from travel. The old pose
+ * only wiggled hanging legs sideways, which read as weird up and down.
+ * `stride` is sin(elapsed/55) in [-1, 1]; opposite legs are anti-phase.
+ */
+export function verticalLegPose(dir: 'up' | 'down', stride: number): { a: string; b: string } {
+  const kick = Math.max(-1, Math.min(1, stride));
+  const leg = (phase: number, splay: number): string => {
+    const extend = phase; // 1 = pushed back fully, -1 = tucked
+    const ty = extend * 7;
+    const sy = 1 + extend * 0.22;
+    const rot = splay * (14 + extend * 10);
+    return `translateY(${ty.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scaleY(${sy.toFixed(2)})`;
+  };
+  // For 'down' the legs container is flipped (data-side=top, scaleY(-1)),
+  // so the same local pose mirrors into a dive kick automatically.
+  void dir;
+  return { a: leg(kick, -1), b: leg(-kick, 1) };
 }
 
 function spawnDust(layer: HTMLElement, center: Point, tile: Rect, dir: Dir, motion: Point): void {
@@ -385,7 +411,7 @@ function buildFlyer(options: EscapeFlightOptions, reduced: boolean): HTMLElement
   const motion = dirVector(options.dir);
   const side = legSideForMotion(motion.x, motion.y);
   const gradId = `escapeGrad${++flightSerial}`;
-  flyer.innerHTML = tileSvg(options.letter, options.dir, gradId)
+  flyer.innerHTML = tileSvg(options.letter, options.dir, gradId, options.cursive)
     + (reduced
       ? ''
       : `<div class="escape-legs" data-side="${side}" aria-hidden="true">`
@@ -397,12 +423,12 @@ function buildFlyer(options: EscapeFlightOptions, reduced: boolean): HTMLElement
   return flyer;
 }
 
-function tileSvg(letter: string, dir: Dir, gradId: string): string {
+function tileSvg(letter: string, dir: Dir, gradId: string, cursive = false): string {
   const tx = dir === 'right' ? 32 : dir === 'left' ? 68 : 50;
   const ty = dir === 'up' ? 70 : dir === 'down' ? 34 : 52;
   return `<svg class="escape-svg" viewBox="0 0 100 100" aria-hidden="true">`
     + `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">`
     + `<stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>`
     + `<polygon points="${ARROW_POINTS[dir]}" fill="url(#${gradId})" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`
-    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="950" fill="#fff">${letter}</text></svg>`;
+    + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="54" font-weight="${cursive ? 400 : 950}"${cursive ? ' font-family="Playwrite ES, cursive"' : ''} fill="#fff">${letter}</text></svg>`;
 }

@@ -17,6 +17,7 @@ import {
   playEscapeFlight,
   quadraticBezier,
   sprintExitTopLeft,
+  verticalLegPose,
   type Rect,
 } from './escape-animation';
 
@@ -175,4 +176,21 @@ test('cancelAllEscapeAnimations clears every in-flight overlay', async () => {
   await Promise.all([first, second]);
   expect(document.querySelectorAll('.escape-flyer')).toHaveLength(0);
   expect(document.querySelectorAll('.escape-dust')).toHaveLength(0);
+});
+
+test('vertical legs flutter-kick anti-phase along the travel axis and splay outward', () => {
+  const pose = verticalLegPose('up', 1);
+  // Leg A pushed back and extended, leg B tucked: opposite translateY.
+  expect(pose.a).toContain('translateY(7.0px)');
+  expect(pose.b).toContain('translateY(-7.0px)');
+  expect(pose.a).toContain('scaleY(1.22)');
+  expect(pose.b).toContain('scaleY(0.78)');
+  // Splay: A rotates one way, B the other, never both hanging straight.
+  expect(pose.a).toContain('rotate(-24.0deg)');
+  expect(pose.b).toContain('rotate(4.0deg)');
+  const flipped = verticalLegPose('up', -1);
+  expect(flipped.a).toContain('translateY(-7.0px)');
+  expect(flipped.b).toContain('translateY(7.0px)');
+  // Down reuses the same local pose; the flipped container mirrors it.
+  expect(verticalLegPose('down', 1)).toEqual(pose);
 });

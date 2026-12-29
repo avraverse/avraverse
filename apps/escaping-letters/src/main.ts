@@ -29,6 +29,23 @@ import {
   playLandingCelebration,
   prefersReducedMotion,
 } from './escape-animation';
+import {
+  displayLetter,
+  displayWord,
+  loadLetterMode,
+  saveLetterMode,
+  toggleLetterMode,
+  type LetterMode,
+} from './letter-mode';
+import {
+  freshHintLadder,
+  hintRevealsLetters,
+  hintUnlocked,
+  missesToUnlock,
+  nextHintStage,
+  registerMiss,
+  type HintLadder,
+} from './hint-ladder';
 import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome, type SettingsDraft } from './profile-ui';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
@@ -41,7 +58,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v35';
+const APP_VERSION = 'v36';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -61,6 +78,8 @@ let gameStarted = false;
 let state: LevelState;
 let wordHintCount = 0;
 let revealedWord = false;
+let letterMode: LetterMode = loadLetterMode();
+let hintLadder: HintLadder = freshHintLadder();
 let hintPiece: string | null = null;
 let streak = 0;
 const pendingSlots = new Map<number, string>();
@@ -208,9 +227,9 @@ async function decodeLetterClip(letter: string, useLang = lang): Promise<AudioBu
   if (!audioCtx) return null;
   if (audioCtx.state === 'suspended') await audioCtx.resume();
   const { loadLetterAudio } = await import('./letter-audio');
-  const b64 = (await loadLetterAudio(useLang))[letter.toUpperCase()];
+  const b64 = (await loadLetterAudio(useLang, voiceGender))[letter.toUpperCase()];
   if (!b64) return null;
-  const key = `${useLang}:${letter.toUpperCase()}`;
+  const key = `${useLang}:${voiceGender}:${letter.toUpperCase()}`;
   let buf = clipCache.get(key);
   if (!buf) {
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -223,11 +242,11 @@ async function decodeWordClip(word: string): Promise<AudioBuffer | null> {
   unlockAudio();
   if (!audioCtx) return null;
   if (audioCtx.state === 'suspended') await audioCtx.resume();
-  const key = `${lang}:${word.toUpperCase()}`;
+  const key = `${lang}:${voiceGender}:${word.toUpperCase()}`;
   const cached = wordClipCache.get(key);
   if (cached) return cached;
-  const mod = lang === 'en' ? await import('./audio/words-en') : lang === 'it' ? await import('./audio/words-it') : lang === 'fr' ? await import('./audio/words-fr') : lang === 'de' ? await import('./audio/words-de') : lang === 'pt' ? await import('./audio/words-pt') : await import('./audio/words-es');
-  const b64 = mod?.WORD_AUDIO[word.toUpperCase()];
+  const { loadWordAudio } = await import('./letter-audio');
+  const b64 = (await loadWordAudio(lang, voiceGender))[word.toUpperCase()];
   if (!b64) return null;
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   const buf = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
@@ -284,14 +303,14 @@ const preloadPending = new Set<string>();
 function preloadLetterClips(letters: string[]): void {
   if (!hasRecorded()) return;
   for (const letter of letters) {
-    const key = `${lang}:${letter.toUpperCase()}`;
+    const key = `${lang}:${voiceGender}:${letter.toUpperCase()}`;
     if (clipCache.has(key) || preloadPending.has(key)) continue;
     preloadPending.add(key);
     void (async () => {
       try {
         unlockAudio(); if (!audioCtx) return;
         const { loadLetterAudio } = await import('./letter-audio');
-        const b64 = (await loadLetterAudio(lang))[letter.toUpperCase()];
+        const b64 = (await loadLetterAudio(lang, voiceGender))[letter.toUpperCase()];
         if (!b64) return;
         const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
         clipCache.set(key, await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer));
@@ -361,7 +380,18 @@ async function playListenClips(word: string, gen: number): Promise<void> {
       onEnd: () => cueIfCurrent(gen, { kind: 'letter', index }, 'end'),
     });
     if (gen !== listenGen) return;
-    if (index < letters.length - 1) await waitListen(listenPauseAfter('letter'), gen);
+    await waitListen(listenPauseAfter('letter'), gen);
+  }
+  if (gen !== listenGen) return;
+  // End on the whole word spoken completely, same recorded voice.
+  const closing = await decodeWordClip(word);
+  if (gen !== listenGen) return;
+  if (closing) {
+    diag(`${dlabel('recorded')} [${lang}]: ${word}`);
+    await playDecodedClip(closing, gen, {
+      onStart: () => cueIfCurrent(gen, { kind: 'word' }, 'start'),
+      onEnd: () => cueIfCurrent(gen, { kind: 'word' }, 'end'),
+    });
   }
   if (gen !== listenGen) return;
   cueIfCurrent(gen, { kind: 'word' }, 'end');
@@ -560,7 +590,8 @@ function loadLang(): void {
     const ui = dict.ui;
     $('how').textContent = ui.how || '';
     $('speak').textContent = `🔊 ${ui.speak || 'Escuchar'}`;
-    $('hint').textContent = `💡 ${ui.hint || 'Pista'}`;
+    renderHintButton();
+    renderLetterModeButton();
     $('parent').textContent = ui.parents || 'Padres';
     if (profile) renderProfilePill(profile, ui.settings || 'Profile and settings');
     $('restart').textContent = `↺ ${ui.retry || 'Reintentar'}`;
@@ -630,6 +661,7 @@ function saveLevelProgress(): void {
   localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
     v: LEVEL_SNAPSHOT_VERSION, n, lang, state,
     wordHintCount, revealedWord, hintPiece, streak,
+    hintMisses: hintLadder.misses, hintStage: hintLadder.stage,
   }));
 }
 function restoreLevelProgress(): boolean {
@@ -639,6 +671,15 @@ function restoreLevelProgress(): boolean {
     state = snap.state;
     wordHintCount = snap.wordHintCount;
     revealedWord = snap.revealedWord;
+    try {
+      const raw = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null') as
+        { hintMisses?: number; hintStage?: number } | null;
+      hintLadder = {
+        misses: Math.max(0, raw?.hintMisses ?? 0),
+        stage: Math.min(3, Math.max(0, raw?.hintStage ?? 0)),
+      };
+      revealedWord = hintRevealsLetters(hintLadder);
+    } catch { hintLadder = freshHintLadder(); }
     hintPiece = snap.hintPiece;
     streak = snap.streak;
     return true;
@@ -674,6 +715,7 @@ function start(fresh = false): void {
   if (!restoreLevelProgress()) {
     state = createPackLevel(packForCurrentLevel(), n + 1);
     wordHintCount = 0; revealedWord = false; hintPiece = null;
+    hintLadder = freshHintLadder();
   }
   delete document.documentElement.dataset.completedWord;
   delete document.documentElement.dataset.wordClip;
@@ -697,13 +739,22 @@ function render(msg = ''): void {
   $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
     `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
-  $('slots').innerHTML = `<span class="word-group active-word">${[...active.word].map((c, i) => {
+  document.documentElement.dataset.letterMode = letterMode;
+  $('slots').innerHTML = `<span class="word-group active-word" role="button" tabindex="0" aria-label="${letterModeLabel()}">${[...active.word].map((c, i) => {
     const g = active.start + i;
     const filled = slotIsFilled(g);
     const preview = revealedWord && !filled && lockedWordStart === null;
     const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
-    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? c : '?'}</span>`;
+    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(c, letterMode, i === 0) : '?'}</span>`;
   }).join('')}</span>`;
+  const group = document.querySelector<HTMLElement>('.word-group.active-word');
+  if (group) {
+    group.onclick = () => setLetterMode(toggleLetterMode(letterMode));
+    group.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLetterMode(toggleLetterMode(letterMode)); }
+    };
+  }
+  renderHintButton();
   setPicture($('boardPic'), active.picture);
   (document.querySelector('.board-wrap') as HTMLElement).style.setProperty('--reveal', String(state.next/state.total));
   $('msg').textContent = msg;
@@ -728,7 +779,8 @@ function render(msg = ''): void {
         cell.classList.toggle('next-piece', nextIds.has(piece.id));
         cell.setAttribute('aria-label', `${piece.letter}, ${piece.dir}`);
         cell.dataset.dir = piece.dir;
-        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${piece.letter}</span>`;
+        const wordStart = state.words[piece.wordIndex]?.start ?? 0;
+        cell.innerHTML = `<span class="shape" aria-hidden="true"></span><span class="letter">${displayLetter(piece.letter, letterMode, piece.order === wordStart)}</span>`;
         cell.onclick = () => onTap(piece);
       }
       board.append(cell);
@@ -745,7 +797,8 @@ function revealLandedSlot(globalIndex: number, letter: string): void {
   pendingSlots.delete(globalIndex);
   const slot = slotElement(globalIndex);
   if (!slot) return;
-  slot.textContent = letter;
+  const active = displayedWord();
+  slot.textContent = displayLetter(letter, letterMode, globalIndex === active.start);
   slot.classList.remove('current', 'revealed');
   slot.classList.add('filled');
   playLandingCelebration(slot);
@@ -769,6 +822,7 @@ function onTap(piece: Piece): void {
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
+    hintLadder = registerMiss(hintLadder);
     state = r.state;
     saveLevelProgress();
     render(r.reason === 'blocked' || r.reason === 'stuck'
@@ -790,6 +844,7 @@ function onTap(piece: Piece): void {
   if (state.done || currentWord(state).start !== prevWord.start) {
     wordHintCount = 0;
     revealedWord = false;
+    hintLadder = freshHintLadder();
   }
   saveLevelProgress();
   render('');
@@ -798,7 +853,9 @@ function onTap(piece: Piece): void {
   const gen = escapeGeneration;
   const flight = tileRect && slotRect
     ? playEscapeFlight({
-      letter: piece.letter,
+      letter: displayLetter(piece.letter, letterMode,
+        piece.order === (state.words[piece.wordIndex]?.start ?? 0)),
+      cursive: letterMode === 'ligada',
       dir: piece.dir,
       colors,
       tileRect,
@@ -819,8 +876,15 @@ function onTap(piece: Piece): void {
     if (gen !== escapeGeneration) return;
     if (pendingSlots.has(slotIndex)) revealLandedSlot(slotIndex, piece.letter);
     if (finished && !wordStillPending(prevWord.start, prevWord.word.length)) {
-      lockedWordStart = null;
+      // Celebrate the finished word before the next one replaces it: the
+      // completed word stays on screen, picture bounces, confetti falls,
+      // praise plays, and the whole word is spoken completely. The lock
+      // stays on until the celebration beat ends so taps cannot cut it.
+      const isFinalWord = state.done && pendingSlots.size === 0;
+      celebrateWord(isFinalWord);
       await letterAudio.then(() => playCompletedWord(finished.word, 0));
+      await new Promise(r => setTimeout(r, prefersReducedMotion() ? 150 : 650));
+      lockedWordStart = null;
       if (gen !== escapeGeneration) return;
       if (state.done && pendingSlots.size === 0) {
         winSound();
@@ -845,22 +909,96 @@ function onTap(piece: Piece): void {
   });
 }
 
-function confetti(): void {
+const wordCelebrationSound = (): void => {
+  [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
+};
+function celebrateWord(isFinalWord: boolean): void {
+  document.documentElement.dataset.celebration = isFinalWord ? 'level' : 'word';
+  const group = document.querySelector('.word-group.active-word');
+  group?.classList.remove('word-celebrate');
+  void (group as HTMLElement | null)?.offsetWidth;
+  group?.classList.add('word-celebrate');
+  $('picture').classList.remove('bounce');
+  void $('picture').offsetWidth;
+  $('picture').classList.add('bounce');
+  if (navigator.vibrate) navigator.vibrate(isFinalWord ? [40, 60, 40] : 40);
+  if (isFinalWord) winSound(); else wordCelebrationSound();
+  confetti(isFinalWord ? 60 : 26);
+  window.setTimeout(() => {
+    group?.classList.remove('word-celebrate');
+    if (document.documentElement.dataset.celebration) {
+      delete document.documentElement.dataset.celebration;
+    }
+  }, prefersReducedMotion() ? 300 : 1400);
+}
+function confetti(count = 60): void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box=$('confetti'); box.innerHTML='';
   const bits: string[] = ['⭐','🎉','✨','🟡','🔵','🟣','🟢'];
-  for(let i=0;i<60;i++){const s=document.createElement('span');s.textContent=bits[i%bits.length] as string;
+  for(let i=0;i<count;i++){const s=document.createElement('span');s.textContent=bits[i%bits.length] as string;
     s.style.left=`${Math.random()*100}vw`;s.style.animationDelay=`${Math.random()*.5}s`;
     s.style.fontSize=`${14+Math.random()*22}px`;box.append(s);}
   setTimeout(()=>box.innerHTML='',3200);
 }
+
+// --- Letra ligada toggle + hint ladder (Fabio, 2026-12-29) ---
+const MODE_T: Record<string, { ligada: string; print: string }> = {
+  es: { ligada: 'Letra ligada', print: 'Mayúsculas' },
+  en: { ligada: 'Joined-up letters', print: 'Capital letters' },
+  it: { ligada: 'Corsivo', print: 'Stampatello' },
+  fr: { ligada: 'Lettres attachées', print: 'Majuscules' },
+  de: { ligada: 'Schreibschrift', print: 'Großbuchstaben' },
+  pt: { ligada: 'Letra ligada', print: 'Maiúsculas' },
+};
+function letterModeLabel(): string {
+  const t = MODE_T[lang] ?? MODE_T.en;
+  return letterMode === 'ligada' ? (t?.print ?? 'Capital letters') : (t?.ligada ?? 'Joined-up letters');
+}
+function renderLetterModeButton(): void {
+  const btn = document.getElementById('letterMode');
+  if (!btn) return;
+  // Sample shows the OTHER mode: tap to swap to it.
+  btn.innerHTML = letterMode === 'ligada'
+    ? '<span class="mode-sample mode-print">Aa</span>'
+    : '<span class="mode-sample mode-ligada">Aa</span>';
+  btn.setAttribute('aria-label', letterModeLabel());
+  btn.title = letterModeLabel();
+  btn.setAttribute('aria-pressed', String(letterMode === 'ligada'));
+}
+function setLetterMode(mode: LetterMode): void {
+  letterMode = saveLetterMode(mode);
+  renderLetterModeButton();
+  render($('msg').textContent || '');
+}
+const HINT_LOCK_T: Record<string, (n: number) => string> = {
+  es: n => `🔒 Pista · prueba ${n} ${n === 1 ? 'vez' : 'veces'} más`,
+  en: n => `🔒 Hint · try ${n} more ${n === 1 ? 'time' : 'times'}`,
+  it: n => `🔒 Aiuto · prova ancora ${n} ${n === 1 ? 'volta' : 'volte'}`,
+  fr: n => `🔒 Indice · essaie encore ${n} ${n === 1 ? 'fois' : 'fois'}`,
+  de: n => `🔒 Tipp · versuch es noch ${n}×`,
+  pt: n => `🔒 Dica · tenta mais ${n} ${n === 1 ? 'vez' : 'vezes'}`,
+};
+function renderHintButton(): void {
+  const btn = $('hint') as HTMLButtonElement;
+  const unlocked = hintUnlocked(hintLadder);
+  btn.disabled = !unlocked;
+  btn.classList.toggle('hint-locked', !unlocked);
+  document.documentElement.dataset.hintStage = String(hintLadder.stage);
+  document.documentElement.dataset.hintUnlocked = String(unlocked);
+  btn.textContent = unlocked
+    ? `💡 ${dict?.ui?.hint || 'Pista'}`
+    : (HINT_LOCK_T[lang] ?? HINT_LOCK_T.en)?.(missesToUnlock(hintLadder)) ?? '🔒 Hint';
+}
+$('letterMode').onclick = () => setLetterMode(toggleLetterMode(letterMode));
+
 $('speak').onclick = speakWord;
 $('hint').onclick = () => {
-  wordHintCount++;
-  const h = hint(state, wordHintCount - 1);
+  const next = nextHintStage(hintLadder);
+  if (!next) { renderHintButton(); return; }
+  hintLadder = next.ladder;
+  wordHintCount = next.stage;
   state.hints++;
-  hintPiece = h.pieceId ?? null;
-  if (h.revealWord) revealedWord = true;
+  const word = currentWord(state).word;
   const HINT_T: Record<string, {dirs: Record<string,string>; text: (l:string,n:string,d:string,a:string)=>string}> = {
     es:{dirs:{up:'arriba',down:'abajo',left:'izquierda',right:'derecha'},text:(l,n,d,a)=>`💡 Pista: toca la letra ${l} (${n}). Está brillando y sale hacia ${d} ${a}`},
     en:{dirs:{up:'up',down:'down',left:'left',right:'right'},text:(l,n,d,a)=>`💡 Hint: tap the letter ${l} (${n}). It is glowing and leaves ${d} ${a}`},
@@ -870,7 +1008,33 @@ $('hint').onclick = () => {
     pt:{dirs:{up:'para cima',down:'para baixo',left:'para a esquerda',right:'para a direita'},text:(l,n,d,a)=>`💡 Dica: toca na letra ${l} (${n}). Está a brilhar e sai ${d} ${a}`},
   };
   const ht = (HINT_T[lang] ?? HINT_T.en) as NonNullable<typeof HINT_T.en>;
-  const dirName = (h.dir && ht.dirs[h.dir]) || h.dir || '';
+  if (next.stage === 1) {
+    // Highlight the next correct tile only. Letters stay hidden.
+    const h = hint(state, 0);
+    hintPiece = h.pieceId ?? null;
+    revealedWord = false;
+    saveLevelProgress();
+    render(ht.text(h.letter, letterName(h.letter, lang), (h.dir && ht.dirs[h.dir]) || '', h.dir ? ARROW[h.dir] : ''));
+    speakLetter(h.letter, true);
+    return;
+  }
+  if (next.stage === 2) {
+    // Say the complete word aloud. Letters still stay hidden.
+    hintPiece = null;
+    revealedWord = false;
+    const listenT: Record<string, string> = {
+      es: '💡 Escucha la palabra completa…', en: '💡 Listen to the whole word…',
+      it: '💡 Ascolta la parola intera…', fr: '💡 Écoute le mot entier…',
+      de: '💡 Hör dir das ganze Wort an…', pt: '💡 Ouve a palavra completa…',
+    };
+    saveLevelProgress();
+    render(listenT[lang] ?? listenT.en ?? '');
+    void playCompletedWord(word, 0);
+    return;
+  }
+  // Stage 3: only now show all the letters, in the current display mode.
+  hintPiece = null;
+  revealedWord = true;
   const revealT: Record<string, (w: string) => string> = {
     es: w => `💡 La palabra es ${w}`,
     en: w => `💡 The word is ${w}`,
@@ -879,10 +1043,8 @@ $('hint').onclick = () => {
     de: w => `💡 Das Wort ist ${w}`,
     pt: w => `💡 A palavra é ${w}`,
   };
-  const word = currentWord(state).word;
   saveLevelProgress();
-  render(revealedWord ? (revealT[lang] ?? revealT.en)?.(word) ?? word : ht.text(h.letter, letterName(h.letter, lang), dirName, h.dir ? ARROW[h.dir] : ''));
-  speakLetter(h.letter, true);
+  render((revealT[lang] ?? revealT.en)?.(displayWord(word, letterMode)) ?? word);
 };
 function restartCopy(k: string): string {
   return dict?.ui?.[k] || ({

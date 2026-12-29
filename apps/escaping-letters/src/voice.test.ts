@@ -51,9 +51,9 @@ test('pins one language+gender voice for the whole Listen sequence', () => {
   expect(pickSpeechVoice([...voices].reverse(), 'es-ES', 'female')?.voiceURI).toBe('es-female');
 });
 
-test('Listen uses TTS when a language voice exists, because recorded word and letter clips are not one gender', () => {
-  expect(recordedClipsMatchGender('female')).toBe(false);
-  expect(recordedClipsMatchGender('male')).toBe(false);
+test('recorded packs are one pinned voice per gender, so clips match the selected gender', () => {
+  expect(recordedClipsMatchGender('female')).toBe(true);
+  expect(recordedClipsMatchGender('male')).toBe(true);
   expect(listenEngineFor({ voices, langTag: 'es-ES', gender: 'female', hasRecorded: true })).toBe('tts');
   expect(listenEngineFor({ voices: [], langTag: 'es-ES', gender: 'male', hasRecorded: true })).toBe('clips');
 });
@@ -64,4 +64,17 @@ test('letter taps, hints and word completion use the same TTS voice policy as Li
   expect(speechEngineFor({ voices: [], langTag: 'es-ES', gender: 'female', hasRecorded: true })).toBe('clips');
   expect(pickSpeechVoice(voices, 'es-ES', 'female')?.voiceURI).toBe('es-female');
   expect(pickSpeechVoice(voices, 'es-ES', 'male')?.voiceURI).toBe('es-male');
+});
+
+test('never returns an opposite-gender device voice; recorded pack in the selected gender wins instead', () => {
+  const maleOnly: SpeechVoiceLike[] = [
+    { name: 'Google español hombre', lang: 'es-ES', localService: true, voiceURI: 'es-male' },
+  ];
+  expect(pickSpeechVoice(maleOnly, 'es-ES', 'female')).toBeNull();
+  expect(speechEngineFor({ voices: maleOnly, langTag: 'es-ES', gender: 'female', hasRecorded: true })).toBe('clips');
+  const femaleOnly: SpeechVoiceLike[] = [
+    { name: 'Google español mujer', lang: 'es-ES', localService: true, voiceURI: 'es-female' },
+  ];
+  expect(pickSpeechVoice(femaleOnly, 'es-ES', 'male')).toBeNull();
+  expect(speechEngineFor({ voices: femaleOnly, langTag: 'es-ES', gender: 'male', hasRecorded: true })).toBe('clips');
 });
