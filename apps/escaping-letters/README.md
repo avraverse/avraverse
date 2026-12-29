@@ -38,8 +38,11 @@ icons/), `e2e/`, vite/playwright/tsconfig.
 
 ## Icons
 
-Family icon (navy, gold border, 3D E arrow, A badge). Binaries are stored as
-base64 text (`public/icons/*.b64`) because the GitHub connector cannot push
-binary files; the build decodes them into `dist/icons` via
-`tools/decode-icons.sh`. Committing real binaries from a laptop later removes
-that step.
+Family icon (navy, gold border, 3D E arrow, A badge). The drawings live in
+`public/icons/icon.svg` and `public/icons/icon-maskable.svg`. Rebuild every
+size with `python3 tools/render-icons.py` (needs `cairosvg` and `pillow`).
+Binaries are stored as base64 text (`public/icons/*.b64`) because the GitHub
+connector cannot push binary files; the build decodes them into `dist/icons`
+via `tools/decode-icons.sh`. Committing real binaries from a laptop later
+removes that step. The Home copy `apps/home/public/app-icons/escaping-letters.png`
+must stay identical to `icon-192.png`.

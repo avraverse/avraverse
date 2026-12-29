@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v33");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v34");
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
@@ -49,7 +49,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v33 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v34 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
