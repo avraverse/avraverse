@@ -671,8 +671,14 @@ test("recorded Listen clips highlight each slot only while that letter clip play
     expect(mask).toEqual(Array.from({ length: letters }, () => false));
   }
   const lastLetterAt = starts.findLastIndex((mask) => mask.some(Boolean));
-  expect(lastLetterAt).toBe(starts.length - 1);
-  expect(starts.at(-1)).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  // Listen is word -> letters -> whole word, so one trailing no-karaoke
+  // whole-word clip may already have started when the snapshot is taken
+  // (shorter v37 letter clips made this race deterministic in CI).
+  expect(lastLetterAt).toBeGreaterThanOrEqual(starts.length - 2);
+  expect(starts[lastLetterAt]).toEqual(Array.from({ length: letters }, (_, slot) => slot === letters - 1));
+  for (const mask of starts.slice(lastLetterAt + 1)) {
+    expect(mask).toEqual(Array.from({ length: letters }, () => false));
+  }
   if (starts.length > letters) {
     expect(starts[0]).toEqual(Array.from({ length: letters }, () => false));
   }
