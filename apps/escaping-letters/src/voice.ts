@@ -1,6 +1,6 @@
 // Listen voice: one gender for the whole word+letters sequence.
 // Recorded packs are generated per language AND gender with one pinned
-// voice for every letter and every word (v36), so the recorded path can
+// voice for every letter and every word (v37), so the recorded path can
 // never mix a feminine letter with a masculine word.
 
 export type VoiceGender = 'female' | 'male';
@@ -112,7 +112,7 @@ function scoreVoice(voice: SpeechVoiceLike, langTag: string, gender: VoiceGender
   return score;
 }
 
-/** v36 recorded packs: one pinned voice per language+gender, letters+words. */
+/** v37 recorded packs: one pinned voice per language+gender, letters+words. */
 export function recordedClipsMatchGender(_gender: VoiceGender): boolean {
   return true;
 }
