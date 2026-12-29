@@ -3,7 +3,7 @@
   "speech": "fr-FR",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Plein de mots sur un plateau ! Chaque tuile est UNE lettre en forme de flèche. Suis le mot et la lettre qui brille : des jambes poussent et elle s'enfuit si le chemin est libre.",
+    "how": "Plein de mots sur un plateau ! Chaque tuile est UNE lettre en forme de flèche. Touche la lettre : elle glisse et s'enfuit si le chemin est libre.",
     "level": "Niveau",
     "next": "Suivant",
     "retry": "Réessayer",

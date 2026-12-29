@@ -3,7 +3,7 @@
   "speech": "pt-PT",
   "ui": {
     "title": "Escaping Letters",
-    "how": "Muitas palavras num tabuleiro! Cada peça é UMA letra em forma de seta. Segue a palavra e a letra que brilha: nascem pernas e ela foge se o caminho estiver livre.",
+    "how": "Muitas palavras num tabuleiro! Cada peça é UMA letra em forma de seta. Toca na letra: ela desliza e foge se o caminho estiver livre.",
     "level": "Nível",
     "next": "Próximo",
     "retry": "Tentar de novo",

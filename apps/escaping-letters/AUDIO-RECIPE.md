@@ -60,3 +60,18 @@ v37 verification (2026-12-29): 1,214/1,214 clips, unit 53/53,
 typecheck clean, build OK, Playwright 20/20 locally.
 
 <!-- CI rerun 2026-12-29: late check failure, local suite green, discriminating flake vs deterministic. -->
+
+## Latency (v40, Fabio phone feedback 2026-12-29)
+
+Measured lead silence in v37 packs (ffmpeg silencedetect -40dB, all
+1,214 clips): letters median 53 ms, words median 64 ms, p90 79 ms,
+max 108 ms — mostly MP3 encoder delay. The app trims it at playback:
+every clip path (tap letter, whole word, Listen) starts the buffer at
+the first audible sample (`bufferAudibleRange`), so audible lead is
+~0 ms without re-encoding packs. Do not add lead silence back; if
+packs are regenerated, trim start silence in the encode step and
+re-measure (target <=30 ms before runtime trim). Tap playback must
+never wait for `speechSynthesis.getVoices()`/voiceschanged: on
+0-voice devices that wait delayed the letter sound after the flight.
+Decide the engine synchronously (`engineNow`), preload+decode the
+current word's letters and whole-word clip on render.

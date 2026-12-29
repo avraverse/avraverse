@@ -58,7 +58,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v39';
+const APP_VERSION = 'v40';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -291,17 +291,20 @@ async function playLetterClip(letter: string, useLang = lang): Promise<number> {
   try {
     const buf = await decodeLetterClip(letter, useLang);
     if (!buf || !audioCtx) return 0;
+    const range = bufferAudibleRange(buf);
     const src = audioCtx.createBufferSource(); src.buffer = buf;
-    src.connect(audioCtx.destination); src.start();
+    src.connect(audioCtx.destination);
+    src.start(0, range.durationSec > 0.02 ? range.startSec : 0, range.durationSec > 0.02 ? range.durationSec : buf.duration);
     diag(`${dlabel('recorded')} [${useLang}]: ${letter}`);
-    return buf.duration;
+    return range.durationSec > 0.02 ? range.durationSec : buf.duration;
   } catch { return 0; }
 }
 const preloadPending = new Set<string>();
 // v21: first letter was out of sync: lazy chunk + decode happened AFTER tap.
 // Preload/decode current word clips on render so tap audio starts instantly.
-function preloadLetterClips(letters: string[]): void {
+function preloadLetterClips(letters: string[], word?: string): void {
   if (!hasRecorded()) return;
+  if (word) void decodeWordClip(word).catch(() => null);
   for (const letter of letters) {
     const key = `${lang}:${voiceGender}:${letter.toUpperCase()}`;
     if (clipCache.has(key) || preloadPending.has(key)) continue;
@@ -318,6 +321,15 @@ function preloadLetterClips(letters: string[]): void {
     })();
   }
 }
+// v40 latency fix: decide the engine synchronously. ensureVoices() waits up
+// to 1.2s when the device reports 0 voices (Fabio's phone), which delayed
+// every letter sound after the tap/flight. If no voice is known right now
+// and recorded clips exist, play the pinned clip immediately.
+function engineNow(): 'tts' | 'clips' | 'tts-fallback' {
+  const voices = ('speechSynthesis' in window) ? (speechSynthesis.getVoices() || []) : [];
+  if (voices.length) return currentSpeechEngine(voices);
+  return hasRecorded() ? 'clips' : 'tts-fallback';
+}
 function currentSpeechEngine(voices: SpeechSynthesisVoice[]): 'tts' | 'clips' | 'tts-fallback' {
   return speechEngineFor({
     voices,
@@ -328,8 +340,7 @@ function currentSpeechEngine(voices: SpeechSynthesisVoice[]): 'tts' | 'clips' | 
 }
 async function playWordClip(word: string, recordedOnly = false): Promise<number> {
   try {
-    const voices = await ensureVoices();
-    if (currentSpeechEngine(voices) !== 'clips') {
+    if (engineNow() !== 'clips') {
       speak(word.toLowerCase(), { rate: 0.72 });
       return 0;
     }
@@ -338,10 +349,12 @@ async function playWordClip(word: string, recordedOnly = false): Promise<number>
       if (!recordedOnly) speak(word.toLowerCase(), { rate: 0.72 });
       return 0;
     }
+    const range = bufferAudibleRange(buf);
     const src = audioCtx.createBufferSource(); src.buffer = buf;
-    src.connect(audioCtx.destination); src.start();
+    src.connect(audioCtx.destination);
+    src.start(0, range.durationSec > 0.02 ? range.startSec : 0, range.durationSec > 0.02 ? range.durationSec : buf.duration);
     diag(`${dlabel('recorded')} [${lang}]: ${word}`);
-    return buf.duration;
+    return range.durationSec > 0.02 ? range.durationSec : buf.duration;
   } catch { return 0; }
 }
 function cueIfCurrent(gen: number, cue: KaraokeCue, phase: 'start' | 'end'): void {
@@ -414,8 +427,7 @@ async function playCompletedWord(word: string, letterDur: number): Promise<void>
   document.documentElement.dataset.wordClip = 'waiting-letter';
   await new Promise(r => setTimeout(r, letterDur ? letterDur * 1000 + 180 : 280));
   document.documentElement.dataset.wordClip = 'playing';
-  const voices = await ensureVoices();
-  if (currentSpeechEngine(voices) !== 'clips') {
+  if (engineNow() !== 'clips') {
     await speakAndWait(word.toLowerCase(), 0.72);
   } else {
     const wordDur = await playWordClip(word, true);
@@ -537,16 +549,13 @@ function speakLetter(letter: string, keepMsg = false): Promise<number> {
   cancelListen();
   const name = letterName(letter, lang);
   if (!keepMsg) $('msg').textContent = `🔊 ${letter} — ${name}`;
-  return ensureVoices().then(voices => {
-    if (currentSpeechEngine(voices) !== 'clips') {
-      speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
-      return 0;
-    }
-    // Recorded clips only when the device has no language TTS voice.
-    if (hasRecorded()) return playLetterClip(letter);
+  if (engineNow() !== 'clips') {
     speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
-    return 0;
-  });
+    return Promise.resolve(0);
+  }
+  if (hasRecorded()) return playLetterClip(letter);
+  speak(spokenLetter(letter, lang), { visual: keepMsg ? '' : `🔊 ${letter} — ${name}`, rate: 0.68 });
+  return Promise.resolve(0);
 }
 
 function speakWord(): void {
@@ -573,14 +582,14 @@ function speakWord(): void {
       },
     });
   };
-  void ensureVoices().then(voices => {
+  {
     if (gen !== listenGen) return;
-    const engine = currentSpeechEngine(voices);
+    const engine = engineNow();
     if (engine === 'clips') {
       diag(dlabel('noVoice'));
       void playListenClips(word, gen);
     } else speakPlan();
-  });
+  }
 }
 
 function loadLang(): void {
@@ -786,7 +795,7 @@ function render(msg = ''): void {
       board.append(cell);
     }
   }
-  preloadLetterClips([...currentWord(state).word]);
+  preloadLetterClips([...currentWord(state).word], currentWord(state).word);
 }
 
 function slotElement(globalIndex: number): HTMLElement | null {

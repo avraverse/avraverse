@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v39");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v40");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -54,7 +54,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v39 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v40 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -293,6 +293,46 @@ test("finishing a word plays the recorded whole-word clip after the last letter"
   await expect(page.locator(".word-group.active-word.word-celebrate")).toHaveCount(1);
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.completedWord ?? "")).toBe(word);
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
+});
+
+test("letter tap sound starts trimmed and fast, no voice wait (v40 latency)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    const starts: { at: number; offset: number; duration: number }[] = [];
+    (window as unknown as { __tapClips: typeof starts }).__tapClips = starts;
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function start(when?: number, offset?: number, duration?: number) {
+      starts.push({ at: performance.now(), offset: offset ?? 0, duration: this.buffer?.duration ?? 0 });
+      return original.call(this, when, offset, duration);
+    };
+  });
+  await openReturningGame(page);
+  await page.waitForTimeout(600); // let preload/decode of current word finish
+  const tapAt = await page.evaluate(() => performance.now());
+  await page.locator("#board .next-piece").first().click();
+  await expect
+    .poll(async () =>
+      page.evaluate(
+        (t) =>
+          (window as unknown as { __tapClips: { at: number; offset: number; duration: number }[] }).__tapClips.filter(
+            (c) => c.duration > 0.05 && c.at >= t,
+          ).length,
+        tapAt,
+      ),
+    )
+    .toBeGreaterThan(0);
+  const clip = await page.evaluate(
+    (t) =>
+      (window as unknown as { __tapClips: { at: number; offset: number; duration: number }[] }).__tapClips.find(
+        (c) => c.duration > 0.05 && c.at >= t,
+      ),
+    tapAt,
+  );
+  expect(clip).toBeTruthy();
+  // Lead silence (~53ms median in packs) is trimmed at playback.
+  expect(clip?.offset ?? 0).toBeGreaterThan(0.03);
+  // No ensureVoices wait: sound starts with the tap, not up to 1.2s later.
+  expect((clip?.at ?? 0) - tapAt).toBeLessThan(500);
 });
 
 test("letter taps and word completion use the selected TTS voice and skip recorded clips", async ({ page }) => {
