@@ -17,10 +17,10 @@ test('Android speech waits about 220ms unless a boundary arrives first', () => {
   expect(speechHighlightDelayMs('Mozilla/5.0 (Linux; Android 14) Chrome/120')).toBe(ANDROID_TTS_LEAD_MS);
   expect(speechHighlightDelayMs('Mozilla/5.0 (Macintosh) Chrome/120')).toBe(0);
   expect(LISTEN_PAUSE_MS).toBe(LISTEN_LETTER_PAUSE_MS);
-  expect(LISTEN_WORD_PAUSE_MS).toBeGreaterThanOrEqual(400);
-  expect(LISTEN_WORD_PAUSE_MS).toBeLessThanOrEqual(500);
-  expect(LISTEN_LETTER_PAUSE_MS).toBeGreaterThanOrEqual(350);
-  expect(LISTEN_LETTER_PAUSE_MS).toBeLessThanOrEqual(450);
+  expect(LISTEN_WORD_PAUSE_MS).toBeGreaterThanOrEqual(200);
+  expect(LISTEN_WORD_PAUSE_MS).toBeLessThanOrEqual(300);
+  expect(LISTEN_LETTER_PAUSE_MS).toBeGreaterThanOrEqual(120);
+  expect(LISTEN_LETTER_PAUSE_MS).toBeLessThanOrEqual(220);
   expect(listenPauseAfter('word')).toBe(LISTEN_WORD_PAUSE_MS);
   expect(listenPauseAfter('letter')).toBe(LISTEN_LETTER_PAUSE_MS);
 });
