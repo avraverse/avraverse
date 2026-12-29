@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v41");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v42");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -54,7 +54,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v41 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v42 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -881,4 +881,18 @@ test("reduced motion glides the tile into the slot without slide, wobble or ghos
   await waitForBoardIdle(page);
   const slots = await page.locator(".word-group.active-word .slot").allTextContents();
   expect(slots.some((slot) => slot && slot !== "?")).toBe(true);
+});
+
+test("footer about appears once in the UI language and follows language switch (v42)", async ({ page }) => {
+  await openReturningGame(page);
+  await expect(page.locator("#aboutGame")).toHaveCount(1);
+  await expect(page.locator("#aboutGame")).toContainText("Sobre este juego");
+  await expect(page.locator("#aboutGame")).toHaveAttribute("lang", "es");
+  await expect(page.locator(".foot .privacy")).toHaveCount(1);
+  await page.locator("#profilePill").click();
+  await page.locator("#settingsLang").selectOption("en");
+  await page.locator("#settingsSave").click();
+  await expect(page.locator("#aboutGame")).toHaveCount(1);
+  await expect(page.locator("#aboutGame")).toContainText("About this game");
+  await expect(page.locator("#aboutGame")).toHaveAttribute("lang", "en");
 });

@@ -58,7 +58,7 @@ interface Dict { speech: string; ui: Record<string, string>; words: { word: stri
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v41';
+const APP_VERSION = 'v42';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const versionStamp = (): string =>
@@ -611,6 +611,7 @@ function loadLang(): void {
     $('restart').title = ui.retry || 'Reintentar';
     renderRestartModal();
     if (ui.privacy) $('privacy').textContent = ui.privacy;
+    if (ui.aboutGame) { const about = $('aboutGame'); about.textContent = ui.aboutGame; about.lang = lang; }
     $('testSound').textContent = `🔊 ${ui.testSound || 'Probar sonido'}`;
     $('next').textContent = ui.next || 'Siguiente';
     if (ui.footerInvite) $('footerInvite').textContent = ui.footerInvite;
@@ -757,7 +758,7 @@ function render(msg = ''): void {
     const filled = slotIsFilled(g);
     const preview = revealedWord && !filled && lockedWordStart === null;
     const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
-    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(c, letterMode, i === 0) : '?'}</span>`;
+    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, i === 0) : '?'}</span>`;
   }).join('')}</span>`;
   const group = document.querySelector<HTMLElement>('.word-group.active-word');
   if (group) {
@@ -921,6 +922,10 @@ function onTap(piece: Piece): void {
   });
 }
 
+// Display accents (es): tiles/audio keys stay unaccented (PLATANO), filled
+// slots show correct spelling (PLÁTANO). Fabio v41 video.
+const DISPLAY_ACCENTS: Record<string, string> = { ARBOL: 'ÁRBOL', LEON: 'LEÓN', LIMON: 'LIMÓN', AVION: 'AVIÓN', LAPIZ: 'LÁPIZ', RATON: 'RATÓN', PLATANO: 'PLÁTANO' };
+const displayWordChar = (word: string, i: number, c: string): string => (lang === 'es' ? [...(DISPLAY_ACCENTS[word] ?? word)][i] ?? c : c);
 const wordCelebrationSound = (): void => {
   [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
 };
