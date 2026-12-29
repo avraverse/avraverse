@@ -58,3 +58,5 @@ regeneration; fold his exact settings in here when he replies.
 
 v37 verification (2026-12-29): 1,214/1,214 clips, unit 53/53,
 typecheck clean, build OK, Playwright 20/20 locally.
+
+<!-- CI rerun 2026-12-29: late check failure, local suite green, discriminating flake vs deterministic. -->
