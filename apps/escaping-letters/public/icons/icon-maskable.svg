@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avraverse Escaping Letters">
+  <rect width="512" height="512" fill="#071233"/>
+  <!-- Scaled into the maskable safe zone so a round Android mask does not crop the badge. -->
+  <g transform="translate(64 68) scale(0.75)">
+    <g transform="translate(-10 36)">
+      <g fill="#e0a033" transform="translate(15 17)">
+        <path d="M108 168 H278 V232 H176 V268 H252 V326 H176 V360 H292 V424 H108 Q96 424 96 412 V180 Q96 168 108 168 Z"/>
+        <path d="M258 198 L300 154 L276 154 L318 112 L346 170 L322 170 L284 216 Z"/>
+      </g>
+      <g fill="#14b8b2">
+        <path d="M108 168 H278 V232 H176 V268 H252 V326 H176 V360 H292 V424 H108 Q96 424 96 412 V180 Q96 168 108 168 Z"/>
+        <path d="M258 198 L300 154 L276 154 L318 112 L346 170 L322 170 L284 216 Z"/>
+      </g>
+    </g>
+    <g transform="translate(396 116) scale(1.06)">
+      <circle r="54" fill="#f8f1e5"/>
+      <path d="M0 -36 L30 31 H14 L0 -2 L-14 31 H-30 Z" fill="#0a1432" stroke="#0a1432" stroke-width="3" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
