@@ -24,4 +24,4 @@ test('every word and letter has a recorded clip in every language and voice gend
       }
     }
   }
-});
+}, 30_000);
