@@ -23,7 +23,7 @@ const renderIcon = (icon: string): HTMLImageElement => {
   return image;
 };
 
-const renderSvgIcon = (path: string): SVGSVGElement => {
+const renderSvgIcon = (path: string, color?: string): SVGSVGElement => {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -32,6 +32,7 @@ const renderSvgIcon = (path: string): SVGSVGElement => {
   const shape = document.createElementNS(ns, "path");
   shape.setAttribute("d", path);
   shape.setAttribute("fill-rule", "evenodd");
+  if (color) shape.setAttribute("fill", color);
   svg.append(shape);
   return svg;
 };
@@ -77,19 +78,30 @@ export const renderLinksPage = ({ tipUrl: tip = tipUrl }: LinksPageOptions = {})
     renderCard(homeUrl, brand.name, t("links.homeAbout"), "/icon.svg"),
     ...activeApps.map((app) => renderCard(app.url, app.name(), app.about(), app.icon)),
   ];
-  // The AI Lounge profile is already listed under More, with its own label.
-  const extraUrls = new Set(aiLoungeLinks.map((link) => link.url));
-  const socialCards = socialLinks
-    .filter((link) => !extraUrls.has(link.url))
-    .map((link) => renderCard(link.url, link.name, "", renderSvgIcon(link.icon), true));
-  const moreCards = aiLoungeLinks.map((link) => renderCard(link.url, t(link.labelKey), "", undefined, true));
+  // One icon-only social row (AI Lounge profile included); More keeps only the invite.
+  const socialRow = element(
+    "ul",
+    "links-social-row",
+    ...socialLinks.map((link) => {
+      const anchor = element("a", "links-social-link", renderSvgIcon(link.icon, link.iconColor));
+      anchor.href = link.url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.title = link.name;
+      anchor.setAttribute("aria-label", `${link.id === "ai-lounge" ? "Fabio" : "Avraverse"} on ${link.name} (opens in a new tab)`);
+      return element("li", "", anchor);
+    }),
+  );
+  const moreCards = aiLoungeLinks
+    .filter((link) => link.id === "ai-lounge-invite")
+    .map((link) => renderCard(link.url, t(link.labelKey), "", undefined, true));
 
   const page = element(
     "div",
     "links-page",
     element("p", "links-page__intro", withBrand(t("links.description"))),
     renderList(t("links.apps"), appCards),
-    renderList(t("links.social"), socialCards),
+    element("section", "links-group", element("h2", "links-group__title", t("links.social")), socialRow),
     renderList(t("links.more"), moreCards),
   );
 
