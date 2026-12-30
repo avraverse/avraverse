@@ -34,7 +34,7 @@ describe("Avra Workout recorded voice cues", () => {
     expect(html).toContain("['n' + rep]");
     expect(html).toContain("['ready']");
     expect(html).toContain("['complete']");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v25"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v26"');
     expect(worker).toContain('"/workout-voice-clips.js"');
   });
 
@@ -49,5 +49,90 @@ describe("Avra Workout recorded voice cues", () => {
     // no auto-restart loop in onend
     expect(html).not.toContain("setTimeout(startVoiceCommands, speechBusy()");
     expect(html).toContain("microphone can pause music while listening");
+  });
+});
+
+describe("Avra Workout voice cue playback behaviour", () => {
+  function loadAudio() {
+    const g: Record<string, unknown> = {
+      navigator: {},
+      document: { getElementById: () => null, createElement: () => ({ setAttribute() {}, style: {} }), body: { appendChild() {} } },
+      speechSynthesis: { getVoices: () => [], addEventListener() {}, speaking: false, pending: false },
+      SpeechSynthesisUtterance: function () {},
+      atob: (b64: string) => Buffer.from(b64, "base64").toString("binary"),
+      btoa: (bin: string) => Buffer.from(bin, "binary").toString("base64"),
+      setTimeout, clearTimeout,
+    };
+    g.window = g;
+    new Function("window", clips)(g);
+    new Function("window", audio)(g);
+    return g.WorkoutAudio as {
+      speak: (t: string, o: object) => boolean;
+      preloadCues: (lang: string, ac: object) => Promise<number>;
+      scheduleRecordedCue: (keys: string[], lang: string, ac: object, delay: number) => (() => void) | null;
+      voiceStatus: (lang: string) => { recorded: number; lastCue: { keys: string; result: string; detail: string } | null };
+    };
+  }
+  function fakeContext(state = "running") {
+    const started: number[] = [];
+    let decodeFails = 0;
+    const ac = {
+      state, currentTime: 10, destination: {},
+      resume() { ac.state = "running"; return Promise.resolve(); },
+      decodeAudioData() {
+        if (decodeFails > 0) { decodeFails--; return Promise.reject(new Error("bad decode")); }
+        return Promise.resolve({ duration: 0.5 });
+      },
+      createBufferSource() { return { buffer: null, connect() {}, start(t: number) { started.push(t); }, stop() {} }; },
+      createGain() { return { gain: { value: 0 }, connect() {} }; },
+      failNextDecodes(n: number) { decodeFails = n; },
+    };
+    return { ac, started };
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 30));
+
+  it("announces the target then counts, waiting for a suspended context to run", async () => {
+    const api = loadAudio();
+    const { ac, started } = fakeContext("suspended");
+    expect(api.speak("15 swings", { lang: "en-US", ac, cueKeys: ["n15", "swings"] })).toBe(true);
+    await settle();
+    expect(started).toEqual([10.02, 10.58]);
+    expect(api.voiceStatus("en-US").lastCue?.result).toBe("played");
+    expect(api.speak("1", { lang: "en-US", ac, cueKeys: ["n1"] })).toBe(true);
+    await settle();
+    expect(started).toHaveLength(3);
+  });
+
+  it("never caches a rejected decode: the same number retries and plays", async () => {
+    const api = loadAudio();
+    const { ac, started } = fakeContext();
+    ac.failNextDecodes(1);
+    api.speak("5", { lang: "en-US", ac, cueKeys: ["n5"] });
+    await settle();
+    expect(api.voiceStatus("en-US").lastCue?.result).toBe("error");
+    api.speak("5", { lang: "en-US", ac, cueKeys: ["n5"] });
+    await settle();
+    expect(started).toHaveLength(1);
+    expect(api.voiceStatus("en-US").lastCue?.result).toBe("played");
+  });
+
+  it("preloads all clips and pre-schedules background cues with cancel", async () => {
+    const api = loadAudio();
+    const { ac, started } = fakeContext();
+    await expect(api.preloadCues("es-ES", ac)).resolves.toBe(30);
+    const cancel = api.scheduleRecordedCue(["n15", "swings"], "en-US", ac, 60);
+    expect(cancel).toBeTruthy();
+    await settle();
+    expect(started).toEqual([70, 70.56]);
+    cancel?.();
+    expect(api.scheduleRecordedCue(["n99"], "en-US", ac, 60)).toBeNull();
+  });
+
+  it("page only marks a minute/rep spoken after the cue is accepted", () => {
+    expect(html).toContain("cueWasScheduled('voice-announce-' + i)");
+    expect(html).toContain("cueWasScheduled('voice-count-' + i + '-' + rep)");
+    expect(html).toContain("ensureVoiceReady()");
+    expect(html).toContain("Last cue: {keys} {result} {detail}");
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v26"');
   });
 });

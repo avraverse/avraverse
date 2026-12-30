@@ -24,6 +24,8 @@
   var clipCache = {};
   var clipSources = [];
   var clipPlayingUntil = 0;
+  var lastCue = null;
+  var cueGeneration = 0;
   /* Music-friendly is the default: no silent keep-alive media element and no
      Media Session playback, because Android Chrome treats a long/looping
      media element as full audio-focus gain and pauses other apps' music
@@ -110,8 +112,13 @@
     return {
       recorded: pack ? Object.keys(pack).length : 0,
       deviceVoices: refreshVoices().length,
-      canSpeak: canSpeak()
+      canSpeak: canSpeak(),
+      lastCue: lastCue
     };
+  }
+  function noteCue(keys, result, detail) {
+    lastCue = { keys: (keys || []).join('+'), result: result, detail: detail || '', at: Date.now() };
+    return lastCue;
   }
   function stopClips() {
     clipSources.forEach(function (src) { try { src.stop(); } catch (e) {} });
@@ -123,35 +130,115 @@
     var bin = global.atob(b64);
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    clipCache[b64] = ac.decodeAudioData(bytes.buffer.slice(0));
-    return clipCache[b64];
+    var pending = ac.decodeAudioData(bytes.buffer.slice(0));
+    clipCache[b64] = pending;
+    /* A rejected decode must never be cached: one failure while the context
+       was suspended used to silence that number for the whole session. */
+    if (pending && typeof pending.catch === 'function') {
+      pending.catch(function () { if (clipCache[b64] === pending) delete clipCache[b64]; });
+    }
+    return pending;
+  }
+  /* Decode every clip up front, inside the Start/Test tap, so minute-start
+     and count cues never wait on decode (or fail on it) mid-workout. */
+  function preloadCues(lang, ac) {
+    var pack = recordedPack(lang);
+    if (!pack || !ac) return Promise.resolve(0);
+    var keys = Object.keys(pack);
+    return Promise.all(keys.map(function (k) {
+      return decodeClip(ac, pack[k]).then(function () { return 1; }, function () { return 0; });
+    })).then(function (done) {
+      var n = done.reduce(function (a, b) { return a + b; }, 0);
+      noteCue(['preload'], n === keys.length ? 'ready' : 'partial', n + '/' + keys.length + ' clips, context ' + ac.state);
+      return n;
+    });
+  }
+  function ensureRunning(ac) {
+    if (!ac) return Promise.resolve(false);
+    if (ac.state === 'running') return Promise.resolve(true);
+    var resumed;
+    try { resumed = ac.resume(); } catch (e) { return Promise.resolve(false); }
+    if (!resumed || typeof resumed.then !== 'function') return Promise.resolve(ac.state === 'running');
+    return Promise.race([
+      resumed.then(function () { return ac.state === 'running'; }, function () { return false; }),
+      new Promise(function (resolve) { global.setTimeout(function () { resolve(ac.state === 'running'); }, 900); })
+    ]);
+  }
+  function startBuffers(ac, buffers, atTime, track) {
+    var t = atTime;
+    var sources = [];
+    buffers.forEach(function (buf) {
+      var src = ac.createBufferSource();
+      var gain = ac.createGain();
+      gain.gain.value = 1;
+      src.buffer = buf;
+      src.connect(gain);
+      gain.connect(ac.destination);
+      src.start(t);
+      sources.push(src);
+      if (track) clipSources.push(src);
+      t += buf.duration + 0.06;
+    });
+    return { sources: sources, endsAt: t };
   }
   function playRecordedCue(keys, lang, ac) {
     var pack = recordedPack(lang);
-    if (!pack || !ac || !keys || !keys.length) return false;
+    if (!pack || !keys || !keys.length) { noteCue(keys, 'error', 'no recorded pack'); return false; }
+    if (!ac) { noteCue(keys, 'error', 'no audio context'); return false; }
     var clips = keys.map(function (k) { return pack[k]; });
-    if (clips.some(function (c) { return !c; })) return false;
+    if (clips.some(function (c) { return !c; })) { noteCue(keys, 'error', 'missing clip'); return false; }
     stopClips();
-    resumeAudioContext(ac);
+    var generation = ++cueGeneration;
+    noteCue(keys, 'pending', 'context ' + ac.state);
+    clipPlayingUntil = Date.now() + 1200;
+    /* Wait for the context to actually run before scheduling: scheduling
+       into a suspended/interrupted context and letting the next count cue
+       cancel it was a silent-cue path. Errors are recorded, never swallowed. */
+    ensureRunning(ac).then(function (running) {
+      if (generation !== cueGeneration) return null;
+      if (!running) {
+        clipPlayingUntil = 0;
+        noteCue(keys, 'error', 'audio context ' + ac.state + ' (tap Test voice cue)');
+        return null;
+      }
+      return Promise.all(clips.map(function (c) { return decodeClip(ac, c); }));
+    }).then(function (buffers) {
+      if (!buffers || generation !== cueGeneration) return;
+      var played = startBuffers(ac, buffers, ac.currentTime + 0.02, true);
+      clipPlayingUntil = Date.now() + Math.max(0, (played.endsAt - ac.currentTime) * 1000);
+      noteCue(keys, 'played', 'context running');
+    }).catch(function (err) {
+      if (generation !== cueGeneration) return;
+      clipPlayingUntil = 0;
+      noteCue(keys, 'error', 'decode failed: ' + (err && err.message ? err.message : err));
+    });
+    return true;
+  }
+  /* Pre-schedule a recorded cue on the audio clock (background-safe, like
+     scheduleBeep). Returns a cancel function, or null if not ready. */
+  function scheduleRecordedCue(keys, lang, ac, delaySec) {
+    var pack = recordedPack(lang);
+    if (!pack || !ac || ac.state !== 'running' || !keys || !keys.length) return null;
+    var clips = keys.map(function (k) { return pack[k]; });
+    if (clips.some(function (c) { return !c; })) return null;
+    var cancelled = false;
+    var sources = [];
+    var targetAt = ac.currentTime + Math.max(0, delaySec || 0);
     Promise.all(clips.map(function (c) { return decodeClip(ac, c); }))
       .then(function (buffers) {
-        var t = ac.currentTime + 0.02;
-        buffers.forEach(function (buf) {
-          var src = ac.createBufferSource();
-          var gain = ac.createGain();
-          gain.gain.value = 0.95;
-          src.buffer = buf;
-          src.connect(gain);
-          gain.connect(ac.destination);
-          src.start(t);
-          clipSources.push(src);
-          t += buf.duration + 0.06;
-        });
-        clipPlayingUntil = Date.now() + Math.max(0, (t - ac.currentTime) * 1000);
+        if (cancelled) return;
+        var at = Math.max(targetAt, ac.currentTime + 0.02);
+        sources = startBuffers(ac, buffers, at, false).sources;
+        noteCue(keys, 'scheduled', 'in ' + Math.round(delaySec || 0) + 's');
       })
-      .catch(function () { clipPlayingUntil = 0; });
-    clipPlayingUntil = Date.now() + 1200;
-    return true;
+      .catch(function (err) {
+        noteCue(keys, 'error', 'schedule decode failed: ' + (err && err.message ? err.message : err));
+      });
+    return function () {
+      cancelled = true;
+      sources.forEach(function (src) { try { src.stop(); } catch (e) {} });
+      sources = [];
+    };
   }
 
   function resumeIfPaused() {
@@ -674,6 +761,8 @@
     isSpeaking: isSpeaking,
     speak: speak,
     playRecordedCue: playRecordedCue,
+    scheduleRecordedCue: scheduleRecordedCue,
+    preloadCues: preloadCues,
     voiceStatus: voiceStatus,
     setMusicFriendly: setMusicFriendly,
     isMusicFriendly: function () { return musicFriendly; },

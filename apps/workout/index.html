@@ -604,7 +604,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v25';
+  const APP_VERSION = 'v26';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -1069,6 +1069,15 @@ function speakVoice(text, cueKeys){
     return true;
   }catch(e){ return false; }
 }
+function ensureVoiceReady(){
+  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if(ac && ac.state !== 'running' && ac.resume){ try{ ac.resume(); }catch(e){} }
+  const api = audioApi();
+  if(api && api.preloadCues && ac){
+    api.preloadCues(SPEECH_LANG, ac).then(()=> syncVoiceStatus());
+  }
+  return ac;
+}
 function isSwingMinute(seg){
   return !!(R && R.kind === 'reps' && !R.noSwings && seg && !seg.k);
 }
@@ -1239,6 +1248,10 @@ function syncVoiceStatus(){
   el.textContent = st.recorded
     ? tr('Recorded voice cues ready ({n} clips). Device voices found: {v}.', {n: st.recorded, v: st.deviceVoices})
     : tr('No recorded voice cues. Device voices found: {v}.', {v: st.deviceVoices});
+  if(st.lastCue){
+    el.textContent += ' ' + tr('Last cue: {keys} {result} {detail}', {
+      keys: st.lastCue.keys, result: st.lastCue.result, detail: st.lastCue.detail || ''}).trim();
+  }
 }
 function syncVoiceInputs(){
   const p = voicePrefs();
@@ -1265,9 +1278,15 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   if(!prefs.voiceOn){ lastVoiceSeg = i; return; }
   const target = Math.max(0, Math.round(Number(seg.big) || 0));
   if(i !== lastVoiceSeg){
+    /* Only mark the minute announced when the cue was accepted (or already
+       pre-scheduled on the audio clock); a failed cue retries next tick
+       instead of staying silent for the whole minute. */
+    const announced = !prefs.voiceAnnounce || target <= 0 ||
+      cueWasScheduled('voice-announce-' + i) ||
+      speakVoice(tr('{n} swings', {n: target}), ['n' + target, 'swings']);
+    if(!announced) return;
     lastVoiceSeg = i;
     lastSpokenRep = 0;
-    if(prefs.voiceAnnounce && target > 0) speakVoice(tr('{n} swings', {n: target}), ['n' + target, 'swings']);
   }
   if(!prefs.voiceCount || target <= 0) return;
   const cadence = (ANIM.swing && ANIM.swing.p) ? Math.round(ANIM.swing.p * 1000) : SWING_CADENCE_MS;
@@ -1278,8 +1297,9 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   const elapsed = intoMs - delay;
   const rep = Math.min(target, Math.floor(elapsed / cadence) + 1);
   if(rep > lastSpokenRep && rep <= target){
-    lastSpokenRep = rep;
-    speakVoice(String(rep), ['n' + rep]);
+    if(cueWasScheduled('voice-count-' + i + '-' + rep) || speakVoice(String(rep), ['n' + rep])){
+      lastSpokenRep = rep;
+    }
   }
 }
 function maybeSpeakCircuitCues(seg, i){
@@ -1474,6 +1494,16 @@ function scheduleCue(name, atWall, freq, dur, vol){
   const cancel = api.scheduleBeep(ac, delay, freq, dur, vol);
   if(cancel) scheduledCues[key] = { cancel, atWall };
 }
+function scheduleVoiceCue(name, atWall, cueKeys){
+  const key = cueKey(name);
+  if(scheduledCues[key]) return;
+  const delay = (atWall - clockNow()) / 1000;
+  if(delay < 0.3 || delay > 600) return;
+  const api = audioApi();
+  if(!api || !api.scheduleRecordedCue || !ac) return;
+  const cancel = api.scheduleRecordedCue(cueKeys, SPEECH_LANG, ac, delay);
+  if(cancel) scheduledCues[key] = { cancel, atWall };
+}
 function scheduleCuesAhead(){
   if(!ac || ac.state !== 'running') return;
   if(phase === 'prep'){
@@ -1493,6 +1523,22 @@ function scheduleCuesAhead(){
     if(seg.half){
       scheduleCue('half-' + i + '-a', segStart + seg.secs * 500, 990, 0.15);
       scheduleCue('half-' + i + '-b', segStart + seg.secs * 500 + 220, 990, 0.15);
+    }
+    /* Voice on the audio clock too (next 10 minutes), so switching to
+       Muse or Amazon Music does not silence the target or the count. */
+    const prefs = voicePrefs();
+    if(prefs.voiceOn && isSwingMinute(seg)){
+      const target = Math.max(0, Math.round(Number(seg.big) || 0));
+      if(target > 0){
+        if(prefs.voiceAnnounce) scheduleVoiceCue('voice-announce-' + i, segStart, ['n' + target, 'swings']);
+        if(prefs.voiceCount){
+          const cadence = (ANIM.swing && ANIM.swing.p) ? Math.round(ANIM.swing.p * 1000) : SWING_CADENCE_MS;
+          const delay = prefs.voiceAnnounce ? Math.max(cadence, 2200) : 0;
+          for(let rep = 1; rep <= target; rep++){
+            scheduleVoiceCue('voice-count-' + i + '-' + rep, segStart + delay + (rep - 1) * cadence, ['n' + rep]);
+          }
+        }
+      }
     }
   }
   scheduleCue('finish-a', t0 + totalMs, 880, 0.25);
@@ -2895,8 +2941,7 @@ function tick(){
    ===================================================================== */
 function start(){
   unlockSpeech();
-  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
-  if(ac && ac.state === 'suspended') ac.resume();
+  ensureVoiceReady();
   const api = audioApi();
   if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
   if(phase === 'idle' || phase === 'done'){
@@ -3834,10 +3879,11 @@ const voiceCmdBtnEl = $('voiceCmdBtn');
 if(voiceCmdBtnEl) voiceCmdBtnEl.addEventListener('click', ()=> startVoiceCommands('ptt'));
 const voiceTestBtnEl = $('voiceTestBtn');
 if(voiceTestBtnEl) voiceTestBtnEl.addEventListener('click', ()=>{
-  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
-  if(ac && ac.state === 'suspended') ac.resume();
+  ensureVoiceReady();
   speakVoice(tr('{n} swings', {n: 5}), ['n5', 'swings']);
   syncVoiceStatus();
+  setTimeout(syncVoiceStatus, 900);
+  setTimeout(syncVoiceStatus, 2200);
 });
 $('voiceBtn').addEventListener('click', ()=>{
   const next = !voicePrefs().voiceOn;
