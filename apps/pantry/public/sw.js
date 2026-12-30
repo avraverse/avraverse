@@ -1,4 +1,4 @@
-const CACHE_NAME = 'despensa-v2';
+const CACHE_NAME = 'despensa-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
@@ -19,7 +19,10 @@ self.addEventListener('install', (event) => {
       return cache.addAll(ASSETS_TO_CACHE);
     })
   );
-  self.skipWaiting();
+  event.waitUntil(Promise.resolve().then(() => { if (!self.registration.active) return self.skipWaiting(); }));
+});
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 // Limpiar caches antiguos

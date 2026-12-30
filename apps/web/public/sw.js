@@ -1,4 +1,4 @@
-const CACHE_NAME = "avraverse-my-day-v3";
+const CACHE_NAME = "avraverse-my-day-v4";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -12,8 +12,11 @@ const PRECACHE = [
 ];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE))
+    .then(() => { if (!self.registration.active) return self.skipWaiting(); }));
+});
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

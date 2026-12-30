@@ -1,4 +1,4 @@
-const CACHE_NAME = "avraverse-home-v7";
+const CACHE_NAME = "avraverse-home-v8";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -23,8 +23,11 @@ const PRECACHE = [
 ];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(precache());
+  // A new version waits for the banner tap; first install activates at once.
+  event.waitUntil(precache().then(() => { if (!self.registration.active) return self.skipWaiting(); }));
+});
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 /** The install files, plus the script and styles the page names, so it opens offline after one visit. */
