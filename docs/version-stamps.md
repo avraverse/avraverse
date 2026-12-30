@@ -11,7 +11,7 @@ Examples:
 
 - `Avraverse v5 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)` (home, /links and /roadmap: one app, one number)
 - `Avra My Day v3 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
-- `Avra Workout v22 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avra Workout v24 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Avraverse Escaping Letters v44 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Family Pantry v0.7.0-rc.1 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 

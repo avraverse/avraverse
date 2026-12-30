@@ -598,7 +598,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v22';
+  const APP_VERSION = 'v24';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();

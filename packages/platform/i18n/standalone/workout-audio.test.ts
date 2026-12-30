@@ -485,7 +485,7 @@ describe("Avra Workout background timer", () => {
   });
 
   it("bumps the service worker cache so phones pick up the audio fix", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v22"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v24"');
     expect(worker).toContain('"/index.html"');
     expect(worker).toContain('"/workout-audio.js"');
   });

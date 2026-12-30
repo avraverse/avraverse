@@ -72,8 +72,8 @@ describe("version line", () => {
 
   it("says the same stamp in Spanish", () => {
     setLocale("es");
-    expect(renderBuildInfo(info, "Avra Workout", "v22").textContent).toMatch(
-      /^Avra Workout v22 · Versión a0310e1 · Última actualización .*18:44 \(hora de España\)$/,
+    expect(renderBuildInfo(info, "Avra Workout", "v24").textContent).toMatch(
+      /^Avra Workout v24 · Versión a0310e1 · Última actualización .*18:44 \(hora de España\)$/,
     );
   });
 });
