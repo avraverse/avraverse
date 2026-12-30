@@ -116,3 +116,18 @@ describe("Avra Workout history controls v29", () => {
     expect(html).toContain("APP_VERSION = 'v29'");
   });
 });
+
+describe("Avra Workout in-app confirmation modal v29", () => {
+  it("never uses native browser confirm and uses an accessible dialog", () => {
+    expect(html).not.toMatch(/(^|[^A-Za-z])confirm\(/);
+    expect(html).not.toMatch(/(^|[^A-Za-z])alert\(/);
+    expect(html).toContain('<dialog class="app-modal" id="appConfirm"');
+    expect(html).toContain('aria-labelledby="appConfirmText"');
+    expect(html).toContain("dlg.showModal()");
+    expect(html).toContain("cancel.focus()");
+    expect(html).toContain("dlg.addEventListener('cancel', onCancel)");
+    expect(html).toContain("await appConfirm(tr('Delete this workout from history?");
+    expect(html).toContain("await appConfirm(tr('Mark this workout as {status}?");
+    expect(html).toContain("cancel.textContent = tr('Cancel')");
+  });
+});
