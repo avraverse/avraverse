@@ -649,6 +649,120 @@
       "emoji": "svg:space",
       "category": "solar",
       "display": "SPACE"
+    },
+    {
+      "word": "bicycle",
+      "emoji": "🚲",
+      "category": "transport",
+      "display": "BICYCLE"
+    },
+    {
+      "word": "motorcycle",
+      "emoji": "🏍️",
+      "category": "transport",
+      "display": "MOTORCYCLE"
+    },
+    {
+      "word": "truck",
+      "emoji": "🚚",
+      "category": "transport",
+      "display": "TRUCK"
+    },
+    {
+      "word": "helicopter",
+      "emoji": "🚁",
+      "category": "transport",
+      "display": "HELICOPTER"
+    },
+    {
+      "word": "taxi",
+      "emoji": "🚕",
+      "category": "transport",
+      "display": "TAXI"
+    },
+    {
+      "word": "ambulance",
+      "emoji": "🚑",
+      "category": "transport",
+      "display": "AMBULANCE"
+    },
+    {
+      "word": "tractor",
+      "emoji": "🚜",
+      "category": "transport",
+      "display": "TRACTOR"
+    },
+    {
+      "word": "scooter",
+      "emoji": "🛴",
+      "category": "transport",
+      "display": "SCOOTER"
+    },
+    {
+      "word": "tram",
+      "emoji": "🚋",
+      "category": "transport",
+      "display": "TRAM"
+    },
+    {
+      "word": "canoe",
+      "emoji": "🛶",
+      "category": "transport",
+      "display": "CANOE"
+    },
+    {
+      "word": "sled",
+      "emoji": "🛷",
+      "category": "transport",
+      "display": "SLED"
+    },
+    {
+      "word": "van",
+      "emoji": "🚐",
+      "category": "transport",
+      "display": "VAN"
+    },
+    {
+      "word": "skateboard",
+      "emoji": "🛹",
+      "category": "transport",
+      "display": "SKATEBOARD"
+    },
+    {
+      "word": "crane",
+      "emoji": "🏗️",
+      "category": "transport",
+      "display": "CRANE"
+    },
+    {
+      "word": "metro",
+      "emoji": "🚇",
+      "category": "transport",
+      "display": "METRO"
+    },
+    {
+      "word": "ferry",
+      "emoji": "⛴️",
+      "category": "transport",
+      "display": "FERRY"
+    },
+    {
+      "word": "parachute",
+      "emoji": "🪂",
+      "category": "transport",
+      "display": "PARACHUTE"
+    },
+    {
+      "word": "gondola",
+      "emoji": "🚡",
+      "category": "transport",
+      "display": "GONDOLA"
+    },
+    {
+      "word": "skates",
+      "emoji": "🛼",
+      "category": "transport",
+      "display": "SKATES"
     }
   ]
 }

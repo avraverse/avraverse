@@ -655,6 +655,132 @@
       "emoji": "svg:space",
       "category": "solar",
       "display": "ESPACIO"
+    },
+    {
+      "word": "autobus",
+      "emoji": "🚌",
+      "category": "transport",
+      "display": "AUTOBÚS"
+    },
+    {
+      "word": "buque",
+      "emoji": "🚢",
+      "category": "transport",
+      "display": "BUQUE"
+    },
+    {
+      "word": "bicicleta",
+      "emoji": "🚲",
+      "category": "transport",
+      "display": "BICICLETA"
+    },
+    {
+      "word": "moto",
+      "emoji": "🏍️",
+      "category": "transport",
+      "display": "MOTO"
+    },
+    {
+      "word": "camion",
+      "emoji": "🚚",
+      "category": "transport",
+      "display": "CAMIÓN"
+    },
+    {
+      "word": "helicoptero",
+      "emoji": "🚁",
+      "category": "transport",
+      "display": "HELICÓPTERO"
+    },
+    {
+      "word": "taxi",
+      "emoji": "🚕",
+      "category": "transport",
+      "display": "TAXI"
+    },
+    {
+      "word": "ambulancia",
+      "emoji": "🚑",
+      "category": "transport",
+      "display": "AMBULANCIA"
+    },
+    {
+      "word": "tractor",
+      "emoji": "🚜",
+      "category": "transport",
+      "display": "TRACTOR"
+    },
+    {
+      "word": "patinete",
+      "emoji": "🛴",
+      "category": "transport",
+      "display": "PATINETE"
+    },
+    {
+      "word": "tranvia",
+      "emoji": "🚋",
+      "category": "transport",
+      "display": "TRANVÍA"
+    },
+    {
+      "word": "canoa",
+      "emoji": "🛶",
+      "category": "transport",
+      "display": "CANOA"
+    },
+    {
+      "word": "trineo",
+      "emoji": "🛷",
+      "category": "transport",
+      "display": "TRINEO"
+    },
+    {
+      "word": "furgoneta",
+      "emoji": "🚐",
+      "category": "transport",
+      "display": "FURGONETA"
+    },
+    {
+      "word": "monopatin",
+      "emoji": "🛹",
+      "category": "transport",
+      "display": "MONOPATÍN"
+    },
+    {
+      "word": "grua",
+      "emoji": "🏗️",
+      "category": "transport",
+      "display": "GRÚA"
+    },
+    {
+      "word": "metro",
+      "emoji": "🚇",
+      "category": "transport",
+      "display": "METRO"
+    },
+    {
+      "word": "ferri",
+      "emoji": "⛴️",
+      "category": "transport",
+      "display": "FERRI"
+    },
+    {
+      "word": "paracaidas",
+      "emoji": "🪂",
+      "category": "transport",
+      "display": "PARACAÍDAS"
+    },
+    {
+      "word": "gondola",
+      "emoji": "🚡",
+      "category": "transport",
+      "display": "GÓNDOLA"
+    },
+    {
+      "word": "patines",
+      "emoji": "🛼",
+      "category": "transport",
+      "display": "PATINES"
     }
   ]
 }

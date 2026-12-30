@@ -654,6 +654,126 @@
       "emoji": "svg:space",
       "category": "solar",
       "display": "SPAZIO"
+    },
+    {
+      "word": "autobus",
+      "emoji": "🚌",
+      "category": "transport",
+      "display": "AUTOBUS"
+    },
+    {
+      "word": "bicicletta",
+      "emoji": "🚲",
+      "category": "transport",
+      "display": "BICICLETTA"
+    },
+    {
+      "word": "moto",
+      "emoji": "🏍️",
+      "category": "transport",
+      "display": "MOTO"
+    },
+    {
+      "word": "camion",
+      "emoji": "🚚",
+      "category": "transport",
+      "display": "CAMION"
+    },
+    {
+      "word": "elicottero",
+      "emoji": "🚁",
+      "category": "transport",
+      "display": "ELICOTTERO"
+    },
+    {
+      "word": "taxi",
+      "emoji": "🚕",
+      "category": "transport",
+      "display": "TAXI"
+    },
+    {
+      "word": "ambulanza",
+      "emoji": "🚑",
+      "category": "transport",
+      "display": "AMBULANZA"
+    },
+    {
+      "word": "trattore",
+      "emoji": "🚜",
+      "category": "transport",
+      "display": "TRATTORE"
+    },
+    {
+      "word": "monopattino",
+      "emoji": "🛴",
+      "category": "transport",
+      "display": "MONOPATTINO"
+    },
+    {
+      "word": "tram",
+      "emoji": "🚋",
+      "category": "transport",
+      "display": "TRAM"
+    },
+    {
+      "word": "canoa",
+      "emoji": "🛶",
+      "category": "transport",
+      "display": "CANOA"
+    },
+    {
+      "word": "slitta",
+      "emoji": "🛷",
+      "category": "transport",
+      "display": "SLITTA"
+    },
+    {
+      "word": "furgone",
+      "emoji": "🚐",
+      "category": "transport",
+      "display": "FURGONE"
+    },
+    {
+      "word": "skateboard",
+      "emoji": "🛹",
+      "category": "transport",
+      "display": "SKATEBOARD"
+    },
+    {
+      "word": "gru",
+      "emoji": "🏗️",
+      "category": "transport",
+      "display": "GRU"
+    },
+    {
+      "word": "metro",
+      "emoji": "🚇",
+      "category": "transport",
+      "display": "METRÒ"
+    },
+    {
+      "word": "traghetto",
+      "emoji": "⛴️",
+      "category": "transport",
+      "display": "TRAGHETTO"
+    },
+    {
+      "word": "paracadute",
+      "emoji": "🪂",
+      "category": "transport",
+      "display": "PARACADUTE"
+    },
+    {
+      "word": "gondola",
+      "emoji": "🚡",
+      "category": "transport",
+      "display": "GONDOLA"
+    },
+    {
+      "word": "pattini",
+      "emoji": "🛼",
+      "category": "transport",
+      "display": "PATTINI"
     }
   ]
 }
