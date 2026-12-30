@@ -115,13 +115,21 @@ export const installUpdateBanner = (env: UpdateBannerEnv = {}): void => {
         if (installing.state === "installed") show(registration.waiting ?? installing);
       });
     });
-    // Check again when the person comes back to the app, at most every 15 minutes.
-    let lastCheck = Date.now();
-    doc.addEventListener("visibilitychange", () => {
-      if (doc.visibilityState !== "visible" || Date.now() - lastCheck < 15 * 60 * 1000) return;
+    // Fabio 2026-12-30: a deploy while the app sat open never surfaced.
+    // Check on return/focus/online (60s throttle) and every 5 min visible.
+    let lastCheck = 0;
+    const check = (): void => {
+      if (doc.visibilityState === "hidden" || Date.now() - lastCheck < 60 * 1000) return;
       lastCheck = Date.now();
-      registration.update?.().catch(() => {});
-    });
+      registration.update?.().then(() => show(registration.waiting)).catch(() => {});
+    };
+    doc.addEventListener("visibilitychange", check);
+    const win = doc.defaultView;
+    win?.addEventListener("focus", check);
+    win?.addEventListener("online", check);
+    win?.addEventListener("pageshow", check);
+    win?.setInterval(check, 5 * 60 * 1000);
+    check();
   };
 
   serviceWorker
