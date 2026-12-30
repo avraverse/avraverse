@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ['pdf-parse'],
@@ -15,6 +16,7 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_BUILD_VERSION: (
       process.env.CF_PAGES_COMMIT_SHA ||
+      process.env.WORKERS_CI_COMMIT_SHA ||
       process.env.VERCEL_GIT_COMMIT_SHA ||
       'dev'
     ).slice(0, 7),
@@ -23,3 +25,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Cloudflare bindings during `next dev` (OpenNext adapter).
+initOpenNextCloudflareForDev();

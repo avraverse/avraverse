@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker name. The custom domain pantry.avraverse.app is attached in the
+  // Cloudflare dashboard after the first deploy (see docs/deploy-cloudflare.md).
+  "name": "avraverse-pantry",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "avraverse-pantry"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+  // No vars/secrets here: Fabio sets them in Cloudflare (build variables +
+  // Worker secrets). Names are listed in docs/deploy-cloudflare.md.
+}
