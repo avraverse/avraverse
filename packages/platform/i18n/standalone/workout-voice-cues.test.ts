@@ -59,8 +59,8 @@ describe("Avra Workout voice cue playback behaviour", () => {
       document: { getElementById: () => null, createElement: () => ({ setAttribute() {}, style: {} }), body: { appendChild() {} } },
       speechSynthesis: { getVoices: () => [], addEventListener() {}, speaking: false, pending: false },
       SpeechSynthesisUtterance: function () {},
-      atob: (b64: string) => Buffer.from(b64, "base64").toString("binary"),
-      btoa: (bin: string) => Buffer.from(bin, "binary").toString("base64"),
+      atob: (b64: string) => atob(b64),
+      btoa: (bin: string) => btoa(bin),
       setTimeout, clearTimeout,
     };
     g.window = g;
