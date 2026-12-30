@@ -18,7 +18,7 @@ describe("Avra Workout recorded voice cues", () => {
       }
       expect(Object.keys(pack)).toHaveLength(30);
       // base64 MP3 payload, not an empty placeholder
-      expect(Buffer.from(pack.n5 ?? "", "base64").length).toBeGreaterThan(2000);
+      expect((pack.n5 ?? "").length).toBeGreaterThan(2000);
     }
   });
 

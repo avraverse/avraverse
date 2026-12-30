@@ -1151,7 +1151,7 @@ function startVoiceCommands(mode){
   recogWanted = true;
   if(recog) return;
   if(mode !== 'ptt') recogRestSeg = curSeg();
-  if(speechBusy()){ setTimeout(startVoiceCommands, 320); return; }
+  if(speechBusy()){ setTimeout(()=> startVoiceCommands(mode), 320); return; }
   try{
     recog = new Ctor();
     recog.lang = SPEECH_LANG;
