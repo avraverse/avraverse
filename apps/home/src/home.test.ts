@@ -28,21 +28,20 @@ afterEach(() => setLocale("en"));
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Roadmap", "Exam practice", "Family Pantry"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Roadmap", "Family Pantry", "Exam practice"]);
   });
 
   it("opens the apps that are online", () => {
     const home = renderHome(apps);
     const links = [...home.querySelectorAll(".home__apps a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://avraverse.app/roadmap"]);
+    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://avraverse.app/roadmap", "https://pantry.avraverse.app/"]);
     expect(card(home, "Avra My Day").textContent).not.toContain("Not ready yet");
   });
 
-  it("says when an app is not ready yet, and gives nothing to tap", () => {
+  it("opens Family Pantry at its live address", () => {
     const pantry = card(renderHome(apps), "Family Pantry");
-    expect(pantry.textContent).toContain("Not ready yet");
-    expect(pantry.closest("a, button")).toBeNull();
-    expect(pantry.querySelector("a, button")).toBeNull();
+    expect(pantry.textContent).not.toContain("Not ready yet");
+    expect(pantry.closest("a")?.getAttribute("href")).toBe("https://pantry.avraverse.app/");
   });
 
   it("is one list for the whole family, with the apps that open first", () => {
