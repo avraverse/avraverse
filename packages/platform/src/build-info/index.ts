@@ -16,3 +16,24 @@ export const formatDeployTime = (deployedAt: string, locale = "en"): string =>
     minute: "2-digit",
     hourCycle: "h23",
   }).format(new Date(deployedAt));
+
+const STAMP_WORDS: Record<string, { version: string; updated: string; spainTime: string }> = {
+  en: { version: "Version", updated: "Last updated", spainTime: "Spain time" },
+  es: { version: "Versión", updated: "Última actualización", spainTime: "hora de España" },
+  it: { version: "Versione", updated: "Ultimo aggiornamento", spainTime: "ora spagnola" },
+  fr: { version: "Version", updated: "Dernière mise à jour", spainTime: "heure espagnole" },
+  de: { version: "Version", updated: "Zuletzt aktualisiert", spainTime: "spanische Zeit" },
+  pt: { version: "Versão", updated: "Última atualização", spainTime: "hora de Espanha" },
+};
+
+/**
+ * The one version stamp every Avraverse app shows, same wording and order everywhere:
+ * "Avra My Day · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)".
+ * Apps with a human version keep it after the name: "Avraverse Escaping Letters v43 · Version …".
+ * Commit and build time come from the build (scripts/build-info.mjs), never typed by hand.
+ */
+export const versionStamp = (appName: string, info: BuildInfo, locale = "en", humanVersion?: string): string => {
+  const words = STAMP_WORDS[locale] ?? (STAMP_WORDS.en as { version: string; updated: string; spainTime: string });
+  const name = humanVersion ? `${appName} ${humanVersion}` : appName;
+  return `${name} · ${words.version} ${info.version} · ${words.updated} ${formatDeployTime(info.deployedAt, locale)} (${words.spainTime})`;
+};

@@ -593,7 +593,7 @@ I18N.bindSelect(document.getElementById('c-language'));
   const when = new Intl.DateTimeFormat(I18N.locale === 'en' ? 'en-GB' : I18N.locale, {timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
-  el.textContent = tr('Version {version} · Last updated {when} (Spain time)', {version: b.version, when});
+  el.textContent = tr('Avra Workout · Version {version} · Last updated {when} (Spain time)', {version: b.version, when});
   el.hidden = false;
 })();
 </script>

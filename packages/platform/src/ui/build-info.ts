@@ -1,10 +1,10 @@
-import { type BuildInfo, formatDeployTime } from "../build-info";
-import { getLocale, t } from "../../i18n";
+import { type BuildInfo, versionStamp } from "../build-info";
+import { getLocale } from "../../i18n";
 
-/** The line at the bottom of an app: its version and when it was deployed. */
-export const renderBuildInfo = ({ version, deployedAt }: BuildInfo): HTMLElement => {
+/** The line at the bottom of an app: name, version and when it was deployed, same format in every app. */
+export const renderBuildInfo = (info: BuildInfo, appName: string, humanVersion?: string): HTMLElement => {
   const footer = document.createElement("footer");
   footer.className = "build-info";
-  footer.textContent = t("buildInfo.version", { version, when: formatDeployTime(deployedAt, getLocale()) });
+  footer.textContent = versionStamp(appName, info, getLocale(), humanVersion);
   return footer;
 };
