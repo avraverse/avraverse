@@ -92,6 +92,57 @@ describe("Avra Workout time zone setting", () => {
     expect(html).toContain("setTimeZone('auto')");
     expect(html).toContain('id="historyBtn"');
     expect(html).toContain("history:'main'");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v28"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v29"');
+  });
+});
+
+describe("Avra Workout history controls v29", () => {
+  it("puts a small bin beside the swappable status pill in one row", () => {
+    expect(html).toContain('class="hcontrols"');
+    expect(html).toContain(".hrow .hcontrols{position:absolute;right:10px;top:10px;display:flex");
+    expect(html).toContain(".hrow .hdel{");
+    expect(html).toContain("width:32px;height:32px");
+    expect(html).toContain(".hrow .hdel svg{width:14px;height:14px");
+    expect(html).not.toContain("hactions");
+    expect(html).toContain("e.querySelector('.hcontrols').appendChild(del)");
+  });
+
+  it("shows a circular two-arrow swap icon and toggle state on the pill", () => {
+    expect(html).toContain("M20 12a8 8 0 0 1-13.7 5.7M4 12a8 8 0 0 1 13.7-5.7");
+    expect(html).toContain("M18.5 2.8v4h-4M5.5 21.2v-4h4");
+    expect(html).toContain("badge.setAttribute('aria-pressed'");
+    expect(html).toContain("badge.addEventListener('click', ()=> toggleSessionStatus(s.id))");
+    expect(html).toContain("del.setAttribute('aria-label', tr('Delete')");
+    expect(html).toContain("APP_VERSION = 'v29'");
+  });
+});
+
+describe("Avra Workout in-app confirmation modal v29", () => {
+  it("never uses native browser confirm and uses an accessible dialog", () => {
+    expect(html).not.toMatch(/(^|[^A-Za-z])confirm\(/);
+    expect(html).not.toMatch(/(^|[^A-Za-z])alert\(/);
+    expect(html).toContain('<dialog class="app-modal" id="appConfirm"');
+    expect(html).toContain('aria-labelledby="appConfirmText"');
+    expect(html).toContain("dlg.showModal()");
+    expect(html).toContain("cancel.focus()");
+    expect(html).toContain("dlg.addEventListener('cancel', onCancel)");
+    expect(html).toContain("await appConfirm(tr('Delete this workout from history?");
+    expect(html).toContain("await appConfirm(tr('Mark this workout as {status}?");
+    expect(html).toContain("cancel.textContent = tr('Cancel')");
+  });
+});
+
+describe("Avra Workout 3D rotation v29", () => {
+  it("auto-rotates by default, tap fixes, drag fixes, tap again resumes", () => {
+    expect(html).toContain("setCamMode('auto'); /* auto-rotate is the default");
+    expect(html).toContain("function toggleFigRotation()");
+    expect(html).toContain("camMode = 'manual'; /* fix at current yaw */");
+    expect(html).toContain("camMode = 'manual'; /* drag modifies position, then it stays fixed */");
+    expect(html).toContain("camAutoOffset = camYaw - base - t * 0.56");
+    expect(html).toContain("if(wasTap) toggleFigRotation()");
+    expect(html).toContain('id="figStage" role="button" tabindex="0" aria-pressed="true"');
+    expect(html).toContain("3D figure rotating automatically. Tap to fix the position, or drag to rotate.");
+    expect(html).toContain("3D figure position fixed. Tap to resume rotating, or drag to rotate.");
+    expect(html).toContain("ev.key === 'ArrowLeft'");
   });
 });

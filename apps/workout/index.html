@@ -226,17 +226,25 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .hstats div{border:1px solid var(--line);border-radius:10px;padding:8px 4px}
 .hstats b{display:block;font-family:var(--display);font-size:1.6rem;font-weight:800;color:var(--ember);font-variant-numeric:tabular-nums}
 .hstats span{font-size:.72rem;color:var(--muted)}
-.hrow{position:relative;border:1px solid var(--line);border-radius:8px;padding:8px 112px 8px 12px;font-size:.91rem;background:var(--bg);margin-bottom:5px}
+.hrow{position:relative;border:1px solid var(--line);border-radius:8px;padding:8px 148px 8px 12px;font-size:.91rem;background:var(--bg);margin-bottom:5px}
 .hrow .htime{color:var(--muted);font-variant-numeric:tabular-nums}
 .hrow .hdet{color:var(--muted);font-size:.83rem;margin-top:2px}
-.hrow .badge{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:600;padding:5px 9px;min-height:28px;border:1px solid transparent;border-radius:20px;background:var(--ember);color:#fff;cursor:pointer}
-.hrow .badge svg{width:12px;height:12px;flex:none}
+.hrow .hcontrols{position:absolute;right:10px;top:10px;display:flex;align-items:center;gap:6px}
+.hrow .badge{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;padding:5px 9px;min-height:32px;border:1px solid transparent;border-radius:20px;background:var(--ember);color:#fff;cursor:pointer}
+.hrow .badge svg{width:15px;height:15px;flex:none}
 .hrow .badge:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .hrow.partial .badge{background:var(--line);color:var(--ink);border-color:var(--muted)}
-.hactions{display:flex;justify-content:flex-end;margin-top:6px}
-.hactions .hdel{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;font-size:.85rem;min-height:36px;color:var(--ember);border-color:var(--ember)}
-.hactions .hdel svg{width:16px;height:16px;flex:none}
+.hrow .hdel{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:50%;color:var(--ember);border:1px solid var(--ember);background:transparent;cursor:pointer}
+.hrow .hdel svg{width:14px;height:14px;flex:none}
+.hrow .hdel:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .hundo{display:flex;gap:8px;align-items:center;margin:8px 0}
+.app-modal{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:min(92vw,420px);background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.app-modal::backdrop{background:rgba(10,14,24,.55)}
+.app-modal p{margin:0 0 18px;font-size:1rem;line-height:1.45}
+.app-modal .modal-actions{display:flex;gap:10px;justify-content:flex-end}
+.app-modal button{padding:10px 16px;min-height:44px;font-size:.95rem}
+.app-modal .modal-confirm{background:var(--ember);border-color:var(--ember);color:#fff;font-weight:700}
+.app-modal button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .hundo p{flex:1;margin:0}
 #voiceDiag{white-space:pre-wrap;word-break:break-word;font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0;max-height:180px;overflow:auto}
 .hbtns{display:flex;gap:8px;flex-wrap:wrap}
@@ -329,7 +337,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <div class="eyebrow" id="label"></div>
     <div class="fig-wrap" id="figWrap">
       <p class="fig-hint" id="figHint" hidden></p>
-      <div class="fig-stage" id="figStage">
+      <div class="fig-stage" id="figStage" role="button" tabindex="0" aria-pressed="true">
         <canvas class="fig" id="fig" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view" hidden></canvas>
         <canvas class="fig" id="fig3d" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view"></canvas>
       </div>
@@ -590,6 +598,14 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
   </div>
 </div>
 
+<dialog class="app-modal" id="appConfirm" aria-labelledby="appConfirmText">
+  <p id="appConfirmText"></p>
+  <div class="modal-actions">
+    <button type="button" id="appConfirmCancel"></button>
+    <button type="button" id="appConfirmOk" class="modal-confirm"></button>
+  </div>
+</dialog>
+
 <audio id="keepAliveAudio" loop playsinline webkit-playsinline preload="auto" hidden></audio>
 <script src="workout-voice-clips.js"></script>
 <script src="workout-audio.js"></script>
@@ -615,7 +631,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v28';
+  const APP_VERSION = 'v29';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -2421,6 +2437,7 @@ let figure3d = null;          /* set once the character has loaded */
 let figure3dState = 'idle';   /* 'idle' | 'loading' | 'ready' | 'failed' */
 let camMode = 'auto';     /* 'auto' | 'side' | 'threeq' | 'front' | 'manual' */
 let camYaw = 0.55;
+let camAutoOffset = 0; /* keeps auto rotation continuous from the fixed yaw on resume */
 const CAM_PITCH = 0.16;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -2487,6 +2504,30 @@ function showLookPanel(){
   }, body));
 }
 
+function updateFigStageLabel(){
+  const stage = $('figStage'); if(!stage) return;
+  const rotating = camMode === 'auto';
+  stage.setAttribute('aria-pressed', rotating ? 'true' : 'false');
+  const label = rotating
+    ? tr('3D figure rotating automatically. Tap to fix the position, or drag to rotate.')
+    : tr('3D figure position fixed. Tap to resume rotating, or drag to rotate.');
+  stage.setAttribute('aria-label', label);
+  stage.title = label;
+}
+function toggleFigRotation(){
+  if(camMode === 'auto'){
+    camMode = 'manual'; /* fix at current yaw */
+  }else{
+    const anim = shownAnim();
+    const base = anim && anim.defaultCam === 'side' ? 0.9 : anim && anim.defaultCam === 'front' ? 0.0 : 0.45;
+    const t = reduceMotion ? 0 : (performance.now() - figT0) / 1000;
+    camAutoOffset = camYaw - base - t * 0.56;
+    camMode = 'auto'; /* resume rotating from here, no jump */
+  }
+  ['auto','side','threeq','front'].forEach(m=>{ const b = $('cam-' + m); if(b) b.classList.toggle('sel', camMode === m); });
+  updateFigStageLabel();
+  drawFig();
+}
 function setCamMode(mode){
   camMode = mode;
   ['auto','side','threeq','front'].forEach(m=>{
@@ -2499,31 +2540,47 @@ function setCamMode(mode){
   if(STORE && STORE.data && STORE.data.settings && STORE.data.settings.camMode !== mode && mode !== 'manual'){
     setSetting('camMode', mode);
   }
+  updateFigStageLabel();
   drawFig();
 }
 
-/* Pointer drag to rotate 3D camera manually */
+/* Tap fixes/resumes rotation; drag rotates then stays fixed (Fabio, 2026-12-30). */
 (function initOrbitDrag(){
   const cv = $('figStage');
-  let dragging = false, lastX = 0;
+  let dragging = false, moved = false, startX = 0, lastX = 0, downAt = 0;
   cv.addEventListener('pointerdown', ev=>{
-    dragging = true; lastX = ev.clientX;
+    dragging = true; moved = false; startX = lastX = ev.clientX; downAt = performance.now();
     cv.setPointerCapture && cv.setPointerCapture(ev.pointerId);
   });
   cv.addEventListener('pointermove', ev=>{
     if(!dragging) return;
     const dx = ev.clientX - lastX;
     lastX = ev.clientX;
-    if(Math.abs(dx) > 0.5){
-      camMode = 'manual';
+    if(Math.abs(ev.clientX - startX) > 6) moved = true;
+    if(moved && Math.abs(dx) > 0.5){
+      camMode = 'manual'; /* drag modifies position, then it stays fixed */
       ['auto','side','threeq','front'].forEach(m=> $('cam-'+m).classList.remove('sel'));
       camYaw += dx * 0.014;
+      updateFigStageLabel();
       drawFig();
     }
   });
-  const end = ()=>{ dragging = false; };
-  cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerup', ()=>{
+    const wasTap = dragging && !moved && performance.now() - downAt < 500;
+    dragging = false;
+    if(wasTap) toggleFigRotation();
+  });
+  cv.addEventListener('pointercancel', ()=>{ dragging = false; });
+  cv.addEventListener('keydown', ev=>{
+    if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); toggleFigRotation(); }
+    else if(ev.key === 'ArrowLeft' || ev.key === 'ArrowRight'){
+      ev.preventDefault();
+      camMode = 'manual';
+      camYaw += (ev.key === 'ArrowRight' ? 1 : -1) * 0.15;
+      updateFigStageLabel();
+      drawFig();
+    }
+  });
 })();
 
 /* Project 3D world point -> 2D canvas + depth */
@@ -2587,7 +2644,7 @@ function drawFig(tOverride){
   if(camMode === 'auto'){
     /* Smooth continuous 3D turntable rotation (1 full turn every ~11s) */
     const base = anim.defaultCam === 'side' ? 0.9 : anim.defaultCam === 'front' ? 0.0 : 0.45;
-    yaw = reduceMotion ? base : (base + t * 0.56);
+    yaw = reduceMotion ? base + camAutoOffset : (base + camAutoOffset + t * 0.56);
     camYaw = yaw;
   }
 
@@ -3611,7 +3668,7 @@ function fillHistList(box, sessions){
     if(!s.swingsDone && !s.kbDone) bits.push(tr('{n} moves', {n: s.segsDone + (s.segsTotal ? '/' + s.segsTotal : '')}));
     if(s.kbWeight) bits.push(s.kbWeight + ' kg');
     if(s.activeSec) bits.push(fmtDur(s.activeSec));
-    e.innerHTML = '<div><b></b> <span class="htime"></span></div><div class="hdet"></div><button type="button" class="badge"></button>';
+    e.innerHTML = '<div><b></b> <span class="htime"></span></div><div class="hdet"></div><div class="hcontrols"><button type="button" class="badge"></button></div>';
     e.querySelector('b').textContent = tr(englishTitle(s.routine, s.title));
     const timeEl = e.querySelector('.htime');
     timeEl.textContent = time;
@@ -3621,22 +3678,20 @@ function fillHistList(box, sessions){
     e.querySelector('.hdet').textContent = bits.join(' · ');
     const badge = e.querySelector('.badge');
     const swapLabel = s.status === 'completed' ? tr('Mark Partial') : tr('Mark Complete');
-    badge.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg>';
+    badge.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.7M4 12a8 8 0 0 1 13.7-5.7"/><path d="M18.5 2.8v4h-4M5.5 21.2v-4h4"/></svg>';
     badge.firstChild.textContent = s.status === 'completed' ? tr('Complete') : tr('Partial');
     badge.setAttribute('aria-label', swapLabel + ': ' + sessionLabel(s));
     badge.title = swapLabel;
+    badge.setAttribute('aria-pressed', s.status === 'completed' ? 'true' : 'false');
     badge.addEventListener('click', ()=> toggleSessionStatus(s.id));
-    const actions = document.createElement('div');
-    actions.className = 'hactions';
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'hdel';
-    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span></span>';
-    del.lastChild.textContent = tr('Delete');
+    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
     del.setAttribute('aria-label', tr('Delete') + ': ' + sessionLabel(s));
+    del.title = tr('Delete');
     del.addEventListener('click', ()=> deleteSession(s.id));
-    actions.appendChild(del);
-    e.appendChild(actions);
+    e.querySelector('.hcontrols').appendChild(del);
     box.appendChild(e);
   });
 }
@@ -3644,11 +3699,40 @@ let lastDeleted = null;
 function sessionLabel(s){
   return tr(englishTitle(s.routine, s.title)) + ' ' + formatHistoryRange(s.startedAt, s.endedAt, I18N.locale, currentTimeZone());
 }
-function deleteSession(id){
+/* In-app confirmation modal (standing Avraverse rule: never native browser confirm/alert/prompt). */
+function appConfirm(message, confirmLabel){
+  return new Promise(resolve=>{
+    const dlg = $('appConfirm'), ok = $('appConfirmOk'), cancel = $('appConfirmCancel');
+    if(!dlg || typeof dlg.showModal !== 'function'){ resolve(false); return; }
+    $('appConfirmText').textContent = message;
+    ok.textContent = confirmLabel || tr('Confirm');
+    cancel.textContent = tr('Cancel');
+    const prevFocus = document.activeElement;
+    const done = value=>{
+      ok.removeEventListener('click', onOk);
+      cancel.removeEventListener('click', onCancel);
+      dlg.removeEventListener('cancel', onCancel);
+      dlg.removeEventListener('click', onBackdrop);
+      if(dlg.open) dlg.close();
+      if(prevFocus && prevFocus.focus) prevFocus.focus();
+      resolve(value);
+    };
+    const onOk = ()=> done(true);
+    const onCancel = event=>{ if(event) event.preventDefault(); done(false); };
+    const onBackdrop = event=>{ if(event.target === dlg) done(false); };
+    ok.addEventListener('click', onOk);
+    cancel.addEventListener('click', onCancel);
+    dlg.addEventListener('cancel', onCancel);
+    dlg.addEventListener('click', onBackdrop);
+    dlg.showModal();
+    cancel.focus();
+  });
+}
+async function deleteSession(id){
   const i = STORE.data.sessions.findIndex(s=> s.id === id);
   if(i < 0) return;
   const s = STORE.data.sessions[i];
-  if(!confirm(tr('Delete this workout from history? {what}', {what: sessionLabel(s)}))) return;
+  if(!await appConfirm(tr('Delete this workout from history? {what}', {what: sessionLabel(s)}), tr('Delete'))) return;
   lastDeleted = {session: s, index: i};
   STORE.data.sessions.splice(i, 1);
   saveStore();
@@ -3661,12 +3745,12 @@ function undoDelete(){
   saveStore();
   renderHist();
 }
-function toggleSessionStatus(id){
+async function toggleSessionStatus(id){
   const s = STORE.data.sessions.find(x=> x.id === id);
   if(!s) return;
   const next = s.status === 'completed' ? 'partial' : 'completed';
   const label = next === 'completed' ? tr('Complete') : tr('Partial');
-  if(!confirm(tr('Mark this workout as {status}? {what}', {status: label, what: sessionLabel(s)}))) return;
+  if(!await appConfirm(tr('Mark this workout as {status}? {what}', {status: label, what: sessionLabel(s)}), tr('Confirm'))) return;
   /* Manual override is audited and repair must never revert it. */
   s.statusOverride = {from: s.status, to: next, at: new Date().toISOString(), by: 'manual'};
   s.status = next;
@@ -4059,7 +4143,7 @@ try{
   if(v && ROUTINES[v]) saved = v;
 }catch(e){}
 setFigStyle(STORE.data.settings.figStyle || 'athlete');
-setCamMode(STORE.data.settings.camMode || 'auto');
+setCamMode('auto'); /* auto-rotate is the default on every load (Fabio, 2026-12-30) */
 setRoutine(saved);
 restoreProgress();
 renderHist();
