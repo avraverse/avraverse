@@ -15,6 +15,9 @@ type Session = Record<string, unknown> & {
   kbDone: number;
   kbReps: number;
   mergedFrom?: string[];
+  items?: { i: number; name: string; kind: string; reps: number }[];
+  statusOverride?: { from: string; to: string; at: string; by: string };
+  countsCorrected?: string;
 };
 type Repair = {
   mergeMode(a: Session, b: Session): string | null;

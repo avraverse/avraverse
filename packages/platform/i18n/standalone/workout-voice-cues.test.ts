@@ -161,7 +161,8 @@ describe("Avra Workout voice cue playback behaviour", () => {
   });
 
   it("cue log records played and skipped cues with context state", async () => {
-    const api = loadAudio() as ReturnType<typeof loadAudio> & {
+    const api = loadAudio() as unknown as {
+      speak: (t: string, o: object) => boolean;
       noteCue: (k: string[], r: string, d: string) => void;
       voiceStatus: (l: string) => { log: { keys: string; result: string }[]; contextState: string };
     };
