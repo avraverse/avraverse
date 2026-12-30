@@ -88,21 +88,25 @@
   </div>
 </section>
 <main class="app" id="gameApp" hidden>
-<header>
-  <a class="home" id="home" href="/" aria-label="Home, login de casa">⌂</a>
-  <h1 class="app-title">
-    <img class="app-title__mark" src="/icons/icon.svg" alt="" width="40" height="40">
-    <span class="app-title__text"><span>Escaping</span> Letters</span>
-  </h1>
-  <button type="button" id="profilePill" class="profile-pill" aria-haspopup="dialog" aria-controls="profileModal">
-    <span id="avatar">🦊</span>
-    <span id="pillNick">Sunny Fox</span>
-    <span class="profile-pill__gear" aria-hidden="true">⚙</span>
-  </button>
-  <button type="button" id="parent">Padres</button>
+<header class="app-header">
+  <div class="app-header__top">
+    <a class="home" id="home" href="/" aria-label="Home, login de casa">⌂</a>
+    <h1 class="app-title">
+      <img class="app-title__mark" src="/icons/icon.svg" alt="" width="36" height="36">
+      <span class="app-title__text"><span>Escaping</span> Letters</span>
+    </h1>
+    <button type="button" id="parent">Padres</button>
+  </div>
+  <div class="app-header__meta">
+    <button type="button" id="profilePill" class="profile-pill" aria-haspopup="dialog" aria-controls="profileModal">
+      <span id="avatar">🦊</span>
+      <span id="pillNick">Sunny Fox</span>
+      <span class="profile-pill__gear" aria-hidden="true">⚙</span>
+    </button>
+    <section class="status"><span id="level"></span><span id="stars"></span></section>
+  </div>
+  <div class="category-bar"><button type="button" id="categoryButton" class="category-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="categorySheet"></button></div>
 </header>
-<section class="status"><span id="level"></span><span id="stars"></span></section>
-<div class="category-bar"><button type="button" id="categoryButton" class="category-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="categorySheet"></button></div>
 <div id="categorySheet" class="category-sheet" role="dialog" aria-modal="true" hidden><div class="category-sheet-card"><div class="category-sheet-head"><strong id="categorySheetTitle">Words</strong><button type="button" id="categoryClose" aria-label="Close">✕</button></div><nav id="categoryPicker" class="category-grid" aria-label="Words"></nav></div></div>
 <div id="progress"><div id="progressBar"></div></div>
 <section class="target">
@@ -124,7 +128,7 @@
 <p class="privacy" id="privacy">Sin anuncios. Sin ranking público. Solo apodo y animal, en este dispositivo. Login de casa: vuelve a Home para entrar.</p>
 <footer class="foot">
 <p class="privacy" id="aboutGame" lang="en">About this game: in Avraverse Escaping Letters, each letter tile escapes along its lane when tapped, and kids hear the letter name and the whole word spoken aloud. It teaches letters and first words in Spanish, English, Italian, French, German and Portuguese, with a letra ligada (joined handwriting) mode. No ads, no public ranking, made by Avraverse, a dad building family apps in public.</p>
-<p class="version" id="version">Avraverse Escaping Letters v36</p>
+<p class="version" id="version">Avraverse Escaping Letters v48</p>
 <p id="footerInvite">Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!</p>
 <a class="foot-mail" href="mailto:hello.avraverse@gmail.com?subject=Avraverse%20Escaping%20Letters%20feedback">hello.avraverse@gmail.com</a>
 <ul class="foot-social" id="footSocial" aria-label="Avraverse on social media">

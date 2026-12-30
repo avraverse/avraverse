@@ -41,6 +41,11 @@ describe("new version banner", () => {
     expect(document.body.classList.contains("avra-has-update-banner")).toBe(true);
   });
 
+  it("checks for an update immediately on install", async () => {
+    const { registration } = setup(null);
+    await vi.waitFor(() => expect(registration.update).toHaveBeenCalled());
+  });
+
   it("stays hidden on first install, with no controller yet", async () => {
     setup({}, null);
     await new Promise((resolve) => setTimeout(resolve, 0));

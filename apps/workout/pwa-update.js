@@ -165,12 +165,19 @@
     if (doc.addEventListener) {
       doc.addEventListener('visibilitychange', maybeUpdateOnVisible);
     }
+    if (global.addEventListener) {
+      global.addEventListener('focus', maybeUpdateOnVisible);
+      global.addEventListener('online', maybeUpdateOnVisible);
+      global.addEventListener('pageshow', maybeUpdateOnVisible);
+    }
+    if (global.setInterval) global.setInterval(maybeUpdateOnVisible, 5 * 60 * 1000);
 
     var ready = Promise.resolve(null);
     if (nav.serviceWorker && typeof nav.serviceWorker.register === 'function') {
       ready = nav.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
         registration = reg;
         considerWaiting(reg);
+        maybeUpdateOnVisible();
         if (reg && typeof reg.addEventListener === 'function') {
           reg.addEventListener('updatefound', function () { watchInstalling(reg); });
         }

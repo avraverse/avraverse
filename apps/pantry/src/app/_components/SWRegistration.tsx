@@ -21,19 +21,33 @@ export default function SWRegistration() {
       if (updating.current) window.location.reload();
     };
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    let registration: ServiceWorkerRegistration | null = null;
+    let lastCheck = 0;
+    const check = () => {
+      if (!registration || document.visibilityState === 'hidden' || Date.now() - lastCheck < 60000) return;
+      lastCheck = Date.now();
+      registration.update().then(() => show(registration?.waiting ?? null)).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    window.addEventListener('online', check);
+    window.addEventListener('pageshow', check);
+    const timer = window.setInterval(check, 5 * 60 * 1000);
     navigator.serviceWorker
       .register('/sw.js', { updateViaCache: 'none' })
-      .then((registration) => {
-        show(registration.waiting);
-        registration.addEventListener('updatefound', () => {
-          const installing = registration.installing;
+      .then((reg) => {
+        registration = reg;
+        show(reg.waiting);
+        check();
+        reg.addEventListener('updatefound', () => {
+          const installing = reg.installing;
           installing?.addEventListener('statechange', () => {
-            if (installing.state === 'installed') show(registration.waiting ?? installing);
+            if (installing.state === 'installed') show(reg.waiting ?? installing);
           });
         });
       })
       .catch(() => {});
-    return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    return () => { navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); window.removeEventListener('online', check); window.removeEventListener('pageshow', check); window.clearInterval(timer); };
   }, []);
 
   if (!waiting || dismissed) return null;
