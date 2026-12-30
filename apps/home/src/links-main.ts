@@ -2,7 +2,7 @@ import { brand, withBrand } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import { setLocale, startLocale, t } from "@avraverse/platform/i18n";
 import { loadProfile } from "@avraverse/platform/profile";
-import { renderLanguageChoice } from "@avraverse/platform/ui";
+import { renderBuildInfo, renderLanguageChoice } from "@avraverse/platform/ui";
 import { renderLinksPage } from "./links";
 
 export const mountLinksPage = (): void => {
@@ -36,7 +36,7 @@ export const mountLinksPage = (): void => {
   header.append(logo, name, title);
 
   const app = document.querySelector("#app");
-  app?.replaceChildren(header, renderLinksPage(), renderLanguageChoice());
+  app?.replaceChildren(header, renderLinksPage(), renderLanguageChoice(), renderBuildInfo(__BUILD_INFO__, brand.name));
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
