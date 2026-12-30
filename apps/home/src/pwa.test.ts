@@ -8,6 +8,7 @@ import manifestText from "../public/manifest.webmanifest?raw";
 import worker from "../public/sw.js?raw";
 import { apps } from "./apps";
 import main from "./main.ts?raw";
+import homeCss from "./home.css?raw";
 
 const pngModules = import.meta.glob<string>("../public/*.png", {
   query: "?inline",
@@ -38,6 +39,11 @@ const publicPng = (name: string): string => {
 const appIcons = Object.keys(import.meta.glob("../public/app-icons/*"));
 
 describe("Avraverse PWA", () => {
+  it("keeps the profile block inside the app-card margins on mobile", () => {
+    expect(homeCss).toContain("width: calc(100% - 2rem)");
+    expect(homeCss).toContain("box-sizing: border-box");
+  });
+
   it("has the icon file of every card", () => {
     for (const { icon } of apps) expect(appIcons).toContain(`../public${icon}`);
   });
@@ -99,7 +105,7 @@ describe("Avraverse PWA", () => {
   });
 
   it("registers a lightweight offline worker and keeps install files fresh", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v12"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v13"');
     expect(worker).toContain("/manifest.webmanifest");
     expect(worker).toContain("/links/index.html");
     expect(worker).toContain("networkFirst");
