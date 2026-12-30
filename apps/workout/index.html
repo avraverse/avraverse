@@ -337,7 +337,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <div class="eyebrow" id="label"></div>
     <div class="fig-wrap" id="figWrap">
       <p class="fig-hint" id="figHint" hidden></p>
-      <div class="fig-stage" id="figStage">
+      <div class="fig-stage" id="figStage" role="button" tabindex="0" aria-pressed="true">
         <canvas class="fig" id="fig" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view" hidden></canvas>
         <canvas class="fig" id="fig3d" width="520" height="520" aria-hidden="true" title="Drag horizontally to rotate 3D view"></canvas>
       </div>
@@ -2437,6 +2437,7 @@ let figure3d = null;          /* set once the character has loaded */
 let figure3dState = 'idle';   /* 'idle' | 'loading' | 'ready' | 'failed' */
 let camMode = 'auto';     /* 'auto' | 'side' | 'threeq' | 'front' | 'manual' */
 let camYaw = 0.55;
+let camAutoOffset = 0; /* keeps auto rotation continuous from the fixed yaw on resume */
 const CAM_PITCH = 0.16;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -2503,6 +2504,30 @@ function showLookPanel(){
   }, body));
 }
 
+function updateFigStageLabel(){
+  const stage = $('figStage'); if(!stage) return;
+  const rotating = camMode === 'auto';
+  stage.setAttribute('aria-pressed', rotating ? 'true' : 'false');
+  const label = rotating
+    ? tr('3D figure rotating automatically. Tap to fix the position, or drag to rotate.')
+    : tr('3D figure position fixed. Tap to resume rotating, or drag to rotate.');
+  stage.setAttribute('aria-label', label);
+  stage.title = label;
+}
+function toggleFigRotation(){
+  if(camMode === 'auto'){
+    camMode = 'manual'; /* fix at current yaw */
+  }else{
+    const anim = shownAnim();
+    const base = anim && anim.defaultCam === 'side' ? 0.9 : anim && anim.defaultCam === 'front' ? 0.0 : 0.45;
+    const t = reduceMotion ? 0 : (performance.now() - figT0) / 1000;
+    camAutoOffset = camYaw - base - t * 0.56;
+    camMode = 'auto'; /* resume rotating from here, no jump */
+  }
+  ['auto','side','threeq','front'].forEach(m=>{ const b = $('cam-' + m); if(b) b.classList.toggle('sel', camMode === m); });
+  updateFigStageLabel();
+  drawFig();
+}
 function setCamMode(mode){
   camMode = mode;
   ['auto','side','threeq','front'].forEach(m=>{
@@ -2515,31 +2540,47 @@ function setCamMode(mode){
   if(STORE && STORE.data && STORE.data.settings && STORE.data.settings.camMode !== mode && mode !== 'manual'){
     setSetting('camMode', mode);
   }
+  updateFigStageLabel();
   drawFig();
 }
 
-/* Pointer drag to rotate 3D camera manually */
+/* Tap fixes/resumes rotation; drag rotates then stays fixed (Fabio, 2026-12-30). */
 (function initOrbitDrag(){
   const cv = $('figStage');
-  let dragging = false, lastX = 0;
+  let dragging = false, moved = false, startX = 0, lastX = 0, downAt = 0;
   cv.addEventListener('pointerdown', ev=>{
-    dragging = true; lastX = ev.clientX;
+    dragging = true; moved = false; startX = lastX = ev.clientX; downAt = performance.now();
     cv.setPointerCapture && cv.setPointerCapture(ev.pointerId);
   });
   cv.addEventListener('pointermove', ev=>{
     if(!dragging) return;
     const dx = ev.clientX - lastX;
     lastX = ev.clientX;
-    if(Math.abs(dx) > 0.5){
-      camMode = 'manual';
+    if(Math.abs(ev.clientX - startX) > 6) moved = true;
+    if(moved && Math.abs(dx) > 0.5){
+      camMode = 'manual'; /* drag modifies position, then it stays fixed */
       ['auto','side','threeq','front'].forEach(m=> $('cam-'+m).classList.remove('sel'));
       camYaw += dx * 0.014;
+      updateFigStageLabel();
       drawFig();
     }
   });
-  const end = ()=>{ dragging = false; };
-  cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerup', ()=>{
+    const wasTap = dragging && !moved && performance.now() - downAt < 500;
+    dragging = false;
+    if(wasTap) toggleFigRotation();
+  });
+  cv.addEventListener('pointercancel', ()=>{ dragging = false; });
+  cv.addEventListener('keydown', ev=>{
+    if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); toggleFigRotation(); }
+    else if(ev.key === 'ArrowLeft' || ev.key === 'ArrowRight'){
+      ev.preventDefault();
+      camMode = 'manual';
+      camYaw += (ev.key === 'ArrowRight' ? 1 : -1) * 0.15;
+      updateFigStageLabel();
+      drawFig();
+    }
+  });
 })();
 
 /* Project 3D world point -> 2D canvas + depth */
@@ -2603,7 +2644,7 @@ function drawFig(tOverride){
   if(camMode === 'auto'){
     /* Smooth continuous 3D turntable rotation (1 full turn every ~11s) */
     const base = anim.defaultCam === 'side' ? 0.9 : anim.defaultCam === 'front' ? 0.0 : 0.45;
-    yaw = reduceMotion ? base : (base + t * 0.56);
+    yaw = reduceMotion ? base + camAutoOffset : (base + camAutoOffset + t * 0.56);
     camYaw = yaw;
   }
 
@@ -4102,7 +4143,7 @@ try{
   if(v && ROUTINES[v]) saved = v;
 }catch(e){}
 setFigStyle(STORE.data.settings.figStyle || 'athlete');
-setCamMode(STORE.data.settings.camMode || 'auto');
+setCamMode('auto'); /* auto-rotate is the default on every load (Fabio, 2026-12-30) */
 setRoutine(saved);
 restoreProgress();
 renderHist();

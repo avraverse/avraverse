@@ -131,3 +131,18 @@ describe("Avra Workout in-app confirmation modal v29", () => {
     expect(html).toContain("cancel.textContent = tr('Cancel')");
   });
 });
+
+describe("Avra Workout 3D rotation v29", () => {
+  it("auto-rotates by default, tap fixes, drag fixes, tap again resumes", () => {
+    expect(html).toContain("setCamMode('auto'); /* auto-rotate is the default");
+    expect(html).toContain("function toggleFigRotation()");
+    expect(html).toContain("camMode = 'manual'; /* fix at current yaw */");
+    expect(html).toContain("camMode = 'manual'; /* drag modifies position, then it stays fixed */");
+    expect(html).toContain("camAutoOffset = camYaw - base - t * 0.56");
+    expect(html).toContain("if(wasTap) toggleFigRotation()");
+    expect(html).toContain('id="figStage" role="button" tabindex="0" aria-pressed="true"');
+    expect(html).toContain("3D figure rotating automatically. Tap to fix the position, or drag to rotate.");
+    expect(html).toContain("3D figure position fixed. Tap to resume rotating, or drag to rotate.");
+    expect(html).toContain("ev.key === 'ArrowLeft'");
+  });
+});
