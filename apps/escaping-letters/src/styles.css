@@ -386,3 +386,20 @@ html[data-letter-mode="ligada"] .word-group.active-word .slot{font-size:clamp(18
  .word-group.active-word .slot{background:linear-gradient(160deg,#2d1b4e,#1f1638);border-color:#a78bfa88}
  .word-group.active-word .slot.current{background:linear-gradient(160deg,#45300a,#3b2a12)}
 }
+
+/* v45 board celebration: card pops, rows cascade in, picture left. */
+#overlay.board-celebrate .card{animation:boardPop .7s cubic-bezier(.3,1.6,.4,1)}
+@keyframes boardPop{0%{transform:scale(.7) rotate(-2deg)}55%{transform:scale(1.06) rotate(1deg)}100%{transform:scale(1)}}
+.win-title{display:block;font-size:24px;font-weight:950;margin-bottom:12px}
+.win-table{display:grid;gap:8px;width:min(320px,80vw);margin:0 auto}
+.win-row{display:flex;align-items:center;gap:14px;text-align:left;
+ background:linear-gradient(160deg,#ffffff,#ecfdf5);border:3px solid #a7f3d0;
+ border-radius:16px;padding:8px 16px;animation:winRow .5s cubic-bezier(.3,1.5,.4,1) both}
+.win-row:nth-child(2){animation-delay:.12s}.win-row:nth-child(3){animation-delay:.24s}
+.win-row:nth-child(4){animation-delay:.36s}.win-row:nth-child(5){animation-delay:.48s}
+.win-row:nth-child(6){animation-delay:.6s}.win-row:nth-child(7){animation-delay:.72s}
+.win-row:nth-child(8){animation-delay:.84s}
+@keyframes winRow{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}}
+.win-pic{font-size:34px;line-height:1;flex:0 0 auto}
+.win-word{font-size:24px;font-weight:950;letter-spacing:1px;color:#24143d}
+@media(prefers-reduced-motion:reduce){#overlay.board-celebrate .card,.win-row{animation:none}}

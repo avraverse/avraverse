@@ -965,8 +965,15 @@ function onTap(piece: Piece): void {
         stars += s;
         localStorage.setItem('el-stars', String(stars));
         setPicture($('ovPic'), state.picture);
-        $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
-        $('overlay').hidden = false; confetti();
+        // v45 board celebration (Fabio): no plus signs -- a table of the
+        // completed words, picture on the left of every row.
+        $('ovText').innerHTML = `<span class="win-title">${dict?.ui?.win || '¡Muy bien! Escribiste'} ${'⭐'.repeat(s)}</span>`
+          + '<span class="win-table">' + state.words.map(w =>
+            `<span class="win-row"><span class="win-pic">${pictureMarkup(w.picture)}</span><span class="win-word">${displayOf(w.word)}</span></span>`,
+          ).join('') + '</span>';
+        document.documentElement.dataset.boardCelebration = 'done';
+        $('overlay').classList.add('board-celebrate');
+        $('overlay').hidden = false; confetti(90);
         render('');
         return;
       }
@@ -1003,6 +1010,26 @@ const displayGapBefore = (word: string, i: number): boolean => {
 const wordCelebrationSound = (): void => {
   [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
 };
+// v45 recorded "Yay!" on every completed word (Fabio). Recorded clip only,
+// never device TTS (0 voices on Fabio's phone); beeps stay as sparkle.
+let yayBuffer: AudioBuffer | null = null;
+async function playYay(): Promise<void> {
+  try {
+    unlockAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    if (!yayBuffer) {
+      const { YAY_CLIPS } = await import('./audio/yay');
+      const bytes = Uint8Array.from(atob(YAY_CLIPS[voiceGender]), c => c.charCodeAt(0));
+      yayBuffer = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = yayBuffer;
+    src.connect(audioCtx.destination);
+    src.start();
+    document.documentElement.dataset.yay = 'played';
+  } catch { /* celebration beeps already played */ }
+}
 function celebrateWord(isFinalWord: boolean): void {
   document.documentElement.dataset.celebration = isFinalWord ? 'level' : 'word';
   const group = document.querySelector('.word-group.active-word');
@@ -1014,6 +1041,7 @@ function celebrateWord(isFinalWord: boolean): void {
   $('picture').classList.add('bounce');
   if (navigator.vibrate) navigator.vibrate(isFinalWord ? [40, 60, 40] : 40);
   if (isFinalWord) winSound(); else wordCelebrationSound();
+  void playYay();
   confetti(isFinalWord ? 60 : 26);
   window.setTimeout(() => {
     group?.classList.remove('word-celebrate');
