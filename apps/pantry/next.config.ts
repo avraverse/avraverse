@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
     '@avraverse/shopping',
   ],
   turbopack: { root: path.join(__dirname, '../..') },
+  // Version stamp, same format as every Avraverse app (docs/version-stamps.md).
+  env: {
+    NEXT_PUBLIC_BUILD_VERSION: (
+      process.env.CF_PAGES_COMMIT_SHA ||
+      process.env.VERCEL_GIT_COMMIT_SHA ||
+      'dev'
+    ).slice(0, 7),
+    NEXT_PUBLIC_BUILD_AT: new Date().toISOString(),
+  },
 };
 
 export default nextConfig;
