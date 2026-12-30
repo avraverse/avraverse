@@ -92,7 +92,7 @@ describe("Avra Workout history repair", () => {
     const { sessions, merged } = repair.repairSessions([swingsComplete, swingsPartial]);
     expect(merged).toBe(1);
     expect(sessions).toHaveLength(1);
-    const s = sessions[0];
+    const s = sessions[0]!;
     expect(s.status).toBe("completed");
     expect(s.swingsDone).toBe(315); /* 31 + 284, not double-counted */
     expect(s.startedAt).toBe("2026-12-30T07:38:00.000Z"); /* 08:38 Madrid */
@@ -105,7 +105,7 @@ describe("Avra Workout history repair", () => {
     const { sessions, merged } = repair.repairSessions([armsComplete, armsPartial]);
     expect(merged).toBe(1);
     expect(sessions).toHaveLength(1);
-    const s = sessions[0];
+    const s = sessions[0]!;
     expect(s.status).toBe("completed");
     expect(s.kbReps).toBe(70); /* duplicate snapshot: max, never 70 + 70 */
     expect(s.kbDone).toBe(7);
