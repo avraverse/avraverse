@@ -69,7 +69,8 @@ const versionStamp = (): string =>
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 // Maximally separated hues so young kids can tell words apart. No teal/blue
 // or red/orange pairs.
-const COLORS = [['#e11d48','#9f1239'],['#1d4ed8','#1e3a8a'],['#047857','#064e3b'],['#d97706','#92400e'],['#6d28d9','#4c1d95'],['#c026d3','#86198f'],['#334155','#0f172a']];
+// v45 (Fabio): no per-word letter colours -- every tile one calm slate.
+const TILE_COLOR: [string, string] = ['#64748b', '#334155'];
 let n = +(localStorage.getItem('el-level') ?? 0) || 0;
 let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
 const preferredLanguages = browserLanguages(navigator.languages, navigator.language);
@@ -842,7 +843,7 @@ function render(msg = ''): void {
       const cell = document.createElement(piece ? 'button' : 'div');
       cell.className = `cell${piece ? ' tile' : ' empty'}`;
       if (piece) {
-        const [c1,c2]=COLORS[piece.wordIndex % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
+        const [c1,c2]=TILE_COLOR;cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
         cell.classList.add('head');
         cell.dataset.piece = piece.id;
         cell.dataset.letter = piece.letter;
@@ -920,7 +921,7 @@ function onTap(piece: Piece): void {
   }
   saveLevelProgress();
   render('');
-  const colors = COLORS[piece.wordIndex % COLORS.length] as [string, string];
+  const colors = TILE_COLOR;
   const reduceMotion = prefersReducedMotion();
   const gen = escapeGeneration;
   const flight = tileRect && slotRect
@@ -1051,7 +1052,7 @@ function celebrateWord(isFinalWord: boolean): void {
   }, prefersReducedMotion() ? 300 : 1400);
 }
 function confetti(count = 60): void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (calmMode || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box=$('confetti'); box.innerHTML='';
   const bits: string[] = ['⭐','🎉','✨','🟡','🔵','🟣','🟢'];
   for(let i=0;i<count;i++){const s=document.createElement('span');s.textContent=bits[i%bits.length] as string;
@@ -1059,6 +1060,29 @@ function confetti(count = 60): void {
     s.style.fontSize=`${14+Math.random()*22}px`;box.append(s);}
   setTimeout(()=>box.innerHTML='',3200);
 }
+
+// v45 calm mode (Fabio): whole game in gray tones, less excitement.
+// Persisted, accessible toggle; confetti off, animations softened in CSS.
+const CALM_T: Record<string, string> = {
+  es: '🩶 Calma', en: '🩶 Calm', it: '🩶 Calma',
+  fr: '🩶 Calme', de: '🩶 Ruhe', pt: '🩶 Calma',
+};
+let calmMode = false;
+try { calmMode = localStorage.getItem('el-calm') === '1'; } catch { calmMode = false; }
+function renderCalmButton(): void {
+  const btn = document.getElementById('calm');
+  if (!btn) return;
+  btn.textContent = CALM_T[lang] ?? CALM_T.en ?? '🩶 Calm';
+  btn.setAttribute('aria-pressed', String(calmMode));
+  document.documentElement.dataset.calm = calmMode ? '1' : '0';
+}
+function setCalmMode(on: boolean): void {
+  calmMode = on;
+  try { localStorage.setItem('el-calm', on ? '1' : '0'); } catch { /* private mode */ }
+  renderCalmButton();
+}
+document.getElementById('calm')?.addEventListener('click', () => setCalmMode(!calmMode));
+renderCalmButton();
 
 // --- Letra ligada toggle + hint ladder (Fabio, 2026-12-29) ---
 const MODE_T: Record<string, { ligada: string; print: string }> = {

@@ -403,3 +403,10 @@ html[data-letter-mode="ligada"] .word-group.active-word .slot{font-size:clamp(18
 .win-pic{font-size:34px;line-height:1;flex:0 0 auto}
 .win-word{font-size:24px;font-weight:950;letter-spacing:1px;color:#24143d}
 @media(prefers-reduced-motion:reduce){#overlay.board-celebrate .card,.win-row{animation:none}}
+
+/* v45 calm mode: whole game gray tones, less excitement. */
+html[data-calm="1"] body{filter:grayscale(.94) contrast(.96)}
+html[data-calm="1"] *,html[data-calm="1"] *::before,html[data-calm="1"] *::after{
+ animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+#calm{background:linear-gradient(145deg,#94a3b8,#475569);box-shadow:0 5px 0 #334155;color:#fff;border:none;flex:0 0 auto}
+#calm[aria-pressed="true"]{background:linear-gradient(145deg,#334155,#0f172a);outline:3px solid #cbd5e1}
