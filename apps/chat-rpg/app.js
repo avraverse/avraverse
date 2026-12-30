@@ -5,7 +5,10 @@
   var R = window.AvraRpg;
   var pack = R.LANTERN_SHORE;
   var INVITE_CODE = "LANTERN-1"; // prototype gate only, not security
-  var state = { character: null, scene: null, quest: null, ledger: R.createLedger(), avatarSeed: "maren-1", questIndex: 0 };
+  var Store = window.AvraRealmsStore;
+  var storage = window.localStorage;
+  var shared = Store.sharedProfile(storage, document.cookie);
+  var state = { account: Store.loadAccount(storage), character: null, scene: null, quest: null, ledger: R.createLedger(), avatarSeed: "maren-1", questIndex: 0 };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -118,9 +121,74 @@
     $("resolve").disabled = !(q && q.status === "accepted");
   }
 
+  function renderAccount() {
+    if (state.account) {
+      $("account-name").value = state.account.displayName;
+      $("account-language").value = state.account.language || "en";
+      $("account-status").textContent = "✓ Account saved on this device: " + state.account.displayName;
+    } else if (shared) {
+      $("account-name").value = shared.nickname || "";
+      $("account-language").value = shared.language || "en";
+      $("shared-profile-note").textContent =
+        "Shared Avra user found (" + (shared.avatar || "") + " " + shared.nickname + "). Save it as your Realms account, or change the name. Player characters stay in their own list.";
+    }
+    renderCharacterList();
+  }
+  function renderCharacterList() {
+    var characters = state.account ? Store.listCharacters(storage, state.account.id) : [];
+    $("character-list").innerHTML = characters.length
+      ? characters.map(function (c) {
+          return '<button type="button" class="secondary" data-character="' + esc(c.id) + '">Play ' + esc(c.name) +
+            " · " + esc(c.raceId) + " · " + c.embers + " embers</button>";
+        }).join("")
+      : '<p class="muted">No characters yet. Create your first player below.</p>';
+    Array.prototype.forEach.call($("character-list").querySelectorAll("[data-character]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var found = characters.find(function (c) { return c.id === btn.getAttribute("data-character"); });
+        if (found) enterAs(found);
+      });
+    });
+  }
+  function saveAccountFromForm() {
+    state.account = Store.saveAccount(storage, {
+      displayName: $("account-name").value,
+      language: $("account-language").value,
+      avatar: shared ? shared.avatar : "",
+    });
+    renderAccount();
+    return state.account;
+  }
+  function enterAs(character) {
+    state.character = character;
+    $("gate-error").textContent = "";
+    $("account-card").hidden = true;
+    $("gate-card").hidden = true;
+    $("play-card").hidden = false;
+    $("quest-card").hidden = false;
+    renderCharacter();
+    enterRoom("arrival-pier");
+    renderLedger();
+    renderQuest();
+  }
+
   fillSelect("race", pack.races);
   fillSelect("faction", pack.factions);
   renderAvatar();
+  renderAccount();
+  $("save-account").addEventListener("click", function () {
+    try { saveAccountFromForm(); } catch (err) { $("account-status").textContent = err.message; }
+  });
+  $("new-character").addEventListener("click", function () {
+    $("gate-card").hidden = false;
+    $("name").focus();
+  });
+  $("switch-character").addEventListener("click", function () {
+    if (state.character) Store.updateCharacter(storage, state.character);
+    state.character = null; state.scene = null; state.quest = null;
+    $("play-card").hidden = true; $("quest-card").hidden = true;
+    $("account-card").hidden = false; $("gate-card").hidden = true;
+    renderAccount();
+  });
 
   $("reroll").addEventListener("click", function () {
     state.avatarSeed = "seed-" + Math.floor(Math.random() * 100000);
@@ -130,7 +198,8 @@
   $("create").addEventListener("click", function () {
     try {
       if ($("invite").value.trim().toUpperCase() !== INVITE_CODE) throw new Error("Invite code not recognised.");
-      state.character = R.createCharacter(pack, {
+      var account = state.account || saveAccountFromForm();
+      var created = R.createCharacter(pack, {
         name: $("name").value,
         raceId: $("race").value,
         factionId: $("faction").value,
@@ -138,15 +207,9 @@
         inviteAccepted: true,
         avatarSeed: state.avatarSeed,
       });
-      $("gate-error").textContent = "";
-      $("gate-card").hidden = true;
-      $("play-card").hidden = false;
-      $("quest-card").hidden = false;
+      state.character = Store.addCharacter(storage, account.id, created);
       R.recordLedger(state.ledger, "arrival", state.character.name + " arrived on the Lantern Shore.", "engine:character");
-      renderCharacter();
-      enterRoom("arrival-pier");
-      renderLedger();
-      renderQuest();
+      enterAs(state.character);
     } catch (err) {
       $("gate-error").textContent = err.message;
     }
@@ -187,12 +250,15 @@
   $("resolve").addEventListener("click", function () {
     R.transitionQuest(state.quest, "resolved", "player");
     R.grantQuestReward(state.quest, state.character, state.ledger);
+    Store.updateCharacter(storage, state.character);
     renderQuest(); renderLedger(); renderCharacter();
   });
 
   // Proof/demo mode (?demo=1): fills the gate and plays one short scene so a
   // phone screenshot shows the real flow. Still local, still invite-gated data.
   if (/[?&]demo=1/.test(window.location.search)) {
+    $("account-name").value = "Demo player";
+    saveAccountFromForm();
     $("invite").value = INVITE_CODE;
     $("age").checked = true;
     $("name").value = "Maren";

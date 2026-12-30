@@ -1422,7 +1422,22 @@ html, body { overscroll-behavior-y: none; }
   var ATTRIBUTES = ['aria-label', 'title', 'placeholder'];
 
   /* The language chosen in the app or, until then, the device's; English when the app has neither. */
+  function sharedProfileLocale(locales, storage) {
+    try {
+      var raw = storage().getItem('avraverse.profile');
+      if (!raw && global.document) {
+        var match = global.document.cookie.match(/(?:^|; )avraverse\.profile=([^;]*)/);
+        if (match) raw = decodeURIComponent(match[1]);
+      }
+      var profile = raw ? JSON.parse(raw) : null;
+      if (profile && profile.saved === true && locales.indexOf(profile.language) !== -1) return profile.language;
+    } catch (e) { /* Shared profile is optional. */ }
+    return null;
+  }
+
   function startLocale(locales, storage, preferred) {
+    var shared = sharedProfileLocale(locales, storage);
+    if (shared) return shared;
     try {
       var saved = storage().getItem(STORAGE_KEY);
       if (locales.indexOf(saved) !== -1) return saved;

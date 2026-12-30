@@ -3,6 +3,7 @@ import html from "../../../../apps/chat-rpg/index.html?raw";
 import source from "../../../../apps/chat-rpg/domain.js?raw";
 import manifest from "../../../../apps/chat-rpg/manifest.webmanifest?raw";
 import sw from "../../../../apps/chat-rpg/sw.js?raw";
+import storageSource from "../../../../apps/chat-rpg/storage.js?raw";
 
 type Character = {
   id: string;
@@ -114,15 +115,42 @@ describe("Avra Realms prototype", () => {
   it("page declares 18+, invite-only, prototype, version stamp", () => {
     expect(html).toContain("18+");
     expect(html).toContain("Invite only");
-    expect(html).toContain("Avra Realms v6");
+    expect(html).toContain("Avra Realms v7");
     expect(html).toContain('rel="manifest"');
     expect(JSON.parse(manifest).name).toBe("Avra Realms");
     expect(JSON.parse(manifest).short_name).toBe("Avra Realms");
     expect(JSON.parse(manifest).display).toBe("standalone");
     expect(JSON.parse(manifest).icons.length).toBeGreaterThan(0);
-    expect(sw).toContain("avraverse-chat-rpg-v6");
+    expect(sw).toContain("avraverse-chat-rpg-v7");
     expect(sw).toContain("SKIP_WAITING");
     expect(html).toContain("version.js");
     expect(html).toContain("noindex");
+    expect(html).toContain("Your Realms account");
+    expect(html).toContain("Your player characters");
+    expect(sw).toContain("/storage.js");
+  });
+
+  it("keeps shared profile, Realms account and characters in separate storage", () => {
+    type RealmsStore = {
+      sharedProfile(storage: unknown, cookie: string): { nickname: string } | null;
+      saveAccount(storage: unknown, input: Record<string, string>): { id: string };
+      addCharacter(storage: unknown, accountId: string, character: Character): Character & { accountId: string };
+      listCharacters(storage: unknown, accountId: string): Array<Character & { accountId: string }>;
+    };
+    const sandbox: { AvraRealmsStore?: RealmsStore } = {};
+    new Function("window", storageSource)(sandbox);
+    const store = sandbox.AvraRealmsStore as RealmsStore;
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+    storage.setItem("avraverse.profile", JSON.stringify({ nickname: "Sunny Fox", avatar: "🦊", language: "es", saved: true }));
+    expect(store.sharedProfile(storage, "")?.nickname).toBe("Sunny Fox");
+    const account = store.saveAccount(storage, { displayName: "Fabio", language: "es", avatar: "🦊" });
+    const maren = store.addCharacter(storage, account.id, makeCharacter());
+    const second = store.addCharacter(storage, account.id, { ...makeCharacter(), id: "char_second", name: "Second" });
+    expect(store.listCharacters(storage, account.id).map((c) => c.name)).toEqual(["Maren", "Second"]);
+    expect(maren.accountId).toBe(account.id);
+    expect(second.accountId).toBe(account.id);
+    expect([...data.keys()].sort()).toEqual(["avra-realms.account.v1", "avra-realms.characters.v1", "avraverse.profile"]);
+    expect(JSON.parse(data.get("avra-realms.account.v1") ?? "{}")).not.toHaveProperty("characters");
   });
 });

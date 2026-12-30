@@ -2,7 +2,7 @@
 
 Proof-first MVP of Fabio's multi-world play-by-chat vision (2026-12-30), built
 from the DDD design in the team topic T-27. **Draft only: not merged, not
-deployed, no accounts, no payments, no strangers.**
+deployed, local prototype account, no payments, no strangers.**
 
 First world: **The Lantern Shore**, an original-inspired soul-guide afterlife
 (closest to Fabio's Bleach SNJ craft, with original names, races, places and
@@ -28,7 +28,7 @@ watch the engine grant the reward into the world ledger.
   validation, avatar reproducibility, age/invite gates, signed-line tamper
   detection, quest lifecycle rules (Master cannot self-approve), reward
   granted once.
-- **UI** (`index.html` + `app.js`): phone-first, local only, state in memory.
+- **UI** (`index.html` + `app.js`): phone-first, local only; shared Avra profile pre-fills the Realms account, characters stored separately in their own list.
 
 ## What is deliberately not here yet
 
