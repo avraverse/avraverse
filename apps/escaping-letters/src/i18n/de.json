@@ -654,6 +654,126 @@
       "emoji": "svg:space",
       "category": "solar",
       "display": "WELTRAUM"
+    },
+    {
+      "word": "bus",
+      "emoji": "🚌",
+      "category": "transport",
+      "display": "BUS"
+    },
+    {
+      "word": "fahrrad",
+      "emoji": "🚲",
+      "category": "transport",
+      "display": "FAHRRAD"
+    },
+    {
+      "word": "motorrad",
+      "emoji": "🏍️",
+      "category": "transport",
+      "display": "MOTORRAD"
+    },
+    {
+      "word": "lastwagen",
+      "emoji": "🚚",
+      "category": "transport",
+      "display": "LASTWAGEN"
+    },
+    {
+      "word": "hubschrauber",
+      "emoji": "🚁",
+      "category": "transport",
+      "display": "HUBSCHRAUBER"
+    },
+    {
+      "word": "taxi",
+      "emoji": "🚕",
+      "category": "transport",
+      "display": "TAXI"
+    },
+    {
+      "word": "krankenwagen",
+      "emoji": "🚑",
+      "category": "transport",
+      "display": "KRANKENWAGEN"
+    },
+    {
+      "word": "traktor",
+      "emoji": "🚜",
+      "category": "transport",
+      "display": "TRAKTOR"
+    },
+    {
+      "word": "roller",
+      "emoji": "🛴",
+      "category": "transport",
+      "display": "ROLLER"
+    },
+    {
+      "word": "strassenbahn",
+      "emoji": "🚋",
+      "category": "transport",
+      "display": "STRASSENBAHN"
+    },
+    {
+      "word": "kanu",
+      "emoji": "🛶",
+      "category": "transport",
+      "display": "KANU"
+    },
+    {
+      "word": "schlitten",
+      "emoji": "🛷",
+      "category": "transport",
+      "display": "SCHLITTEN"
+    },
+    {
+      "word": "transporter",
+      "emoji": "🚐",
+      "category": "transport",
+      "display": "TRANSPORTER"
+    },
+    {
+      "word": "skateboard",
+      "emoji": "🛹",
+      "category": "transport",
+      "display": "SKATEBOARD"
+    },
+    {
+      "word": "kran",
+      "emoji": "🏗️",
+      "category": "transport",
+      "display": "KRAN"
+    },
+    {
+      "word": "ubahn",
+      "emoji": "🚇",
+      "category": "transport",
+      "display": "U-BAHN"
+    },
+    {
+      "word": "fahre",
+      "emoji": "⛴️",
+      "category": "transport",
+      "display": "FÄHRE"
+    },
+    {
+      "word": "fallschirm",
+      "emoji": "🪂",
+      "category": "transport",
+      "display": "FALLSCHIRM"
+    },
+    {
+      "word": "gondel",
+      "emoji": "🚡",
+      "category": "transport",
+      "display": "GONDEL"
+    },
+    {
+      "word": "rollschuhe",
+      "emoji": "🛼",
+      "category": "transport",
+      "display": "ROLLSCHUHE"
     }
   ]
 }

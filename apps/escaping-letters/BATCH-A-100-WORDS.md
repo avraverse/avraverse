@@ -41,9 +41,21 @@ Orbit/space get drawn svg pictures, not duplicate satellite/rocket emoji.
 animals 19-21, food 12-15, nature 9-11, home 14-16, transport 4-6,
 stories 5-6, body 10-11, insects 10, solar 23-25, science 10.
 Order by deficit, one category per batch, proof-first, Fabio merges each:
-1. transport ->25 (worst), 2. stories ->25, 3. nature ->25,
+1. transport ->25 DONE v57 (below), 2. stories ->25, 3. nature ->25,
 4. insects+science ->25, 5. body ->25, 6. food/home/animals ->25,
 then B ->50, C ->75, D ->100 repeating the same order.
 Each 25-step batch is ~15-20 concepts x6 languages x2 voices
 = 180-240 clips. Total remaining to 100: ~885 entries/language,
 ~10,600 clips. No silent words: clips land with the words, always.
+
+## v57: Batch A transport EXECUTED
+21 concepts (bus, ship, bicycle, motorcycle, truck, helicopter, taxi,
+ambulance, tractor, scooter, tram, canoe, sled, van, skateboard, crane,
+metro, ferry, parachute, gondola, skates). Bus already existed in en and
+ship in en/it/fr/de/pt, so 120 entries, 240 recorded clips (female+male,
+AUDIO-RECIPE). Transport now exactly 25 in every language
+(es 4->25, en 6->25, it/fr/de/pt 5->25). Data:
+`tools/batch-a/transport-batch-a.json`.
+Remaining to 100/category: stories 5-6, nature 9-11, insects 10,
+science 10, body 10-11, food 12-15, home 14-16, animals 19-21,
+solar/transport 23-25; then B ->50, C ->75, D ->100.

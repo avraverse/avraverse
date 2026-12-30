@@ -1,0 +1,854 @@
+{
+ "batch": "A",
+ "category": "transport",
+ "targetPerCategory": 25,
+ "note": "21 concepts; bus already in en, ship already in en/it/fr/de/pt, so entries=120, clips=240. Transport es4->25 en6->25 it/fr/de/pt5->25.",
+ "concepts": [
+  {
+   "id": "bus",
+   "picture": "🚌",
+   "words": {
+    "es": {
+     "word": "autobus",
+     "prompt": "autobús",
+     "display": "AUTOBÚS",
+     "emoji": "🚌"
+    },
+    "it": {
+     "word": "autobus",
+     "prompt": "autobus",
+     "display": "AUTOBUS",
+     "emoji": "🚌"
+    },
+    "fr": {
+     "word": "bus",
+     "prompt": "bus",
+     "display": "BUS",
+     "emoji": "🚌"
+    },
+    "de": {
+     "word": "bus",
+     "prompt": "bus",
+     "display": "BUS",
+     "emoji": "🚌"
+    },
+    "pt": {
+     "word": "onibus",
+     "prompt": "ônibus",
+     "display": "ÔNIBUS",
+     "emoji": "🚌"
+    }
+   }
+  },
+  {
+   "id": "ship",
+   "picture": "🚢",
+   "words": {
+    "es": {
+     "word": "buque",
+     "prompt": "buque",
+     "display": "BUQUE",
+     "emoji": "🚢"
+    }
+   }
+  },
+  {
+   "id": "bicycle",
+   "picture": "🚲",
+   "words": {
+    "es": {
+     "word": "bicicleta",
+     "prompt": "bicicleta",
+     "display": "BICICLETA",
+     "emoji": "🚲"
+    },
+    "en": {
+     "word": "bicycle",
+     "prompt": "bicycle",
+     "display": "BICYCLE",
+     "emoji": "🚲"
+    },
+    "it": {
+     "word": "bicicletta",
+     "prompt": "bicicletta",
+     "display": "BICICLETTA",
+     "emoji": "🚲"
+    },
+    "fr": {
+     "word": "velo",
+     "prompt": "vélo",
+     "display": "VÉLO",
+     "emoji": "🚲"
+    },
+    "de": {
+     "word": "fahrrad",
+     "prompt": "fahrrad",
+     "display": "FAHRRAD",
+     "emoji": "🚲"
+    },
+    "pt": {
+     "word": "bicicleta",
+     "prompt": "bicicleta",
+     "display": "BICICLETA",
+     "emoji": "🚲"
+    }
+   }
+  },
+  {
+   "id": "motorcycle",
+   "picture": "🏍️",
+   "words": {
+    "es": {
+     "word": "moto",
+     "prompt": "moto",
+     "display": "MOTO",
+     "emoji": "🏍️"
+    },
+    "en": {
+     "word": "motorcycle",
+     "prompt": "motorcycle",
+     "display": "MOTORCYCLE",
+     "emoji": "🏍️"
+    },
+    "it": {
+     "word": "moto",
+     "prompt": "moto",
+     "display": "MOTO",
+     "emoji": "🏍️"
+    },
+    "fr": {
+     "word": "moto",
+     "prompt": "moto",
+     "display": "MOTO",
+     "emoji": "🏍️"
+    },
+    "de": {
+     "word": "motorrad",
+     "prompt": "motorrad",
+     "display": "MOTORRAD",
+     "emoji": "🏍️"
+    },
+    "pt": {
+     "word": "moto",
+     "prompt": "moto",
+     "display": "MOTO",
+     "emoji": "🏍️"
+    }
+   }
+  },
+  {
+   "id": "truck",
+   "picture": "🚚",
+   "words": {
+    "es": {
+     "word": "camion",
+     "prompt": "camión",
+     "display": "CAMIÓN",
+     "emoji": "🚚"
+    },
+    "en": {
+     "word": "truck",
+     "prompt": "truck",
+     "display": "TRUCK",
+     "emoji": "🚚"
+    },
+    "it": {
+     "word": "camion",
+     "prompt": "camion",
+     "display": "CAMION",
+     "emoji": "🚚"
+    },
+    "fr": {
+     "word": "camion",
+     "prompt": "camion",
+     "display": "CAMION",
+     "emoji": "🚚"
+    },
+    "de": {
+     "word": "lastwagen",
+     "prompt": "lastwagen",
+     "display": "LASTWAGEN",
+     "emoji": "🚚"
+    },
+    "pt": {
+     "word": "caminhao",
+     "prompt": "caminhão",
+     "display": "CAMINHÃO",
+     "emoji": "🚚"
+    }
+   }
+  },
+  {
+   "id": "helicopter",
+   "picture": "🚁",
+   "words": {
+    "es": {
+     "word": "helicoptero",
+     "prompt": "helicóptero",
+     "display": "HELICÓPTERO",
+     "emoji": "🚁"
+    },
+    "en": {
+     "word": "helicopter",
+     "prompt": "helicopter",
+     "display": "HELICOPTER",
+     "emoji": "🚁"
+    },
+    "it": {
+     "word": "elicottero",
+     "prompt": "elicottero",
+     "display": "ELICOTTERO",
+     "emoji": "🚁"
+    },
+    "fr": {
+     "word": "helicoptere",
+     "prompt": "hélicoptère",
+     "display": "HÉLICOPTÈRE",
+     "emoji": "🚁"
+    },
+    "de": {
+     "word": "hubschrauber",
+     "prompt": "hubschrauber",
+     "display": "HUBSCHRAUBER",
+     "emoji": "🚁"
+    },
+    "pt": {
+     "word": "helicoptero",
+     "prompt": "helicóptero",
+     "display": "HELICÓPTERO",
+     "emoji": "🚁"
+    }
+   }
+  },
+  {
+   "id": "taxi",
+   "picture": "🚕",
+   "words": {
+    "es": {
+     "word": "taxi",
+     "prompt": "taxi",
+     "display": "TAXI",
+     "emoji": "🚕"
+    },
+    "en": {
+     "word": "taxi",
+     "prompt": "taxi",
+     "display": "TAXI",
+     "emoji": "🚕"
+    },
+    "it": {
+     "word": "taxi",
+     "prompt": "taxi",
+     "display": "TAXI",
+     "emoji": "🚕"
+    },
+    "fr": {
+     "word": "taxi",
+     "prompt": "taxi",
+     "display": "TAXI",
+     "emoji": "🚕"
+    },
+    "de": {
+     "word": "taxi",
+     "prompt": "taxi",
+     "display": "TAXI",
+     "emoji": "🚕"
+    },
+    "pt": {
+     "word": "taxi",
+     "prompt": "taxi",
+     "display": "TAXI",
+     "emoji": "🚕"
+    }
+   }
+  },
+  {
+   "id": "ambulance",
+   "picture": "🚑",
+   "words": {
+    "es": {
+     "word": "ambulancia",
+     "prompt": "ambulancia",
+     "display": "AMBULANCIA",
+     "emoji": "🚑"
+    },
+    "en": {
+     "word": "ambulance",
+     "prompt": "ambulance",
+     "display": "AMBULANCE",
+     "emoji": "🚑"
+    },
+    "it": {
+     "word": "ambulanza",
+     "prompt": "ambulanza",
+     "display": "AMBULANZA",
+     "emoji": "🚑"
+    },
+    "fr": {
+     "word": "ambulance",
+     "prompt": "ambulance",
+     "display": "AMBULANCE",
+     "emoji": "🚑"
+    },
+    "de": {
+     "word": "krankenwagen",
+     "prompt": "krankenwagen",
+     "display": "KRANKENWAGEN",
+     "emoji": "🚑"
+    },
+    "pt": {
+     "word": "ambulancia",
+     "prompt": "ambulância",
+     "display": "AMBULÂNCIA",
+     "emoji": "🚑"
+    }
+   }
+  },
+  {
+   "id": "tractor",
+   "picture": "🚜",
+   "words": {
+    "es": {
+     "word": "tractor",
+     "prompt": "tractor",
+     "display": "TRACTOR",
+     "emoji": "🚜"
+    },
+    "en": {
+     "word": "tractor",
+     "prompt": "tractor",
+     "display": "TRACTOR",
+     "emoji": "🚜"
+    },
+    "it": {
+     "word": "trattore",
+     "prompt": "trattore",
+     "display": "TRATTORE",
+     "emoji": "🚜"
+    },
+    "fr": {
+     "word": "tracteur",
+     "prompt": "tracteur",
+     "display": "TRACTEUR",
+     "emoji": "🚜"
+    },
+    "de": {
+     "word": "traktor",
+     "prompt": "traktor",
+     "display": "TRAKTOR",
+     "emoji": "🚜"
+    },
+    "pt": {
+     "word": "trator",
+     "prompt": "trator",
+     "display": "TRATOR",
+     "emoji": "🚜"
+    }
+   }
+  },
+  {
+   "id": "scooter",
+   "picture": "🛴",
+   "words": {
+    "es": {
+     "word": "patinete",
+     "prompt": "patinete",
+     "display": "PATINETE",
+     "emoji": "🛴"
+    },
+    "en": {
+     "word": "scooter",
+     "prompt": "scooter",
+     "display": "SCOOTER",
+     "emoji": "🛴"
+    },
+    "it": {
+     "word": "monopattino",
+     "prompt": "monopattino",
+     "display": "MONOPATTINO",
+     "emoji": "🛴"
+    },
+    "fr": {
+     "word": "trottinette",
+     "prompt": "trottinette",
+     "display": "TROTTINETTE",
+     "emoji": "🛴"
+    },
+    "de": {
+     "word": "roller",
+     "prompt": "roller",
+     "display": "ROLLER",
+     "emoji": "🛴"
+    },
+    "pt": {
+     "word": "trotinete",
+     "prompt": "trotinete",
+     "display": "TROTINETE",
+     "emoji": "🛴"
+    }
+   }
+  },
+  {
+   "id": "tram",
+   "picture": "🚋",
+   "words": {
+    "es": {
+     "word": "tranvia",
+     "prompt": "tranvía",
+     "display": "TRANVÍA",
+     "emoji": "🚋"
+    },
+    "en": {
+     "word": "tram",
+     "prompt": "tram",
+     "display": "TRAM",
+     "emoji": "🚋"
+    },
+    "it": {
+     "word": "tram",
+     "prompt": "tram",
+     "display": "TRAM",
+     "emoji": "🚋"
+    },
+    "fr": {
+     "word": "tramway",
+     "prompt": "tramway",
+     "display": "TRAMWAY",
+     "emoji": "🚋"
+    },
+    "de": {
+     "word": "strassenbahn",
+     "prompt": "straßenbahn",
+     "display": "STRASSENBAHN",
+     "emoji": "🚋"
+    },
+    "pt": {
+     "word": "eletrico",
+     "prompt": "elétrico",
+     "display": "ELÉTRICO",
+     "emoji": "🚋"
+    }
+   }
+  },
+  {
+   "id": "canoe",
+   "picture": "🛶",
+   "words": {
+    "es": {
+     "word": "canoa",
+     "prompt": "canoa",
+     "display": "CANOA",
+     "emoji": "🛶"
+    },
+    "en": {
+     "word": "canoe",
+     "prompt": "canoe",
+     "display": "CANOE",
+     "emoji": "🛶"
+    },
+    "it": {
+     "word": "canoa",
+     "prompt": "canoa",
+     "display": "CANOA",
+     "emoji": "🛶"
+    },
+    "fr": {
+     "word": "canoe",
+     "prompt": "canoë",
+     "display": "CANOË",
+     "emoji": "🛶"
+    },
+    "de": {
+     "word": "kanu",
+     "prompt": "kanu",
+     "display": "KANU",
+     "emoji": "🛶"
+    },
+    "pt": {
+     "word": "canoa",
+     "prompt": "canoa",
+     "display": "CANOA",
+     "emoji": "🛶"
+    }
+   }
+  },
+  {
+   "id": "sled",
+   "picture": "🛷",
+   "words": {
+    "es": {
+     "word": "trineo",
+     "prompt": "trineo",
+     "display": "TRINEO",
+     "emoji": "🛷"
+    },
+    "en": {
+     "word": "sled",
+     "prompt": "sled",
+     "display": "SLED",
+     "emoji": "🛷"
+    },
+    "it": {
+     "word": "slitta",
+     "prompt": "slitta",
+     "display": "SLITTA",
+     "emoji": "🛷"
+    },
+    "fr": {
+     "word": "luge",
+     "prompt": "luge",
+     "display": "LUGE",
+     "emoji": "🛷"
+    },
+    "de": {
+     "word": "schlitten",
+     "prompt": "schlitten",
+     "display": "SCHLITTEN",
+     "emoji": "🛷"
+    },
+    "pt": {
+     "word": "treno",
+     "prompt": "trenó",
+     "display": "TRENÓ",
+     "emoji": "🛷"
+    }
+   }
+  },
+  {
+   "id": "van",
+   "picture": "🚐",
+   "words": {
+    "es": {
+     "word": "furgoneta",
+     "prompt": "furgoneta",
+     "display": "FURGONETA",
+     "emoji": "🚐"
+    },
+    "en": {
+     "word": "van",
+     "prompt": "van",
+     "display": "VAN",
+     "emoji": "🚐"
+    },
+    "it": {
+     "word": "furgone",
+     "prompt": "furgone",
+     "display": "FURGONE",
+     "emoji": "🚐"
+    },
+    "fr": {
+     "word": "fourgon",
+     "prompt": "fourgon",
+     "display": "FOURGON",
+     "emoji": "🚐"
+    },
+    "de": {
+     "word": "transporter",
+     "prompt": "transporter",
+     "display": "TRANSPORTER",
+     "emoji": "🚐"
+    },
+    "pt": {
+     "word": "carrinha",
+     "prompt": "carrinha",
+     "display": "CARRINHA",
+     "emoji": "🚐"
+    }
+   }
+  },
+  {
+   "id": "skateboard",
+   "picture": "🛹",
+   "words": {
+    "es": {
+     "word": "monopatin",
+     "prompt": "monopatín",
+     "display": "MONOPATÍN",
+     "emoji": "🛹"
+    },
+    "en": {
+     "word": "skateboard",
+     "prompt": "skateboard",
+     "display": "SKATEBOARD",
+     "emoji": "🛹"
+    },
+    "it": {
+     "word": "skateboard",
+     "prompt": "skateboard",
+     "display": "SKATEBOARD",
+     "emoji": "🛹"
+    },
+    "fr": {
+     "word": "skateboard",
+     "prompt": "skateboard",
+     "display": "SKATEBOARD",
+     "emoji": "🛹"
+    },
+    "de": {
+     "word": "skateboard",
+     "prompt": "skateboard",
+     "display": "SKATEBOARD",
+     "emoji": "🛹"
+    },
+    "pt": {
+     "word": "skate",
+     "prompt": "skate",
+     "display": "SKATE",
+     "emoji": "🛹"
+    }
+   }
+  },
+  {
+   "id": "crane",
+   "picture": "🏗️",
+   "words": {
+    "es": {
+     "word": "grua",
+     "prompt": "grúa",
+     "display": "GRÚA",
+     "emoji": "🏗️"
+    },
+    "en": {
+     "word": "crane",
+     "prompt": "crane",
+     "display": "CRANE",
+     "emoji": "🏗️"
+    },
+    "it": {
+     "word": "gru",
+     "prompt": "gru",
+     "display": "GRU",
+     "emoji": "🏗️"
+    },
+    "fr": {
+     "word": "grue",
+     "prompt": "grue",
+     "display": "GRUE",
+     "emoji": "🏗️"
+    },
+    "de": {
+     "word": "kran",
+     "prompt": "kran",
+     "display": "KRAN",
+     "emoji": "🏗️"
+    },
+    "pt": {
+     "word": "grua",
+     "prompt": "grua",
+     "display": "GRUA",
+     "emoji": "🏗️"
+    }
+   }
+  },
+  {
+   "id": "metro",
+   "picture": "🚇",
+   "words": {
+    "es": {
+     "word": "metro",
+     "prompt": "metro",
+     "display": "METRO",
+     "emoji": "🚇"
+    },
+    "en": {
+     "word": "metro",
+     "prompt": "metro",
+     "display": "METRO",
+     "emoji": "🚇"
+    },
+    "it": {
+     "word": "metro",
+     "prompt": "metrò",
+     "display": "METRÒ",
+     "emoji": "🚇"
+    },
+    "fr": {
+     "word": "metro",
+     "prompt": "métro",
+     "display": "MÉTRO",
+     "emoji": "🚇"
+    },
+    "de": {
+     "word": "ubahn",
+     "prompt": "u-bahn",
+     "display": "U-BAHN",
+     "emoji": "🚇"
+    },
+    "pt": {
+     "word": "metro",
+     "prompt": "metrô",
+     "display": "METRÔ",
+     "emoji": "🚇"
+    }
+   }
+  },
+  {
+   "id": "ferry",
+   "picture": "⛴️",
+   "words": {
+    "es": {
+     "word": "ferri",
+     "prompt": "ferri",
+     "display": "FERRI",
+     "emoji": "⛴️"
+    },
+    "en": {
+     "word": "ferry",
+     "prompt": "ferry",
+     "display": "FERRY",
+     "emoji": "⛴️"
+    },
+    "it": {
+     "word": "traghetto",
+     "prompt": "traghetto",
+     "display": "TRAGHETTO",
+     "emoji": "⛴️"
+    },
+    "fr": {
+     "word": "ferry",
+     "prompt": "ferry",
+     "display": "FERRY",
+     "emoji": "⛴️"
+    },
+    "de": {
+     "word": "fahre",
+     "prompt": "fähre",
+     "display": "FÄHRE",
+     "emoji": "⛴️"
+    },
+    "pt": {
+     "word": "ferry",
+     "prompt": "ferry",
+     "display": "FERRY",
+     "emoji": "⛴️"
+    }
+   }
+  },
+  {
+   "id": "parachute",
+   "picture": "🪂",
+   "words": {
+    "es": {
+     "word": "paracaidas",
+     "prompt": "paracaídas",
+     "display": "PARACAÍDAS",
+     "emoji": "🪂"
+    },
+    "en": {
+     "word": "parachute",
+     "prompt": "parachute",
+     "display": "PARACHUTE",
+     "emoji": "🪂"
+    },
+    "it": {
+     "word": "paracadute",
+     "prompt": "paracadute",
+     "display": "PARACADUTE",
+     "emoji": "🪂"
+    },
+    "fr": {
+     "word": "parachute",
+     "prompt": "parachute",
+     "display": "PARACHUTE",
+     "emoji": "🪂"
+    },
+    "de": {
+     "word": "fallschirm",
+     "prompt": "fallschirm",
+     "display": "FALLSCHIRM",
+     "emoji": "🪂"
+    },
+    "pt": {
+     "word": "paraquedas",
+     "prompt": "paraquedas",
+     "display": "PARAQUEDAS",
+     "emoji": "🪂"
+    }
+   }
+  },
+  {
+   "id": "gondola",
+   "picture": "🚡",
+   "words": {
+    "es": {
+     "word": "gondola",
+     "prompt": "góndola",
+     "display": "GÓNDOLA",
+     "emoji": "🚡"
+    },
+    "en": {
+     "word": "gondola",
+     "prompt": "gondola",
+     "display": "GONDOLA",
+     "emoji": "🚡"
+    },
+    "it": {
+     "word": "gondola",
+     "prompt": "gondola",
+     "display": "GONDOLA",
+     "emoji": "🚡"
+    },
+    "fr": {
+     "word": "gondole",
+     "prompt": "gondole",
+     "display": "GONDOLE",
+     "emoji": "🚡"
+    },
+    "de": {
+     "word": "gondel",
+     "prompt": "gondel",
+     "display": "GONDEL",
+     "emoji": "🚡"
+    },
+    "pt": {
+     "word": "gondola",
+     "prompt": "gôndola",
+     "display": "GÔNDOLA",
+     "emoji": "🚡"
+    }
+   }
+  },
+  {
+   "id": "skates",
+   "picture": "🛼",
+   "words": {
+    "es": {
+     "word": "patines",
+     "prompt": "patines",
+     "display": "PATINES",
+     "emoji": "🛼"
+    },
+    "en": {
+     "word": "skates",
+     "prompt": "skates",
+     "display": "SKATES",
+     "emoji": "🛼"
+    },
+    "it": {
+     "word": "pattini",
+     "prompt": "pattini",
+     "display": "PATTINI",
+     "emoji": "🛼"
+    },
+    "fr": {
+     "word": "patins",
+     "prompt": "patins",
+     "display": "PATINS",
+     "emoji": "🛼"
+    },
+    "de": {
+     "word": "rollschuhe",
+     "prompt": "rollschuhe",
+     "display": "ROLLSCHUHE",
+     "emoji": "🛼"
+    },
+    "pt": {
+     "word": "patins",
+     "prompt": "patins",
+     "display": "PATINS",
+     "emoji": "🛼"
+    }
+   }
+  }
+ ]
+}
