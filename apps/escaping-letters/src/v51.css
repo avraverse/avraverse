@@ -36,3 +36,5 @@
 }
 .word-group.active-word .slot.filled{color:#fff}
 .word-group.active-word .slot.revealed{color:#24143d}
+.word-group.active-word .slot .qmark{position:relative}
+.qmark-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
