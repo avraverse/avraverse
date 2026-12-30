@@ -1015,14 +1015,6 @@ const displayOf = (word: string): string => {
 // (AGUJERO NEGRO): letter i maps to the i-th non-space display character.
 const displayWordChar = (word: string, i: number, c: string): string =>
   [...displayOf(word)].filter(ch => ch !== ' ')[i] ?? c;
-const displayGapBefore = (word: string, i: number): boolean => {
-  if (i === 0) return false;
-  let letters = 0;
-  for (const ch of displayOf(word)) {
-    if (ch === ' ') { if (letters === i) return true; } else letters++;
-  }
-  return false;
-};
 const wordCelebrationSound = (): void => {
   [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
 };
