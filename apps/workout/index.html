@@ -1248,6 +1248,11 @@ function syncVoiceStatus(){
   el.textContent = st.recorded
     ? tr('Recorded voice cues ready ({n} clips). Device voices found: {v}.', {n: st.recorded, v: st.deviceVoices})
     : tr('No recorded voice cues. Device voices found: {v}.', {v: st.deviceVoices});
+  const prefs = voicePrefs();
+  el.textContent += ' ' + tr('Voice {voice}, announce {announce}, count {count}.', {
+    voice: prefs.voiceOn ? tr('on') : tr('off'),
+    announce: prefs.voiceAnnounce ? tr('on') : tr('off'),
+    count: prefs.voiceCount ? tr('on') : tr('off')});
   if(st.lastCue){
     el.textContent += ' ' + tr('Last cue: {keys} {result} {detail}', {
       keys: st.lastCue.keys, result: st.lastCue.result, detail: st.lastCue.detail || ''}).trim();
@@ -1268,6 +1273,9 @@ function applyMusicFriendly(){
 }
 function setVoicePref(k, v){
   setSetting(k, !!v);
+  /* Test cue speaks regardless of prefs, workout cues do not: turning
+     announce/count on must also turn voice on, never a silent trap. */
+  if((k === 'voiceAnnounce' || k === 'voiceCount') && v) setSetting('voiceOn', true);
   if(k === 'voiceOn' && !v) stopSpeech();
   if(k === 'musicFriendly') applyMusicFriendly();
   syncVoiceInputs();
