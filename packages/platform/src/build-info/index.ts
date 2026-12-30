@@ -28,12 +28,14 @@ const STAMP_WORDS: Record<string, { version: string; updated: string; spainTime:
 
 /**
  * The one version stamp every Avraverse app shows, same wording and order everywhere:
- * "Avra My Day · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)".
- * Apps with a human version keep it after the name: "Avraverse Escaping Letters v43 · Version …".
+ * "Avra My Day v3 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)".
+ * Every app shows its human version after the name (Fabio, 2026-12-30):
+ * "Avraverse Escaping Letters v44 · Version …". It is a required argument so
+ * no app can ship a stamp without its version number.
  * Commit and build time come from the build (scripts/build-info.mjs), never typed by hand.
  */
-export const versionStamp = (appName: string, info: BuildInfo, locale = "en", humanVersion?: string): string => {
+export const versionStamp = (appName: string, info: BuildInfo, locale: string, humanVersion: string): string => {
   const words = STAMP_WORDS[locale] ?? (STAMP_WORDS.en as { version: string; updated: string; spainTime: string });
-  const name = humanVersion ? `${appName} ${humanVersion}` : appName;
+  const name = `${appName} ${humanVersion}`;
   return `${name} · ${words.version} ${info.version} · ${words.updated} ${formatDeployTime(info.deployedAt, locale)} (${words.spainTime})`;
 };

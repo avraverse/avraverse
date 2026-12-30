@@ -59,21 +59,21 @@ describe("version line", () => {
   const info = { version: "a0310e1", deployedAt: "2026-12-23T17:44:52Z" };
 
   it("shows app name, version and deployment time in Spain, in that order", () => {
-    expect(renderBuildInfo(info, "Avra My Day").textContent).toBe(
-      "Avra My Day · Version a0310e1 · Last updated 23 Dec 2026, 18:44 (Spain time)",
+    expect(renderBuildInfo(info, "Avra My Day", "v3").textContent).toBe(
+      "Avra My Day v3 · Version a0310e1 · Last updated 23 Dec 2026, 18:44 (Spain time)",
     );
   });
 
   it("keeps a human version after the app name", () => {
-    expect(renderBuildInfo(info, "Avraverse Escaping Letters", "v43").textContent).toBe(
-      "Avraverse Escaping Letters v43 · Version a0310e1 · Last updated 23 Dec 2026, 18:44 (Spain time)",
+    expect(renderBuildInfo(info, "Avraverse Escaping Letters", "v44").textContent).toBe(
+      "Avraverse Escaping Letters v44 · Version a0310e1 · Last updated 23 Dec 2026, 18:44 (Spain time)",
     );
   });
 
   it("says the same stamp in Spanish", () => {
     setLocale("es");
-    expect(renderBuildInfo(info, "Avra Workout").textContent).toMatch(
-      /^Avra Workout · Versión a0310e1 · Última actualización .*18:44 \(hora de España\)$/,
+    expect(renderBuildInfo(info, "Avra Workout", "v22").textContent).toMatch(
+      /^Avra Workout v22 · Versión a0310e1 · Última actualización .*18:44 \(hora de España\)$/,
     );
   });
 });
