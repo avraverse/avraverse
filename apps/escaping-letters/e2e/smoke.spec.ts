@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v52");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v53");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -57,6 +57,20 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   });
   expect(qmarkFit?.inside).toBe(true);
   expect(qmarkFit?.dy).toBeLessThan(3);
+  // v53: the glyph itself (not just the svg box) is centred in the slot,
+  // category emoji sits on a dark badge, J-sized letters fit their arrow.
+  const glyphFit = await page.evaluate(() => {
+    const slot = document.querySelector(".slot .qmark")?.closest(".slot");
+    const path = document.querySelector(".slot .qmark svg path");
+    if (!slot || !path) return null;
+    const a = slot.getBoundingClientRect(), b = (path as SVGGraphicsElement).getBBox();
+    const svg = path.closest("svg")!.getBoundingClientRect();
+    const scale = svg.height / 24;
+    const glyphCenterY = svg.top + (b.y + b.height / 2) * scale;
+    return Math.abs(glyphCenterY - (a.top + a.bottom) / 2);
+  });
+  expect(glyphFit).toBeLessThan(4);
+  await expect(page.locator("#categoryButton .category-icon")).toHaveCSS("background-color", "rgb(30, 27, 75)");
   const arrowFit = await page.evaluate(() => {
     const tile = document.querySelector("#board .tile");
     const shape = tile?.querySelector(".shape"), letter = tile?.querySelector(".letter");
@@ -89,7 +103,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v52 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v53 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
