@@ -38,6 +38,8 @@ const PLANETS: Record<string, string> = {
   '⭐': svg('<path d="M32 5l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 24l18-2z" fill="#facc15" stroke="#d97706" stroke-width="3" stroke-linejoin="round"/>'),
   '☄️': svg('<circle cx="44" cy="42" r="11" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/><path d="M38 34L8 10M44 30L20 6M34 40L6 28" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>'),
   '🕳️': svg('<ellipse cx="32" cy="34" rx="28" ry="10" fill="none" stroke="#f59e0b" stroke-width="5"/><circle cx="32" cy="32" r="14" fill="#020617"/><ellipse cx="32" cy="38" rx="28" ry="10" fill="none" stroke="#db2777" stroke-width="3"/>'),
+  'svg:orbit': svg('<circle cx="32" cy="32" r="12" fill="#38bdf8"/><ellipse cx="32" cy="32" rx="28" ry="11" fill="none" stroke="#facc15" stroke-width="3.5" transform="rotate(-20 32 32)"/><circle cx="55" cy="20" r="4.5" fill="#f8fafc" stroke="#334155" stroke-width="2"/>'),
+  'svg:space': svg('<rect x="4" y="4" width="56" height="56" rx="14" fill="#111827"/><g fill="#fff"><circle cx="18" cy="18" r="2.5"/><circle cx="44" cy="14" r="2"/><circle cx="52" cy="34" r="2.5"/><circle cx="24" cy="46" r="2"/><circle cx="40" cy="50" r="1.7"/></g><path d="M32 18l3 8 8 1-6 6 2 9-7-5-7 5 2-9-6-6 8-1z" fill="#facc15"/>'),
   '🌌': svg('<path d="M8 46c14-22 34-32 48-34-6 16-20 32-40 40z" fill="#312e81"/><g fill="#fff"><circle cx="24" cy="36" r="2.5"/><circle cx="36" cy="28" r="2"/><circle cx="46" cy="20" r="2.5"/><circle cx="30" cy="44" r="1.8"/><circle cx="52" cy="34" r="1.8"/></g><ellipse cx="32" cy="34" rx="24" ry="8" fill="none" stroke="#a5b4fc" stroke-width="3" transform="rotate(-24 32 34)"/>'),
 };
 PLANETS['🌎'] = PLANETS['🌍'] ?? '';

@@ -1,0 +1,18 @@
+/* v54 (Fabio v53): category dropdown done properly -- one centred row,
+   icon / label / count / chevron on the same axis, label bigger. The v53
+   dark badge alone left the text small, left-ish and misaligned. */
+.app .app-header .category-button{
+  display:flex;align-items:center;justify-content:center;gap:.6rem;
+  min-height:56px;padding:.45rem 1rem;text-align:center}
+.app .app-header .category-button .category-icon{
+  display:grid;place-items:center;flex:0 0 auto;width:42px;height:42px;
+  border-radius:999px;background:#1e1b4b;font-size:24px;line-height:1}
+.app .app-header .category-button .category-label{
+  font-size:1.3rem;font-weight:900;line-height:1.1;letter-spacing:.01em}
+.app .app-header .category-button .category-count{
+  flex:0 0 auto;min-width:2rem;padding:.12rem .45rem;border-radius:999px;
+  background:#1e1b4b;color:#facc15;font-size:1rem;font-weight:900;opacity:1}
+.app .app-header .category-button .category-chevron{font-size:1.1rem;line-height:1}
+.category-grid .category-chip{justify-content:center;text-align:center;font-size:1.05rem;min-height:56px}
+.category-grid .category-icon{width:40px;height:40px;font-size:23px;flex:0 0 auto}
+.category-grid .category-count{margin-left:0}

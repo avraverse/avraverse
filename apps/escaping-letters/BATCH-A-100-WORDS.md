@@ -29,3 +29,21 @@ Prototype data+validation in `src/scripts-prototype.ts` (+test): Hangul
 syllable-block tiles, hiragana mora tiles, kanji furigana-reveal only.
 Audio plan counted in code: (unique units + words) x 2 voices.
 Next: units[] in core, language picker entries ko/ja, recorded clips.
+
+## v54: Batch A solar EXECUTED (first full batch)
+9 concepts merged into the live bank (uranus, neptune, orbit, eclipse,
+galaxy, universe, gravity, satellite, space) x 6 languages = 54 entries,
+108 recorded clips (female+male, AUDIO-RECIPE). Solar now es 25, en 24,
+it/fr/de 24, pt 23 (en/pt started lower: no comet/star equivalents).
+Orbit/space get drawn svg pictures, not duplicate satellite/rocket emoji.
+
+## Remaining to 100/category (exact, after v54, per language range)
+animals 19-21, food 12-15, nature 9-11, home 14-16, transport 4-6,
+stories 5-6, body 10-11, insects 10, solar 23-25, science 10.
+Order by deficit, one category per batch, proof-first, Fabio merges each:
+1. transport ->25 (worst), 2. stories ->25, 3. nature ->25,
+4. insects+science ->25, 5. body ->25, 6. food/home/animals ->25,
+then B ->50, C ->75, D ->100 repeating the same order.
+Each 25-step batch is ~15-20 concepts x6 languages x2 voices
+= 180-240 clips. Total remaining to 100: ~885 entries/language,
+~10,600 clips. No silent words: clips land with the words, always.

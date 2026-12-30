@@ -600,6 +600,60 @@
       "emoji": "🌌",
       "category": "solar",
       "display": "MILCHSTRASSE"
+    },
+    {
+      "word": "uranus",
+      "emoji": "svg:uranus",
+      "category": "solar",
+      "display": "URANUS"
+    },
+    {
+      "word": "neptun",
+      "emoji": "svg:neptune",
+      "category": "solar",
+      "display": "NEPTUN"
+    },
+    {
+      "word": "umlaufbahn",
+      "emoji": "svg:orbit",
+      "category": "solar",
+      "display": "UMLAUFBAHN"
+    },
+    {
+      "word": "finsternis",
+      "emoji": "🌑",
+      "category": "solar",
+      "display": "FINSTERNIS"
+    },
+    {
+      "word": "galaxie",
+      "emoji": "🌌",
+      "category": "solar",
+      "display": "GALAXIE"
+    },
+    {
+      "word": "universum",
+      "emoji": "✨",
+      "category": "solar",
+      "display": "UNIVERSUM"
+    },
+    {
+      "word": "schwerkraft",
+      "emoji": "🧲",
+      "category": "solar",
+      "display": "SCHWERKRAFT"
+    },
+    {
+      "word": "satellit",
+      "emoji": "🛰️",
+      "category": "solar",
+      "display": "SATELLIT"
+    },
+    {
+      "word": "weltraum",
+      "emoji": "svg:space",
+      "category": "solar",
+      "display": "WELTRAUM"
     }
   ]
 }
