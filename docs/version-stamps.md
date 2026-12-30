@@ -13,7 +13,7 @@ Examples:
 - `Avra My Day v3 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Avra Workout v24 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Avraverse Escaping Letters v44 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
-- `Avra Realms v6 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avra Realms v7 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Family Pantry v0.7.0-rc.1 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 
 Rules:
@@ -31,7 +31,7 @@ Rules:
     `apps/workout/sw.js`.
   - Escaping Letters: `APP_VERSION` in `apps/escaping-letters/src/main.ts`.
   - Avra Realms: footer text in `apps/chat-rpg/index.html` + `CACHE_NAME`
-    in `apps/chat-rpg/sw.js` (v6).
+    in `apps/chat-rpg/sw.js` (v7).
   - Pantry: `version` in `apps/pantry/package.json`.
   Tests assert the stamp number matches the cache number where both exist.
   When parallel branches both bump the same app, the later merge rebases and

@@ -32,6 +32,7 @@ export type HomeProfileEditor = {
 export const renderProfileEditor = (
   initial: ProfileDraft | AvraverseProfile,
   onSave: (draft: ProfileDraft) => void,
+  saved = true,
 ): HomeProfileEditor => {
   const nickname = element("input", "home-profile__nick") as HTMLInputElement;
   nickname.id = "homeNick";
@@ -57,6 +58,7 @@ export const renderProfileEditor = (
     button.addEventListener("click", () => {
       avatar = emoji;
       for (const each of avatarButtons) each.setAttribute("aria-pressed", String(each.dataset.avatar === avatar));
+      nickname.dispatchEvent(new Event("input"));
     });
     return button;
   });
@@ -78,12 +80,8 @@ export const renderProfileEditor = (
 
   shuffle.addEventListener("click", () => {
     nickname.value = generateNickname(language.value as ProfileLanguage, avatar);
+    nickname.dispatchEvent(new Event("input"));
   });
-
-  const save = element("button", "home-profile__save", t("home.saveProfile")) as HTMLButtonElement;
-  save.type = "button";
-  save.id = "homeSaveProfile";
-  save.addEventListener("click", () => onSave(read()));
 
   const read = (): ProfileDraft => ({
     nickname: nickname.value,
@@ -91,9 +89,36 @@ export const renderProfileEditor = (
     language: language.value as ProfileLanguage,
   });
 
-  const root = element(
-    "section",
-    "home-profile",
+  const summaryText = element("span", "home-profile__summary-text");
+  const status = element("span", "home-profile__status");
+  status.id = "homeProfileStatus";
+  status.setAttribute("aria-live", "polite");
+  const summary = element(
+    "summary",
+    "home-profile__summary",
+    summaryText,
+    status,
+    element("span", "home-profile__edit", t("home.profileEdit")),
+  );
+  const refreshSummary = (): void => {
+    const draft = read();
+    summaryText.textContent = `${draft.avatar} ${draft.nickname} · ${profileLanguageNames[draft.language]}`;
+  };
+
+  const save = element("button", "home-profile__save", t("home.saveProfile")) as HTMLButtonElement;
+  save.type = "button";
+  save.id = "homeSaveProfile";
+  save.addEventListener("click", () => {
+    onSave(read());
+    refreshSummary();
+    status.textContent = `✓ ${t("home.profileSaved")}`;
+    root.open = false;
+  });
+  for (const input of [nickname, language]) input.addEventListener("input", () => { status.textContent = ""; refreshSummary(); });
+
+  const body = element(
+    "div",
+    "home-profile__body",
     element("h2", "home-profile__title", t("home.profileTitle")),
     element("p", "home-profile__hint", t("home.profileHint")),
     element("label", "home-profile__label", t("home.nickname"), nickname),
@@ -102,7 +127,10 @@ export const renderProfileEditor = (
     element("label", "home-profile__label", t("home.profileLanguage"), language),
     save,
   );
+  const root = element("details", "home-profile", summary, body) as HTMLDetailsElement;
   root.id = "homeProfile";
+  root.open = !saved;
+  refreshSummary();
 
   return { root, read };
 };

@@ -2,6 +2,6 @@
  * Home human version, shown in the version stamp on home, /links and /roadmap
  * (one app, one number). Bump this together with CACHE_NAME in
  * apps/home/public/sw.js on every release: the two numbers always match.
- * Started at the existing cache version v4; v11 Avra Realms rename.
+ * Started at the existing cache version v4; v12 Avra Realms rename.
  */
-export const HOME_VERSION = "v11";
+export const HOME_VERSION = "v12";

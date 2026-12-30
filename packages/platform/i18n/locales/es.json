@@ -82,7 +82,9 @@
   "home": {
     "intro": "Elige una app para abrirla.",
     "profileTitle": "Tu perfil",
-    "profileHint": "Un apodo, un animal y un idioma, compartidos con todas las apps de Avraverse. Sin iniciar sesión.",
+    "profileHint": "Tu usuario Avra compartido: apodo, animal e idioma para todas las apps de Avraverse. En Inicio viven los datos comunes de la persona y la familia. Sin cuenta ni contraseña.",
+    "profileEdit": "Editar",
+    "profileSaved": "Guardado",
     "nickname": "Apodo",
     "avatar": "Animal",
     "shuffle": "Otro apodo",

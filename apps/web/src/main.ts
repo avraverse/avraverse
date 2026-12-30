@@ -1,6 +1,7 @@
 import { appNames } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import { setLocale, startLocale } from "@avraverse/platform/i18n";
+import { loadProfile } from "@avraverse/platform/profile";
 import { installUpdateBanner, renderBuildInfo } from "@avraverse/platform/ui";
 import {
   completeStep,
@@ -16,7 +17,11 @@ import { mountMyDay } from "./my-day";
 import { inCurrentLanguage, morningRoutine } from "./my-day/sample-routine";
 import { pageTitle } from "./page-title";
 
-const locale = startLocale(window.localStorage, navigator.languages);
+const sharedProfile = loadProfile();
+const locale =
+  sharedProfile?.language === "en" || sharedProfile?.language === "es"
+    ? sharedProfile.language
+    : startLocale(window.localStorage, navigator.languages);
 setLocale(locale);
 document.documentElement.lang = locale;
 document.title = pageTitle();
@@ -33,6 +38,12 @@ name.textContent = appNames.myDay;
 const app = document.querySelector<HTMLElement>("#app");
 if (app) {
   app.append(logo, name);
+  if (sharedProfile) {
+    const chip = document.createElement("p");
+    chip.className = "shared-profile-chip";
+    chip.textContent = `${sharedProfile.avatar} ${sharedProfile.nickname}`;
+    app.append(chip);
+  }
   const routineStore = new LocalStorageRoutineStore(window.localStorage);
   const progressStore = new LocalStorageRoutineProgressStore(window.localStorage);
   mountMyDay(

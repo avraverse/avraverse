@@ -24,14 +24,28 @@ body {
 .home-profile {
   max-width: 32rem;
   margin: 1rem auto 0;
-  padding: 1rem;
-  display: grid;
-  gap: 0.75rem;
+  padding: 0.75rem 1rem;
   border: 3px solid var(--avra-line);
   border-radius: var(--avra-radius);
   background: var(--avra-surface);
 }
 
+.home-profile__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--avra-touch-target);
+  cursor: pointer;
+  font-weight: 700;
+}
+.home-profile__summary-text { flex: 1; }
+.home-profile__status { color: var(--avra-focus); }
+.home-profile__edit { color: var(--avra-ink-soft); font-weight: 600; }
+.home-profile__body {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+}
 .home-profile__title {
   margin: 0;
   font-size: 1.25rem;

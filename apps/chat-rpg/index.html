@@ -53,10 +53,27 @@
   <h1>Avra Realms</h1>
   <p class="tagline"><strong>The Lantern Shore</strong> · also home to The Three Tides</p>
   <p class="tagline">Guide new souls across the quiet water. Every lantern is a promise.
-  An original Avraverse world — no accounts, no strangers, nothing leaves this phone yet.</p>
+  An original Avraverse world — local prototype account, no strangers, nothing leaves this phone yet.</p>
+
+  <section class="card" id="account-card">
+    <h2>Your Realms account</h2>
+    <p class="muted" id="shared-profile-note">One account for you, many player characters under it. Characters are stored separately from the account. Your shared Avra user from Home only pre-fills name and language.</p>
+    <label for="account-name">Account name</label>
+    <input id="account-name" autocomplete="off" placeholder="e.g. Fabio">
+    <label for="account-language">Writing language</label>
+    <select id="account-language">
+      <option value="en">English</option><option value="es">Español</option><option value="it">Italiano</option>
+      <option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option>
+    </select>
+    <button type="button" id="save-account">Save account</button>
+    <p class="muted" id="account-status" aria-live="polite"></p>
+    <h2 style="margin-top:16px">Your player characters</h2>
+    <div id="character-list"><p class="muted">No characters yet. Create your first player below.</p></div>
+    <button type="button" class="secondary" id="new-character">New player character</button>
+  </section>
 
   <section class="card" id="gate-card">
-    <h2>Enter the shore</h2>
+    <h2>Create a player character</h2>
     <label for="invite">Invite code (prototype code is in the README)</label>
     <input id="invite" autocomplete="off" placeholder="LANTERN-1">
     <label><input type="checkbox" id="age" style="width:auto"> I confirm I am 18 or older</label>
@@ -89,6 +106,7 @@
     <button type="button" id="post">Post turn</button>
     <button type="button" class="secondary" id="whisper">Whisper</button>
     <button type="button" class="secondary" id="check">Dice check (empathy)</button>
+    <button type="button" class="secondary" id="switch-character">Switch player</button>
     <p class="error" id="play-error" role="alert"></p>
   </section>
 
@@ -104,7 +122,7 @@
     <ul id="ledger"></ul>
   </section>
 
-  <footer><span id="version-stamp">Avra Realms v6</span><br>prototype · The Lantern Shore pack v1 · 18+ invite-only · local only, no account, no payment</footer>
+  <footer><span id="version-stamp">Avra Realms v7</span><br>prototype · The Lantern Shore pack v1 · 18+ invite-only · local account + separate characters, no payment</footer>
 </main>
 <script src="version.js"></script>
 <script>
@@ -113,10 +131,11 @@
     if (!b) return;
     var when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(b.deployedAt));
     document.getElementById("version-stamp").textContent =
-      "Avra Realms v6 \u00b7 Version " + b.version + " \u00b7 Last updated " + when + " (Spain time)";
+      Avra Realms v7 \u00b7 Version " + b.version + " \u00b7 Last updated " + when + " (Spain time)";
   })();
 </script>
 <script src="domain.js"></script>
+<script src="storage.js"></script>
 <script src="app.js"></script>
 <script src="update-banner.js"></script>
 </body>

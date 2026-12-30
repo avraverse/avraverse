@@ -34,7 +34,7 @@ describe("Avra Workout recorded voice cues", () => {
     expect(html).toContain("['n' + rep]");
     expect(html).toContain("['ready']");
     expect(html).toContain("['complete']");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v29"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v30"');
     expect(worker).toContain('"/workout-voice-clips.js"');
   });
 
@@ -131,7 +131,7 @@ describe("Avra Workout voice cue playback behaviour", () => {
   it("page only marks a minute/rep spoken after the cue is accepted", () => {
     expect(html).toContain("ensureVoiceReady()");
     expect(html).toContain("Last cue: {keys} {result} {detail}");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v29"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v30"');
   });
 
   it("v27 foreground-first: voice is never pre-scheduled over the tick path", () => {

@@ -53,7 +53,7 @@ const mountHome = (): void => {
       saveLocale(window.localStorage, nextLocale);
       window.location.reload();
     }
-  });
+  }, profile !== null);
 
   const chooseLanguage = (next: Locale): void => {
     saveLocale(window.localStorage, next);
@@ -66,8 +66,8 @@ const mountHome = (): void => {
     .querySelector("#app")
     ?.append(
       header,
-      editor.root,
       renderHome(apps),
+      editor.root,
       renderLanguageChoice(chooseLanguage),
       renderContact(brand.name, Math.random, { gate: false, socials: false, allLinks: false }),
       renderBuildInfo(__BUILD_INFO__, brand.name, HOME_VERSION),
