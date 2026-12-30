@@ -18,6 +18,7 @@ const PRECACHE = [
   "/app-icons/exam-practice.png",
   "/app-icons/family-pantry.png",
   "/app-icons/workout.svg",
+  "/app-icons/chat-rpg.svg",
 ];
 
 self.addEventListener("install", (event) => {
