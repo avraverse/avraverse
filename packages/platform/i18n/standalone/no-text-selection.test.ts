@@ -17,7 +17,7 @@ describe("no text selection on interactive UI", () => {
     expect(workoutHtml).toContain(
       ".foot p,.foot-mail{-webkit-user-select:text;user-select:text;",
     );
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v22"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v24"');
   });
 
   it("Escaping Letters tiles and buttons cannot be selected", () => {
