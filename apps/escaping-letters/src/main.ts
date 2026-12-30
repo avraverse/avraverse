@@ -5,6 +5,7 @@ import '@avraverse/platform/ui/theme.css';
 import '@avraverse/platform/ui/parts.css';
 import './v51.css';
 import './v52.css';
+import './v53.css';
 import { installUpdateBanner } from '@avraverse/platform/ui';
 import { versionStamp as buildVersionStamp } from '@avraverse/platform/build-info';
 import {
@@ -66,7 +67,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v52';
+const APP_VERSION = 'v53';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -617,7 +618,7 @@ function renderCategoryPicker(): void {
   const selectedCount = wordsInCategory(wordBank(), wordCategory).length;
   // v44: one always-visible button opens a sheet with every category.
   // No horizontal scroll, nothing cut off (Fabio v43 video).
-  button.innerHTML = `<span aria-hidden="true">${selected?.icon}</span> ${labels[wordCategory] || wordCategory} <span class="category-count">${selectedCount}</span> <span aria-hidden="true">▾</span>`;
+  button.innerHTML = `<span class="category-icon" aria-hidden="true">${selected?.icon}</span> ${labels[wordCategory] || wordCategory} <span class="category-count">${selectedCount}</span> <span aria-hidden="true">▾</span>`;
   button.setAttribute('aria-label', `${ui.categoryLabel || 'Words'}: ${labels[wordCategory] || wordCategory}`);
   const title = document.getElementById('categorySheetTitle');
   if (title) title.textContent = ui.categoryLabel || 'Words';
@@ -831,7 +832,7 @@ function render(msg = ''): void {
       const filled = slotIsFilled(g);
       const preview = revealedWord && !filled && lockedWordStart === null;
       const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
-      return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, k === 0) : '<span class="qmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M7.2 8.2a5 5 0 1 1 6.6 4.7c-1 .5-1.8 1.2-1.8 2.6"/><circle cx="12" cy="20" r="1.9" fill="currentColor" stroke="none"/></svg><span class="qmark-text">?</span></span>'}</span>`;
+      return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, k === 0) : '<span class="qmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8.2 8.6a3.9 3.9 0 1 1 5.5 3.6c-.9.4-1.7 1.1-1.7 2.3"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></svg><span class="qmark-text">?</span></span>'}</span>`;
     }).join('')}</span>`;
   }).join('');
   $('slots').innerHTML = `<span class="word-group active-word" style="--slot-count:${longest}" role="button" tabindex="0" aria-label="${letterModeLabel()}">${linesHtml}</span>`;

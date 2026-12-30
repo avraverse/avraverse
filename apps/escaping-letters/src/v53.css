@@ -1,0 +1,36 @@
+/* v53 (Fabio v52 screenshots): question-mark glyph redrawn centred (the
+   old arc drew low inside its svg box), descender/wide letters (J…) sized
+   to fit inside the arrow, category emoji on a dark badge so pale emoji
+   (leg, Saturn) stop washing out on the gold button. Imported last. */
+
+/* Slot content dead-centre; glyph path itself now spans the viewBox. */
+.word-group.active-word .slot{display:grid;place-items:center}
+.word-group.active-word .slot .qmark{width:76%;height:76%;display:grid;place-items:center}
+.word-group.active-word .slot .qmark svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* Per-letter fit: descenders and wide/tall glyphs shrink, still readable. */
+.cell.tile[data-letter="J"] .letter,.cell.tile[data-letter="Q"] .letter,
+.cell.tile[data-letter="g"] .letter,.cell.tile[data-letter="j"] .letter,
+.cell.tile[data-letter="p"] .letter,.cell.tile[data-letter="q"] .letter,
+.cell.tile[data-letter="y"] .letter,.cell.tile[data-letter="f"] .letter{
+  font-size:clamp(19px,5.6vw,29px)}
+.cell.tile[data-letter="M"] .letter,.cell.tile[data-letter="W"] .letter,
+.cell.tile[data-letter="O"] .letter,.cell.tile[data-letter="m"] .letter,
+.cell.tile[data-letter="w"] .letter{font-size:clamp(21px,6.2vw,32px)}
+html[data-letter-mode="ligada"] .cell.tile[data-letter="J"] .letter,
+html[data-letter-mode="ligada"] .cell.tile[data-letter="Q"] .letter,
+html[data-letter-mode="ligada"] .cell.tile[data-letter="g"] .letter,
+html[data-letter-mode="ligada"] .cell.tile[data-letter="j"] .letter,
+html[data-letter-mode="ligada"] .cell.tile[data-letter="p"] .letter,
+html[data-letter-mode="ligada"] .cell.tile[data-letter="q"] .letter,
+html[data-letter-mode="ligada"] .cell.tile[data-letter="y"] .letter,
+html[data-letter-mode="ligada"] .cell.tile[data-letter="f"] .letter{
+  font-size:clamp(19px,5.6vw,29px)}
+
+/* Category emoji: dark navy badge behind it on the gold button and in
+   the picker grid, so pale/yellow emoji keep contrast in both schemes. */
+.app .app-header .category-button .category-icon,
+.category-grid .category-icon{
+  display:inline-grid;place-items:center;width:1.9em;height:1.9em;
+  border-radius:999px;background:#1e1b4b;line-height:1;vertical-align:-.55em}
+.app .app-header .category-button{gap:.45em}
