@@ -4,6 +4,7 @@ import './v50.css';
 import '@avraverse/platform/ui/theme.css';
 import '@avraverse/platform/ui/parts.css';
 import './v51.css';
+import './v52.css';
 import { installUpdateBanner } from '@avraverse/platform/ui';
 import { versionStamp as buildVersionStamp } from '@avraverse/platform/build-info';
 import {
@@ -65,7 +66,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v51';
+const APP_VERSION = 'v52';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
