@@ -1402,12 +1402,63 @@ function beep(freq, dur, vol){
   }
   playNow();
 }
-function cueCountdown(s, withBuzz){
+function cueCountdown(s, withBuzz, segIdx){
   if(s > 3 || s < 1) return;
   if(lastBeep !== -1 && s >= lastBeep) return;
   lastBeep = s;
-  beep(660, 0.12);
+  if(!cueWasScheduled('cd-' + (segIdx == null ? 'prep' : segIdx) + '-' + s)) beep(660, 0.12);
   if(withBuzz) buzz(80);
+}
+/* Pre-scheduled cues: while foreground, place future segment/countdown/half
+   beeps on the AudioContext timeline. If Fabio switches to Muse or Amazon
+   Music, page timers may throttle, but the audio clock keeps running, so
+   beeps sound over the music with no silent loop stealing audio focus.
+   Not a guarantee: if Android suspends the AudioContext itself, cues wait;
+   overdue ones are cancelled on return instead of stacking up late. */
+let scheduledCues = {};
+function cueKey(name){ return Math.round(t0) + ':' + name; }
+function cueWasScheduled(name){ return !!scheduledCues[cueKey(name)]; }
+function cancelScheduledCues(onlyOverdue){
+  const now = clockNow();
+  Object.keys(scheduledCues).forEach(k=>{
+    if(onlyOverdue && scheduledCues[k].atWall > now - 1000) return;
+    try{ scheduledCues[k].cancel(); }catch(e){}
+    delete scheduledCues[k];
+  });
+}
+function scheduleCue(name, atWall, freq, dur, vol){
+  const key = cueKey(name);
+  if(scheduledCues[key]) return;
+  const delay = (atWall - clockNow()) / 1000;
+  if(delay < 0.3) return;
+  const api = audioApi();
+  if(!api || !api.scheduleBeep || !ac) return;
+  const cancel = api.scheduleBeep(ac, delay, freq, dur, vol);
+  if(cancel) scheduledCues[key] = { cancel, atWall };
+}
+function scheduleCuesAhead(){
+  if(!ac || ac.state !== 'running') return;
+  if(phase === 'prep'){
+    const endAt = t0 + CFG.prep * 1000;
+    [3,2,1].forEach(n=>scheduleCue('cd-prep-' + n, endAt - n * 1000, 660, 0.12));
+    scheduleCue('seg-' + startIdx, endAt, 880, 0.6, 0.25);
+    return;
+  }
+  if(phase !== 'run') return;
+  for(let i = 0; i < R.segs.length; i++){
+    const seg = R.segs[i];
+    if(seg.manual) continue;
+    const segStart = t0 + starts[i], segEnd = segStart + seg.secs * 1000;
+    if(segEnd < clockNow()) continue;
+    if(i > 0) scheduleCue('seg-' + i, segStart, 880, 0.6, 0.25);
+    [3,2,1].forEach(n=>scheduleCue('cd-' + i + '-' + n, segEnd - n * 1000, 660, 0.12));
+    if(seg.half){
+      scheduleCue('half-' + i + '-a', segStart + seg.secs * 500, 990, 0.15);
+      scheduleCue('half-' + i + '-b', segStart + seg.secs * 500 + 220, 990, 0.15);
+    }
+  }
+  scheduleCue('finish-a', t0 + totalMs, 880, 0.25);
+  scheduleCue('finish-b', t0 + totalMs + 300, 1100, 0.5);
 }
 function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
 document.addEventListener('visibilitychange', ()=>{
@@ -1416,6 +1467,7 @@ document.addEventListener('visibilitychange', ()=>{
     if(api) api.resumeKeepAliveIfNeeded();
     if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
     else if(ac && ac.state === 'suspended') ac.resume();
+    if(document.visibilityState === 'visible') cancelScheduledCues(true);
     tick();
     syncVoiceCommands();
     if(document.visibilityState === 'visible') wake();
@@ -2745,6 +2797,7 @@ function tick(){
         $('bar').style.width = '0%';
         $('skipRest').hidden = true;
         cueCountdown(Math.ceil(left), false);
+        scheduleCuesAhead();
       }
     }
     if(phase === 'run'){
@@ -2756,17 +2809,21 @@ function tick(){
       $('done').hidden = !seg.manual;
       updateSkipRestBtn(seg);
       if(i !== lastSeg){
-        lastSeg = i; lastBeep = -1; beep(880, 0.6, 0.25); buzz([300]); histSeg(i);
+        lastSeg = i; lastBeep = -1; if(!cueWasScheduled('seg-' + i)) beep(880, 0.6, 0.25); buzz([300]); histSeg(i);
         if(!isSwingMinute(seg)) stopSpeech();
         circuitCueReadyAt = 0;
         manualSegAt = clockNow();
         pauseListenForSpeech();
       }
       const s = Math.ceil(left);
-      if(!seg.manual) cueCountdown(s, true);
+      if(!seg.manual) cueCountdown(s, true, i);
+      scheduleCuesAhead();
       figRev = !!(seg.half && into >= dur / 2);
       if(seg.half && into >= dur / 2 && lastHalf !== i){
-        lastHalf = i; beep(990, 0.15); setTimeout(()=>beep(990, 0.15), 220); buzz([100, 80, 100]);
+        lastHalf = i;
+        if(!cueWasScheduled('half-' + i + '-a')) beep(990, 0.15);
+        if(!cueWasScheduled('half-' + i + '-b')) setTimeout(()=>beep(990, 0.15), 220);
+        buzz([100, 80, 100]);
       }
       maybeSpeakSwingCues(seg, i, into);
       maybeSpeakCircuitCues(seg, i);
@@ -2817,6 +2874,7 @@ function start(){
     return;
   }
   if(phase === 'run' || phase === 'prep'){
+    cancelScheduledCues();
     histPause(); pausedAt = clockNow(); phase = 'paused-' + phase;
     stopTicker(); setBtn('Resume');
     stopSpeech();
@@ -2851,7 +2909,9 @@ function finish(){
   histFinish();
   $('done').hidden = true;
   $('skipRest').hidden = true;
-  beep(880, 0.25); setTimeout(()=>beep(1100, 0.5), 300); buzz([200, 100, 400]);
+  if(!cueWasScheduled('finish-a')) beep(880, 0.25);
+  if(!cueWasScheduled('finish-b')) setTimeout(()=>beep(1100, 0.5), 300);
+  buzz([200, 100, 400]);
   $('label').textContent = tr('Finished');
   const b = $('big');
   if(R.noSwings){
@@ -2878,6 +2938,7 @@ function finish(){
 }
 
 function jumpTo(i){
+  cancelScheduledCues();
   if(phase === 'idle' || phase === 'done' || phase.endsWith('prep')) return;
   if(i >= R.segs.length){ finish(); return; }
   const now = clockNow();
@@ -2926,6 +2987,7 @@ function curSeg(){
 }
 
 function reset(){
+  cancelScheduledCues();
   histAbort(); startIdx = 0; phase = 'idle';
   $('done').hidden = true; $('skipRest').hidden = true;
   stopTicker(); setBtn('Start'); lockPlan(false);
