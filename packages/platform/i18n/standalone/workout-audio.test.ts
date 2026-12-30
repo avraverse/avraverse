@@ -445,7 +445,7 @@ describe("Avra Workout music-friendly audio (Fabio 2026-12-30, Amazon Music paus
     api.startKeepAlive();
     const plays = keepAlive.playCount;
     keepAlive.paused = true;
-    (keepAlive.listeners.pause ?? []).forEach((handler) => handler());
+    (keepAlive.listeners.pause ?? []).forEach((handler) => { handler(); });
     expect(keepAlive.playCount).toBe(plays);
   });
 
