@@ -43,6 +43,13 @@ export const apps: readonly AppEntry[] = [
     url: "https://rpg.avraverse.app/",
   },
   {
+    id: "roadmap",
+    name: () => "Roadmap",
+    about: () => "Now, next and later: where Avraverse is going.",
+    icon: "/app-icons/roadmap.svg",
+    url: "https://avraverse.app/roadmap",
+  },
+  {
     id: "exam-practice",
     name: () => t("home.apps.examPractice.name"),
     about: () => t("home.apps.examPractice.about"),

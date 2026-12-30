@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { appUrls } from "@avraverse/platform/brand";
+import { appUrls, socialLinks } from "@avraverse/platform/brand";
 import { locales, setLocale, t } from "@avraverse/platform/i18n";
 import theme from "@avraverse/platform/ui/theme.css?raw";
 import { afterEach, describe, expect, it } from "vitest";
@@ -28,13 +28,13 @@ afterEach(() => setLocale("en"));
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Chat RPG", "Exam practice", "Family Pantry"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Chat RPG", "Roadmap", "Exam practice", "Family Pantry"]);
   });
 
   it("opens the apps that are online", () => {
     const home = renderHome(apps);
-    const links = [...home.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/"]);
+    const links = [...home.querySelectorAll(".home__apps a")].map((link) => link.getAttribute("href"));
+    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://avraverse.app/roadmap"]);
     expect(card(home, "Avra My Day").textContent).not.toContain("Not ready yet");
   });
 
@@ -47,10 +47,27 @@ describe("home screen", () => {
 
   it("is one list for the whole family, with the apps that open first", () => {
     const home = renderHome(apps);
-    expect(home.querySelectorAll("ul")).toHaveLength(1);
-    expect(home.querySelector("h2")).toBeNull();
+    expect(home.querySelectorAll(".home__apps")).toHaveLength(1);
     const opens = [...home.querySelectorAll(".app-card")].map((each) => each.matches("a"));
     expect(opens).toEqual([...opens].sort((one, other) => Number(other) - Number(one)));
+  });
+
+  it("shows every Avraverse social with icon, name and accessible label", () => {
+    const home = renderHome(apps);
+    const social = [...home.querySelectorAll<HTMLAnchorElement>(".home__social-link")];
+    const expected = [
+      ...socialLinks.filter((link) => link.id !== "ai-lounge"),
+      { name: "dev.to", url: "https://dev.to/avraverse" },
+    ];
+    expect(social.map((link) => link.getAttribute("href"))).toEqual(expected.map((link) => link.url));
+    for (const [index, link] of social.entries()) {
+      expect(link.textContent).toContain(expected[index]?.name);
+      expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      expect(link.getAttribute("aria-label")).toContain(expected[index]?.name);
+      expect(link.target).toBe("_blank");
+      expect(link.rel).toContain("noopener");
+    }
+    expect(home.querySelector(".home__social")?.getAttribute("aria-labelledby")).toBe("home-social-title");
   });
 
   it.each(locales)("shows every text in %s", (locale) => {

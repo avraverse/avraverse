@@ -27,7 +27,7 @@ describe("links page", () => {
     expect(page.textContent).not.toContain("Not ready yet");
     expect(page.textContent).not.toContain("Family Pantry");
     expect(apps.some((app) => app.url === undefined)).toBe(true);
-    expect(activeApps.map((app) => app.url)).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/"]);
+    expect(activeApps.map((app) => app.url)).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://avraverse.app/roadmap"]);
   });
 
   it("lists every social profile from the shared brand list", () => {
