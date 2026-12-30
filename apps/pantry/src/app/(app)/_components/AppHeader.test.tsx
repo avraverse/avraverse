@@ -38,12 +38,9 @@ describe('AppHeader', () => {
     expect(screen.getByRole('heading', { level: 1, name: /family pantry/i })).toBeInTheDocument();
   });
 
-  it('renders the version stamp in the shared Avraverse format', () => {
+  it('does not render the version stamp under the title (it lives in the footer)', () => {
     render(<AppHeader />);
-    // package.json version is dynamic; commit/time come from build env (dev/empty in tests)
-    expect(
-      screen.getByText(/^Family Pantry v\d[^·]* · (Version|Versión) \S+ · /),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Family Pantry v\d/)).not.toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------
