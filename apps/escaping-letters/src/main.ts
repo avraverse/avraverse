@@ -809,7 +809,7 @@ function render(msg = ''): void {
   const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
   const doneCount = completedWordCount(state, pendingSlots.keys());
   const shown = doneCount; // v45: completed only, increments on completion
-  $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
+  $('wordMeter').innerHTML = `<span class="word-count" aria-label="completed words">✓ ${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
     `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
   document.documentElement.dataset.letterMode = letterMode;

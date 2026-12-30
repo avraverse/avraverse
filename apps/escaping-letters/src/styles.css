@@ -434,3 +434,9 @@ html[data-calm="1"] body *,html[data-calm="1"] body *::before,html[data-calm="1"
 .app-header .category-bar{margin:0}
 .app-header .category-button{width:100%}
 @media(max-width:380px){.app-header__meta{grid-template-columns:1fr}.app-header .status{justify-content:space-between}}
+
+/* v48 fixed slots: identical box print/ligada, current never scales. */
+.word-group.active-word{display:flex;gap:6px;width:fit-content;max-width:100%;--slot-size:min(48px,calc((100vw - 132px)/var(--slot-count,5)))}
+.word-group.active-word .slot{flex:0 0 var(--slot-size);width:var(--slot-size);height:var(--slot-size);max-width:none;aspect-ratio:auto;padding:0}
+html[data-letter-mode="ligada"] .word-group.active-word .slot{height:var(--slot-size);padding-bottom:0;line-height:1}
+.word-group.active-word .slot.current{transform:none}
