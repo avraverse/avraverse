@@ -1,0 +1,40 @@
+/* v51 contrast (Fabio v50 phone screenshot, dark mode): the header card
+   stayed cream while title/status text turned near-white, so "Letters",
+   Nivel and stars washed out; the category count was faded too. The
+   manual <link> sheets in index.html load before the bundled CSS, so
+   older header rules beat the v50 dark overrides. This sheet is imported
+   last and uses explicit colours with higher specificity in BOTH schemes,
+   so no text ever inherits a colour meant for the opposite background. */
+.app .app-header{background:linear-gradient(145deg,#ffffff,#fff3d6);border-color:#e9d5ff;color:#24143d}
+.app .app-header .app-title__text{color:#071233;text-shadow:none}
+.app .app-header .app-title__text span{color:#9a5b00}
+.app .app-header .status span{background:#ede9fe;color:#24143d;border:1px solid #c4b5fd}
+.app .app-header .profile-pill{background:#fff;color:#24143d;border-color:#24143d}
+.app .app-header .category-button{background:#facc15;color:#1e1b4b;border-color:#b45309;font-weight:900}
+.app .category-count{opacity:.9}
+@media(prefers-color-scheme:dark){
+  .app .app-header{background:linear-gradient(145deg,#2d1b4e,#1a1033);border-color:#a78bfa;color:#fff}
+  .app .app-header .app-title__text{color:#fff;text-shadow:none}
+  .app .app-header .app-title__text span{color:#fbbf24}
+  .app .app-header .status span{background:#3b2a6b;color:#fff;border:1px solid #a78bfa}
+  .app .app-header .profile-pill{background:#1a1033;color:#fff;border-color:#e9d5ff}
+  .app .app-header .category-button{background:#facc15;color:#1e1b4b;border-color:#facc15}
+  .app .app-header #parent{background:linear-gradient(145deg,#7c3aed,#5b21b6);color:#fff;border-color:#ddd6fe}
+}
+/* Crisp vector question mark (was gradient-clipped text + drop-shadow,
+   which rendered blurry/low-quality on the phone). Solid colour, round
+   stroke, scales cleanly at every slot size. */
+.word-group.active-word .slot{color:#6d28d9}
+.word-group.active-word .slot.current{color:#9a3412}
+.word-group.active-word .slot .qmark{display:grid;place-items:center;width:62%;height:62%;
+  background:none;-webkit-background-clip:initial;background-clip:initial;color:inherit;filter:none}
+.word-group.active-word .slot .qmark svg{width:100%;height:100%;display:block}
+@media(prefers-color-scheme:dark){
+  .word-group.active-word .slot{color:#c4b5fd}
+  .word-group.active-word .slot.current{color:#fbbf24}
+  .word-group.active-word .slot.filled,.word-group.active-word .slot.revealed{color:#fff}
+}
+.word-group.active-word .slot.filled{color:#fff}
+.word-group.active-word .slot.revealed{color:#24143d}
+.word-group.active-word .slot .qmark{position:relative}
+.qmark-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
