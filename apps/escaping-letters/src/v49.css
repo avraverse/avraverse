@@ -1,0 +1,29 @@
+/* v49 exact geometry (Fabio v48 screenshot): slots AND the Aa button are
+   one fixed box; ? glyph and filled letter share one font-size in print
+   and letra ligada, so nothing changes size when the mode swaps. */
+.slots-row{--slot-size:48px}
+.word-group.active-word{--slot-size:48px}
+.word-group.active-word .slot,
+#letterMode{
+  box-sizing:border-box;flex:0 0 var(--slot-size);
+  width:var(--slot-size);height:var(--slot-size);
+  min-width:var(--slot-size);min-height:var(--slot-size);
+  max-width:var(--slot-size);max-height:var(--slot-size);
+  padding:0;margin:0;border-radius:14px;
+  display:grid;place-items:center;line-height:1;
+  font-size:calc(var(--slot-size)*.58);
+}
+#letterMode .mode-sample{font-size:calc(var(--slot-size)*.5);line-height:1}
+.word-group.active-word .slot .qmark{font-size:1em;line-height:1}
+html[data-letter-mode="ligada"] .word-group.active-word .slot,
+html[data-letter-mode="ligada"] #letterMode{
+  height:var(--slot-size);padding:0;line-height:1;
+  font-size:calc(var(--slot-size)*.58);
+}
+.word-group.active-word .slot.current{transform:none;animation:none}
+@media(max-width:420px){.slots-row,.word-group.active-word{--slot-size:44px}}
+/* Long words shrink slots and Aa together, still identical boxes. */
+.slots-row:has(.slot:nth-of-type(7)){--slot-size:42px}
+.slots-row:has(.slot:nth-of-type(9)){--slot-size:36px}
+.slots-row:has(.slot:nth-of-type(11)){--slot-size:32px}
+.word-group.active-word{--slot-size:inherit}
