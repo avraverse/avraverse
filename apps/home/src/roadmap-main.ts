@@ -1,3 +1,4 @@
+import { brand } from "@avraverse/platform/brand";
 import { setLocale, startLocale } from "@avraverse/platform/i18n";
 import { renderBuildInfo } from "@avraverse/platform/ui";
 
@@ -6,4 +7,4 @@ import { renderBuildInfo } from "@avraverse/platform/ui";
  * This only adds the shared version stamp, same pattern as every app.
  */
 setLocale(startLocale(window.localStorage, navigator.languages));
-document.querySelector("#version-stamp")?.append(renderBuildInfo(__BUILD_INFO__));
+document.querySelector("#version-stamp")?.append(renderBuildInfo(__BUILD_INFO__, brand.name));
