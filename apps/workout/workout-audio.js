@@ -21,6 +21,9 @@
   var cachedVoices = [];
   var voicesBound = false;
   var speakTimer = 0;
+  var clipCache = {};
+  var clipSources = [];
+  var clipPlayingUntil = 0;
   /* Music-friendly is the default: no silent keep-alive media element and no
      Media Session playback, because Android Chrome treats a long/looping
      media element as full audio-focus gain and pauses other apps' music
@@ -90,7 +93,65 @@
   }
 
   function isSpeaking() {
-    return speechBusy();
+    return speechBusy() || Date.now() < clipPlayingUntil;
+  }
+
+  /* Recorded cues: Fabio's phone Chrome has 0 TTS voices, so
+     speechSynthesis cues were silent. Recorded clips (en/es, pinned
+     voice, tools/generate-voice-cues.py) play through WebAudio and mix
+     over other apps' music without asking Android for audio focus. */
+  function recordedPack(lang) {
+    var packs = global.WorkoutVoiceClips || {};
+    var key = String(lang || 'en').toLowerCase().split('-')[0];
+    return packs[key] || null;
+  }
+  function voiceStatus(lang) {
+    var pack = recordedPack(lang);
+    return {
+      recorded: pack ? Object.keys(pack).length : 0,
+      deviceVoices: refreshVoices().length,
+      canSpeak: canSpeak()
+    };
+  }
+  function stopClips() {
+    clipSources.forEach(function (src) { try { src.stop(); } catch (e) {} });
+    clipSources = [];
+    clipPlayingUntil = 0;
+  }
+  function decodeClip(ac, b64) {
+    if (clipCache[b64]) return clipCache[b64];
+    var bin = global.atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    clipCache[b64] = ac.decodeAudioData(bytes.buffer.slice(0));
+    return clipCache[b64];
+  }
+  function playRecordedCue(keys, lang, ac) {
+    var pack = recordedPack(lang);
+    if (!pack || !ac || !keys || !keys.length) return false;
+    var clips = keys.map(function (k) { return pack[k]; });
+    if (clips.some(function (c) { return !c; })) return false;
+    stopClips();
+    resumeAudioContext(ac);
+    Promise.all(clips.map(function (c) { return decodeClip(ac, c); }))
+      .then(function (buffers) {
+        var t = ac.currentTime + 0.02;
+        buffers.forEach(function (buf) {
+          var src = ac.createBufferSource();
+          var gain = ac.createGain();
+          gain.gain.value = 0.95;
+          src.buffer = buf;
+          src.connect(gain);
+          gain.connect(ac.destination);
+          src.start(t);
+          clipSources.push(src);
+          t += buf.duration + 0.06;
+        });
+        clipPlayingUntil = Date.now() + Math.max(0, (t - ac.currentTime) * 1000);
+      })
+      .catch(function () { clipPlayingUntil = 0; });
+    clipPlayingUntil = Date.now() + 1200;
+    return true;
   }
 
   function resumeIfPaused() {
@@ -108,6 +169,7 @@
 
   function cancelSpeech() {
     clearSpeakTimer();
+    stopClips();
     if (!canSpeak()) return;
     try { global.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -128,6 +190,7 @@
   /* Android Chrome needs a user gesture before later spoken cues can play.
      Call this synchronously from Start / Resume. A silent utterance is enough. */
   function unlockSpeech() {
+    if (!refreshVoices().length) return !!recordedPack('en');
     if (!canSpeak()) return false;
     try {
       bindVoices();
@@ -145,6 +208,8 @@
   }
 
   function speak(text, opts) {
+    if (opts && opts.cueKeys && playRecordedCue(opts.cueKeys, opts.lang, opts.ac)) return true;
+    if (!refreshVoices().length) return false;
     if (!canSpeak() || text == null || text === '') return false;
     try {
       bindVoices();
@@ -608,6 +673,8 @@
     unlockSpeech: unlockSpeech,
     isSpeaking: isSpeaking,
     speak: speak,
+    playRecordedCue: playRecordedCue,
+    voiceStatus: voiceStatus,
     setMusicFriendly: setMusicFriendly,
     isMusicFriendly: function () { return musicFriendly; },
     startKeepAlive: startKeepAlive,
