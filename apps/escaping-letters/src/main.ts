@@ -62,7 +62,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v47';
+const APP_VERSION = 'v48';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -809,7 +809,7 @@ function render(msg = ''): void {
   const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
   const doneCount = completedWordCount(state, pendingSlots.keys());
   const shown = doneCount; // v45: completed only, increments on completion
-  $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
+  $('wordMeter').innerHTML = `<span class="word-count" aria-label="completed words">✓ ${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
     `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
   document.documentElement.dataset.letterMode = letterMode;

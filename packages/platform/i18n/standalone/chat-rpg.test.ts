@@ -4,6 +4,7 @@ import source from "../../../../apps/chat-rpg/domain.js?raw";
 import manifest from "../../../../apps/chat-rpg/manifest.webmanifest?raw";
 import sw from "../../../../apps/chat-rpg/sw.js?raw";
 import storageSource from "../../../../apps/chat-rpg/storage.js?raw";
+import icon from "../../../../apps/chat-rpg/icon.svg?raw";
 
 type Character = {
   id: string;
@@ -128,6 +129,7 @@ describe("Avra Realms prototype", () => {
     expect(html).toContain("Your Realms account");
     expect(html).toContain("Your player characters");
     expect(sw).toContain("/storage.js");
+    expect(icon).toContain("Avra Realms — realm shield");
   });
 
   it("keeps shared profile, Realms account and characters in separate storage", () => {

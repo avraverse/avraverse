@@ -33,6 +33,18 @@
   });
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(function (reg) {
     show(reg.waiting);
+    var lastCheck = 0;
+    function check() {
+      if (document.visibilityState === "hidden" || Date.now() - lastCheck < 60000) return;
+      lastCheck = Date.now();
+      if (reg.update) reg.update().then(function () { show(reg.waiting); }).catch(function () {});
+    }
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("online", check);
+    window.addEventListener("pageshow", check);
+    setInterval(check, 5 * 60 * 1000);
+    check();
     reg.addEventListener("updatefound", function () {
       var installing = reg.installing;
       if (!installing) return;
