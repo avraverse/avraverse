@@ -1,9 +1,13 @@
 # Dependency build scripts are denied; the app works without them.
+# Exception: workerd (wrangler's runtime binary) must run its install script,
+# otherwise pnpm install fails ERR_PNPM_IGNORED_BUILDS on Cloudflare
+# (build 2026-12-30). Scoped to Pantry only.
 allowBuilds:
   esbuild: false
   sharp: false
   tesseract.js: false
   unrs-resolver: false
+  workerd: true
 
 # TEMPORARY, delete both lines after 2026-12-31: Cloudflare build 2026-12-30
 # failed ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION. The lockfile (regenerated that
