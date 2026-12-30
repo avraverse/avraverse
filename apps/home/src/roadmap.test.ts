@@ -37,9 +37,11 @@ describe("public roadmap page", () => {
     }
   });
 
-  it("is linked statically from home and links, and carries the version stamp slot", () => {
-    expect(homeHtml).toContain('href="https://avraverse.app/roadmap"');
-    expect(linksHtml).toContain('href="https://avraverse.app/roadmap"');
+  it("is linked from the home and links app cards, and carries the version stamp slot", () => {
+    // Fabio 2026-12-30: duplicate static footer links removed; the Roadmap
+    // app card (home.ts/links.ts) is the link, so shells stay clean.
+    expect(homeHtml).not.toContain('href="https://avraverse.app/roadmap"');
+    expect(linksHtml).not.toContain('href="https://avraverse.app/roadmap"');
     expect(roadmapHtml).toContain('id="version-stamp"');
     expect(roadmapHtml).toContain('src="/src/roadmap-main.ts"');
   });

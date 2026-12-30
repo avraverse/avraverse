@@ -207,13 +207,13 @@ a.app-card:focus-visible {
 .home__social-title { text-align: center; font-size: 1.25rem; }
 .home__social-list {
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 0.75rem;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
 }
 .home__social-link {
-  display: flex; align-items: center; gap: 0.6rem;
-  min-height: var(--avra-touch-target); padding: 0.6rem 0.9rem;
-  color: inherit; text-decoration: none; font-weight: 600;
-  border: 3px solid var(--avra-line); border-radius: var(--avra-radius);
+  display: flex; align-items: center; justify-content: center;
+  width: var(--avra-touch-target); height: var(--avra-touch-target);
+  color: inherit; text-decoration: none;
+  border: 3px solid var(--avra-line); border-radius: 50%;
 }
 .home__social-link:hover { border-color: var(--avra-focus); }
 .home__social-link:focus-visible { outline: var(--avra-focus-ring); outline-offset: var(--avra-focus-offset); }

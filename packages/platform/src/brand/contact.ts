@@ -8,6 +8,8 @@ export type SocialLink = {
   readonly url: string;
   /** Path of a 24x24 icon. Most come from Simple Icons (CC0). */
   readonly icon: string;
+  /** Brand colour when the mark is a coloured badge (AI Lounge cantaloupe), else currentColor. */
+  readonly iconColor?: string;
 };
 
 /** `apps/workout/index.html` has no build step, so it repeats these; a test keeps both the same. */
@@ -70,6 +72,7 @@ export const socialLinks: readonly SocialLink[] = [
     id: "ai-lounge",
     name: "AI Lounge",
     url: "https://lounge.ai/@fgiaquintaruiz",
+    iconColor: "#ec7731",
     icon: "M6.2 1.6h11.6A4.6 4.6 0 0 1 22.4 6.2v11.6a4.6 4.6 0 0 1-4.6 4.6H6.2A4.6 4.6 0 0 1 1.6 17.8V6.2A4.6 4.6 0 0 1 6.2 1.6zM8.05 17.4h2.05l.62-1.9h2.56l.62 1.9h2.05L12.7 6.6h-1.4L8.05 17.4zm3.22-3.7 1.23-3.78 1.23 3.78h-2.46zM16.15 6.6h1.9v10.8h-1.9V6.6z",
   },
 ];

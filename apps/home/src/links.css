@@ -119,3 +119,8 @@ body {
     transform: none;
   }
 }
+
+.links-social-row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.links-social-link { display: flex; align-items: center; justify-content: center; width: var(--avra-touch-target); height: var(--avra-touch-target); color: inherit; border: 3px solid var(--avra-line); border-radius: 50%; }
+.links-social-link:hover { border-color: var(--avra-focus); }
+.links-social-link:focus-visible { outline: var(--avra-focus-ring); outline-offset: var(--avra-focus-offset); }

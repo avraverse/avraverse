@@ -18,3 +18,8 @@ declare module "*.css?raw" {
   const content: string;
   export default content;
 }
+
+declare module "*.webmanifest?raw" {
+  const content: string;
+  export default content;
+}

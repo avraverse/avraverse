@@ -40,7 +40,7 @@ const renderCard = ({ name, about, icon, url }: AppEntry): HTMLElement => {
   return link;
 };
 
-const svgIcon = (path: string): SVGSVGElement => {
+const svgIcon = (path: string, color?: string): SVGSVGElement => {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -50,6 +50,7 @@ const svgIcon = (path: string): SVGSVGElement => {
   const shape = document.createElementNS(ns, "path");
   shape.setAttribute("d", path);
   shape.setAttribute("fill-rule", "evenodd");
+  if (color) shape.setAttribute("fill", color);
   svg.append(shape);
   return svg;
 };
@@ -78,7 +79,7 @@ const devToIcon = (): SVGSVGElement => {
 /** Every canonical social profile (AI Lounge included) plus dev.to: the one socials section. */
 const renderSocials = (): HTMLElement => {
   const entries = [
-    ...socialLinks.map((link) => ({ ...link, glyph: svgIcon(link.icon) })),
+    ...socialLinks.map((link) => ({ ...link, glyph: svgIcon(link.icon, link.iconColor) })),
     { id: "dev-to", name: "dev.to", url: "https://dev.to/avraverse", glyph: devToIcon() },
   ];
   const heading = element("h2", "home__social-title", t("links.social"));
@@ -91,10 +92,11 @@ const renderSocials = (): HTMLElement => {
       "ul",
       "home__social-list",
       ...entries.map((link) => {
-        const anchor = element("a", "home__social-link", link.glyph, element("span", "", link.name));
+        const anchor = element("a", "home__social-link", link.glyph);
         anchor.href = link.url;
         anchor.target = "_blank";
         anchor.rel = "noopener noreferrer";
+        anchor.title = link.name;
         anchor.setAttribute("aria-label", `${link.id === "ai-lounge" ? "Fabio" : "Avraverse"} on ${link.name} (opens in a new tab)`);
         return element("li", "", anchor);
       }),

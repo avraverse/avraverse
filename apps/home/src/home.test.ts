@@ -52,7 +52,7 @@ describe("home screen", () => {
     expect(opens).toEqual([...opens].sort((one, other) => Number(other) - Number(one)));
   });
 
-  it("shows every Avraverse social with icon, name and accessible label", () => {
+  it("shows every Avraverse social as an icon-only row with accessible labels", () => {
     const home = renderHome(apps);
     const social = [...home.querySelectorAll<HTMLAnchorElement>(".home__social-link")];
     const expected = [
@@ -61,7 +61,8 @@ describe("home screen", () => {
     ];
     expect(social.map((link) => link.getAttribute("href"))).toEqual(expected.map((link) => link.url));
     for (const [index, link] of social.entries()) {
-      expect(link.textContent).toContain(expected[index]?.name);
+      expect(["", "DEV", "AI"]).toContain(link.textContent?.trim());
+      expect(link.title).toBe(expected[index]?.name);
       expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
       expect(link.getAttribute("aria-label")).toContain(expected[index]?.name);
       expect(link.target).toBe("_blank");
