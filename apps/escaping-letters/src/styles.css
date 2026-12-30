@@ -358,6 +358,6 @@ html[data-letter-mode="ligada"] .word-group .slot{height:clamp(42px,11vw,56px);l
 .category-chip[aria-pressed="true"]{background:#facc15;border-color:#facc15;color:#1e1b4b}
 .category-icon{font-size:1.35em;line-height:1}
 .category-count{margin-left:auto;opacity:.65;font-size:.85em}
-#picture{font-size:clamp(50px,14vw,72px)}
+#picture{font-size:clamp(46px,13vw,66px)}
 .board-wrap{transition:opacity .18s ease}
 @media (prefers-reduced-motion: reduce){.board-wrap{transition:none}}
