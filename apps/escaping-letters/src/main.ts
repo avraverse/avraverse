@@ -1,5 +1,6 @@
 import './styles.css';
 import './v49.css';
+import './v50.css';
 import '@avraverse/platform/ui/theme.css';
 import '@avraverse/platform/ui/parts.css';
 import { installUpdateBanner } from '@avraverse/platform/ui';
@@ -63,7 +64,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v49';
+const APP_VERSION = 'v50';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -813,15 +814,25 @@ function render(msg = ''): void {
   $('wordMeter').innerHTML = `<span class="word-count" aria-label="completed words">✓ ${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
     `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
+  const lives = Math.max(0, 3 - Math.min(3, hintLadder.misses));
+  $('hearts').textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+  $('hearts').setAttribute('aria-label', `${lives} lives`);
   document.documentElement.dataset.letterMode = letterMode;
-  $('slots').innerHTML = `<span class="word-group active-word" style="--slot-count:${active.word.length}" role="button" tabindex="0" aria-label="${letterModeLabel()}">${[...active.word].map((c, i) => {
-    const g = active.start + i;
-    const filled = slotIsFilled(g);
-    const preview = revealedWord && !filled && lockedWordStart === null;
-    const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
-    const gap = displayGapBefore(active.word, i) ? '<span class="slot-gap" aria-hidden="true"></span>' : '';
-    return `${gap}<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, i === 0) : '<span class="qmark" aria-hidden="true">?</span>'}</span>`;
-  }).join('')}</span>`;
+  const lines = displayOf(active.word).split(' ');
+  const longest = Math.max(...lines.map(line => line.length));
+  let offset = 0;
+  const linesHtml = lines.map(line => {
+    const lineStart = offset; offset += line.length;
+    return `<span class="slot-line">${[...line].map((c, k) => {
+      const i = lineStart + k;
+      const g = active.start + i;
+      const filled = slotIsFilled(g);
+      const preview = revealedWord && !filled && lockedWordStart === null;
+      const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
+      return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, k === 0) : '<span class="qmark" aria-hidden="true">?</span>'}</span>`;
+    }).join('')}</span>`;
+  }).join('');
+  $('slots').innerHTML = `<span class="word-group active-word" style="--slot-count:${longest}" role="button" tabindex="0" aria-label="${letterModeLabel()}">${linesHtml}</span>`;
   const group = document.querySelector<HTMLElement>('.word-group.active-word');
   if (group) {
     group.onclick = () => setLetterMode(toggleLetterMode(letterMode));
@@ -1004,14 +1015,6 @@ const displayOf = (word: string): string => {
 // (AGUJERO NEGRO): letter i maps to the i-th non-space display character.
 const displayWordChar = (word: string, i: number, c: string): string =>
   [...displayOf(word)].filter(ch => ch !== ' ')[i] ?? c;
-const displayGapBefore = (word: string, i: number): boolean => {
-  if (i === 0) return false;
-  let letters = 0;
-  for (const ch of displayOf(word)) {
-    if (ch === ' ') { if (letters === i) return true; } else letters++;
-  }
-  return false;
-};
 const wordCelebrationSound = (): void => {
   [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
 };
