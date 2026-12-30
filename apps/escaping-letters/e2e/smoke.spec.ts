@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v55");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v56");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -75,6 +75,15 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
     return svg.height / a.height > 0.7 ? dy : 99;
   });
   expect(glyphFit).toBeLessThan(4);
+  // v56: mark must be solid, not gradient-clipped transparent text
+  // (bundle order let the old v45 rule beat the v51 override).
+  const qmarkPaint = await page.evaluate(() => {
+    const q = document.querySelector(".slot .qmark")!;
+    const cs = getComputedStyle(q);
+    return { color: cs.color, bg: cs.backgroundImage };
+  });
+  expect(qmarkPaint.color).not.toBe("rgba(0, 0, 0, 0)");
+  expect(qmarkPaint.bg).toBe("none");
   await expect(page.locator("#categoryButton .category-icon")).toHaveCSS("background-color", "rgb(30, 27, 75)");
   // v55: category row centred, label bigger, icon/label/count same axis.
   const catFit = await page.evaluate(() => {
@@ -122,7 +131,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v55 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v56 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);

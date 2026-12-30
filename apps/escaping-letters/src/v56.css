@@ -1,0 +1,19 @@
+/* v56 (Fabio v55 phone screenshot): question marks almost invisible,
+   only a pink sliver at the slot bottom. Root cause is bundle order:
+   the manual <link> sheets in index.html (v49-v51) are emitted BEFORE
+   styles.css in the built CSS, so the old v45 gradient-text rule
+   (.qmark{background:linear-gradient(...);color:transparent;
+   background-clip:text}) lands AFTER the v51 crisp-SVG override and
+   wins at equal specificity. The SVG stroke is currentColor, i.e.
+   transparent; v54 still showed a faint gradient-clipped glyph, and
+   v55's absolute positioning + transform broke that painting too.
+   This sheet is imported last: kill the gradient/transparent text for
+   good, solid inherited colour (white/gold on dark, ink on light),
+   no transform (optical lift via asymmetric inset instead). */
+.word-group.active-word .slot .qmark{
+  background:none;-webkit-background-clip:initial;background-clip:initial;
+  color:inherit;filter:none;transform:none;
+  position:absolute;inset:6% 9% 12% 9%;width:auto;height:auto;margin:0;
+  display:block;opacity:1}
+.word-group.active-word .slot .qmark svg{
+  width:100%;height:100%;display:block;overflow:visible}
