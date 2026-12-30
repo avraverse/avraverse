@@ -32,18 +32,19 @@ describe("links page", () => {
 
   it("lists every social profile from the shared brand list", () => {
     const page = renderLinksPage();
-    const extraUrls = new Set(aiLoungeLinks.map((link) => link.url));
-    const socialOnPage = socialLinks.filter((link) => !extraUrls.has(link.url));
-    for (const link of socialLinks) {
-      expect(hrefs(page)).toContain(link.url);
-      if (!extraUrls.has(link.url)) expect(page.textContent).toContain(link.name);
+    for (const link of socialLinks) expect(hrefs(page)).toContain(link.url);
+    const row = [...page.querySelectorAll<HTMLAnchorElement>(".links-social-link")];
+    expect(row.map((link) => link.getAttribute("href"))).toEqual(socialLinks.map((link) => link.url));
+    for (const [index, link] of row.entries()) {
+      expect(link.textContent?.trim()).toBe("");
+      expect(link.title).toBe(socialLinks[index]?.name);
+      expect(link.getAttribute("aria-label")).toContain(socialLinks[index]?.name);
     }
-    expect(page.querySelectorAll(".links-card__glyph")).toHaveLength(socialOnPage.length);
   });
 
   it("shows the AI Lounge profile and invite with clear labels", () => {
     const page = renderLinksPage();
-    expect(page.textContent).toContain("AI Lounge profile");
+    expect(page.querySelector('[title="AI Lounge"]')).not.toBeNull();
     expect(page.textContent).toContain("AI Lounge invite link");
     expect(hrefs(page)).toContain("https://lounge.ai/@fgiaquintaruiz");
     expect(hrefs(page)).toContain("https://lounge.ai/join/FGIAQUINTARUIZ");

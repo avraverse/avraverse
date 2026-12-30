@@ -4,7 +4,7 @@ import { askGateQuestion, passesGate } from "../parental-gate";
 
 const EMAIL_ICON = "M2 4h20v16H2zM4 7v11h16V7l-8 6zm1.5-1L12 11l6.5-5z";
 
-const icon = (path: string): SVGSVGElement => {
+const icon = (path: string, color?: string): SVGSVGElement => {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -12,11 +12,12 @@ const icon = (path: string): SVGSVGElement => {
   const shape = document.createElementNS(ns, "path");
   shape.setAttribute("d", path);
   shape.setAttribute("fill-rule", "evenodd");
+  if (color) shape.setAttribute("fill", color);
   svg.append(shape);
   return svg;
 };
 
-const renderLinks = (app: string, includeSocials = true): HTMLElement[] => {
+const renderLinks = (app: string, includeSocials = true, includeAllLinks = true): HTMLElement[] => {
   const invite = document.createElement("p");
   invite.textContent = t("contact.invite");
   invite.tabIndex = -1;
@@ -38,7 +39,7 @@ const renderLinks = (app: string, includeSocials = true): HTMLElement[] => {
       anchor.rel = "noopener noreferrer";
       anchor.title = link.name;
       anchor.setAttribute("aria-label", link.name);
-      anchor.append(icon(link.icon));
+      anchor.append(icon(link.icon, link.iconColor));
       const item = document.createElement("li");
       item.append(anchor);
       return item;
@@ -50,7 +51,7 @@ const renderLinks = (app: string, includeSocials = true): HTMLElement[] => {
   allLinks.href = allLinksUrl;
   allLinks.textContent = t("contact.allLinks");
 
-  return includeSocials ? [invite, email, social, allLinks] : [invite, email, allLinks];
+  return [invite, email, ...(includeSocials ? [social] : []), ...(includeAllLinks ? [allLinks] : [])];
 };
 
 export type ContactOptions = {
@@ -58,6 +59,8 @@ export type ContactOptions = {
   readonly gate?: boolean;
   /** Turn off when the page already shows its one socials section elsewhere. */
   readonly socials?: boolean;
+  /** Turn off on Home, where the app cards and social row already are the links. */
+  readonly allLinks?: boolean;
 };
 
 /**
@@ -102,7 +105,7 @@ export const renderContact = (
   gate.addEventListener("submit", (event) => {
     event.preventDefault();
     if (passesGate(question, input.value)) {
-      const links = renderLinks(app, options.socials !== false);
+      const links = renderLinks(app, options.socials !== false, options.allLinks !== false);
       gate.replaceWith(...links);
       links[0]?.focus();
       return;
@@ -117,7 +120,7 @@ export const renderContact = (
   const section = document.createElement("section");
   section.className = "contact";
   if (options.gate === false) {
-    section.append(title, ...renderLinks(app, options.socials !== false));
+    section.append(title, ...renderLinks(app, options.socials !== false, options.allLinks !== false));
     return section;
   }
   section.append(title, gate);
