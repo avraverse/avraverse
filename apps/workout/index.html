@@ -101,6 +101,10 @@
   --iron:#ecebe6; --ember:#ee7a43; --ember-soft:#3a2418; color-scheme:dark}
 
 *{box-sizing:border-box}
+/* Tapping letters/buttons must never select text or open Android's dictionary popup. */
+button,.ladder span,.list li,.stage,.exlist li{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fig{touch-action:pan-y}
+.foot p,.foot-mail{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);margin:0;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
