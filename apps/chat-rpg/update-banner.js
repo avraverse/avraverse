@@ -1,4 +1,4 @@
-/* Avra Chat RPG — standalone copy of the shared Avraverse new-version banner
+/* Avra Realms — standalone copy of the shared Avraverse new-version banner
    (packages/platform/src/ui/update-banner.ts). In-app only, never native. */
 (function () {
   if (!("serviceWorker" in navigator) || document.querySelector(".avra-update-banner")) return;

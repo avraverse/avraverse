@@ -56,7 +56,7 @@ const makeCharacter = (): Character =>
     avatarSeed: "maren-1",
   });
 
-describe("Avra Chat RPG prototype", () => {
+describe("Avra Realms prototype", () => {
   it("ships one original world pack with five rooms", () => {
     expect(R.validateWorldPack(pack)).toBe(pack);
     expect(pack.id).toBe("lantern-shore");
@@ -114,11 +114,13 @@ describe("Avra Chat RPG prototype", () => {
   it("page declares 18+, invite-only, prototype, version stamp", () => {
     expect(html).toContain("18+");
     expect(html).toContain("Invite only");
-    expect(html).toContain("Avra Chat RPG v5");
+    expect(html).toContain("Avra Realms v6");
     expect(html).toContain('rel="manifest"');
+    expect(JSON.parse(manifest).name).toBe("Avra Realms");
+    expect(JSON.parse(manifest).short_name).toBe("Avra Realms");
     expect(JSON.parse(manifest).display).toBe("standalone");
     expect(JSON.parse(manifest).icons.length).toBeGreaterThan(0);
-    expect(sw).toContain("avraverse-chat-rpg-v5");
+    expect(sw).toContain("avraverse-chat-rpg-v6");
     expect(sw).toContain("SKIP_WAITING");
     expect(html).toContain("version.js");
     expect(html).toContain("noindex");

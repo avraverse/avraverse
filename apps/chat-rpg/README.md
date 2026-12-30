@@ -1,4 +1,4 @@
-# Avra Chat RPG — prototype v1
+# Avra Realms — prototype v1
 
 Proof-first MVP of Fabio's multi-world play-by-chat vision (2026-12-30), built
 from the DDD design in the team topic T-27. **Draft only: not merged, not

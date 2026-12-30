@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Avra Chat RPG",
-  "short_name": "Avra RPG",
-  "description": "Invite-only 18+ play-by-chat role-play prototype. The Lantern Shore.",
+  "name": "Avra Realms",
+  "short_name": "Avra Realms",
+  "description": "Invite-only 18+ play-by-chat role-play prototype. Worlds: The Lantern Shore and The Three Tides.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
