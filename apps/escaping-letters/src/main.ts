@@ -1,4 +1,7 @@
 import './styles.css';
+import '@avraverse/platform/ui/theme.css';
+import '@avraverse/platform/ui/parts.css';
+import { installUpdateBanner } from '@avraverse/platform/ui';
 import { versionStamp as buildVersionStamp } from '@avraverse/platform/build-info';
 import {
   browserLanguages,
@@ -58,7 +61,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v46';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -1295,5 +1298,13 @@ $('testSound').onclick = () => {
   setTimeout(showDiag, 900);
 };
 $('version').textContent = versionStamp();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+const UPDATE_LABELS: Record<string, { message: string; update: string; dismiss: string }> = {
+  es: { message: 'Hay una versión nueva.', update: 'Actualizar ahora', dismiss: 'Cerrar' },
+  en: { message: 'A new version is ready.', update: 'Update now', dismiss: 'Dismiss' },
+  it: { message: 'È pronta una nuova versione.', update: 'Aggiorna ora', dismiss: 'Chiudi' },
+  fr: { message: 'Une nouvelle version est prête.', update: 'Mettre à jour', dismiss: 'Fermer' },
+  de: { message: 'Eine neue Version ist bereit.', update: 'Jetzt aktualisieren', dismiss: 'Schließen' },
+  pt: { message: 'Há uma nova versão.', update: 'Atualizar agora', dismiss: 'Fechar' },
+};
+installUpdateBanner({ labels: UPDATE_LABELS[lang] ?? UPDATE_LABELS.en });
 boot();

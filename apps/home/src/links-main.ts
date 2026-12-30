@@ -2,7 +2,7 @@ import { brand, withBrand } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import { setLocale, startLocale, t } from "@avraverse/platform/i18n";
 import { loadProfile } from "@avraverse/platform/profile";
-import { renderBuildInfo, renderLanguageChoice } from "@avraverse/platform/ui";
+import { installUpdateBanner, renderBuildInfo, renderLanguageChoice } from "@avraverse/platform/ui";
 import { HOME_VERSION } from "./app-version";
 import { renderLinksPage } from "./links";
 
@@ -39,11 +39,7 @@ export const mountLinksPage = (): void => {
   const app = document.querySelector("#app");
   app?.replaceChildren(header, renderLinksPage(), renderLanguageChoice(), renderBuildInfo(__BUILD_INFO__, brand.name, HOME_VERSION));
 
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    });
-  }
+  installUpdateBanner();
 };
 
 mountLinksPage();
