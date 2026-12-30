@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v53");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v54");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -57,7 +57,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   });
   expect(qmarkFit?.inside).toBe(true);
   expect(qmarkFit?.dy).toBeLessThan(3);
-  // v53: the glyph itself (not just the svg box) is centred in the slot,
+  // v54: the glyph itself (not just the svg box) is centred in the slot,
   // category emoji sits on a dark badge, J-sized letters fit their arrow.
   const glyphFit = await page.evaluate(() => {
     const slot = document.querySelector(".slot .qmark")?.closest(".slot");
@@ -71,6 +71,20 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   });
   expect(glyphFit).toBeLessThan(4);
   await expect(page.locator("#categoryButton .category-icon")).toHaveCSS("background-color", "rgb(30, 27, 75)");
+  // v54: category row centred, label bigger, icon/label/count same axis.
+  const catFit = await page.evaluate(() => {
+    const btn = document.querySelector("#categoryButton")!, icon = btn.querySelector(".category-icon")!,
+      label = btn.querySelector(".category-label")!, count = btn.querySelector(".category-count")!;
+    const b = btn.getBoundingClientRect(), i = icon.getBoundingClientRect(),
+      l = label.getBoundingClientRect(), c = count.getBoundingClientRect();
+    const mid = (r: DOMRect) => (r.top + r.bottom) / 2;
+    return { labelPx: parseFloat(getComputedStyle(label).fontSize),
+      dy: Math.max(Math.abs(mid(i) - mid(b)), Math.abs(mid(l) - mid(b)), Math.abs(mid(c) - mid(b))),
+      centered: Math.abs((i.left + c.right) / 2 - (b.left + b.right) / 2) };
+  });
+  expect(catFit.labelPx).toBeGreaterThanOrEqual(20);
+  expect(catFit.dy).toBeLessThan(3);
+  expect(catFit.centered).toBeLessThan(24);
   const arrowFit = await page.evaluate(() => {
     const tile = document.querySelector("#board .tile");
     const shape = tile?.querySelector(".shape"), letter = tile?.querySelector(".letter");
@@ -103,7 +117,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v53 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v54 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);

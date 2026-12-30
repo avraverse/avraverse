@@ -6,6 +6,7 @@ import '@avraverse/platform/ui/parts.css';
 import './v51.css';
 import './v52.css';
 import './v53.css';
+import './v54.css';
 import { installUpdateBanner } from '@avraverse/platform/ui';
 import { versionStamp as buildVersionStamp } from '@avraverse/platform/build-info';
 import {
@@ -67,7 +68,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v53';
+const APP_VERSION = 'v54';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -618,7 +619,7 @@ function renderCategoryPicker(): void {
   const selectedCount = wordsInCategory(wordBank(), wordCategory).length;
   // v44: one always-visible button opens a sheet with every category.
   // No horizontal scroll, nothing cut off (Fabio v43 video).
-  button.innerHTML = `<span class="category-icon" aria-hidden="true">${selected?.icon}</span> ${labels[wordCategory] || wordCategory} <span class="category-count">${selectedCount}</span> <span aria-hidden="true">▾</span>`;
+  button.innerHTML = `<span class="category-icon" aria-hidden="true">${selected?.icon}</span><span class="category-label">${labels[wordCategory] || wordCategory}</span><span class="category-count">${selectedCount}</span><span class="category-chevron" aria-hidden="true">▾</span>`;
   button.setAttribute('aria-label', `${ui.categoryLabel || 'Words'}: ${labels[wordCategory] || wordCategory}`);
   const title = document.getElementById('categorySheetTitle');
   if (title) title.textContent = ui.categoryLabel || 'Words';
