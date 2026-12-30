@@ -346,8 +346,18 @@ html[data-letter-mode="ligada"] .cell.head .letter{font-size:clamp(28px,8.5vw,44
 html[data-letter-mode="ligada"] .word-group .slot{height:clamp(42px,11vw,56px);line-height:1.25;padding-bottom:6px}
 .word-group{overflow:visible}
 
-.category-picker{display:flex;gap:.45rem;overflow-x:auto;padding:.1rem .1rem .2rem;max-height:2.1rem;scrollbar-width:none}
-.category-picker::-webkit-scrollbar{display:none}
-.category-chip{flex:0 0 auto;border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:inherit;border-radius:999px;padding:.18rem .6rem;font:inherit;font-size:.88em;line-height:1.15;font-weight:700;cursor:pointer}
+.category-bar{display:flex;justify-content:center;padding:0}
+.category-button{border:2px solid #facc15;background:rgba(250,204,21,.16);color:inherit;border-radius:999px;padding:.05rem .9rem;font:inherit;font-size:.95em;font-weight:800;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.category-sheet{position:fixed;inset:0;z-index:60;background:rgba(10,6,28,.66);display:grid;place-items:end center;padding:12px}
+.category-sheet[hidden]{display:none}
+.category-sheet-card{color:#fff;width:min(100%,520px);max-height:82dvh;overflow:auto;background:#24143d;border:2px solid rgba(255,255,255,.22);border-radius:24px;padding:14px;box-shadow:0 18px 50px #0009}
+.category-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:1.05em}
+.category-sheet-head button{border:0;background:rgba(255,255,255,.12);color:inherit;border-radius:999px;width:36px;height:36px;font:inherit;cursor:pointer}
+.category-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
+.category-chip{display:flex;align-items:center;gap:.45rem;border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:inherit;border-radius:16px;padding:.55rem .65rem;font:inherit;font-size:.92em;line-height:1.15;font-weight:700;cursor:pointer;text-align:left;min-height:48px}
 .category-chip[aria-pressed="true"]{background:#facc15;border-color:#facc15;color:#1e1b4b}
-.category-count{opacity:.65;font-size:.85em}
+.category-icon{font-size:1.35em;line-height:1}
+.category-count{margin-left:auto;opacity:.65;font-size:.85em}
+#picture{font-size:clamp(40px,11vw,56px)}
+.board-wrap{transition:opacity .18s ease}
+@media (prefers-reduced-motion: reduce){.board-wrap{transition:none}}

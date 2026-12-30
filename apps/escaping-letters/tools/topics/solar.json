@@ -1,0 +1,358 @@
+{
+ "id": "solar",
+ "icon": "🪐",
+ "labels": {
+  "es": "Sistema solar",
+  "en": "Solar system",
+  "it": "Sistema solare",
+  "fr": "Système solaire",
+  "de": "Sonnensystem",
+  "pt": "Sistema solar"
+ },
+ "adopt": {
+  "es": [
+   "sol",
+   "luna",
+   "estrella",
+   "planeta",
+   "cohete",
+   "cometa"
+  ],
+  "en": [
+   "sun",
+   "moon",
+   "star",
+   "planet",
+   "rocket"
+  ],
+  "it": [
+   "sole",
+   "luna",
+   "stella",
+   "pianeta",
+   "razzo"
+  ],
+  "fr": [
+   "soleil",
+   "lune",
+   "etoile",
+   "planete",
+   "fusee"
+  ],
+  "de": [
+   "sonne",
+   "mond",
+   "stern",
+   "planet",
+   "rakete"
+  ],
+  "pt": [
+   "sol",
+   "lua",
+   "planeta",
+   "foguete"
+  ]
+ },
+ "words": {
+  "es": [
+   {
+    "word": "mercurio",
+    "prompt": "mercurio",
+    "display": "MERCURIO",
+    "emoji": "☿️"
+   },
+   {
+    "word": "venus",
+    "prompt": "venus",
+    "display": "VENUS",
+    "emoji": "♀️"
+   },
+   {
+    "word": "marte",
+    "prompt": "marte",
+    "display": "MARTE",
+    "emoji": "🔴"
+   },
+   {
+    "word": "jupiter",
+    "prompt": "júpiter",
+    "display": "JÚPITER",
+    "emoji": "🟠"
+   },
+   {
+    "word": "saturno",
+    "prompt": "saturno",
+    "display": "SATURNO",
+    "emoji": "🪐"
+   },
+   {
+    "word": "tierra",
+    "prompt": "tierra",
+    "display": "TIERRA",
+    "emoji": "🌍"
+   },
+   {
+    "word": "telescopio",
+    "prompt": "telescopio",
+    "display": "TELESCOPIO",
+    "emoji": "🔭"
+   },
+   {
+    "word": "astronauta",
+    "prompt": "astronauta",
+    "display": "ASTRONAUTA",
+    "emoji": "🧑‍🚀"
+   }
+  ],
+  "en": [
+   {
+    "word": "mercury",
+    "prompt": "mercury",
+    "display": "MERCURY",
+    "emoji": "☿️"
+   },
+   {
+    "word": "venus",
+    "prompt": "venus",
+    "display": "VENUS",
+    "emoji": "♀️"
+   },
+   {
+    "word": "mars",
+    "prompt": "mars",
+    "display": "MARS",
+    "emoji": "🔴"
+   },
+   {
+    "word": "jupiter",
+    "prompt": "jupiter",
+    "display": "JUPITER",
+    "emoji": "🟠"
+   },
+   {
+    "word": "saturn",
+    "prompt": "saturn",
+    "display": "SATURN",
+    "emoji": "🪐"
+   },
+   {
+    "word": "earth",
+    "prompt": "earth",
+    "display": "EARTH",
+    "emoji": "🌍"
+   },
+   {
+    "word": "telescope",
+    "prompt": "telescope",
+    "display": "TELESCOPE",
+    "emoji": "🔭"
+   },
+   {
+    "word": "astronaut",
+    "prompt": "astronaut",
+    "display": "ASTRONAUT",
+    "emoji": "🧑‍🚀"
+   }
+  ],
+  "it": [
+   {
+    "word": "mercurio",
+    "prompt": "mercurio",
+    "display": "MERCURIO",
+    "emoji": "☿️"
+   },
+   {
+    "word": "venere",
+    "prompt": "venere",
+    "display": "VENERE",
+    "emoji": "♀️"
+   },
+   {
+    "word": "marte",
+    "prompt": "marte",
+    "display": "MARTE",
+    "emoji": "🔴"
+   },
+   {
+    "word": "giove",
+    "prompt": "giove",
+    "display": "GIOVE",
+    "emoji": "🟠"
+   },
+   {
+    "word": "saturno",
+    "prompt": "saturno",
+    "display": "SATURNO",
+    "emoji": "🪐"
+   },
+   {
+    "word": "terra",
+    "prompt": "terra",
+    "display": "TERRA",
+    "emoji": "🌍"
+   },
+   {
+    "word": "telescopio",
+    "prompt": "telescopio",
+    "display": "TELESCOPIO",
+    "emoji": "🔭"
+   },
+   {
+    "word": "astronauta",
+    "prompt": "astronauta",
+    "display": "ASTRONAUTA",
+    "emoji": "🧑‍🚀"
+   }
+  ],
+  "fr": [
+   {
+    "word": "mercure",
+    "prompt": "mercure",
+    "display": "MERCURE",
+    "emoji": "☿️"
+   },
+   {
+    "word": "venus",
+    "prompt": "vénus",
+    "display": "VÉNUS",
+    "emoji": "♀️"
+   },
+   {
+    "word": "mars",
+    "prompt": "mars",
+    "display": "MARS",
+    "emoji": "🔴"
+   },
+   {
+    "word": "jupiter",
+    "prompt": "jupiter",
+    "display": "JUPITER",
+    "emoji": "🟠"
+   },
+   {
+    "word": "saturne",
+    "prompt": "saturne",
+    "display": "SATURNE",
+    "emoji": "🪐"
+   },
+   {
+    "word": "terre",
+    "prompt": "terre",
+    "display": "TERRE",
+    "emoji": "🌍"
+   },
+   {
+    "word": "telescope",
+    "prompt": "télescope",
+    "display": "TÉLESCOPE",
+    "emoji": "🔭"
+   },
+   {
+    "word": "astronaute",
+    "prompt": "astronaute",
+    "display": "ASTRONAUTE",
+    "emoji": "🧑‍🚀"
+   }
+  ],
+  "de": [
+   {
+    "word": "merkur",
+    "prompt": "merkur",
+    "display": "MERKUR",
+    "emoji": "☿️"
+   },
+   {
+    "word": "venus",
+    "prompt": "venus",
+    "display": "VENUS",
+    "emoji": "♀️"
+   },
+   {
+    "word": "mars",
+    "prompt": "mars",
+    "display": "MARS",
+    "emoji": "🔴"
+   },
+   {
+    "word": "jupiter",
+    "prompt": "jupiter",
+    "display": "JUPITER",
+    "emoji": "🟠"
+   },
+   {
+    "word": "saturn",
+    "prompt": "saturn",
+    "display": "SATURN",
+    "emoji": "🪐"
+   },
+   {
+    "word": "erde",
+    "prompt": "erde",
+    "display": "ERDE",
+    "emoji": "🌍"
+   },
+   {
+    "word": "teleskop",
+    "prompt": "teleskop",
+    "display": "TELESKOP",
+    "emoji": "🔭"
+   },
+   {
+    "word": "astronaut",
+    "prompt": "astronaut",
+    "display": "ASTRONAUT",
+    "emoji": "🧑‍🚀"
+   }
+  ],
+  "pt": [
+   {
+    "word": "mercurio",
+    "prompt": "mercúrio",
+    "display": "MERCÚRIO",
+    "emoji": "☿️"
+   },
+   {
+    "word": "venus",
+    "prompt": "vénus",
+    "display": "VÉNUS",
+    "emoji": "♀️"
+   },
+   {
+    "word": "marte",
+    "prompt": "marte",
+    "display": "MARTE",
+    "emoji": "🔴"
+   },
+   {
+    "word": "jupiter",
+    "prompt": "júpiter",
+    "display": "JÚPITER",
+    "emoji": "🟠"
+   },
+   {
+    "word": "saturno",
+    "prompt": "saturno",
+    "display": "SATURNO",
+    "emoji": "🪐"
+   },
+   {
+    "word": "terra",
+    "prompt": "terra",
+    "display": "TERRA",
+    "emoji": "🌍"
+   },
+   {
+    "word": "telescopio",
+    "prompt": "telescópio",
+    "display": "TELESCÓPIO",
+    "emoji": "🔭"
+   },
+   {
+    "word": "astronauta",
+    "prompt": "astronauta",
+    "display": "ASTRONAUTA",
+    "emoji": "🧑‍🚀"
+   }
+  ]
+ }
+}

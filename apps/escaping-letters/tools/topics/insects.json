@@ -1,0 +1,394 @@
+{
+ "id": "insects",
+ "icon": "🐜",
+ "labels": {
+  "es": "Insectos y bichos",
+  "en": "Insects and bugs",
+  "it": "Insetti e animaletti",
+  "fr": "Insectes et petites bêtes",
+  "de": "Insekten und Krabbeltiere",
+  "pt": "Insetos e bichinhos"
+ },
+ "adopt": {
+  "es": [],
+  "en": [],
+  "it": [],
+  "fr": [],
+  "de": [],
+  "pt": []
+ },
+ "words": {
+  "es": [
+   {
+    "word": "hormiga",
+    "prompt": "hormiga",
+    "display": "HORMIGA",
+    "emoji": "🐜"
+   },
+   {
+    "word": "abeja",
+    "prompt": "abeja",
+    "display": "ABEJA",
+    "emoji": "🐝"
+   },
+   {
+    "word": "escarabajo",
+    "prompt": "escarabajo",
+    "display": "ESCARABAJO",
+    "emoji": "🪲"
+   },
+   {
+    "word": "mariquita",
+    "prompt": "mariquita",
+    "display": "MARIQUITA",
+    "emoji": "🐞"
+   },
+   {
+    "word": "oruga",
+    "prompt": "oruga",
+    "display": "ORUGA",
+    "emoji": "🐛"
+   },
+   {
+    "word": "grillo",
+    "prompt": "grillo",
+    "display": "GRILLO",
+    "emoji": "🦗"
+   },
+   {
+    "word": "mosquito",
+    "prompt": "mosquito",
+    "display": "MOSQUITO",
+    "emoji": "🦟"
+   },
+   {
+    "word": "mosca",
+    "prompt": "mosca",
+    "display": "MOSCA",
+    "emoji": "🪰"
+   },
+   {
+    "word": "arana",
+    "prompt": "araña",
+    "display": "ARAÑA",
+    "emoji": "🕷️"
+   },
+   {
+    "word": "caracol",
+    "prompt": "caracol",
+    "display": "CARACOL",
+    "emoji": "🐌"
+   }
+  ],
+  "en": [
+   {
+    "word": "ant",
+    "prompt": "ant",
+    "display": "ANT",
+    "emoji": "🐜"
+   },
+   {
+    "word": "bee",
+    "prompt": "bee",
+    "display": "BEE",
+    "emoji": "🐝"
+   },
+   {
+    "word": "beetle",
+    "prompt": "beetle",
+    "display": "BEETLE",
+    "emoji": "🪲"
+   },
+   {
+    "word": "ladybug",
+    "prompt": "ladybug",
+    "display": "LADYBUG",
+    "emoji": "🐞"
+   },
+   {
+    "word": "caterpillar",
+    "prompt": "caterpillar",
+    "display": "CATERPILLAR",
+    "emoji": "🐛"
+   },
+   {
+    "word": "cricket",
+    "prompt": "cricket",
+    "display": "CRICKET",
+    "emoji": "🦗"
+   },
+   {
+    "word": "mosquito",
+    "prompt": "mosquito",
+    "display": "MOSQUITO",
+    "emoji": "🦟"
+   },
+   {
+    "word": "fly",
+    "prompt": "fly",
+    "display": "FLY",
+    "emoji": "🪰"
+   },
+   {
+    "word": "spider",
+    "prompt": "spider",
+    "display": "SPIDER",
+    "emoji": "🕷️"
+   },
+   {
+    "word": "snail",
+    "prompt": "snail",
+    "display": "SNAIL",
+    "emoji": "🐌"
+   }
+  ],
+  "it": [
+   {
+    "word": "formica",
+    "prompt": "formica",
+    "display": "FORMICA",
+    "emoji": "🐜"
+   },
+   {
+    "word": "ape",
+    "prompt": "ape",
+    "display": "APE",
+    "emoji": "🐝"
+   },
+   {
+    "word": "coleottero",
+    "prompt": "coleottero",
+    "display": "COLEOTTERO",
+    "emoji": "🪲"
+   },
+   {
+    "word": "coccinella",
+    "prompt": "coccinella",
+    "display": "COCCINELLA",
+    "emoji": "🐞"
+   },
+   {
+    "word": "bruco",
+    "prompt": "bruco",
+    "display": "BRUCO",
+    "emoji": "🐛"
+   },
+   {
+    "word": "grillo",
+    "prompt": "grillo",
+    "display": "GRILLO",
+    "emoji": "🦗"
+   },
+   {
+    "word": "zanzara",
+    "prompt": "zanzara",
+    "display": "ZANZARA",
+    "emoji": "🦟"
+   },
+   {
+    "word": "mosca",
+    "prompt": "mosca",
+    "display": "MOSCA",
+    "emoji": "🪰"
+   },
+   {
+    "word": "ragno",
+    "prompt": "ragno",
+    "display": "RAGNO",
+    "emoji": "🕷️"
+   },
+   {
+    "word": "lumaca",
+    "prompt": "lumaca",
+    "display": "LUMACA",
+    "emoji": "🐌"
+   }
+  ],
+  "fr": [
+   {
+    "word": "fourmi",
+    "prompt": "fourmi",
+    "display": "FOURMI",
+    "emoji": "🐜"
+   },
+   {
+    "word": "abeille",
+    "prompt": "abeille",
+    "display": "ABEILLE",
+    "emoji": "🐝"
+   },
+   {
+    "word": "scarabee",
+    "prompt": "scarabée",
+    "display": "SCARABÉE",
+    "emoji": "🪲"
+   },
+   {
+    "word": "coccinelle",
+    "prompt": "coccinelle",
+    "display": "COCCINELLE",
+    "emoji": "🐞"
+   },
+   {
+    "word": "chenille",
+    "prompt": "chenille",
+    "display": "CHENILLE",
+    "emoji": "🐛"
+   },
+   {
+    "word": "grillon",
+    "prompt": "grillon",
+    "display": "GRILLON",
+    "emoji": "🦗"
+   },
+   {
+    "word": "moustique",
+    "prompt": "moustique",
+    "display": "MOUSTIQUE",
+    "emoji": "🦟"
+   },
+   {
+    "word": "mouche",
+    "prompt": "mouche",
+    "display": "MOUCHE",
+    "emoji": "🪰"
+   },
+   {
+    "word": "araignee",
+    "prompt": "araignée",
+    "display": "ARAIGNÉE",
+    "emoji": "🕷️"
+   },
+   {
+    "word": "escargot",
+    "prompt": "escargot",
+    "display": "ESCARGOT",
+    "emoji": "🐌"
+   }
+  ],
+  "de": [
+   {
+    "word": "ameise",
+    "prompt": "ameise",
+    "display": "AMEISE",
+    "emoji": "🐜"
+   },
+   {
+    "word": "biene",
+    "prompt": "biene",
+    "display": "BIENE",
+    "emoji": "🐝"
+   },
+   {
+    "word": "kaefer",
+    "prompt": "Käfer",
+    "display": "KÄFER",
+    "emoji": "🪲"
+   },
+   {
+    "word": "marienkaefer",
+    "prompt": "Marienkäfer",
+    "display": "MARIENKÄFER",
+    "emoji": "🐞"
+   },
+   {
+    "word": "raupe",
+    "prompt": "raupe",
+    "display": "RAUPE",
+    "emoji": "🐛"
+   },
+   {
+    "word": "grille",
+    "prompt": "grille",
+    "display": "GRILLE",
+    "emoji": "🦗"
+   },
+   {
+    "word": "muecke",
+    "prompt": "Mücke",
+    "display": "MÜCKE",
+    "emoji": "🦟"
+   },
+   {
+    "word": "fliege",
+    "prompt": "fliege",
+    "display": "FLIEGE",
+    "emoji": "🪰"
+   },
+   {
+    "word": "spinne",
+    "prompt": "spinne",
+    "display": "SPINNE",
+    "emoji": "🕷️"
+   },
+   {
+    "word": "schnecke",
+    "prompt": "schnecke",
+    "display": "SCHNECKE",
+    "emoji": "🐌"
+   }
+  ],
+  "pt": [
+   {
+    "word": "formiga",
+    "prompt": "formiga",
+    "display": "FORMIGA",
+    "emoji": "🐜"
+   },
+   {
+    "word": "abelha",
+    "prompt": "abelha",
+    "display": "ABELHA",
+    "emoji": "🐝"
+   },
+   {
+    "word": "besouro",
+    "prompt": "besouro",
+    "display": "BESOURO",
+    "emoji": "🪲"
+   },
+   {
+    "word": "joaninha",
+    "prompt": "joaninha",
+    "display": "JOANINHA",
+    "emoji": "🐞"
+   },
+   {
+    "word": "lagarta",
+    "prompt": "lagarta",
+    "display": "LAGARTA",
+    "emoji": "🐛"
+   },
+   {
+    "word": "grilo",
+    "prompt": "grilo",
+    "display": "GRILO",
+    "emoji": "🦗"
+   },
+   {
+    "word": "mosquito",
+    "prompt": "mosquito",
+    "display": "MOSQUITO",
+    "emoji": "🦟"
+   },
+   {
+    "word": "mosca",
+    "prompt": "mosca",
+    "display": "MOSCA",
+    "emoji": "🪰"
+   },
+   {
+    "word": "aranha",
+    "prompt": "aranha",
+    "display": "ARANHA",
+    "emoji": "🕷️"
+   },
+   {
+    "word": "caracol",
+    "prompt": "caracol",
+    "display": "CARACOL",
+    "emoji": "🐌"
+   }
+  ]
+ }
+}

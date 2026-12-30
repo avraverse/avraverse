@@ -54,11 +54,11 @@ import fr from './i18n/fr.json';
 import de from './i18n/de.json';
 import pt from './i18n/pt.json';
 
-interface Dict { speech: string; ui: Record<string, string> & { categories?: Record<string, string> }; words: { word: string; emoji: string }[] }
+interface Dict { speech: string; ui: Record<string, string> & { categories?: Record<string, string> }; words: { word: string; emoji: string; category?: string; display?: string }[] }
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v43';
+const APP_VERSION = 'v44';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -599,9 +599,19 @@ function speakWord(): void {
 
 function renderCategoryPicker(): void {
   const box = document.getElementById('categoryPicker');
-  if (!box) return;
+  const button = document.getElementById('categoryButton') as HTMLButtonElement | null;
+  const sheet = document.getElementById('categorySheet');
+  if (!box || !button || !sheet) return;
   const ui = dict?.ui ?? ({} as Record<string, string>);
   const labels = dict?.ui.categories ?? {};
+  const selected = WORD_CATEGORIES.find(c => c.id === wordCategory) ?? WORD_CATEGORIES[0];
+  const selectedCount = wordsInCategory(wordBank(), wordCategory).length;
+  // v44: one always-visible button opens a sheet with every category.
+  // No horizontal scroll, nothing cut off (Fabio v43 video).
+  button.innerHTML = `<span aria-hidden="true">${selected?.icon}</span> ${labels[wordCategory] || wordCategory} <span class="category-count">${selectedCount}</span> <span aria-hidden="true">▾</span>`;
+  button.setAttribute('aria-label', `${ui.categoryLabel || 'Words'}: ${labels[wordCategory] || wordCategory}`);
+  const title = document.getElementById('categorySheetTitle');
+  if (title) title.textContent = ui.categoryLabel || 'Words';
   box.setAttribute('aria-label', ui.categoryLabel || 'Words');
   box.innerHTML = '';
   for (const category of WORD_CATEGORIES) {
@@ -611,8 +621,9 @@ function renderCategoryPicker(): void {
     btn.className = 'category-chip';
     btn.dataset.category = category.id;
     btn.setAttribute('aria-pressed', String(wordCategory === category.id));
-    btn.innerHTML = `<span aria-hidden="true">${category.icon}</span> ${labels[category.id] || category.id} <span class="category-count">${count}</span>`;
+    btn.innerHTML = `<span class="category-icon" aria-hidden="true">${category.icon}</span><span>${labels[category.id] || category.id}</span><span class="category-count">${count}</span>`;
     btn.addEventListener('click', () => {
+      closeCategorySheet();
       if (wordCategory === category.id) return;
       wordCategory = category.id;
       localStorage.setItem(CATEGORY_KEY, wordCategory);
@@ -625,6 +636,20 @@ function renderCategoryPicker(): void {
     });
     box.appendChild(btn);
   }
+  button.onclick = () => {
+    sheet.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    (document.getElementById('categoryClose') as HTMLButtonElement | null)?.focus();
+  };
+  const close = document.getElementById('categoryClose') as HTMLButtonElement | null;
+  if (close) close.onclick = closeCategorySheet;
+  sheet.onclick = (e) => { if (e.target === sheet) closeCategorySheet(); };
+}
+function closeCategorySheet(): void {
+  const sheet = document.getElementById('categorySheet');
+  const button = document.getElementById('categoryButton');
+  if (sheet) sheet.hidden = true;
+  button?.setAttribute('aria-expanded', 'false');
 }
 
 function loadLang(): void {
@@ -809,6 +834,8 @@ function render(msg = ''): void {
   const board = $('board');
   board.innerHTML = '';
   board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
+  board.style.aspectRatio = `${state.cols} / ${state.rows}`;
+  board.style.width = `min(100%, calc((100dvh - 27.5rem) * ${state.cols / state.rows}), 520px)`;
   board.style.gridTemplateRows = `repeat(${state.rows}, 1fr)`;
   const nextIds = new Set(validNextPieces(state).map(p => p.id));
   for (let y = 0; y < state.rows; y++) {
@@ -959,7 +986,11 @@ function onTap(piece: Piece): void {
 // Display accents (es): tiles/audio keys stay unaccented (PLATANO), filled
 // slots show correct spelling (PLÁTANO). Fabio v41 video.
 const DISPLAY_ACCENTS: Record<string, string> = { ARBOL: 'ÁRBOL', LEON: 'LEÓN', LIMON: 'LIMÓN', AVION: 'AVIÓN', LAPIZ: 'LÁPIZ', RATON: 'RATÓN', PLATANO: 'PLÁTANO' };
-const displayWordChar = (word: string, i: number, c: string): string => (lang === 'es' ? [...(DISPLAY_ACCENTS[word] ?? word)][i] ?? c : c);
+const displayWordChar = (word: string, i: number, c: string): string => {
+  const entry = wordBank().find(e => (Array.isArray(e) ? e[0] : e.word).toUpperCase() === word);
+  const display = (!Array.isArray(entry) && entry?.display) || (lang === 'es' ? DISPLAY_ACCENTS[word] : undefined) || word;
+  return [...display][i] ?? c;
+};
 const wordCelebrationSound = (): void => {
   [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
 };

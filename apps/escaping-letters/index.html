@@ -102,7 +102,8 @@
   <button type="button" id="parent">Padres</button>
 </header>
 <section class="status"><span id="level"></span><span id="stars"></span></section>
-<nav id="categoryPicker" class="category-picker" aria-label="Words"></nav>
+<div class="category-bar"><button type="button" id="categoryButton" class="category-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="categorySheet"></button></div>
+<div id="categorySheet" class="category-sheet" role="dialog" aria-modal="true" hidden><div class="category-sheet-card"><div class="category-sheet-head"><strong id="categorySheetTitle">Words</strong><button type="button" id="categoryClose" aria-label="Close">✕</button></div><nav id="categoryPicker" class="category-grid" aria-label="Words"></nav></div></div>
 <div id="progress"><div id="progressBar"></div></div>
 <section class="target">
   <div id="picture" aria-hidden="true"></div>
