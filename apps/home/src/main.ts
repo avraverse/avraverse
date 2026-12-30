@@ -69,7 +69,7 @@ const mountHome = (): void => {
       renderHome(apps),
       renderLanguageChoice(chooseLanguage),
       renderContact(brand.name),
-      renderBuildInfo(__BUILD_INFO__),
+      renderBuildInfo(__BUILD_INFO__, brand.name),
     );
 
   if ("serviceWorker" in navigator) {

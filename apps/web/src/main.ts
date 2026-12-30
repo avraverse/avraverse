@@ -46,7 +46,7 @@ if (app) {
     undefined,
     (routine, change) => editRoutine(routine, change, routineStore),
   );
-  app.append(renderBuildInfo(__BUILD_INFO__));
+  app.append(renderBuildInfo(__BUILD_INFO__, appNames.myDay));
 }
 
 if ("serviceWorker" in navigator) {

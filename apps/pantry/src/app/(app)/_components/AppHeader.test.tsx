@@ -38,10 +38,12 @@ describe('AppHeader', () => {
     expect(screen.getByRole('heading', { level: 1, name: /family pantry/i })).toBeInTheDocument();
   });
 
-  it('renders the version badge', () => {
+  it('renders the version stamp in the shared Avraverse format', () => {
     render(<AppHeader />);
-    // package.json version is dynamic — just check the "v" prefix is present
-    expect(screen.getByText(/^v\d/)).toBeInTheDocument();
+    // package.json version is dynamic; commit/time come from build env (dev/empty in tests)
+    expect(
+      screen.getByText(/^Family Pantry v\d[^·]* · (Version|Versión) \S+ · /),
+    ).toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------

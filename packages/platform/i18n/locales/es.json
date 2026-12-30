@@ -55,7 +55,7 @@
     "aiLoungeInvite": "Enlace de invitación a AI Lounge"
   },
   "buildInfo": {
-    "version": "Versión {version} · Última actualización: {when} (hora de España)"
+    "version": "{app} · Versión {version} · Última actualización {when} (hora de España)"
   },
   "language": {
     "label": "Idioma"
