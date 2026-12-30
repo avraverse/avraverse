@@ -6,16 +6,17 @@
     "dev": "next dev --port 4000",
     "build": "next build",
     "start": "next start",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "preview": "pnpm run build:cf && opennextjs-cloudflare preview",
+    "deploy": "pnpm run build:cf && opennextjs-cloudflare deploy",
+    "upload": "pnpm run build:cf && opennextjs-cloudflare upload",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
     "e2e": "playwright test",
-    "e2e:api": "playwright test e2e/api/"
+    "e2e:api": "playwright test e2e/api/",
+    "build:cf": "next build && node scripts/flatten-standalone.mjs && opennextjs-cloudflare build --skipNextBuild"
   },
   "dependencies": {
     "@avraverse/cooking": "link:../../packages/cooking",

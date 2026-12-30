@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
+  // No next/image usage; unoptimized keeps sharp (native) out of the
+  // Workers bundle, where it cannot run.
+  images: { unoptimized: true },
   serverExternalPackages: ['pdf-parse'],
   // The rules live in packages, outside this folder, as TypeScript source.
   transpilePackages: [

@@ -39,14 +39,16 @@ No secret values live in this repo. Fabio sets them in Cloudflare:
    `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
    Generate the VAPID pair with `pnpm tsx scripts/generate-vapid-keys.ts`;
    never paste the private key into chat or the repo.
-4. **Regenerate the lockfile once** in `apps/pantry` (`pnpm install`) and
-   commit `pnpm-lock.yaml` — this proof PR changes `package.json` only, so a
-   frozen-lockfile install will refuse until the lockfile matches.
-5. **Deploy**: from `apps/pantry`, `pnpm run deploy` (builds with OpenNext,
-   then Wrangler). Or connect the repo in Workers Builds with root directory
-   `apps/pantry`, build command `pnpm exec opennextjs-cloudflare build`,
-   deploy command `pnpm exec opennextjs-cloudflare deploy`.
-6. **Domain**: attach custom domain `pantry.avraverse.app` to the Worker in
+4. **Deploy**: from `apps/pantry`, `pnpm run deploy`. Or connect the repo
+   in Workers Builds with root directory `apps/pantry`, build command
+   `pnpm run build:cf`, deploy command
+   `pnpm exec opennextjs-cloudflare deploy`.
+   `build:cf` runs `next build`, then `scripts/flatten-standalone.mjs`
+   (Next traces from the monorepo root, so standalone output nests under
+   `apps/pantry`; OpenNext expects it at the standalone root), then the
+   OpenNext build. Verified locally 2026-12-30: lockfile regenerated,
+   `build:cf` completes and saves `.open-next/worker.js`.
+5. **Domain**: attach custom domain `pantry.avraverse.app` to the Worker in
    the Cloudflare dashboard. No DNS record exists yet.
 
 ## Local check before merging
