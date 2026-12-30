@@ -16,7 +16,7 @@ const icon = (path: string): SVGSVGElement => {
   return svg;
 };
 
-const renderLinks = (app: string): HTMLElement[] => {
+const renderLinks = (app: string, includeSocials = true): HTMLElement[] => {
   const invite = document.createElement("p");
   invite.textContent = t("contact.invite");
   invite.tabIndex = -1;
@@ -50,14 +50,25 @@ const renderLinks = (app: string): HTMLElement[] => {
   allLinks.href = allLinksUrl;
   allLinks.textContent = t("contact.allLinks");
 
-  return [invite, email, social, allLinks];
+  return includeSocials ? [invite, email, social, allLinks] : [invite, email, allLinks];
+};
+
+export type ContactOptions = {
+  /** Kids' apps keep the grown-up multiplication; public pages can turn it off. */
+  readonly gate?: boolean;
+  /** Turn off when the page already shows its one socials section elsewhere. */
+  readonly socials?: boolean;
 };
 
 /**
- * Contact and feedback about `app`, its public name. The links leave the app, so they are not
- * on the page until a grown-up answers the parental gate. `random` picks the question.
+ * Contact and feedback about `app`, its public name. By default the links leave the app, so
+ * they are not on the page until a grown-up answers the parental gate. `random` picks the question.
  */
-export const renderContact = (app: string, random: () => number = Math.random): HTMLElement => {
+export const renderContact = (
+  app: string,
+  random: () => number = Math.random,
+  options: ContactOptions = {},
+): HTMLElement => {
   const title = document.createElement("h2");
   title.className = "contact__title";
   title.textContent = t("contact.title");
@@ -91,7 +102,7 @@ export const renderContact = (app: string, random: () => number = Math.random): 
   gate.addEventListener("submit", (event) => {
     event.preventDefault();
     if (passesGate(question, input.value)) {
-      const links = renderLinks(app);
+      const links = renderLinks(app, options.socials !== false);
       gate.replaceWith(...links);
       links[0]?.focus();
       return;
@@ -105,6 +116,10 @@ export const renderContact = (app: string, random: () => number = Math.random): 
 
   const section = document.createElement("section");
   section.className = "contact";
+  if (options.gate === false) {
+    section.append(title, ...renderLinks(app, options.socials !== false));
+    return section;
+  }
   section.append(title, gate);
   return section;
 };
