@@ -573,6 +573,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
 
 <audio id="keepAliveAudio" loop playsinline webkit-playsinline preload="auto" hidden></audio>
 <script src="workout-audio.js"></script>
+<script src="workout-progress.js"></script>
 <script src="pwa-update.js"></script>
 <script src="avra-i18n.js"></script>
 <script src="i18n/es.js"></script>
@@ -2841,6 +2842,7 @@ function tick(){
       paint(i);
     }
     syncMediaSession();
+    saveProgress(false);
   } finally {
     ticking = false;
   }
@@ -2871,6 +2873,7 @@ function start(){
     startTicker();
     syncVoiceCommands();
     syncMediaSession();
+    saveProgress(true);
     return;
   }
   if(phase === 'run' || phase === 'prep'){
@@ -2884,6 +2887,7 @@ function start(){
     releaseWake();
     $('next').textContent = tr('Paused. Tap Resume when ready.');
     syncMediaSession();
+    saveProgress(true);
     return;
   }
   if(phase.startsWith('paused')){
@@ -2896,11 +2900,12 @@ function start(){
     if(phase === 'run') histRun();
     syncVoiceCommands();
     syncMediaSession();
+    saveProgress(true);
   }
 }
 
 function finish(){
-  phase = 'done'; stopTicker();
+  phase = 'done'; clearProgress(); stopTicker();
   stopSpeech();
   stopVoiceCommands();
   const api = audioApi();
@@ -2958,6 +2963,7 @@ function jumpTo(i){
     paint(i);
     $('next').textContent = tr('Ready. Tap Resume to continue.');
   }
+  saveProgress(true);
 }
 
 function skipRest(){
@@ -2976,6 +2982,7 @@ function skipRest(){
     if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
     wake();
     startTicker();
+    saveProgress(true);
   } else {
     jumpTo(i + 1);
   }
@@ -2986,7 +2993,80 @@ function curSeg(){
   return segAt(Math.max(0, e));
 }
 
-function reset(){
+/* In-progress persistence: save continuously so a reload, forced PWA update
+   or app kill restores the workout paused at the exact saved point. */
+let lastProgressSaveAt = 0;
+function progressApi(){ return window.WorkoutProgress || null; }
+function saveProgress(force){
+  const api = progressApi();
+  if(!api || !R) return;
+  if(phase === 'idle' || phase === 'done'){ api.clear(localStorage); return; }
+  const now = clockNow();
+  if(!force && now - lastProgressSaveAt < 1000) return;
+  lastProgressSaveAt = now;
+  const paused = phase.startsWith('paused');
+  const ref = paused ? pausedAt : now;
+  const isPrep = phase.endsWith('prep');
+  const elapsedMs = Math.max(0, ref - t0);
+  const segIndex = isPrep ? startIdx : segAt(Math.min(elapsedMs, Math.max(0, totalMs - 1)));
+  api.save(localStorage, {
+    routine: key, phase, startIdx, segIndex, elapsedMs,
+    segElapsedMs: isPrep ? elapsedMs : Math.max(0, elapsedMs - (starts[segIndex] || 0)),
+    totalMs, segsFingerprint: api.fingerprint(R.segs),
+    cfg: Object.assign({}, CFG),
+    settings: { voice: voicePrefs() },
+    session: cur ? Object.assign({}, cur) : null,
+    doneSegs: curDone ? [...curDone] : [],
+    activeMs: actMs + (actFrom ? now - actFrom : 0)
+  }, now);
+}
+function clearProgress(){ const api = progressApi(); if(api) api.clear(localStorage); }
+function restoreProgress(){
+  const api = progressApi();
+  if(!api) return false;
+  const saved = api.load(localStorage, clockNow());
+  if(!saved || !ROUTINES[saved.routine]) return false;
+  if(saved.cfg) CFG = normCustom(saved.cfg);
+  buildRoutines();
+  key = saved.routine; R = ROUTINES[key];
+  ROUTINE_IDS.forEach(id=>{ $('r-' + id).classList.toggle('sel', key === id); $('cr-' + id).classList.toggle('sel', key === id); });
+  document.querySelectorAll('.cgroup').forEach(g=>{ g.hidden = !g.dataset.for.split(' ').includes(key); });
+  buildSeq();
+  if(saved.segsFingerprint && saved.segsFingerprint !== api.fingerprint(R.segs)){
+    /* Plan changed since saving: keep routine/segment, clamp elapsed into it. */
+    saved.elapsedMs = Math.min(saved.elapsedMs, Math.max(0, totalMs - 1000));
+  }
+  startIdx = Math.min(saved.startIdx || 0, R.segs.length - 1);
+  phase = api.restoredPhase(saved.phase);
+  const now = clockNow();
+  pausedAt = now;
+  t0 = now - Math.max(0, saved.elapsedMs || 0);
+  lastSeg = -1; lastBeep = -1; lastHalf = -1; figRev = false;
+  manualSegAt = now;
+  cur = saved.session || null;
+  curDone = new Set(saved.doneSegs || []);
+  actMs = saved.activeMs || 0; actFrom = 0;
+  if(cur && cur.lastI == null) cur.lastI = saved.segIndex;
+  resetVoiceCue();
+  setBtn('Resume'); lockPlan(true);
+  const i = phase === 'paused-prep' ? startIdx : curSeg();
+  const seg = R.segs[i];
+  $('label').textContent = segLabel(i);
+  setBig(seg, false);
+  const into = Math.max(0, (pausedAt - t0) - (starts[i] || 0));
+  $('clock').textContent = seg.manual ? tr('Your pace') : fmt(Math.max(0, seg.secs - into / 1000));
+  $('bar').style.width = seg.manual ? '0%' : Math.min(100, into / (seg.secs * 1000) * 100) + '%';
+  $('done').hidden = !seg.manual;
+  updateSkipRestBtn(seg);
+  paint(i);
+  $('next').textContent = tr('Workout restored. Tap Resume when ready.');
+  syncArmsPaceUi();
+  syncMediaSession();
+  return true;
+}
+
+function reset(keepProgress){
+  if(!keepProgress) clearProgress();
   cancelScheduledCues();
   histAbort(); startIdx = 0; phase = 'idle';
   $('done').hidden = true; $('skipRest').hidden = true;
@@ -3036,7 +3116,7 @@ function setRoutine(k){
   document.querySelectorAll('.cgroup').forEach(g=>{ g.hidden = !g.dataset.for.split(' ').includes(k); });
   try{ localStorage.setItem('emomRoutine', k); }catch(e){}
   if(STORE.data.settings.routine !== k) setSetting('routine', k);
-  buildSeq(); reset();
+  buildSeq(); reset(true);
   syncArmsPaceUi();
 }
 
@@ -3706,7 +3786,7 @@ $('done').addEventListener('click', ()=>{
 });
 $('skipRest').addEventListener('click', skipRest);
 $('again').addEventListener('click', ()=> jumpTo(curSeg()));
-$('reset').addEventListener('click', reset);
+$('reset').addEventListener('click', ()=> reset());
 
 $('seq').addEventListener('click', ev=>{
   const it = ev.target.closest('#items > *'); if(!it) return;
@@ -3743,7 +3823,11 @@ FIG_STYLES.forEach(f=> $('fs-' + f).addEventListener('click', ()=> setFigStyle(f
 ['auto','side','threeq','front'].forEach(m=> $('cam-' + m).addEventListener('click', ()=> setCamMode(m)));
 
 addEventListener('pagehide', ()=>{
+  saveProgress(true);
   if(cur && cur.items.length){ histFill(); upsertSession(Object.assign({}, cur)); }
+});
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden') saveProgress(true);
 });
 
 function mediaPlay(){
@@ -3776,6 +3860,7 @@ try{
 setFigStyle(STORE.data.settings.figStyle || 'athlete');
 setCamMode(STORE.data.settings.camMode || 'auto');
 setRoutine(saved);
+restoreProgress();
 renderHist();
 const bootAudio = audioApi();
 applyMusicFriendly();
