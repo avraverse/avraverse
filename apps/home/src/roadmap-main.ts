@@ -1,6 +1,6 @@
 import { brand } from "@avraverse/platform/brand";
 import { setLocale, startLocale } from "@avraverse/platform/i18n";
-import { renderBuildInfo } from "@avraverse/platform/ui";
+import { installUpdateBanner, renderBuildInfo } from "@avraverse/platform/ui";
 import { HOME_VERSION } from "./app-version";
 
 /**
@@ -9,3 +9,4 @@ import { HOME_VERSION } from "./app-version";
  */
 setLocale(startLocale(window.localStorage, navigator.languages));
 document.querySelector("#version-stamp")?.append(renderBuildInfo(__BUILD_INFO__, brand.name, HOME_VERSION));
+installUpdateBanner();

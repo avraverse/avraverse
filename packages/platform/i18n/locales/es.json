@@ -107,5 +107,10 @@
         "about": "Un temporizador para ejercicios con kettlebell y de movilidad."
       }
     }
+  },
+  "updateBanner": {
+    "message": "Hay una versión nueva.",
+    "update": "Actualizar ahora",
+    "dismiss": "Cerrar"
   }
 }
