@@ -99,7 +99,7 @@ describe("Avraverse PWA", () => {
   });
 
   it("registers a lightweight offline worker and keeps install files fresh", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v6"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v8"');
     expect(worker).toContain("/manifest.webmanifest");
     expect(worker).toContain("/links/index.html");
     expect(worker).toContain("networkFirst");

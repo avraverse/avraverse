@@ -12,7 +12,7 @@ It uses the same tools as My Day (Vite and TypeScript, no React), because one sc
 - Apps that are not online yet say "Not ready yet" and have nothing to tap.
 - All the apps are in one list, for the whole family. The ones that open come first.
 
-There is no parental gate on the cards, because they only open our own apps. The contact email, the social links, the **All links** page and the GitHub link are at the bottom of the page, behind a multiplication for grown-ups, as in My Day.
+There is no parental gate on Home: it is the public front door, so the app cards, the one socials section (canonical list, AI Lounge included, plus dev.to), the contact email and the **All links** page are all visible. The grown-up multiplication stays in the kids' apps (My Day), where external links leave a child's screen; it used to guard Home's footer too, which duplicated the socials once the cards section landed, so Home now opts out.
 
 ## All links
 
