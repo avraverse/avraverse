@@ -1,5 +1,5 @@
 import './styles.css';
-import { formatDeployTime } from '@avraverse/platform/build-info';
+import { versionStamp as buildVersionStamp } from '@avraverse/platform/build-info';
 import {
   browserLanguages,
   draftFromBrowser,
@@ -64,7 +64,7 @@ const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
 let wordCategory: WordCategory = isWordCategory(localStorage.getItem(CATEGORY_KEY)) ? (localStorage.getItem(CATEGORY_KEY) as WordCategory) : 'all';
 const versionStamp = (): string =>
-  `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
+  buildVersionStamp('Avraverse Escaping Letters', __BUILD_INFO__, lang, APP_VERSION);
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 // Maximally separated hues so young kids can tell words apart. No teal/blue
 // or red/orange pairs.

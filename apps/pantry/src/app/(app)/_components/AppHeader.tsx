@@ -7,7 +7,7 @@ import NotificationPermission from '@/components/NotificationPermission';
 import LanguageSelect from '@/components/LanguageSelect';
 import LogoutButton from './LogoutButton';
 import pkg from '../../../../package.json';
-import { useTranslate } from '@/i18n/client';
+import { useLocale, useTranslate } from '@/i18n/client';
 
 interface Props {
   isHelper?: boolean;
@@ -18,6 +18,7 @@ interface Props {
 /** A helper sees only the links to the shared screens, and gets no notifications. */
 export default function AppHeader({ isHelper = false, hasMenu = true }: Props) {
   const t = useTranslate();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -48,7 +49,7 @@ export default function AppHeader({ isHelper = false, hasMenu = true }: Props) {
         )}
         <div>
           <h1 className="text-3xl font-extrabold text-[var(--color-brand)]">Family Pantry</h1>
-          <span className="text-xs text-gray-400">v{pkg.version}</span>
+          <span className="text-xs text-gray-400">{versionStamp(locale)}</span>
         </div>
       </div>
 
@@ -162,4 +163,29 @@ function NavLinks({ isHelper, hasMenu, onClick }: Required<Props> & { onClick?: 
       </Link>
     </>
   );
+}
+
+/**
+ * Same version stamp as every Avraverse app (docs/version-stamps.md):
+ * "Family Pantry v0.7.0-rc.1 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)".
+ * Commit and build time are set in next.config.ts at build; Pantry does not import
+ * @avraverse/platform yet, so the wording lives here and must stay in sync.
+ */
+function versionStamp(locale: string): string {
+  const commit = process.env.NEXT_PUBLIC_BUILD_VERSION || 'dev';
+  const builtAt = process.env.NEXT_PUBLIC_BUILD_AT;
+  const when = builtAt
+    ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+        timeZone: 'Europe/Madrid',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(new Date(builtAt))
+    : '';
+  return locale === 'es'
+    ? `Family Pantry v${pkg.version} · Versión ${commit} · Última actualización ${when} (hora de España)`
+    : `Family Pantry v${pkg.version} · Version ${commit} · Last updated ${when} (Spain time)`;
 }
