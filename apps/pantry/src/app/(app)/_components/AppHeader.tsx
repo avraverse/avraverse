@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import NotificationPermission from '@/components/NotificationPermission';
 import LanguageSelect from '@/components/LanguageSelect';
+import ThemeSelect from '@/components/ThemeSelect';
 import LogoutButton from './LogoutButton';
 import pkg from '../../../../package.json';
 import { useLocale, useTranslate } from '@/i18n/client';
@@ -103,6 +104,7 @@ export default function AppHeader({ isHelper = false, hasMenu = true }: Props) {
             <NavLinks isHelper={isHelper} hasMenu={hasMenu} onClick={() => setOpen(false)} />
             <hr className="my-1 border-[var(--color-brand)]/20" />
             <LanguageSelect />
+            <ThemeSelect />
             {!isHelper && <NotificationPermission />}
             <LogoutButton />
           </nav>

@@ -14,13 +14,13 @@ import {
 } from 'recharts';
 import { useTranslate } from '@/i18n/client';
 
-const BRAND = '#FF6B35';
-const BRAND_2 = '#F7931E';
+const BRAND = '#d99a1f';
+const BRAND_2 = '#0a7ea4';
 
 const PIE_COLORS = [
-  '#FF6B35',
-  '#F7931E',
-  '#FFB347',
+  '#d99a1f',
+  '#0a7ea4',
+  '#d95d2b',
   '#4ECDC4',
   '#45B7D1',
   '#96CEB4',
@@ -69,8 +69,8 @@ export default function StatsCharts({ topProducts, byCategory }: Props) {
                 width={90}
               />
               <Tooltip
-                contentStyle={{ borderRadius: 8, fontSize: 12 }}
-                cursor={{ fill: '#FFF0E6' }}
+                contentStyle={{ borderRadius: 8, fontSize: 12, background: 'var(--color-white)', border: '1px solid var(--color-gray-200)', color: 'var(--color-foreground)' }}
+                cursor={{ fill: '#f2c14e', fillOpacity: 0.25 }}
               />
               <Bar dataKey="total" name={t('Consumido')} fill={BRAND} radius={[0, 4, 4, 0]} />
             </BarChart>
@@ -108,7 +108,7 @@ export default function StatsCharts({ topProducts, byCategory }: Props) {
                 ))}
               </Pie>
               <Tooltip
-                contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                contentStyle={{ borderRadius: 8, fontSize: 12, background: 'var(--color-white)', border: '1px solid var(--color-gray-200)', color: 'var(--color-foreground)' }}
                 formatter={(value) => [value ?? 0, t('Consumido')]}
               />
               <Legend wrapperStyle={{ fontSize: 12 }} />

@@ -5,6 +5,7 @@
   --color-brand: #0a1432;
   --color-brand-2: #f2c14e;
   --color-brand-accent: #d95d2b;
+  --color-on-brand: #f8f1e5;
   --color-app-from: #f8f1e5;
   --color-app-to: #f3e3bd;
   --color-warn-border: #e8a08a;
@@ -23,4 +24,87 @@ body {
 
 .bg-app {
   background: linear-gradient(160deg, var(--color-app-from), var(--color-app-to));
+}
+
+/*
+ * Dark theme: same brand, inverted. Navy becomes the room, cream the text,
+ * gold the action colour. The utilities already read these tokens
+ * (bg-white, text-gray-500, border-gray-200, …), so remapping the tokens
+ * themes every surface, card, input, button and nav without touching markup.
+ * data-theme is resolved before paint in layout.tsx: the person's saved
+ * choice (Automático / Claro / Oscuro), or the phone's own setting.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand: #f2c14e;
+  --color-brand-2: #f2c14e;
+  --color-brand-accent: #ff9d6b;
+  --color-on-brand: #0a1432;
+  --color-app-from: #070d24;
+  --color-app-to: #0a1432;
+  --color-warn-border: #8a4636;
+  --color-warn-text: #ffb4a2;
+  --color-foreground: #f8f1e5;
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, .45);
+  /* Surfaces and neutrals, navy-tinted instead of gray */
+  --color-white: #141f42;
+  --color-gray-50: #101a38;
+  --color-gray-100: #16224a;
+  --color-gray-200: #22315e;
+  --color-gray-300: #31457c;
+  --color-gray-400: #93a5c9;
+  --color-gray-500: #b3c0dc;
+  --color-gray-600: #c9d3ea;
+  --color-gray-700: #dbe2f2;
+  --color-gray-800: #e9edf8;
+  --color-gray-900: #f8f1e5;
+  /* Status colours: pale tints become deep tints, text lightens */
+  --color-red-50: #3a1712;
+  --color-red-200: #6e2b20;
+  --color-red-300: #8a4636;
+  --color-red-400: #ff9d8f;
+  --color-red-500: #ff8a75;
+  --color-red-600: #ff7a66;
+  --color-red-700: #ffa08f;
+  --color-green-50: #0f2b1c;
+  --color-green-500: #4ade80;
+  --color-green-600: #5fd68d;
+  --color-green-700: #7fe0a4;
+  --color-amber-50: #33240a;
+  --color-amber-100: #40300f;
+  --color-amber-200: #6b5316;
+  --color-amber-600: #f2c14e;
+  --color-amber-700: #f6cf72;
+  --color-amber-800: #f9dd97;
+  --color-orange-50: #331c0d;
+  --color-orange-100: #402512;
+  --color-orange-200: #5c3719;
+  --color-orange-300: #8a5a2b;
+  --color-orange-400: #c98a4b;
+  --color-orange-500: #ffa25e;
+  --color-orange-600: #ffb27d;
+  --color-orange-800: #ffd2ae;
+  --color-yellow-50: #332a0a;
+  --color-yellow-500: #f2c14e;
+  --color-yellow-600: #f6cf72;
+}
+
+/* Text on a gold brand button is navy, not white */
+:root[data-theme="dark"] .text-white {
+  color: var(--color-on-brand);
+}
+/* …except on danger/success fills and over the camera, where white stays */
+:root[data-theme="dark"] .bg-red-600,
+:root[data-theme="dark"] .bg-green-600 {
+  color: #fff;
+}
+:root[data-theme="dark"] .bg-red-600 { background-color: #c62f22; }
+:root[data-theme="dark"] .bg-green-600 { background-color: #15803d; }
+:root[data-theme="dark"] .bg-orange-500 { background-color: #c75b12; }
+:root[data-theme="dark"] .bg-black .text-white { color: #fff; }
+:root[data-theme="dark"] .bg-white.text-black { color: var(--color-foreground); }
+:root[data-theme="dark"] .border-white { border-color: #f8f1e5; }
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }

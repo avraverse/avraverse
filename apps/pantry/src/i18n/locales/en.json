@@ -1,5 +1,9 @@
 {
   "Idioma": "Language",
+  "Tema": "Theme",
+  "Automático": "Automatic",
+  "Claro": "Light",
+  "Oscuro": "Dark",
 
   "Despensa": "Pantry",
   "Higiene": "Hygiene",
