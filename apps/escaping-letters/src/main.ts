@@ -3,6 +3,7 @@ import './v49.css';
 import './v50.css';
 import '@avraverse/platform/ui/theme.css';
 import '@avraverse/platform/ui/parts.css';
+import './v51.css';
 import { installUpdateBanner } from '@avraverse/platform/ui';
 import { versionStamp as buildVersionStamp } from '@avraverse/platform/build-info';
 import {
@@ -64,7 +65,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v50';
+const APP_VERSION = 'v51';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -829,7 +830,7 @@ function render(msg = ''): void {
       const filled = slotIsFilled(g);
       const preview = revealedWord && !filled && lockedWordStart === null;
       const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
-      return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, k === 0) : '<span class="qmark" aria-hidden="true">?</span>'}</span>`;
+      return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, k === 0) : '<span class="qmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M7.2 8.2a5 5 0 1 1 6.6 4.7c-1 .5-1.8 1.2-1.8 2.6"/><circle cx="12" cy="20" r="1.9" fill="currentColor" stroke="none"/></svg></span>'}</span>`;
     }).join('')}</span>`;
   }).join('');
   $('slots').innerHTML = `<span class="word-group active-word" style="--slot-count:${longest}" role="button" tabindex="0" aria-label="${letterModeLabel()}">${linesHtml}</span>`;

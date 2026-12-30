@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v50");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v51");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -42,6 +42,16 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#hearts")).toContainText("❤️");
   await expect(page.locator(".target-top #letterMode")).toBeVisible();
   await expect(page.locator(".slot-line").first()).toBeVisible();
+  // v51: crisp vector question marks, never gradient text.
+  await expect(page.locator(".slot .qmark svg").first()).toBeVisible();
+  // v51 dark contrast: header dark, title/status white, category gold/dark.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator(".app-title__text")).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator("#level")).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator("#categoryButton")).toHaveCSS("color", "rgb(30, 27, 75)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator(".app-title__text")).toHaveCSS("color", "rgb(7, 18, 51)");
+  await expect(page.locator("#level")).toHaveCSS("color", "rgb(36, 20, 61)");
 
   // Hint starts locked for each word: it unlocks after 2 missed tries.
   await expect(page.locator("#hint")).toBeDisabled();
@@ -58,7 +68,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v50 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v51 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
