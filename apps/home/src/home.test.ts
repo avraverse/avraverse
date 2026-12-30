@@ -28,13 +28,13 @@ afterEach(() => setLocale("en"));
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Exam practice", "Family Pantry"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Chat RPG", "Exam practice", "Family Pantry"]);
   });
 
   it("opens the apps that are online", () => {
     const home = renderHome(apps);
     const links = [...home.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters]);
+    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/"]);
     expect(card(home, "Avra My Day").textContent).not.toContain("Not ready yet");
   });
 

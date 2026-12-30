@@ -13,6 +13,7 @@ Examples:
 - `Avra My Day v3 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Avra Workout v24 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Avraverse Escaping Letters v44 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avra Chat RPG v2 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Family Pantry v0.7.0-rc.1 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 
 Rules:
@@ -29,12 +30,14 @@ Rules:
   - Workout: `APP_VERSION` in `apps/workout/index.html` + `CACHE_NAME` in
     `apps/workout/sw.js`.
   - Escaping Letters: `APP_VERSION` in `apps/escaping-letters/src/main.ts`.
+  - Chat RPG: `APP_VERSION` footer text in `apps/chat-rpg/index.html` (v2;
+    no service worker yet).
   - Pantry: `version` in `apps/pantry/package.json`.
   Tests assert the stamp number matches the cache number where both exist.
   When parallel branches both bump the same app, the later merge rebases and
   takes the next number; never reuse a number for two different releases.
 - Commit and build time are generated at build (`scripts/build-info.mjs` for the
-  Vite apps and Workout's `version.js`; `next.config.ts` env for Pantry), never
+  Vite apps and the Workout/Chat RPG `version.js` stamp scripts; `next.config.ts` env for Pantry), never
   typed by hand, so the stamp cannot drift from what is actually deployed.
 - Time is always Europe/Madrid, written in the app's language
   (`versionStamp` in `packages/platform/src/build-info`, en/es/it/fr/de/pt).

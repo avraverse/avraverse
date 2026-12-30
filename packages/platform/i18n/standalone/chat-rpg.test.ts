@@ -112,7 +112,8 @@ describe("Avra Chat RPG prototype", () => {
   it("page declares 18+, invite-only, prototype, version stamp", () => {
     expect(html).toContain("18+");
     expect(html).toContain("Invite only");
-    expect(html).toContain("Avra Chat RPG v1");
+    expect(html).toContain("Avra Chat RPG v2");
+    expect(html).toContain("version.js");
     expect(html).toContain("noindex");
   });
 });

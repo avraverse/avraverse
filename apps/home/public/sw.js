@@ -1,4 +1,4 @@
-const CACHE_NAME = "avraverse-home-v5";
+const CACHE_NAME = "avraverse-home-v6";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -18,6 +18,7 @@ const PRECACHE = [
   "/app-icons/exam-practice.png",
   "/app-icons/family-pantry.png",
   "/app-icons/workout.svg",
+  "/app-icons/chat-rpg.svg",
 ];
 
 self.addEventListener("install", (event) => {
