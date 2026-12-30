@@ -270,6 +270,6 @@ describe("Avra Workout history repair", () => {
     expect(html).toContain("session: cur ? Object.assign({}, cur) : null");
     expect(html).toContain("cur = saved.session || null");
     expect(worker).toContain('"/workout-history-repair.js"');
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v29"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v30"');
   });
 });

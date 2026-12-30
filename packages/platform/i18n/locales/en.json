@@ -82,7 +82,9 @@
   "home": {
     "intro": "Pick an app to open it.",
     "profileTitle": "Your profile",
-    "profileHint": "A nickname, an animal and a language, shared with every Avraverse app. No login.",
+    "profileHint": "Your shared Avra user: nickname, animal and language for every Avraverse app. Home is where common person and family details live. No login or password.",
+    "profileEdit": "Edit",
+    "profileSaved": "Saved",
     "nickname": "Nickname",
     "avatar": "Animal",
     "shuffle": "New nickname",

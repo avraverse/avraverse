@@ -38,6 +38,17 @@ describe("home profile editor", () => {
     });
   });
 
+  it("is compact when saved and shows saved feedback, then collapses", () => {
+    const editor = renderProfileEditor({ nickname: "Sunny Fox", avatar: "🦊", language: "en" }, () => {});
+    const root = editor.root as HTMLDetailsElement;
+    expect(root.open).toBe(false);
+    expect(root.querySelector("summary")?.textContent).toContain("🦊 Sunny Fox");
+    root.open = true;
+    root.querySelector<HTMLButtonElement>("#homeSaveProfile")?.click();
+    expect(root.querySelector("#homeProfileStatus")?.textContent).toContain(t("home.profileSaved"));
+    expect(root.open).toBe(false);
+  });
+
   it("re-rolls the nickname with shuffle", () => {
     const editor = renderProfileEditor(
       { nickname: "Sunny Fox", avatar: "🦊", language: "en" },
