@@ -361,7 +361,7 @@ test('level bands progress to 100 and beyond, deterministic packs (v44)', () => 
     const b = packFor(n, es.words);
     expect(a).toEqual(b);
     expect(a.length).toBeGreaterThanOrEqual(3);
-    expect(a.reduce((sum, w) => sum + w.word.length, 0)).toBeLessThanOrEqual(32);
+    expect(a.reduce((sum, w) => sum + w.word.length, 0)).toBeLessThanOrEqual(levelPlan(n).maxLetters); // v45 complex boards
   }
   expect(levelPlan(99).wordCount).toBeGreaterThan(levelPlan(0).wordCount);
 });
