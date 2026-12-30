@@ -835,7 +835,7 @@ function render(msg = ''): void {
   board.innerHTML = '';
   board.style.gridTemplateColumns = `repeat(${state.cols}, 1fr)`;
   board.style.aspectRatio = `${state.cols} / ${state.rows}`;
-  board.style.width = `min(100%, calc((100dvh - 24.5rem) * ${state.cols / state.rows}), 520px)`;
+  board.style.width = `min(100%, calc((100dvh - 25.5rem) * ${state.cols / state.rows}), 520px)`;
   board.style.gridTemplateRows = `repeat(${state.rows}, 1fr)`;
   const nextIds = new Set(validNextPieces(state).map(p => p.id));
   for (let y = 0; y < state.rows; y++) {
