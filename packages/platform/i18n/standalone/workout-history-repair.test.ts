@@ -245,11 +245,11 @@ describe("Avra Workout history repair", () => {
 
   it("v27 history delete with confirmation, undo, and status toggle are wired", () => {
     expect(html).toContain("function deleteSession(id)");
-    expect(html).toContain("confirm(tr('Delete this workout from history? {what}'");
+    expect(html).toContain("appConfirm(tr('Delete this workout from history? {what}'");
     expect(html).toContain("function undoDelete()");
     expect(html).toContain('id="hundoBtn"');
     expect(html).toContain("function toggleSessionStatus(id)");
-    expect(html).toContain("confirm(tr('Mark this workout as {status}? {what}'");
+    expect(html).toContain("appConfirm(tr('Mark this workout as {status}? {what}'");
     expect(html).toContain("statusOverride = {from: s.status, to: next");
     expect(html).toContain("tr('Mark Partial')");
     expect(html).toContain("tr('Mark Complete')");
