@@ -12,6 +12,12 @@ describe('LoginForm', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('shows the Family Pantry brand logo', () => {
+    render(<LoginForm />);
+    expect(screen.getByRole('img', { name: 'Family Pantry' })).toHaveAttribute('src', '/icons/icon.svg');
+    expect(screen.getByText('Avraverse')).toBeInTheDocument();
+  });
+
   it('keeps the invitation of someone who opened its link', () => {
     const { container } = render(<LoginForm invitationId="invitation-1" />);
     expect(screen.getByRole('heading')).toHaveTextContent('Te invitaron a un hogar');

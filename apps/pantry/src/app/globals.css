@@ -1,17 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #FF6B35;
-  --color-brand-2: #F7931E;
-  --color-app-from: #FFF9F5;
-  --color-app-to: #FFF0E6;
-  --color-warn-border: #FFB8A0;
-  --color-warn-text: #FF3B30;
-  --color-foreground: #1F1B16;
+  /* Avraverse brand: navy, gold, cream (same as home icon) */
+  --color-brand: #0a1432;
+  --color-brand-2: #f2c14e;
+  --color-brand-accent: #d95d2b;
+  --color-app-from: #f8f1e5;
+  --color-app-to: #f3e3bd;
+  --color-warn-border: #e8a08a;
+  --color-warn-text: #b3261e;
+  --color-foreground: #0a1432;
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 16px;
+  --radius-card: 20px;
   --radius-button: 24px;
-  --shadow-card: 0 2px 14px rgba(0,0,0,.06);
+  --shadow-card: 0 10px 30px rgba(10, 20, 50, .18);
 }
 
 body {

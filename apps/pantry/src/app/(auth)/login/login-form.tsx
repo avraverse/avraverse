@@ -19,35 +19,43 @@ export default function LoginForm({ failed = false, invitationId }: Props) {
   );
 
   return (
-    <div className="rounded-[var(--radius-card)] bg-white p-8 shadow-[var(--shadow-card)]">
-      <h1 className="mb-2 text-2xl font-bold text-[var(--color-foreground)]">
-        {invitationId ? t('Te invitaron a un hogar') : t('Bienvenido')}
-      </h1>
-      <p className="mb-6 text-sm text-gray-500">
-        {invitationId
-          ? t('Ingresá con la cuenta de Google que invitaron.')
-          : t('Ingresá a tu cuenta para continuar.')}
-      </p>
+    <div className="overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--color-brand-2)] bg-white shadow-[var(--shadow-card)]">
+      <div className="flex flex-col items-center bg-[var(--color-brand)] px-8 pb-6 pt-8 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon, no optimizer needed */}
+        <img src="/icons/icon.svg" alt="Family Pantry" width={96} height={96} className="h-24 w-24 rounded-3xl" />
+        <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-brand-2)]">Avraverse</p>
+        <p className="text-2xl font-extrabold text-[#f8f1e5]">Family Pantry</p>
+      </div>
+      <div className="p-8">
+        <h1 className="mb-2 text-center text-2xl font-bold text-[var(--color-foreground)]">
+          {invitationId ? t('Te invitaron a un hogar') : t('Bienvenido')}
+        </h1>
+        <p className="mb-6 text-center text-sm text-gray-600">
+          {invitationId
+            ? t('Ingresá con la cuenta de Google que invitaron.')
+            : t('Ingresá a tu cuenta para continuar.')}
+        </p>
 
-      <form action={formAction}>
-        {invitationId && <input type="hidden" name="invitation" value={invitationId} />}
-        {state?.error && (
-          <p
-            role="alert"
-            className="mb-4 rounded-lg border border-[var(--color-warn-border)] bg-red-50 px-4 py-2 text-sm text-[var(--color-warn-text)]"
+        <form action={formAction}>
+          {invitationId && <input type="hidden" name="invitation" value={invitationId} />}
+          {state?.error && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-[var(--color-warn-border)] bg-red-50 px-4 py-2 text-sm text-[var(--color-warn-text)]"
+            >
+              {state.error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="w-full rounded-[var(--radius-button)] border-2 border-[var(--color-brand-2)] bg-[var(--color-brand)] px-4 py-3 text-sm font-semibold text-[#f8f1e5] transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {state.error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full rounded-[var(--radius-button)] bg-[var(--color-brand)] px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
-          {pending ? t('Ingresando…') : t('Continuar con Google')}
-        </button>
-      </form>
+            {pending ? t('Ingresando…') : t('Continuar con Google')}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
