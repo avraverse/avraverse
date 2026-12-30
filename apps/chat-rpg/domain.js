@@ -1,5 +1,5 @@
 /*
- * Avra Chat RPG — domain core (DDD, pure, no I/O).
+ * Avra Realms — domain core (DDD, pure, no I/O).
  *
  * One engine, many worlds: a world is data (a versioned world pack), never a
  * fork. This prototype ships one original-inspired world, "The Lantern Shore",

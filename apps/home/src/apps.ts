@@ -37,8 +37,8 @@ export const apps: readonly AppEntry[] = [
   },
   {
     id: "chat-rpg",
-    name: () => "Avra Chat RPG",
-    about: () => "18+ invite-only play-by-chat prototype: The Lantern Shore.",
+    name: () => "Avra Realms",
+    about: () => "18+ invite-only play-by-chat worlds: The Lantern Shore and The Three Tides.",
     icon: "/app-icons/chat-rpg.svg",
     url: "https://rpg.avraverse.app/",
   },

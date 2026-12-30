@@ -1,4 +1,4 @@
-/* Avra Chat RPG prototype UI. Local only: no accounts, no network, no strangers.
+/* Avra Realms prototype UI. Local only: no accounts, no network, no strangers.
    All rules live in domain.js; this file only renders and forwards commands. */
 (function () {
   "use strict";
