@@ -31,6 +31,7 @@ type WorkoutAudio = {
   holdAudioContext(ac: FakeContext): void;
   releaseAudioContext(): void;
   playBeep(freq: number, dur: number, vol: number, ac: FakeContext | null): boolean;
+  scheduleBeep(ac: FakeContext | null, delaySec: number, freq: number, dur: number, vol: number): (() => void) | null;
   bindSession(handlers: Record<string, () => void>): void;
   updateMetadata(info: { title: string; album: string }): void;
   setPlaybackState(state: string): void;
@@ -449,6 +450,20 @@ describe("Avra Workout music-friendly audio (Fabio 2026-12-30, Amazon Music paus
     expect(keepAlive.playCount).toBe(plays);
   });
 
+  it("pre-schedules beeps on the audio timeline so app switches keep cues", () => {
+    const { api, created } = loadAudio();
+    const running = fakeContext("running", false);
+    running.currentTime = 10;
+    const cancel = api.scheduleBeep(running, 30, 880, 0.6, 0.25);
+    expect(typeof cancel).toBe("function");
+    expect(created).toHaveLength(0);
+    cancel?.();
+    expect(api.scheduleBeep(fakeContext("suspended", false), 30, 880, 0.6, 0.25)).toBeNull();
+    expect(api.scheduleBeep(null, 30, 880, 0.6, 0.25)).toBeNull();
+    expect(html).toContain("function scheduleCuesAhead()");
+    expect(html).toContain("cancelScheduledCues(true)");
+  });
+
   it("switching to music-friendly mid-workout releases the keep-alive at once", () => {
     const { api, keepAlive, mediaSession } = loadAudio();
     api.setMusicFriendly(false);
@@ -470,7 +485,7 @@ describe("Avra Workout background timer", () => {
   });
 
   it("bumps the service worker cache so phones pick up the audio fix", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v19"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v20"');
     expect(worker).toContain('"/index.html"');
     expect(worker).toContain('"/workout-audio.js"');
   });

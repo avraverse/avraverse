@@ -488,10 +488,10 @@
     return ac.destination;
   }
 
-  function synthBeep(ac, freq, dur, vol) {
+  function synthBeep(ac, freq, dur, vol, atTime) {
     var o = ac.createOscillator();
     var g = ac.createGain();
-    var t = ac.currentTime;
+    var t = typeof atTime === 'number' ? atTime : ac.currentTime;
     var length = dur || 0.12;
     o.frequency.value = freq;
     g.gain.setValueAtTime(vol || 0.18, t);
@@ -503,6 +503,29 @@
     }
     o.start(t);
     o.stop(t + length);
+    return o;
+  }
+
+  /* Pre-schedule a beep on the AudioContext timeline while the page is
+     foreground. The audio rendering thread keeps its own clock, so the cue
+     can sound at the right moment after switching apps even when page
+     timers are throttled -- without any media element or silent loop asking
+     Android for audio focus. Returns a cancel function, or null. */
+  function scheduleBeep(ac, delaySec, freq, dur, vol) {
+    if (!ac || ac.state !== 'running') return null;
+    try {
+      var osc = synthBeep(ac, freq, dur || 0.12, vol || 0.18,
+        ac.currentTime + Math.max(0, delaySec || 0));
+      var cancelled = false;
+      return function () {
+        if (cancelled) return;
+        cancelled = true;
+        try { osc.stop(); } catch (e) {}
+        try { osc.disconnect(); } catch (e) {}
+      };
+    } catch (e) {
+      return null;
+    }
   }
 
   function htmlBeep(freq, dur, vol) {
@@ -595,6 +618,7 @@
     releaseAudioContext: releaseAudioContext,
     resumeAudioContext: resumeAudioContext,
     playBeep: playBeep,
+    scheduleBeep: scheduleBeep,
     bindSession: bindSession,
     updateMetadata: updateMetadata,
     setPlaybackState: setPlaybackState,
