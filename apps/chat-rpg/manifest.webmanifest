@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Avra Chat RPG",
+  "short_name": "Avra RPG",
+  "description": "Invite-only 18+ play-by-chat role-play prototype. The Lantern Shore.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "en",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
