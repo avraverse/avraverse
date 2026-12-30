@@ -3,11 +3,13 @@ import { defineConfig, type Plugin } from "vitest/config";
 import { readBuildInfo } from "../../scripts/build-info.mjs";
 
 const linksHtml = "/links/index.html";
+const roadmapHtml = "/roadmap/index.html";
 
 /** Vite serves `/links/` from the folder, but `/links` needs a rewrite on the way in. */
 const serveLinksPage = (): Plugin => {
   const rewrite = (url: string | undefined): string | undefined => {
     if (url === "/links" || url === "/links/") return linksHtml;
+    if (url === "/roadmap" || url === "/roadmap/") return roadmapHtml;
     return url;
   };
   return {
@@ -35,6 +37,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         links: fileURLToPath(new URL("./links/index.html", import.meta.url)),
+        roadmap: fileURLToPath(new URL("./roadmap/index.html", import.meta.url)),
       },
     },
   },
