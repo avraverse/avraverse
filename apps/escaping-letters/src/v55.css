@@ -1,0 +1,11 @@
+/* v55 (Fabio v54 phone screenshot): question marks still small and low.
+   Root cause: .slot is display:grid with an auto column, so the qmark's
+   percentage width resolved against a content-sized column and shrank.
+   Pin the mark absolutely to the slot box instead: inset centres it on
+   both axes regardless of grid track sizing. Slight upward optical shift
+   because the dot makes the glyph read low. Imported last. */
+.word-group.active-word .slot{position:relative}
+.word-group.active-word .slot .qmark{
+  position:absolute;inset:9%;width:auto;height:auto;margin:0;
+  display:block;transform:translateY(-3%)}
+.word-group.active-word .slot .qmark svg{width:100%;height:100%;display:block;overflow:visible}

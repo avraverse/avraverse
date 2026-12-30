@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v54");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v55");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -57,21 +57,26 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   });
   expect(qmarkFit?.inside).toBe(true);
   expect(qmarkFit?.dy).toBeLessThan(3);
-  // v54: the glyph itself (not just the svg box) is centred in the slot,
+  // v55: the glyph itself (not just the svg box) is centred in the slot,
   // category emoji sits on a dark badge, J-sized letters fit their arrow.
   const glyphFit = await page.evaluate(() => {
     const slot = document.querySelector(".slot .qmark")?.closest(".slot");
     const path = document.querySelector(".slot .qmark svg path");
-    if (!slot || !path) return null;
-    const a = slot.getBoundingClientRect(), b = (path as SVGGraphicsElement).getBBox();
+    const dot = document.querySelector(".slot .qmark svg circle");
+    if (!slot || !path || !dot) return null;
+    const a = slot.getBoundingClientRect();
+    const pb = (path as SVGGraphicsElement).getBBox(), db = (dot as SVGGraphicsElement).getBBox();
     const svg = path.closest("svg")!.getBoundingClientRect();
     const scale = svg.height / 24;
-    const glyphCenterY = svg.top + (b.y + b.height / 2) * scale;
-    return Math.abs(glyphCenterY - (a.top + a.bottom) / 2);
+    const top = Math.min(pb.y, db.y), bottom = Math.max(pb.y + pb.height, db.y + db.height);
+    const glyphCenterY = svg.top + ((top + bottom) / 2) * scale;
+    const dy = Math.abs(glyphCenterY - (a.top + a.bottom) / 2);
+    // v55: glyph must fill the slot (grid auto-column used to shrink it).
+    return svg.height / a.height > 0.7 ? dy : 99;
   });
   expect(glyphFit).toBeLessThan(4);
   await expect(page.locator("#categoryButton .category-icon")).toHaveCSS("background-color", "rgb(30, 27, 75)");
-  // v54: category row centred, label bigger, icon/label/count same axis.
+  // v55: category row centred, label bigger, icon/label/count same axis.
   const catFit = await page.evaluate(() => {
     const btn = document.querySelector("#categoryButton")!, icon = btn.querySelector(".category-icon")!,
       label = btn.querySelector(".category-label")!, count = btn.querySelector(".category-count")!;
@@ -117,7 +122,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v54 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v55 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
