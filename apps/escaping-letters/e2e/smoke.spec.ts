@@ -238,7 +238,7 @@ test("phone layout shows one word, readable hints, and no overflow", async ({ pa
   await expect(page.locator(".word-group")).toHaveCount(1);
   await expect(page.locator("#profilePill")).toBeVisible();
   await expect(page.locator("#nick")).toHaveCount(0);
-  await expect(page.locator("#wordMeter")).toContainText(/1\s*\/\s*\d+/);
+  await expect(page.locator("#wordMeter")).toContainText(/0\s*\/\s*\d+/); // v45 completed/total
   await expect(page.locator("#picture")).toBeVisible();
   await expect(page.locator("#board .word-mark")).toHaveCount(0);
   await expect(page.locator("#footerInvite")).toContainText("Preguntas, ideas o sugerencias");
