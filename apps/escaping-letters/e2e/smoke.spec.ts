@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v51");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v52");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -44,6 +44,27 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator(".slot-line").first()).toBeVisible();
   // v51: crisp vector question marks, never gradient text.
   await expect(page.locator(".slot .qmark svg").first()).toBeVisible();
+  // v52: header icon bigger, question mark centred inside its slot,
+  // arrow shape grown past the cell so the letter fits inside it.
+  await expect(headerMark).toHaveCSS("width", "52px");
+  const qmarkFit = await page.evaluate(() => {
+    const slot = document.querySelector(".slot .qmark")?.closest(".slot");
+    const mark = document.querySelector(".slot .qmark svg");
+    if (!slot || !mark) return null;
+    const a = slot.getBoundingClientRect(), b = mark.getBoundingClientRect();
+    return { inside: b.top >= a.top && b.bottom <= a.bottom && b.left >= a.left && b.right <= a.right,
+      dy: Math.abs((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2) };
+  });
+  expect(qmarkFit?.inside).toBe(true);
+  expect(qmarkFit?.dy).toBeLessThan(3);
+  const arrowFit = await page.evaluate(() => {
+    const tile = document.querySelector("#board .tile");
+    const shape = tile?.querySelector(".shape"), letter = tile?.querySelector(".letter");
+    if (!tile || !shape || !letter) return null;
+    const t = tile.getBoundingClientRect(), sh = shape.getBoundingClientRect(), l = letter.getBoundingClientRect();
+    return { shapeBigger: sh.width > t.width && sh.height > t.height, letterFits: l.height <= sh.height && l.width <= sh.width };
+  });
+  expect(arrowFit).toEqual({ shapeBigger: true, letterFits: true });
   // v51 dark contrast: header dark, title/status white, category gold/dark.
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator(".app-title__text")).toHaveCSS("color", "rgb(255, 255, 255)");
@@ -68,7 +89,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v51 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v52 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);

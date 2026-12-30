@@ -1,0 +1,28 @@
+/* v52 (Fabio v51 phone video): app icon bigger in the header, question
+   marks fully visible and centred in their slot, arrow tiles bigger so
+   the letter always fits inside the arrow body. Imported last. */
+
+/* Header app icon: was 36px beside the 48px home button, looked lost. */
+.app-header .app-title__mark{width:52px;height:52px;flex:0 0 auto}
+
+/* Question marks sat low in the slot and looked clipped at the bottom.
+   Centre the slot content on both axes and give the mark more room. */
+.word-group.active-word .slot{display:grid;place-items:center;padding:0;line-height:1}
+.word-group.active-word .slot .qmark{width:80%;height:80%;margin:auto}
+.word-group.active-word .slot .qmark svg{overflow:visible}
+
+/* Arrow tiles: letters (P, O, B, j…) outgrew the arrow shaft and spilled
+   over its edges. Grow the arrow shape past the cell into the grid gap,
+   widen the shaft, and scale the glyph to fit inside it. */
+.cell.tile .shape{inset:-7%}
+.cell.tile[data-dir="right"] .shape{clip-path:polygon(0 7%,58% 7%,58% 0,100% 50%,58% 100%,58% 93%,0 93%)}
+.cell.tile[data-dir="left"] .shape{clip-path:polygon(100% 7%,42% 7%,42% 0,0 50%,42% 100%,42% 93%,100% 93%)}
+.cell.tile[data-dir="up"] .shape{clip-path:polygon(7% 100%,7% 42%,0 42%,50% 0,100% 42%,93% 42%,93% 100%)}
+.cell.tile[data-dir="down"] .shape{clip-path:polygon(7% 0,7% 58%,0 58%,50% 100%,100% 58%,93% 58%,93% 0)}
+.cell .letter{font-size:clamp(23px,7vw,36px);line-height:1}
+html[data-letter-mode="ligada"] .cell.tile .letter{font-size:clamp(23px,7vw,36px)}
+html[data-letter-mode="ligada"] .cell.head .letter{font-size:clamp(25px,7.6vw,40px)}
+.cell.tile[data-dir="right"] .letter{transform:translateX(-12%)}
+.cell.tile[data-dir="left"] .letter{transform:translateX(12%)}
+.cell.tile[data-dir="up"] .letter{transform:translateY(12%)}
+.cell.tile[data-dir="down"] .letter{transform:translateY(-12%)}
