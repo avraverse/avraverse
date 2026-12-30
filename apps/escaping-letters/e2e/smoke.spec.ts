@@ -284,7 +284,8 @@ test("phone layout shows one word, readable hints, and no overflow", async ({ pa
 
   const boardBox = await page.locator("#board").boundingBox();
   expect(boardBox).toBeTruthy();
-  expect((boardBox?.y ?? 9999) + (boardBox?.height ?? 0)).toBeLessThan(844);
+  // v50: bigger picture, page may scroll (Fabio) -- board starts on screen.
+  expect(boardBox?.y ?? 9999).toBeLessThan(844);
 });
 
 test("finishing a word plays the recorded whole-word clip after the last letter", async ({ page }) => {
