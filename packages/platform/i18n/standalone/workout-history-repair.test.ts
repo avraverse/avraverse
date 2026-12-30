@@ -192,6 +192,35 @@ describe("Avra Workout history repair", () => {
     expect(repair.repairSessions(sessions).sessions[0]!.kbReps).toBe(70);
   });
 
+  it("v28 screenshot: Arms 140/14 interleaved duplicates correct to 70/7", () => {
+    const names = ["Halo", "Curl", "Triceps", "Halo", "Curl", "Triceps", "Halo"];
+    /* Fabio's phone shape: duplicates interleaved by shared segment index,
+       segsDone not equal to item count, v27 correction missed it. */
+    const items = names.flatMap((name, i) => [
+      { i, name, kind: "kb", reps: 10 }, { i, name, kind: "kb", reps: 10 },
+    ]);
+    const mergedArms = arms({
+      id: "s_arms_a", status: "completed",
+      startedAt: "2026-12-30T08:10:00.000Z", endedAt: "2026-12-30T08:30:00.000Z",
+      activeSec: 17 * 60 + 32, segsDone: 14, kbDone: 14, kbReps: 140,
+      mergedFrom: ["s_arms_a", "s_arms_b"], mergeMode: "max", items,
+    } as Partial<Session>);
+    const { sessions } = repair.repairSessions([mergedArms]);
+    expect(sessions[0]!.kbReps).toBe(70);
+    expect(sessions[0]!.kbDone).toBe(7);
+    expect(sessions[0]!.segsDone).toBe(7);
+    expect(repair.repairSessions(sessions).sessions[0]!.kbReps).toBe(70);
+  });
+
+  it("v28: max-merge counts halve even without usable items; sum merge untouched", () => {
+    const noItems = arms({ id: "s_arms_a", status: "completed", segsDone: 14, kbDone: 14, kbReps: 140,
+      mergedFrom: ["s_arms_a", "s_arms_b"], mergeMode: "max", items: [] } as Partial<Session>);
+    expect(repair.repairSessions([noItems]).sessions[0]!.kbReps).toBe(70);
+    const summed = arms({ id: "s_arms_c", status: "completed", segsDone: 14, kbDone: 14, kbReps: 140,
+      mergedFrom: ["s_arms_c", "s_arms_d"], mergeMode: "sum", items: [] } as Partial<Session>);
+    expect(repair.repairSessions([summed]).sessions[0]!.kbReps).toBe(140);
+  });
+
   it("v27 future duplicate merge keeps max items, never unions to double", () => {
     const names = ["Halo", "Curl", "Triceps", "Halo", "Curl", "Triceps", "Halo"];
     const a = arms({ id: "s_arms_a", startedAt: "2026-12-30T08:10:00.000Z", endedAt: "2026-12-30T08:18:00.000Z",
@@ -225,6 +254,12 @@ describe("Avra Workout history repair", () => {
     expect(html).toContain("tr('Mark Partial')");
     expect(html).toContain("tr('Mark Complete')");
     expect(html).toContain("tr('Delete')");
+    /* v28: status pill itself is the swap control; bin icon delete. */
+    expect(html).toContain('<button type="button" class="badge"></button>');
+    expect(html).toContain("badge.addEventListener('click', ()=> toggleSessionStatus(s.id))");
+    expect(html).toContain("badge.setAttribute('aria-label', swapLabel");
+    expect(html).toContain('M4 7h16M9 7V4h6v3'); /* bin/trash icon */
+    expect(html).toContain("del.setAttribute('aria-label', tr('Delete')");
   });
 
   it("is wired into load, import and finish, and restore keeps the session id", () => {
@@ -235,6 +270,6 @@ describe("Avra Workout history repair", () => {
     expect(html).toContain("session: cur ? Object.assign({}, cur) : null");
     expect(html).toContain("cur = saved.session || null");
     expect(worker).toContain('"/workout-history-repair.js"');
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v27"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v28"');
   });
 });
