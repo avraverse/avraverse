@@ -226,14 +226,16 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .hstats div{border:1px solid var(--line);border-radius:10px;padding:8px 4px}
 .hstats b{display:block;font-family:var(--display);font-size:1.6rem;font-weight:800;color:var(--ember);font-variant-numeric:tabular-nums}
 .hstats span{font-size:.72rem;color:var(--muted)}
-.hrow{position:relative;border:1px solid var(--line);border-radius:8px;padding:8px 86px 8px 12px;font-size:.91rem;background:var(--bg);margin-bottom:5px}
+.hrow{position:relative;border:1px solid var(--line);border-radius:8px;padding:8px 112px 8px 12px;font-size:.91rem;background:var(--bg);margin-bottom:5px}
 .hrow .htime{color:var(--muted);font-variant-numeric:tabular-nums}
 .hrow .hdet{color:var(--muted);font-size:.83rem;margin-top:2px}
-.hrow .badge{position:absolute;right:10px;top:10px;font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--ember);color:#fff}
-.hrow.partial .badge{background:var(--line);color:var(--ink)}
-.hactions{display:flex;gap:8px;margin-top:8px}
-.hactions button{flex:1;padding:8px 10px;font-size:.85rem;min-height:40px}
-.hactions .hdel{color:var(--ember);border-color:var(--ember)}
+.hrow .badge{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:600;padding:5px 9px;min-height:28px;border:1px solid transparent;border-radius:20px;background:var(--ember);color:#fff;cursor:pointer}
+.hrow .badge svg{width:12px;height:12px;flex:none}
+.hrow .badge:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hrow.partial .badge{background:var(--line);color:var(--ink);border-color:var(--muted)}
+.hactions{display:flex;justify-content:flex-end;margin-top:6px}
+.hactions .hdel{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;font-size:.85rem;min-height:36px;color:var(--ember);border-color:var(--ember)}
+.hactions .hdel svg{width:16px;height:16px;flex:none}
 .hundo{display:flex;gap:8px;align-items:center;margin:8px 0}
 .hundo p{flex:1;margin:0}
 #voiceDiag{white-space:pre-wrap;word-break:break-word;font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0;max-height:180px;overflow:auto}
@@ -613,7 +615,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v27';
+  const APP_VERSION = 'v28';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -3609,7 +3611,7 @@ function fillHistList(box, sessions){
     if(!s.swingsDone && !s.kbDone) bits.push(tr('{n} moves', {n: s.segsDone + (s.segsTotal ? '/' + s.segsTotal : '')}));
     if(s.kbWeight) bits.push(s.kbWeight + ' kg');
     if(s.activeSec) bits.push(fmtDur(s.activeSec));
-    e.innerHTML = '<div><b></b> <span class="htime"></span></div><div class="hdet"></div><span class="badge"></span>';
+    e.innerHTML = '<div><b></b> <span class="htime"></span></div><div class="hdet"></div><button type="button" class="badge"></button>';
     e.querySelector('b').textContent = tr(englishTitle(s.routine, s.title));
     const timeEl = e.querySelector('.htime');
     timeEl.textContent = time;
@@ -3617,19 +3619,22 @@ function fillHistList(box, sessions){
     else if(startClock) timeEl.setAttribute('aria-label', tr('Start {time}', {time: startClock}));
     else if(endClock) timeEl.setAttribute('aria-label', tr('End {time}', {time: endClock}));
     e.querySelector('.hdet').textContent = bits.join(' · ');
-    e.querySelector('.badge').textContent = s.status === 'completed' ? tr('Complete') : tr('Partial');
+    const badge = e.querySelector('.badge');
+    const swapLabel = s.status === 'completed' ? tr('Mark Partial') : tr('Mark Complete');
+    badge.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg>';
+    badge.firstChild.textContent = s.status === 'completed' ? tr('Complete') : tr('Partial');
+    badge.setAttribute('aria-label', swapLabel + ': ' + sessionLabel(s));
+    badge.title = swapLabel;
+    badge.addEventListener('click', ()=> toggleSessionStatus(s.id));
     const actions = document.createElement('div');
     actions.className = 'hactions';
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.textContent = s.status === 'completed' ? tr('Mark Partial') : tr('Mark Complete');
-    toggle.addEventListener('click', ()=> toggleSessionStatus(s.id));
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'hdel';
-    del.textContent = tr('Delete');
+    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span></span>';
+    del.lastChild.textContent = tr('Delete');
+    del.setAttribute('aria-label', tr('Delete') + ': ' + sessionLabel(s));
     del.addEventListener('click', ()=> deleteSession(s.id));
-    actions.appendChild(toggle);
     actions.appendChild(del);
     e.appendChild(actions);
     box.appendChild(e);

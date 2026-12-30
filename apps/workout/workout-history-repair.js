@@ -119,27 +119,45 @@
     return out;
   }
 
-  /* Retroactive fix for entries merged before the max-items fix: a merged
-     session whose item list is the same name/reps sequence twice (segment
-     indices offset in the second snapshot) was double-counted, e.g. Arms
-     140 reps / 14 sets instead of 70 / 7. Halve it once, flagged so it
-     never runs twice. */
+  /* Retroactive fix for entries merged before the max-items fix (v27
+     correction missed Fabio's phone shape, still 140/14 on 2026-12-30):
+     a duplicate-snapshot merge (mergeMode 'max', or an item multiset that
+     is exactly doubled in any order) whose counts are exactly double a
+     single snapshot is halved once, flagged so it never runs twice.
+     Complementary 'sum' merges are never touched. */
   function correctMergedDuplicate(s) {
-    if (!s || s.countsCorrected || !Array.isArray(s.mergedFrom) || s.mergedFrom.length < 2) return s;
+    if (!s || s.countsCorrected === 'duplicate-merge-v28') return s;
+    if (!Array.isArray(s.mergedFrom) || s.mergedFrom.length < 2) return s;
     var items = itemsOf(s);
-    if (items.length < 2 || items.length % 2 !== 0) return s;
-    var half = items.length / 2;
-    for (var i = 0; i < half; i++) {
-      var x = items[i], y = items[i + half];
-      if (x.kind !== y.kind || x.name !== y.name || num(x.reps) !== num(y.reps)) return s;
+    var doubled = false;
+    if (items.length >= 2 && items.length % 2 === 0) {
+      var bag = {};
+      items.forEach(function (it) {
+        var k = [it.kind, it.name, num(it.reps)].join('|');
+        bag[k] = (bag[k] || 0) + 1;
+      });
+      doubled = Object.keys(bag).every(function (k) { return bag[k] % 2 === 0; });
     }
-    if (num(s.segsDone) !== items.length) return s;
-    var out = Object.assign({}, s, { countsCorrected: 'duplicate-merge-v27' });
-    out.items = items.slice(0, half);
-    out.segsDone = out.items.length;
-    out.swingsDone = out.items.reduce(function (t, it) { return t + (it.kind === 'swing' ? num(it.reps) : 0); }, 0);
-    out.kbDone = out.items.filter(function (it) { return it.kind === 'kb'; }).length;
-    out.kbReps = out.items.reduce(function (t, it) { return t + (it.kind === 'kb' ? num(it.reps) : 0); }, 0);
+    if (!doubled && s.mergeMode !== 'max') return s;
+    var counts = COUNT_FIELDS.map(function (f) { return num(s[f]); });
+    if (!counts.some(function (n) { return n > 0; })) return s;
+    if (counts.some(function (n) { return n % 2 !== 0; })) return s;
+    var out = Object.assign({}, s, { countsCorrected: 'duplicate-merge-v28' });
+    if (doubled) {
+      var seen = {};
+      out.items = items.filter(function (it) {
+        var k = [it.kind, it.name, num(it.reps)].join('|');
+        seen[k] = (seen[k] || 0) + 1;
+        return seen[k] % 2 === 1;
+      });
+      out.segsDone = out.items.length;
+      out.swingsDone = out.items.reduce(function (t, it) { return t + (it.kind === 'swing' ? num(it.reps) : 0); }, 0);
+      out.kbDone = out.items.filter(function (it) { return it.kind === 'kb'; }).length;
+      out.kbReps = out.items.reduce(function (t, it) { return t + (it.kind === 'kb' ? num(it.reps) : 0); }, 0);
+    } else {
+      COUNT_FIELDS.forEach(function (f) { out[f] = num(s[f]) / 2; });
+      if (items.length > out.segsDone) out.items = items.slice(0, out.segsDone);
+    }
     return out;
   }
 
