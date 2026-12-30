@@ -34,7 +34,7 @@ describe("Avra Workout recorded voice cues", () => {
     expect(html).toContain("['n' + rep]");
     expect(html).toContain("['ready']");
     expect(html).toContain("['complete']");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v23"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v24"');
     expect(worker).toContain('"/workout-voice-clips.js"');
   });
 

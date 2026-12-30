@@ -11,6 +11,7 @@ import {
   restoreProgress,
   restoreRoutine,
 } from "@avraverse/routines";
+import { MY_DAY_VERSION } from "./app-version";
 import { mountMyDay } from "./my-day";
 import { inCurrentLanguage, morningRoutine } from "./my-day/sample-routine";
 import { pageTitle } from "./page-title";
@@ -46,7 +47,7 @@ if (app) {
     undefined,
     (routine, change) => editRoutine(routine, change, routineStore),
   );
-  app.append(renderBuildInfo(__BUILD_INFO__, appNames.myDay));
+  app.append(renderBuildInfo(__BUILD_INFO__, appNames.myDay, MY_DAY_VERSION));
 }
 
 if ("serviceWorker" in navigator) {
