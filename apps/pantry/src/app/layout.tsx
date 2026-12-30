@@ -18,18 +18,27 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FF6B35',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f8f1e5' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a1432' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
 };
 
+/* Resolve the theme before first paint, so a dark phone never flashes cream. */
+const themeScript = `(function(){try{var c=localStorage.getItem('avraverse.theme');var d=c==='dark'||(c!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}})();`;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
 
   return (
-    <html lang={locale} className={nunito.variable}>
+    <html lang={locale} className={nunito.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="font-sans bg-app text-foreground antialiased">
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
         <SWRegistration />
