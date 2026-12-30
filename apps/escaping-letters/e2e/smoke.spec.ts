@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v49");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v50");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -38,6 +38,10 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#nick")).toHaveCount(0);
   await expect(page.locator("#lang")).toHaveCount(0);
   await expect(page.locator("#profilePill")).toContainText("Sunny Fox");
+  // v50: hearts/lives visible, Aa up beside the picture, slots stacked lines.
+  await expect(page.locator("#hearts")).toContainText("❤️");
+  await expect(page.locator(".target-top #letterMode")).toBeVisible();
+  await expect(page.locator(".slot-line").first()).toBeVisible();
 
   // Hint starts locked for each word: it unlocks after 2 missed tries.
   await expect(page.locator("#hint")).toBeDisabled();
@@ -54,7 +58,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v49 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v50 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);

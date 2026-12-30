@@ -1,0 +1,28 @@
+/* v50 (Fabio phone screenshots): two-word targets stack as lines, never
+   clipped sideways; hearts/lives back; Aa moved up beside the picture;
+   bigger target picture (page may scroll); readable letter sizes;
+   dark-mode contrast. Slots and Aa stay one identical fixed box. */
+.target-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%}
+.target-top .hearts{justify-self:start;font-size:20px;letter-spacing:2px;line-height:1}
+.target-top #letterMode{justify-self:end}
+#picture{font-size:clamp(76px,22vw,112px)}
+.word-group.active-word{display:flex;flex-direction:column;align-items:center;gap:8px;
+  --slot-size:min(54px,calc((100vw - 64px)/var(--slot-count,5)))}
+.slot-line{display:flex;justify-content:center;gap:6px}
+.word-group.active-word .slot{font-size:calc(var(--slot-size)*.62)}
+html[data-letter-mode="ligada"] .word-group.active-word .slot{font-size:calc(var(--slot-size)*.62)}
+#letterMode{--slot-size:54px;width:54px;height:54px;min-width:54px;min-height:54px;
+  max-width:54px;max-height:54px;font-size:30px}
+#letterMode .mode-sample{font-size:27px}
+.slots-row{width:100%}
+.cell .letter{font-size:clamp(25px,7.6vw,40px)}
+html[data-letter-mode="ligada"] .cell.tile .letter{font-size:clamp(25px,7.6vw,40px)}
+@media(prefers-color-scheme:dark){
+  .app-header{background:linear-gradient(145deg,#2d1b4e,#1f1638);border-color:#a78bfa66}
+  .app-header .status span{background:#3b2a6b;color:#fff;border:1px solid #a78bfa88}
+  .app-header .category-button{background:#facc15;color:#1e1b4b;border-color:#facc15}
+  .app-title__text{color:#fff}
+  .target{background:linear-gradient(145deg,#2d1b4e,#1f1638);border-color:#a78bfa66}
+  .word-count{background:#3b2a6b;color:#fff}
+  #how{color:#e9e4ff;opacity:1}
+}
