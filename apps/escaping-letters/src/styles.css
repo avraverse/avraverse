@@ -410,3 +410,8 @@ html[data-calm="1"] *,html[data-calm="1"] *::before,html[data-calm="1"] *::after
  animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 #calm{background:linear-gradient(145deg,#94a3b8,#475569);box-shadow:0 5px 0 #334155;color:#fff;border:none;flex:0 0 auto}
 #calm[aria-pressed="true"]{background:linear-gradient(145deg,#334155,#0f172a);outline:3px solid #cbd5e1}
+
+/* v45 actions row stays one line tall with the calm button added. */
+.actions button{font-size:16px;padding:12px 6px;min-width:0}
+.actions #hint{flex:1.25 1 0}
+.actions #calm{flex:.75 1 0}

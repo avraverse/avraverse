@@ -54,7 +54,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/v44 · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/v45 · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -391,7 +391,13 @@ test("letter taps and word completion use the selected TTS voice and skip record
   const last = (await spokenCount(page)) - 1;
   await fireSpoken(page, last, "end");
   await expect.poll(async () => page.evaluate(() => document.documentElement.dataset.wordClip ?? "")).toBe("done");
-  expect(await page.evaluate(() => (window as unknown as { __clipStarts: number[] }).__clipStarts.filter((d) => d > 0.05))).toEqual([]);
+  // v45: the only recorded clip allowed here is the Yay celebration.
+  const clipStarts = await page.evaluate(() =>
+    (window as unknown as { __clipStarts: number[] }).__clipStarts.filter((d) => d > 0.05));
+  expect(clipStarts.length).toBe(1);
+  expect(clipStarts[0]).toBeGreaterThan(0.5);
+  expect(clipStarts[0]).toBeLessThan(1);
+  expect(await page.evaluate(() => document.documentElement.dataset.yay)).toBe("played");
 });
 
 test("a matching letter from another word can be tapped", async ({ page }) => {
