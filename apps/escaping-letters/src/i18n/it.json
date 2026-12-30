@@ -588,6 +588,18 @@
       "emoji": "🧑‍🚀",
       "category": "solar",
       "display": "ASTRONAUTA"
+    },
+    {
+      "word": "buchonero",
+      "emoji": "🕳️",
+      "category": "solar",
+      "display": "BUCO NERO"
+    },
+    {
+      "word": "vialattea",
+      "emoji": "🌌",
+      "category": "solar",
+      "display": "VIA LATTEA"
     }
   ]
 }

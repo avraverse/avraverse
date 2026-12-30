@@ -588,6 +588,18 @@
       "emoji": "🧑‍🚀",
       "category": "solar",
       "display": "ASTRONAUT"
+    },
+    {
+      "word": "schwarzesloch",
+      "emoji": "🕳️",
+      "category": "solar",
+      "display": "SCHWARZES LOCH"
+    },
+    {
+      "word": "milchstrasse",
+      "emoji": "🌌",
+      "category": "solar",
+      "display": "MILCHSTRASSE"
     }
   ]
 }

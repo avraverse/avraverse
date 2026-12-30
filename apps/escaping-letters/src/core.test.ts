@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, WORD_CATEGORIES, categoryOf, wordsInCategory, packForCategory, levelPlan, levelBand, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, completedWordCount, blockedWordsFor, difficultyScore, WORD_CATEGORIES, categoryOf, wordsInCategory, packForCategory, levelPlan, levelBand, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -364,4 +364,21 @@ test('level bands progress to 100 and beyond, deterministic packs (v44)', () => 
     expect(a.reduce((sum, w) => sum + w.word.length, 0)).toBeLessThanOrEqual(32);
   }
   expect(levelPlan(99).wordCount).toBeGreaterThan(levelPlan(0).wordCount);
+});
+
+test('word counter is completed/total, increments only on completion (v45)', () => {
+  const pack = [
+    { word: 'SOL', picture: 'x' }, { word: 'LUNA', picture: 'x' },
+    { word: 'GATO', picture: 'x' }, { word: 'PEZ', picture: 'x' },
+  ];
+  let state = createPackLevel(pack, 21);
+  expect(completedWordCount(state)).toBe(0); // first word started: 0/4
+  state = { ...state, next: 3 };
+  expect(completedWordCount(state)).toBe(1);
+  state = { ...state, next: state.total - 1 }; // last word incomplete
+  expect(completedWordCount(state)).toBe(3); // 3/4, never 4/4 early
+  state = { ...state, next: state.total };
+  expect(completedWordCount(state)).toBe(4);
+  // A letter still flying to its slot does not complete the word yet.
+  expect(completedWordCount(state, [state.total - 1])).toBe(3);
 });

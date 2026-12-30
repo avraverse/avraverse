@@ -102,6 +102,18 @@
     "prompt": "astronauta",
     "display": "ASTRONAUTA",
     "emoji": "🧑‍🚀"
+   },
+   {
+    "word": "agujeronegro",
+    "prompt": "agujero negro",
+    "display": "AGUJERO NEGRO",
+    "emoji": "🕳️"
+   },
+   {
+    "word": "vialactea",
+    "prompt": "vía láctea",
+    "display": "VÍA LÁCTEA",
+    "emoji": "🌌"
    }
   ],
   "en": [
@@ -152,6 +164,18 @@
     "prompt": "astronaut",
     "display": "ASTRONAUT",
     "emoji": "🧑‍🚀"
+   },
+   {
+    "word": "blackhole",
+    "prompt": "black hole",
+    "display": "BLACK HOLE",
+    "emoji": "🕳️"
+   },
+   {
+    "word": "milkyway",
+    "prompt": "milky way",
+    "display": "MILKY WAY",
+    "emoji": "🌌"
    }
   ],
   "it": [
@@ -202,6 +226,18 @@
     "prompt": "astronauta",
     "display": "ASTRONAUTA",
     "emoji": "🧑‍🚀"
+   },
+   {
+    "word": "buchonero",
+    "prompt": "buco nero",
+    "display": "BUCO NERO",
+    "emoji": "🕳️"
+   },
+   {
+    "word": "vialattea",
+    "prompt": "via lattea",
+    "display": "VIA LATTEA",
+    "emoji": "🌌"
    }
   ],
   "fr": [
@@ -252,6 +288,18 @@
     "prompt": "astronaute",
     "display": "ASTRONAUTE",
     "emoji": "🧑‍🚀"
+   },
+   {
+    "word": "trounoir",
+    "prompt": "trou noir",
+    "display": "TROU NOIR",
+    "emoji": "🕳️"
+   },
+   {
+    "word": "voielactee",
+    "prompt": "voie lactée",
+    "display": "VOIE LACTÉE",
+    "emoji": "🌌"
    }
   ],
   "de": [
@@ -302,6 +350,18 @@
     "prompt": "astronaut",
     "display": "ASTRONAUT",
     "emoji": "🧑‍🚀"
+   },
+   {
+    "word": "schwarzesloch",
+    "prompt": "schwarzes Loch",
+    "display": "SCHWARZES LOCH",
+    "emoji": "🕳️"
+   },
+   {
+    "word": "milchstrasse",
+    "prompt": "Milchstraße",
+    "display": "MILCHSTRASSE",
+    "emoji": "🌌"
    }
   ],
   "pt": [
@@ -352,6 +412,18 @@
     "prompt": "astronauta",
     "display": "ASTRONAUTA",
     "emoji": "🧑‍🚀"
+   },
+   {
+    "word": "buraconegro",
+    "prompt": "buraco negro",
+    "display": "BURACO NEGRO",
+    "emoji": "🕳️"
+   },
+   {
+    "word": "vialactea",
+    "prompt": "via láctea",
+    "display": "VIA LÁCTEA",
+    "emoji": "🌌"
    }
   ]
  }

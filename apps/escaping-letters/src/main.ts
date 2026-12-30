@@ -1,5 +1,5 @@
 import './styles.css';
-import { versionStamp as buildVersionStamp } from '@avraverse/platform/build-info';
+import { formatDeployTime } from '@avraverse/platform/build-info';
 import {
   browserLanguages,
   draftFromBrowser,
@@ -11,7 +11,7 @@ import {
   type AvraverseProfile,
   type ProfileDraft,
 } from '@avraverse/platform/profile';
-import { createPackLevel, packForCategory, WORD_CATEGORIES, wordsInCategory, isWordCategory, type WordCategory, currentWord, completedWord, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
+import { createPackLevel, packForCategory, WORD_CATEGORIES, wordsInCategory, isWordCategory, type WordCategory, currentWord, completedWord, completedWordCount, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
 import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, setListening, type KaraokeCue } from './karaoke';
 import { bufferAudibleRange } from './audio-trim';
@@ -41,6 +41,7 @@ import {
   freshHintLadder,
   hintRevealsLetters,
   hintUnlocked,
+  hintWaitSeconds,
   missesToUnlock,
   nextHintStage,
   registerMiss,
@@ -58,13 +59,13 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v44';
+const APP_VERSION = 'v45';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
 let wordCategory: WordCategory = isWordCategory(localStorage.getItem(CATEGORY_KEY)) ? (localStorage.getItem(CATEGORY_KEY) as WordCategory) : 'all';
 const versionStamp = (): string =>
-  buildVersionStamp('Avraverse Escaping Letters', __BUILD_INFO__, lang, APP_VERSION);
+  `Avraverse Escaping Letters ${APP_VERSION} · ${formatDeployTime(__BUILD_INFO__.deployedAt, lang)} · ${__BUILD_INFO__.version}`;
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 // Maximally separated hues so young kids can tell words apart. No teal/blue
 // or red/orange pairs.
@@ -733,7 +734,7 @@ function saveLevelProgress(): void {
   localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
     v: LEVEL_SNAPSHOT_VERSION, n, lang, state,
     wordHintCount, revealedWord, hintPiece, streak,
-    hintMisses: hintLadder.misses, hintStage: hintLadder.stage,
+    hintMisses: hintLadder.misses, hintStage: hintLadder.stage, hintLadder,
   }));
 }
 function restoreLevelProgress(): boolean {
@@ -745,11 +746,10 @@ function restoreLevelProgress(): boolean {
     revealedWord = snap.revealedWord;
     try {
       const raw = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null') as
-        { hintMisses?: number; hintStage?: number } | null;
-      hintLadder = {
-        misses: Math.max(0, raw?.hintMisses ?? 0),
-        stage: Math.min(3, Math.max(0, raw?.hintStage ?? 0)),
-      };
+        { hintMisses?: number; hintStage?: number; hintLadder?: HintLadder } | null;
+      hintLadder = raw?.hintLadder && typeof raw.hintLadder.startedAt === 'number'
+        ? { ...freshHintLadder(), ...raw.hintLadder }
+        : { ...freshHintLadder(), misses: Math.max(0, raw?.hintMisses ?? 0), stage: Math.min(3, Math.max(0, raw?.hintStage ?? 0)) };
       revealedWord = hintRevealsLetters(hintLadder);
     } catch { hintLadder = freshHintLadder(); }
     hintPiece = snap.hintPiece;
@@ -803,21 +803,19 @@ function render(msg = ''): void {
   const active = displayedWord();
   setPicture($('picture'), active.picture);
   const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
-  const doneCount = state.words.filter(w => {
-    const end = w.start + w.word.length;
-    return state.next >= end && ![...pendingSlots.keys()].some(g => g >= w.start && g < end);
-  }).length;
-  const shown = state.done && pendingSlots.size === 0 ? state.words.length : currentIndex + 1;
+  const doneCount = completedWordCount(state, pendingSlots.keys());
+  const shown = doneCount; // v45: completed only, increments on completion
   $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
     `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
   document.documentElement.dataset.letterMode = letterMode;
-  $('slots').innerHTML = `<span class="word-group active-word" role="button" tabindex="0" aria-label="${letterModeLabel()}">${[...active.word].map((c, i) => {
+  $('slots').innerHTML = `<span class="word-group active-word" style="--slot-count:${active.word.length}" role="button" tabindex="0" aria-label="${letterModeLabel()}">${[...active.word].map((c, i) => {
     const g = active.start + i;
     const filled = slotIsFilled(g);
     const preview = revealedWord && !filled && lockedWordStart === null;
     const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
-    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, i === 0) : '?'}</span>`;
+    const gap = displayGapBefore(active.word, i) ? '<span class="slot-gap" aria-hidden="true"></span>' : '';
+    return `${gap}<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, i === 0) : '<span class="qmark" aria-hidden="true">?</span>'}</span>`;
   }).join('')}</span>`;
   const group = document.querySelector<HTMLElement>('.word-group.active-word');
   if (group) {
@@ -896,7 +894,7 @@ function onTap(piece: Piece): void {
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
-    hintLadder = registerMiss(hintLadder);
+    hintLadder = registerMiss(hintLadder, piece.id);
     state = r.state;
     saveLevelProgress();
     render(r.reason === 'blocked' || r.reason === 'stuck'
@@ -986,10 +984,21 @@ function onTap(piece: Piece): void {
 // Display accents (es): tiles/audio keys stay unaccented (PLATANO), filled
 // slots show correct spelling (PLÁTANO). Fabio v41 video.
 const DISPLAY_ACCENTS: Record<string, string> = { ARBOL: 'ÁRBOL', LEON: 'LEÓN', LIMON: 'LIMÓN', AVION: 'AVIÓN', LAPIZ: 'LÁPIZ', RATON: 'RATÓN', PLATANO: 'PLÁTANO' };
-const displayWordChar = (word: string, i: number, c: string): string => {
+const displayOf = (word: string): string => {
   const entry = wordBank().find(e => (Array.isArray(e) ? e[0] : e.word).toUpperCase() === word);
-  const display = (!Array.isArray(entry) && entry?.display) || (lang === 'es' ? DISPLAY_ACCENTS[word] : undefined) || word;
-  return [...display][i] ?? c;
+  return (!Array.isArray(entry) && entry?.display) || (lang === 'es' ? DISPLAY_ACCENTS[word] : undefined) || word;
+};
+// Multiword entries store letters joined (AGUJERONEGRO) and display spaced
+// (AGUJERO NEGRO): letter i maps to the i-th non-space display character.
+const displayWordChar = (word: string, i: number, c: string): string =>
+  [...displayOf(word)].filter(ch => ch !== ' ')[i] ?? c;
+const displayGapBefore = (word: string, i: number): boolean => {
+  if (i === 0) return false;
+  let letters = 0;
+  for (const ch of displayOf(word)) {
+    if (ch === ' ') { if (letters === i) return true; } else letters++;
+  }
+  return false;
 };
 const wordCelebrationSound = (): void => {
   [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
@@ -1060,16 +1069,28 @@ const HINT_LOCK_T: Record<string, (n: number) => string> = {
   de: n => `🔒 Tipp · versuch es noch ${n}×`,
   pt: n => `🔒 Dica · tenta mais ${n} ${n === 1 ? 'vez' : 'vezes'}`,
 };
+const HINT_WAIT_T: Record<string, (s: number) => string> = {
+  es: s => `🔒 Pista · piensa ${s}s`, en: s => `🔒 Hint · think ${s}s`,
+  it: s => `🔒 Aiuto · pensa ${s}s`, fr: s => `🔒 Indice · réfléchis ${s}s`,
+  de: s => `🔒 Tipp · denk nach ${s}s`, pt: s => `🔒 Dica · pensa ${s}s`,
+};
+let hintTick: number | undefined;
 function renderHintButton(): void {
   const btn = $('hint') as HTMLButtonElement;
-  const unlocked = hintUnlocked(hintLadder);
+  const wait = hintWaitSeconds(hintLadder);
+  const unlocked = wait === 0 && hintUnlocked(hintLadder);
   btn.disabled = !unlocked;
   btn.classList.toggle('hint-locked', !unlocked);
   document.documentElement.dataset.hintStage = String(hintLadder.stage);
   document.documentElement.dataset.hintUnlocked = String(unlocked);
+  document.documentElement.dataset.hintWait = String(wait);
   btn.textContent = unlocked
     ? `💡 ${dict?.ui?.hint || 'Pista'}`
-    : (HINT_LOCK_T[lang] ?? HINT_LOCK_T.en)?.(missesToUnlock(hintLadder)) ?? '🔒 Hint';
+    : missesToUnlock(hintLadder) > 0 && hintLadder.stage === 0
+      ? `${(HINT_LOCK_T[lang] ?? HINT_LOCK_T.en)?.(missesToUnlock(hintLadder)) ?? '🔒 Hint'} · ${wait}s`
+      : (HINT_WAIT_T[lang] ?? HINT_WAIT_T.en)?.(wait) ?? `🔒 Hint ${wait}s`;
+  window.clearInterval(hintTick);
+  if (!unlocked) hintTick = window.setInterval(renderHintButton, 1000);
 }
 $('letterMode').onclick = () => setLetterMode(toggleLetterMode(letterMode));
 

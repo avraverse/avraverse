@@ -1,7 +1,4 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-/* Tapping tiles/buttons must never select text or open Android's dictionary popup. */
-button,.cell,.slot,.word-chip,.status span,.target{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-.foot p,.foot-mail{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 :root{--ink:#24143d;--teal:#0f766e;--violet:#7c3aed;--gold:#ffb703}
 body{margin:0;font-family:"Baloo 2","Comic Sans MS",system-ui,-apple-system,sans-serif;color:var(--ink);min-height:100dvh;
  background:
@@ -364,3 +361,28 @@ html[data-letter-mode="ligada"] .word-group .slot{height:clamp(42px,11vw,56px);l
 #picture{font-size:clamp(40px,11vw,56px)}
 .board-wrap{transition:opacity .18s ease}
 @media (prefers-reduced-motion: reduce){.board-wrap{transition:none}}
+
+/* v45: question-mark slots, high-quality fixed geometry. The target block
+   width depends only on letter count, and every slot is the same box in
+   print and letra ligada, so swapping modes never moves anything. */
+.word-group.active-word{width:min(100%,calc(var(--slot-count,5)*54px + 12px));margin-inline:auto}
+.word-group.active-word .slot{flex:1 1 0;min-width:0;max-width:50px;aspect-ratio:.94;height:auto;
+ border-radius:14px;border:3px dashed #7c3aed66;
+ background:linear-gradient(160deg,#ffffff,#f3efff);
+ box-shadow:inset 0 -4px 0 #7c3aed22,inset 0 2px 0 #fff,0 3px 8px #24143d14;
+ font-size:clamp(19px,5.6vw,30px);line-height:1;overflow:hidden}
+.word-group.active-word .slot .qmark{font-weight:950;
+ background:linear-gradient(160deg,#f59e0b,#db2777 70%,#7c3aed);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 0 #24143d22)}
+.word-group.active-word .slot.current{border-style:solid;border-color:#d97706;
+ background:linear-gradient(160deg,#fffbeb,#fde68a);
+ box-shadow:0 0 0 3px #ffb70355,0 5px 0 #b45309}
+.word-group.active-word .slot.filled,.word-group.active-word .slot.revealed{border-style:solid}
+.slot-gap{flex:0 0 14px}
+html[data-letter-mode="ligada"] .word-group.active-word .slot{font-size:clamp(18px,5.2vw,28px)}
+#hint.hint-locked{filter:saturate(.55);opacity:.85}
+@media(prefers-color-scheme:dark){
+ .word-group.active-word .slot{background:linear-gradient(160deg,#2d1b4e,#1f1638);border-color:#a78bfa88}
+ .word-group.active-word .slot.current{background:linear-gradient(160deg,#45300a,#3b2a12)}
+}
