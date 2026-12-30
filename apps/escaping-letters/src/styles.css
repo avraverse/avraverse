@@ -345,3 +345,9 @@ html[data-letter-mode="ligada"] .cell.head .letter{font-size:clamp(28px,8.5vw,44
 @media (prefers-reduced-motion: reduce){.word-group{transition:none}}
 html[data-letter-mode="ligada"] .word-group .slot{height:clamp(42px,11vw,56px);line-height:1.25;padding-bottom:6px}
 .word-group{overflow:visible}
+
+.category-picker{display:flex;gap:.45rem;overflow-x:auto;padding:.1rem .1rem .2rem;max-height:2.1rem;scrollbar-width:none}
+.category-picker::-webkit-scrollbar{display:none}
+.category-chip{flex:0 0 auto;border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:inherit;border-radius:999px;padding:.18rem .6rem;font:inherit;font-size:.88em;line-height:1.15;font-weight:700;cursor:pointer}
+.category-chip[aria-pressed="true"]{background:#facc15;border-color:#facc15;color:#1e1b4b}
+.category-count{opacity:.65;font-size:.85em}
