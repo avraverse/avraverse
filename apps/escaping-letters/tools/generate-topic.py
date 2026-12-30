@@ -65,8 +65,8 @@ def validate(topics):
             seen = set()
             for entry in words:
                 word = entry["word"].lower()
-                if not re.fullmatch(r"[a-zñ]{2,12}", word):
-                    errors.append(f"{tid}/{lang}: stored word {word!r} must be a-z/ñ, 2-12 letters")
+                if not re.fullmatch(r"[a-zñ]{2,13}", word):
+                    errors.append(f"{tid}/{lang}: stored word {word!r} must be a-z/ñ, 2-13 letters")
                 if word in seen:
                     errors.append(f"{tid}/{lang}: duplicate new word {word}")
                 seen.add(word)

@@ -364,3 +364,58 @@ html[data-letter-mode="ligada"] .word-group .slot{height:clamp(42px,11vw,56px);l
 #picture{font-size:clamp(40px,11vw,56px)}
 .board-wrap{transition:opacity .18s ease}
 @media (prefers-reduced-motion: reduce){.board-wrap{transition:none}}
+
+/* v45: question-mark slots, high-quality fixed geometry. The target block
+   width depends only on letter count, and every slot is the same box in
+   print and letra ligada, so swapping modes never moves anything. */
+.word-group.active-word{width:min(100%,calc(var(--slot-count,5)*54px + 12px));margin-inline:auto}
+.word-group.active-word .slot{flex:1 1 0;min-width:0;max-width:50px;aspect-ratio:.94;height:auto;
+ border-radius:14px;border:3px dashed #7c3aed66;
+ background:linear-gradient(160deg,#ffffff,#f3efff);
+ box-shadow:inset 0 -4px 0 #7c3aed22,inset 0 2px 0 #fff,0 3px 8px #24143d14;
+ font-size:clamp(19px,5.6vw,30px);line-height:1;overflow:hidden}
+.word-group.active-word .slot .qmark{font-weight:950;
+ background:linear-gradient(160deg,#f59e0b,#db2777 70%,#7c3aed);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 0 #24143d22)}
+.word-group.active-word .slot.current{border-style:solid;border-color:#d97706;
+ background:linear-gradient(160deg,#fffbeb,#fde68a);
+ box-shadow:0 0 0 3px #ffb70355,0 5px 0 #b45309}
+.word-group.active-word .slot.filled,.word-group.active-word .slot.revealed{border-style:solid}
+.slot-gap{flex:0 0 14px}
+html[data-letter-mode="ligada"] .word-group.active-word .slot{font-size:clamp(18px,5.2vw,28px)}
+#hint.hint-locked{filter:saturate(.55);opacity:.85}
+@media(prefers-color-scheme:dark){
+ .word-group.active-word .slot{background:linear-gradient(160deg,#2d1b4e,#1f1638);border-color:#a78bfa88}
+ .word-group.active-word .slot.current{background:linear-gradient(160deg,#45300a,#3b2a12)}
+}
+
+/* v45 board celebration: card pops, rows cascade in, picture left. */
+#overlay.board-celebrate .card{animation:boardPop .7s cubic-bezier(.3,1.6,.4,1)}
+@keyframes boardPop{0%{transform:scale(.7) rotate(-2deg)}55%{transform:scale(1.06) rotate(1deg)}100%{transform:scale(1)}}
+.win-title{display:block;font-size:24px;font-weight:950;margin-bottom:12px}
+.win-table{display:grid;gap:8px;width:min(320px,80vw);margin:0 auto}
+.win-row{display:flex;align-items:center;gap:14px;text-align:left;
+ background:linear-gradient(160deg,#ffffff,#ecfdf5);border:3px solid #a7f3d0;
+ border-radius:16px;padding:8px 16px;animation:winRow .5s cubic-bezier(.3,1.5,.4,1) both}
+.win-row:nth-child(2){animation-delay:.12s}.win-row:nth-child(3){animation-delay:.24s}
+.win-row:nth-child(4){animation-delay:.36s}.win-row:nth-child(5){animation-delay:.48s}
+.win-row:nth-child(6){animation-delay:.6s}.win-row:nth-child(7){animation-delay:.72s}
+.win-row:nth-child(8){animation-delay:.84s}
+@keyframes winRow{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}}
+.win-pic{font-size:34px;line-height:1;flex:0 0 auto}
+.win-word{font-size:24px;font-weight:950;letter-spacing:1px;color:#24143d}
+@media(prefers-reduced-motion:reduce){#overlay.board-celebrate .card,.win-row{animation:none}}
+
+/* v45 calm mode: whole game gray tones, less excitement. */
+html[data-calm="1"] body{filter:grayscale(.94) contrast(.96)}
+html[data-calm="1"] body *,html[data-calm="1"] body *::before,html[data-calm="1"] body *::after{
+ animation-duration:.01ms;animation-iteration-count:1;transition-duration:.01ms}
+#calm{background:linear-gradient(145deg,#94a3b8,#475569);box-shadow:0 5px 0 #334155;color:#fff;border:none;flex:0 0 auto}
+#calm[aria-pressed="true"]{background:linear-gradient(145deg,#334155,#0f172a);outline:3px solid #cbd5e1}
+
+/* v45 actions row stays one line tall with the calm button added. */
+.actions{margin:8px 0}
+.actions button{font-size:16px;padding:10px 6px;min-width:0}
+.actions #hint{flex:1.25 1 0}
+.actions #calm{flex:.75 1 0}

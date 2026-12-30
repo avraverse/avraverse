@@ -587,6 +587,18 @@
       "emoji": "🧑‍🚀",
       "category": "solar",
       "display": "ASTRONAUTA"
+    },
+    {
+      "word": "buraconegro",
+      "emoji": "🕳️",
+      "category": "solar",
+      "display": "BURACO NEGRO"
+    },
+    {
+      "word": "vialactea",
+      "emoji": "🌌",
+      "category": "solar",
+      "display": "VIA LÁCTEA"
     }
   ]
 }

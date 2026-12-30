@@ -14,7 +14,7 @@ import {
   type AvraverseProfile,
   type ProfileDraft,
 } from '@avraverse/platform/profile';
-import { createPackLevel, packForCategory, WORD_CATEGORIES, wordsInCategory, isWordCategory, type WordCategory, currentWord, completedWord, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
+import { createPackLevel, packForCategory, WORD_CATEGORIES, wordsInCategory, isWordCategory, type WordCategory, currentWord, completedWord, completedWordCount, tap, hint, score, spokenLetter, spelledWord, letterName, validNextPieces, blockedWordsFor, WORDS, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState, type Piece, type Dir, type WordEntry } from './core';
 import { pictureMarkup, setPicture } from './pictures';
 import { applyKaraokeCue, clearKaraoke, listenSpeechPlan, setListening, type KaraokeCue } from './karaoke';
 import { bufferAudibleRange } from './audio-trim';
@@ -44,6 +44,7 @@ import {
   freshHintLadder,
   hintRevealsLetters,
   hintUnlocked,
+  hintWaitSeconds,
   missesToUnlock,
   nextHintStage,
   registerMiss,
@@ -61,7 +62,7 @@ interface Dict { speech: string; ui: Record<string, string> & { categories?: Rec
 const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v46';
+const APP_VERSION = 'v47';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -71,7 +72,8 @@ const versionStamp = (): string =>
 const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 // Maximally separated hues so young kids can tell words apart. No teal/blue
 // or red/orange pairs.
-const COLORS = [['#e11d48','#9f1239'],['#1d4ed8','#1e3a8a'],['#047857','#064e3b'],['#d97706','#92400e'],['#6d28d9','#4c1d95'],['#c026d3','#86198f'],['#334155','#0f172a']];
+// v45 (Fabio): no per-word letter colours -- every tile one calm slate.
+const TILE_COLOR: [string, string] = ['#64748b', '#334155'];
 let n = +(localStorage.getItem('el-level') ?? 0) || 0;
 let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
 const preferredLanguages = browserLanguages(navigator.languages, navigator.language);
@@ -736,7 +738,7 @@ function saveLevelProgress(): void {
   localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
     v: LEVEL_SNAPSHOT_VERSION, n, lang, state,
     wordHintCount, revealedWord, hintPiece, streak,
-    hintMisses: hintLadder.misses, hintStage: hintLadder.stage,
+    hintMisses: hintLadder.misses, hintStage: hintLadder.stage, hintLadder,
   }));
 }
 function restoreLevelProgress(): boolean {
@@ -748,11 +750,10 @@ function restoreLevelProgress(): boolean {
     revealedWord = snap.revealedWord;
     try {
       const raw = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null') as
-        { hintMisses?: number; hintStage?: number } | null;
-      hintLadder = {
-        misses: Math.max(0, raw?.hintMisses ?? 0),
-        stage: Math.min(3, Math.max(0, raw?.hintStage ?? 0)),
-      };
+        { hintMisses?: number; hintStage?: number; hintLadder?: HintLadder } | null;
+      hintLadder = raw?.hintLadder && typeof raw.hintLadder.startedAt === 'number'
+        ? { ...freshHintLadder(), ...raw.hintLadder }
+        : { ...freshHintLadder(), misses: Math.max(0, raw?.hintMisses ?? 0), stage: Math.min(3, Math.max(0, raw?.hintStage ?? 0)) };
       revealedWord = hintRevealsLetters(hintLadder);
     } catch { hintLadder = freshHintLadder(); }
     hintPiece = snap.hintPiece;
@@ -806,21 +807,19 @@ function render(msg = ''): void {
   const active = displayedWord();
   setPicture($('picture'), active.picture);
   const currentIndex = Math.max(0, state.words.findIndex(w => w.start === active.start));
-  const doneCount = state.words.filter(w => {
-    const end = w.start + w.word.length;
-    return state.next >= end && ![...pendingSlots.keys()].some(g => g >= w.start && g < end);
-  }).length;
-  const shown = state.done && pendingSlots.size === 0 ? state.words.length : currentIndex + 1;
+  const doneCount = completedWordCount(state, pendingSlots.keys());
+  const shown = doneCount; // v45: completed only, increments on completion
   $('wordMeter').innerHTML = `<span class="word-count">${shown} / ${state.words.length}</span><span class="word-chips">${state.words.map((w, i) =>
     `<span class="word-chip${i < doneCount ? ' done' : i === currentIndex && !state.done ? ' current' : ''}" title="${w.word}">${pictureMarkup(w.picture)}</span>`
   ).join('')}</span>`;
   document.documentElement.dataset.letterMode = letterMode;
-  $('slots').innerHTML = `<span class="word-group active-word" role="button" tabindex="0" aria-label="${letterModeLabel()}">${[...active.word].map((c, i) => {
+  $('slots').innerHTML = `<span class="word-group active-word" style="--slot-count:${active.word.length}" role="button" tabindex="0" aria-label="${letterModeLabel()}">${[...active.word].map((c, i) => {
     const g = active.start + i;
     const filled = slotIsFilled(g);
     const preview = revealedWord && !filled && lockedWordStart === null;
     const current = !filled && !pendingSlots.has(g) && g === state.next && lockedWordStart === null;
-    return `<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, i === 0) : '?'}</span>`;
+    const gap = displayGapBefore(active.word, i) ? '<span class="slot-gap" aria-hidden="true"></span>' : '';
+    return `${gap}<span class="slot${filled ? ' filled' : preview ? ' revealed' : current ? ' current' : ''}" data-slot="${g}">${filled || preview ? displayLetter(displayWordChar(active.word, i, c), letterMode, i === 0) : '<span class="qmark" aria-hidden="true">?</span>'}</span>`;
   }).join('')}</span>`;
   const group = document.querySelector<HTMLElement>('.word-group.active-word');
   if (group) {
@@ -847,7 +846,7 @@ function render(msg = ''): void {
       const cell = document.createElement(piece ? 'button' : 'div');
       cell.className = `cell${piece ? ' tile' : ' empty'}`;
       if (piece) {
-        const [c1,c2]=COLORS[piece.wordIndex % COLORS.length] as [string, string];cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
+        const [c1,c2]=TILE_COLOR;cell.style.setProperty('--c1',c1);cell.style.setProperty('--c2',c2);
         cell.classList.add('head');
         cell.dataset.piece = piece.id;
         cell.dataset.letter = piece.letter;
@@ -899,7 +898,7 @@ function onTap(piece: Piece): void {
   const r = tap(state, piece.id);
   if (!r.ok) {
     streak = 0; thudSound();
-    hintLadder = registerMiss(hintLadder);
+    hintLadder = registerMiss(hintLadder, piece.id);
     state = r.state;
     saveLevelProgress();
     render(r.reason === 'blocked' || r.reason === 'stuck'
@@ -925,7 +924,7 @@ function onTap(piece: Piece): void {
   }
   saveLevelProgress();
   render('');
-  const colors = COLORS[piece.wordIndex % COLORS.length] as [string, string];
+  const colors = TILE_COLOR;
   const reduceMotion = prefersReducedMotion();
   const gen = escapeGeneration;
   const flight = tileRect && slotRect
@@ -970,8 +969,15 @@ function onTap(piece: Piece): void {
         stars += s;
         localStorage.setItem('el-stars', String(stars));
         setPicture($('ovPic'), state.picture);
-        $('ovText').textContent = `${dict?.ui?.win || '¡Muy bien! Escribiste'} ${state.words.map(w=>w.word).join(' + ')} ${'⭐'.repeat(s)}`;
-        $('overlay').hidden = false; confetti();
+        // v45 board celebration (Fabio): no plus signs -- a table of the
+        // completed words, picture on the left of every row.
+        $('ovText').innerHTML = `<span class="win-title">${dict?.ui?.win || '¡Muy bien! Escribiste'} ${'⭐'.repeat(s)}</span>`
+          + '<span class="win-table">' + state.words.map(w =>
+            `<span class="win-row"><span class="win-pic">${pictureMarkup(w.picture)}</span><span class="win-word">${displayOf(w.word)}</span></span>`,
+          ).join('') + '</span>';
+        document.documentElement.dataset.boardCelebration = 'done';
+        $('overlay').classList.add('board-celebrate');
+        $('overlay').hidden = false; confetti(90);
         render('');
         return;
       }
@@ -989,14 +995,45 @@ function onTap(piece: Piece): void {
 // Display accents (es): tiles/audio keys stay unaccented (PLATANO), filled
 // slots show correct spelling (PLÁTANO). Fabio v41 video.
 const DISPLAY_ACCENTS: Record<string, string> = { ARBOL: 'ÁRBOL', LEON: 'LEÓN', LIMON: 'LIMÓN', AVION: 'AVIÓN', LAPIZ: 'LÁPIZ', RATON: 'RATÓN', PLATANO: 'PLÁTANO' };
-const displayWordChar = (word: string, i: number, c: string): string => {
+const displayOf = (word: string): string => {
   const entry = wordBank().find(e => (Array.isArray(e) ? e[0] : e.word).toUpperCase() === word);
-  const display = (!Array.isArray(entry) && entry?.display) || (lang === 'es' ? DISPLAY_ACCENTS[word] : undefined) || word;
-  return [...display][i] ?? c;
+  return (!Array.isArray(entry) && entry?.display) || (lang === 'es' ? DISPLAY_ACCENTS[word] : undefined) || word;
+};
+// Multiword entries store letters joined (AGUJERONEGRO) and display spaced
+// (AGUJERO NEGRO): letter i maps to the i-th non-space display character.
+const displayWordChar = (word: string, i: number, c: string): string =>
+  [...displayOf(word)].filter(ch => ch !== ' ')[i] ?? c;
+const displayGapBefore = (word: string, i: number): boolean => {
+  if (i === 0) return false;
+  let letters = 0;
+  for (const ch of displayOf(word)) {
+    if (ch === ' ') { if (letters === i) return true; } else letters++;
+  }
+  return false;
 };
 const wordCelebrationSound = (): void => {
   [659, 784, 1046].forEach((f, i) => { beep(f, .15, 'triangle', .15, i * .1); });
 };
+// v45 recorded "Yay!" on every completed word (Fabio). Recorded clip only,
+// never device TTS (0 voices on Fabio's phone); beeps stay as sparkle.
+let yayBuffer: AudioBuffer | null = null;
+async function playYay(): Promise<void> {
+  try {
+    unlockAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    if (!yayBuffer) {
+      const { YAY_CLIPS } = await import('./audio/yay');
+      const bytes = Uint8Array.from(atob(YAY_CLIPS[voiceGender]), c => c.charCodeAt(0));
+      yayBuffer = await audioCtx.decodeAudioData(bytes.buffer as ArrayBuffer);
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = yayBuffer;
+    src.connect(audioCtx.destination);
+    src.start();
+    document.documentElement.dataset.yay = 'played';
+  } catch { /* celebration beeps already played */ }
+}
 function celebrateWord(isFinalWord: boolean): void {
   document.documentElement.dataset.celebration = isFinalWord ? 'level' : 'word';
   const group = document.querySelector('.word-group.active-word');
@@ -1008,6 +1045,7 @@ function celebrateWord(isFinalWord: boolean): void {
   $('picture').classList.add('bounce');
   if (navigator.vibrate) navigator.vibrate(isFinalWord ? [40, 60, 40] : 40);
   if (isFinalWord) winSound(); else wordCelebrationSound();
+  void playYay();
   confetti(isFinalWord ? 60 : 26);
   window.setTimeout(() => {
     group?.classList.remove('word-celebrate');
@@ -1017,7 +1055,7 @@ function celebrateWord(isFinalWord: boolean): void {
   }, prefersReducedMotion() ? 300 : 1400);
 }
 function confetti(count = 60): void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (calmMode || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box=$('confetti'); box.innerHTML='';
   const bits: string[] = ['⭐','🎉','✨','🟡','🔵','🟣','🟢'];
   for(let i=0;i<count;i++){const s=document.createElement('span');s.textContent=bits[i%bits.length] as string;
@@ -1025,6 +1063,29 @@ function confetti(count = 60): void {
     s.style.fontSize=`${14+Math.random()*22}px`;box.append(s);}
   setTimeout(()=>box.innerHTML='',3200);
 }
+
+// v45 calm mode (Fabio): whole game in gray tones, less excitement.
+// Persisted, accessible toggle; confetti off, animations softened in CSS.
+const CALM_T: Record<string, string> = {
+  es: '🩶 Calma', en: '🩶 Calm', it: '🩶 Calma',
+  fr: '🩶 Calme', de: '🩶 Ruhe', pt: '🩶 Calma',
+};
+let calmMode = false;
+try { calmMode = localStorage.getItem('el-calm') === '1'; } catch { calmMode = false; }
+function renderCalmButton(): void {
+  const btn = document.getElementById('calm');
+  if (!btn) return;
+  btn.textContent = CALM_T[lang] ?? CALM_T.en ?? '🩶 Calm';
+  btn.setAttribute('aria-pressed', String(calmMode));
+  document.documentElement.dataset.calm = calmMode ? '1' : '0';
+}
+function setCalmMode(on: boolean): void {
+  calmMode = on;
+  try { localStorage.setItem('el-calm', on ? '1' : '0'); } catch { /* private mode */ }
+  renderCalmButton();
+}
+document.getElementById('calm')?.addEventListener('click', () => setCalmMode(!calmMode));
+renderCalmButton();
 
 // --- Letra ligada toggle + hint ladder (Fabio, 2026-12-29) ---
 const MODE_T: Record<string, { ligada: string; print: string }> = {
@@ -1063,16 +1124,28 @@ const HINT_LOCK_T: Record<string, (n: number) => string> = {
   de: n => `🔒 Tipp · versuch es noch ${n}×`,
   pt: n => `🔒 Dica · tenta mais ${n} ${n === 1 ? 'vez' : 'vezes'}`,
 };
+const HINT_WAIT_T: Record<string, (s: number) => string> = {
+  es: s => `🔒 Pista · piensa ${s}s`, en: s => `🔒 Hint · think ${s}s`,
+  it: s => `🔒 Aiuto · pensa ${s}s`, fr: s => `🔒 Indice · réfléchis ${s}s`,
+  de: s => `🔒 Tipp · denk nach ${s}s`, pt: s => `🔒 Dica · pensa ${s}s`,
+};
+let hintTick: number | undefined;
 function renderHintButton(): void {
   const btn = $('hint') as HTMLButtonElement;
-  const unlocked = hintUnlocked(hintLadder);
+  const wait = hintWaitSeconds(hintLadder);
+  const unlocked = wait === 0 && hintUnlocked(hintLadder);
   btn.disabled = !unlocked;
   btn.classList.toggle('hint-locked', !unlocked);
   document.documentElement.dataset.hintStage = String(hintLadder.stage);
   document.documentElement.dataset.hintUnlocked = String(unlocked);
+  document.documentElement.dataset.hintWait = String(wait);
   btn.textContent = unlocked
     ? `💡 ${dict?.ui?.hint || 'Pista'}`
-    : (HINT_LOCK_T[lang] ?? HINT_LOCK_T.en)?.(missesToUnlock(hintLadder)) ?? '🔒 Hint';
+    : missesToUnlock(hintLadder) > 0 && hintLadder.stage === 0
+      ? `${(HINT_LOCK_T[lang] ?? HINT_LOCK_T.en)?.(missesToUnlock(hintLadder)) ?? '🔒 Hint'} · ${wait}s`
+      : (HINT_WAIT_T[lang] ?? HINT_WAIT_T.en)?.(wait) ?? `🔒 Hint ${wait}s`;
+  window.clearInterval(hintTick);
+  if (!unlocked) hintTick = window.setInterval(renderHintButton, 1000);
 }
 $('letterMode').onclick = () => setLetterMode(toggleLetterMode(letterMode));
 
