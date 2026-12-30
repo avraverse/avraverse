@@ -588,6 +588,18 @@
       "emoji": "🧑‍🚀",
       "category": "solar",
       "display": "ASTRONAUTE"
+    },
+    {
+      "word": "trounoir",
+      "emoji": "🕳️",
+      "category": "solar",
+      "display": "TROU NOIR"
+    },
+    {
+      "word": "voielactee",
+      "emoji": "🌌",
+      "category": "solar",
+      "display": "VOIE LACTÉE"
     }
   ]
 }

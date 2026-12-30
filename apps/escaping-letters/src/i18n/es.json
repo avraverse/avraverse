@@ -589,6 +589,18 @@
       "emoji": "🧑‍🚀",
       "category": "solar",
       "display": "ASTRONAUTA"
+    },
+    {
+      "word": "agujeronegro",
+      "emoji": "🕳️",
+      "category": "solar",
+      "display": "AGUJERO NEGRO"
+    },
+    {
+      "word": "vialactea",
+      "emoji": "🌌",
+      "category": "solar",
+      "display": "VÍA LÁCTEA"
     }
   ]
 }

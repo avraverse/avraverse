@@ -340,9 +340,9 @@ export function levelPlan(n: number): LevelPlan {
   if (level <= 7) return { wordCount: 5, minLen: 3, maxLen: 6, maxLetters: 22 };
   if (level <= 10) return { wordCount: 6, minLen: 4, maxLen: 7, maxLetters: 26 };
   if (level <= 20) return { wordCount: 7, minLen: 4, maxLen: 8, maxLetters: 30 };
-  if (level <= 35) return { wordCount: 7, minLen: 5, maxLen: 9, maxLetters: 32 };
-  if (level <= 60) return { wordCount: 8, minLen: 4, maxLen: 9, maxLetters: 32 };
-  if (level <= 100) return { wordCount: 8, minLen: 5, maxLen: 10, maxLetters: 32 };
+  if (level <= 35) return { wordCount: 7, minLen: 5, maxLen: 13, maxLetters: 32 }; // v45 complex/multiword from Thinker
+  if (level <= 60) return { wordCount: 8, minLen: 4, maxLen: 13, maxLetters: 36 };
+  if (level <= 100) return { wordCount: 8, minLen: 5, maxLen: 13, maxLetters: 36 };
   // Mastery loop past 100: no dead end, bands cycle with fresh seeds.
   const cycle = (level - 101) % 40;
   if (cycle < 20) return { wordCount: 8, minLen: 5, maxLen: 10, maxLetters: 32 };
@@ -423,6 +423,18 @@ export function packFor(n: number, words: WordEntry[] = WORDS, blocked: Iterable
   const open = shuffleEntries(bank.filter(([word]) => !blockedSet.has(word)), (n + 1) * 7919 + bank.length);
   const targetLen = plan.maxLetters / plan.wordCount;
   const ranked = [...open].sort((a, b) => Math.abs(a[0].length - targetLen) - Math.abs(b[0].length - targetLen));
+  // v45: from Thinker (level 21) every board, in every category, carries
+  // one complex word (9-12 letters, incl. multiword like AGUJERONEGRO)
+  // when the pool has one -- complexity crosses all categories.
+  if (n >= 20) {
+    const complexPool = ranked.filter(([w]) => w.length >= 9 && w.length <= plan.maxLen);
+    const complex = complexPool[n % Math.max(1, complexPool.length)];
+    if (complex) {
+      ranked.splice(ranked.indexOf(complex), 1);
+      ranked.sort((a, b) => Math.abs(a[0].length - 6) - Math.abs(b[0].length - 6));
+      ranked.unshift(complex);
+    }
+  }
   let pack = fillPack(ranked, plan.wordCount, plan.minLen, plan.maxLen, plan.maxLetters);
   if (pack.length < plan.wordCount) {
     pack = fillPack(ranked, plan.wordCount, 3, Math.max(plan.maxLen, 8), plan.maxLetters);
@@ -510,6 +522,16 @@ export function difficultyScore(pack: { word: string }[], board = boardFor(pack.
   const letters = pack.reduce((n, w) => n + w.word.length, 0);
   const avgLen = pack.length ? letters / pack.length : 0;
   return pack.length * 8 + letters * 3 + avgLen * 4 + board.cols * board.rows;
+}
+// v45 counter (Fabio): completed/total only -- the number increments when
+// a word is finished, never when it merely starts. Last word incomplete
+// reads 3/4, not 4/4.
+export function completedWordCount(state: LevelState, pending: Iterable<number> = []): number {
+  const pendingSet = new Set(pending);
+  return state.words.filter(w => {
+    const end = w.start + w.word.length;
+    return state.next >= end && ![...pendingSet].some(g => g >= w.start && g < end);
+  }).length;
 }
 export function currentWord(state: LevelState): PackWord {
   return [...state.words].reverse().find(w => state.next >= w.start && state.next < w.start + w.word.length)
