@@ -202,3 +202,19 @@ a.app-card:focus-visible {
     transform: none;
   }
 }
+
+.home__social { margin-top: 2rem; }
+.home__social-title { text-align: center; font-size: 1.25rem; }
+.home__social-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 0.75rem;
+}
+.home__social-link {
+  display: flex; align-items: center; gap: 0.6rem;
+  min-height: var(--avra-touch-target); padding: 0.6rem 0.9rem;
+  color: inherit; text-decoration: none; font-weight: 600;
+  border: 3px solid var(--avra-line); border-radius: var(--avra-radius);
+}
+.home__social-link:hover { border-color: var(--avra-focus); }
+.home__social-link:focus-visible { outline: var(--avra-focus-ring); outline-offset: var(--avra-focus-offset); }
+.home__social-icon { flex: none; width: 1.6rem; height: 1.6rem; fill: currentColor; }

@@ -1,3 +1,4 @@
+import { socialLinks } from "@avraverse/platform/brand";
 import { t } from "@avraverse/platform/i18n";
 import type { AppEntry } from "./apps";
 import "@avraverse/platform/ui/theme.css";
@@ -39,11 +40,76 @@ const renderCard = ({ name, about, icon, url }: AppEntry): HTMLElement => {
   return link;
 };
 
-/** The home screen: one list with a card for each app, for the whole family. */
+const svgIcon = (path: string): SVGSVGElement => {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.classList.add("home__social-icon");
+  const shape = document.createElementNS(ns, "path");
+  shape.setAttribute("d", path);
+  shape.setAttribute("fill-rule", "evenodd");
+  svg.append(shape);
+  return svg;
+};
+
+const devToIcon = (): SVGSVGElement => {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.classList.add("home__social-icon");
+  const box = document.createElementNS(ns, "rect");
+  box.setAttribute("x", "1"); box.setAttribute("y", "4");
+  box.setAttribute("width", "22"); box.setAttribute("height", "16");
+  box.setAttribute("rx", "3"); box.setAttribute("fill", "none");
+  box.setAttribute("stroke", "currentColor"); box.setAttribute("stroke-width", "2");
+  const label = document.createElementNS(ns, "text");
+  label.setAttribute("x", "12"); label.setAttribute("y", "15.5");
+  label.setAttribute("text-anchor", "middle"); label.setAttribute("font-size", "7");
+  label.setAttribute("font-weight", "800"); label.setAttribute("fill", "currentColor");
+  label.textContent = "DEV";
+  svg.append(box, label);
+  return svg;
+};
+
+/** Every Avraverse social profile (canonical list, minus the personal AI Lounge) plus dev.to. */
+const renderSocials = (): HTMLElement => {
+  const entries = [
+    ...socialLinks.filter((link) => link.id !== "ai-lounge").map((link) => ({ ...link, glyph: svgIcon(link.icon) })),
+    { id: "dev-to", name: "dev.to", url: "https://dev.to/avraverse", glyph: devToIcon() },
+  ];
+  const heading = element("h2", "home__social-title", t("links.social"));
+  heading.id = "home-social-title";
+  const section = element(
+    "section",
+    "home__social",
+    heading,
+    element(
+      "ul",
+      "home__social-list",
+      ...entries.map((link) => {
+        const anchor = element("a", "home__social-link", link.glyph, element("span", "", link.name));
+        anchor.href = link.url;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.setAttribute("aria-label", `Avraverse on ${link.name} (opens in a new tab)`);
+        return element("li", "", anchor);
+      }),
+    ),
+  );
+  section.setAttribute("aria-labelledby", heading.id);
+  return section;
+};
+
+/** The home screen: a card for each app (Roadmap included), then every social profile. */
 export const renderHome = (apps: readonly AppEntry[]): HTMLElement =>
   element(
     "div",
     "home",
     element("p", "home__intro", t("home.intro")),
     element("ul", "home__apps", ...apps.map((app) => element("li", "", renderCard(app)))),
+    renderSocials(),
   );
