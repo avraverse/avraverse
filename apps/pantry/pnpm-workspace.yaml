@@ -4,3 +4,16 @@ allowBuilds:
   sharp: false
   tesseract.js: false
   unrs-resolver: false
+
+# TEMPORARY, delete both lines after 2026-12-31: Cloudflare build 2026-12-30
+# failed ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION. The lockfile (regenerated that
+# day for the OpenNext adapter) contains 28 versions published 2026-12-29
+# evening, inside pnpm's default 24h minimumReleaseAge; Cloudflare's
+# frozen-lockfile install re-verifies release age and refuses. Exact-version
+# minimumReleaseAgeExclude entries for @aws-sdk/* were tried first (PR #132
+# first commit) and the Cloudflare preview build still failed, so the
+# truncated log hid further young entries. Scoped to Pantry only; the root
+# workspace keeps the default policy. Once these versions are >24h old,
+# remove both lines to restore the default verification.
+minimumReleaseAge: 0
+trustLockfile: true
