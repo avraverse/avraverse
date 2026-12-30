@@ -312,7 +312,8 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
       <button type="button" data-pace="round">One tap<small>per round</small></button>
       <button type="button" data-pace="timer">Auto-timer<small>hands-free</small></button>
     </div>
-    <label class="ctoggle"><input id="armsVoiceQuick" type="checkbox"> Voice commands</label>
+    <label class="ctoggle"><input id="armsVoiceQuick" type="checkbox"> Voice commands (microphone can pause music while listening)</label>
+    <button id="voiceCmdBtn" type="button" hidden>🎙 Tap, then say “done”</button>
     <p class="tips" id="armsVoiceHint" role="status" hidden></p>
   </div>
 
@@ -445,7 +446,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
       <div class="custom-grid" id="c-armsMoveSecWrap">
         <label class="cfield">Seconds per move<input id="c-armsMoveSec" type="number" min="10" max="120" step="5"></label>
       </div>
-      <label class="ctoggle"><input id="c-armsVoiceCmd" type="checkbox"> Voice commands</label>
+      <label class="ctoggle"><input id="c-armsVoiceCmd" type="checkbox"> Voice commands (microphone can pause music while listening)</label>
     </div>
     <div class="cgroup" data-for="strength">
       <div class="custom-sec">Breaks</div>
@@ -500,6 +501,8 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <div class="custom-sec">Swings voice cues</div>
     <label class="ctoggle"><input id="c-voiceAnnounce" type="checkbox"> Announce target swings at minute start</label>
     <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
+    <button id="voiceTestBtn" type="button">Test voice cue</button>
+    <p class="tips" id="voiceStatus" role="status"></p>
     <div class="custom-sec">Music</div>
     <label class="ctoggle"><input id="c-musicFriendly" type="checkbox"> Keep music playing (beeps mix over other apps)</label>
     <p class="tips">On: beeps and voice cues mix over music from other apps, and the timer keeps time by the clock. Off: background notification card and cues with the screen off, but starting a workout may pause other apps' music.</p>
@@ -525,7 +528,8 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <div class="custom-grid" id="armsMoveSecWrap">
       <label class="cfield">Seconds per move<input id="s-armsMoveSec" type="number" min="10" max="120" step="5"></label>
     </div>
-    <label class="ctoggle"><input id="s-armsVoiceCmd" type="checkbox"> Voice commands</label>
+    <label class="ctoggle"><input id="s-armsVoiceCmd" type="checkbox"> Voice commands (microphone can pause music while listening)</label>
+    <p class="tips">Listening is never continuous: tap the microphone button during Arms &amp; Core, or it listens briefly during rest. The microphone is released right after a command or a few seconds, so music is only interrupted while it listens.</p>
     <p class="tips" id="armsVoiceStatus" role="status"></p>
   </div>
 </div>
@@ -576,6 +580,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
 </div>
 
 <audio id="keepAliveAudio" loop playsinline webkit-playsinline preload="auto" hidden></audio>
+<script src="workout-voice-clips.js"></script>
 <script src="workout-audio.js"></script>
 <script src="workout-progress.js"></script>
 <script src="pwa-update.js"></script>
@@ -997,7 +1002,7 @@ let phase = 'idle', startIdx = 0;
 let t0 = 0, pausedAt = 0, lastSeg = -1, lastBeep = -1, lastHalf = -1;
 let raf = 0, tickTimer = 0, tickWorker = null, tickWorkerUrl = '', ticking = false, ac = null;
 let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '', circuitCueReadyAt = 0;
-let manualSegAt = 0, recog = null, recogWanted = false, lastVoiceCmdAt = 0;
+let manualSegAt = 0, recog = null, recogWanted = false, lastVoiceCmdAt = 0, recogTimer = 0, recogRestSeg = -1;
 
 const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true, musicFriendly: true };
 const SWING_CADENCE_MS = 1500;
@@ -1039,10 +1044,10 @@ function speechBusy(){
   try{ return !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); }catch(e){ return false; }
 }
 const SPEECH_LANG = {en: 'en-US', es: 'es-ES'}[I18N.locale];
-function speakVoice(text){
+function speakVoice(text, cueKeys){
   pauseListenForSpeech();
   const api = audioApi();
-  if(api) return api.speak(text, {lang: SPEECH_LANG, rate:1.18});
+  if(api) return api.speak(text, {lang: SPEECH_LANG, rate:1.18, ac: ac, cueKeys: cueKeys});
   try{
     if(!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return false;
     const synth = window.speechSynthesis;
@@ -1117,6 +1122,7 @@ function setVoiceCmdHint(text){
 }
 function stopVoiceCommands(){
   recogWanted = false;
+  if(recogTimer){ clearTimeout(recogTimer); recogTimer = 0; }
   if(!recog) return;
   try{ recog.onend = null; recog.onresult = null; recog.onerror = null; }catch(e){}
   try{ recog.stop(); }catch(e){}
@@ -1127,11 +1133,20 @@ function pauseListenForSpeech(){
   if(!recog) return;
   try{ recog.stop(); }catch(e){}
 }
+/* Microphone capture blocks/pauses other apps' music (Fabio 2026-12-30),
+   so listening is never continuous: push-to-talk tap, or one brief window
+   during a rest segment. The mic is released after a command or 7 seconds. */
 function voiceCommandsActive(){
   return key === 'arms' && !!CFG.armsVoiceCmd && (phase === 'run' || phase === 'prep');
 }
-function startVoiceCommands(){
+function voiceRestWindow(){
+  if(!voiceCommandsActive() || phase !== 'run' || !R) return false;
+  const seg = R.segs[curSeg()];
+  return !!(seg && seg.k === 'rest');
+}
+function startVoiceCommands(mode){
   if(!voiceCommandsActive()){ stopVoiceCommands(); return; }
+  if(mode !== 'ptt' && !voiceRestWindow()){ stopVoiceCommands(); return; }
   const Ctor = speechRecogCtor();
   if(!Ctor){
     setVoiceCmdHint(tr('This browser cannot listen for voice commands. Tap Done instead.'));
@@ -1139,11 +1154,12 @@ function startVoiceCommands(){
   }
   recogWanted = true;
   if(recog) return;
-  if(speechBusy()){ setTimeout(startVoiceCommands, 320); return; }
+  if(mode !== 'ptt') recogRestSeg = curSeg();
+  if(speechBusy()){ setTimeout(()=> startVoiceCommands(mode), 320); return; }
   try{
     recog = new Ctor();
     recog.lang = SPEECH_LANG;
-    recog.continuous = true;
+    recog.continuous = false;
     recog.interimResults = false;
     recog.maxAlternatives = 1;
     recog.onresult = ev=>{
@@ -1152,6 +1168,7 @@ function startVoiceCommands(){
       if(!last || last.isFinal === false) return;
       const said = last[0] && last[0].transcript;
       const cmd = matchVoiceCommand(said);
+      stopVoiceCommands();
       if(cmd) handleVoiceCommand(cmd);
     };
     recog.onerror = ev=>{
@@ -1165,9 +1182,11 @@ function startVoiceCommands(){
     };
     recog.onend = ()=>{
       recog = null;
-      if(recogWanted && voiceCommandsActive()) setTimeout(startVoiceCommands, speechBusy() ? 420 : 280);
+      recogWanted = false;
+      if(recogTimer){ clearTimeout(recogTimer); recogTimer = 0; }
     };
     recog.start();
+    recogTimer = setTimeout(stopVoiceCommands, 7000);
     setVoiceCmdHint(tr('Listening for “done”, “next”, “listo” or “siguiente”.'));
   }catch(e){
     recog = null;
@@ -1175,8 +1194,10 @@ function startVoiceCommands(){
   }
 }
 function syncVoiceCommands(){
-  if(voiceCommandsActive()) startVoiceCommands();
-  else stopVoiceCommands();
+  const btn = $('voiceCmdBtn');
+  if(btn) btn.hidden = !(key === 'arms' && CFG.armsVoiceCmd);
+  if(voiceRestWindow() && recogRestSeg !== curSeg()) startVoiceCommands('rest');
+  else if(!voiceCommandsActive()) stopVoiceCommands();
   if(key === 'arms' && CFG.armsVoiceCmd && !speechRecogCtor()){
     setVoiceCmdHint(tr('This browser cannot listen for voice commands. Tap Done instead.'));
   } else if(!CFG.armsVoiceCmd){
@@ -1208,6 +1229,14 @@ function syncVoiceBtn(){
   btn.textContent = on ? tr('Voice on') : tr('Voice off');
   btn.classList.toggle('sel', on);
 }
+function syncVoiceStatus(){
+  const el = $('voiceStatus'); if(!el) return;
+  const api = audioApi();
+  const st = api && api.voiceStatus ? api.voiceStatus(SPEECH_LANG) : {recorded:0, deviceVoices:0};
+  el.textContent = st.recorded
+    ? tr('Recorded voice cues ready ({n} clips). Device voices found: {v}.', {n: st.recorded, v: st.deviceVoices})
+    : tr('No recorded voice cues. Device voices found: {v}.', {v: st.deviceVoices});
+}
 function syncVoiceInputs(){
   const p = voicePrefs();
   const a = $('c-voiceAnnounce'), c = $('c-voiceCount'), m = $('c-musicFriendly');
@@ -1215,6 +1244,7 @@ function syncVoiceInputs(){
   if(c) c.checked = p.voiceCount;
   if(m) m.checked = p.musicFriendly;
   syncVoiceBtn();
+  syncVoiceStatus();
 }
 function applyMusicFriendly(){
   const api = audioApi();
@@ -1234,7 +1264,7 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   if(i !== lastVoiceSeg){
     lastVoiceSeg = i;
     lastSpokenRep = 0;
-    if(prefs.voiceAnnounce && target > 0) speakVoice(tr('{n} swings', {n: target}));
+    if(prefs.voiceAnnounce && target > 0) speakVoice(tr('{n} swings', {n: target}), ['n' + target, 'swings']);
   }
   if(!prefs.voiceCount || target <= 0) return;
   const cadence = (ANIM.swing && ANIM.swing.p) ? Math.round(ANIM.swing.p * 1000) : SWING_CADENCE_MS;
@@ -1246,7 +1276,7 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   const rep = Math.min(target, Math.floor(elapsed / cadence) + 1);
   if(rep > lastSpokenRep && rep <= target){
     lastSpokenRep = rep;
-    speakVoice(String(rep));
+    speakVoice(String(rep), ['n' + rep]);
   }
 }
 function maybeSpeakCircuitCues(seg, i){
@@ -1261,7 +1291,7 @@ function maybeSpeakCircuitCues(seg, i){
   lastVoiceSeg = i;
   circuitCueReadyAt = 0;
   const text = circuitVoiceText(seg, R.segs[i + 1], tr);
-  if(text) speakVoice(text);
+  if(text) speakVoice(text, text === tr('Rest') ? ['rest'] : null);
 }
 function mediaTitle(){
   if(phase === 'prep' || phase === 'paused-prep') return tr('Get ready');
@@ -2819,6 +2849,7 @@ function tick(){
         circuitCueReadyAt = 0;
         manualSegAt = clockNow();
         pauseListenForSpeech();
+        syncVoiceCommands();
       }
       const s = Math.ceil(left);
       if(!seg.manual) cueCountdown(s, true, i);
@@ -2869,6 +2900,7 @@ function start(){
     if(api) api.startKeepAlive();
     wake();
     phase = CFG.prep > 0 ? 'prep' : 'run';
+    if(phase === 'prep' && voicePrefs().voiceOn) speakVoice(tr('Get ready'), ['ready']);
     t0 = clockNow() - (CFG.prep > 0 ? 0 : starts[startIdx]);
     lastSeg = -1; lastBeep = -1; lastHalf = -1;
     resetVoiceCue();
@@ -2911,6 +2943,7 @@ function start(){
 function finish(){
   phase = 'done'; clearProgress(); stopTicker();
   stopSpeech();
+  if(voicePrefs().voiceOn) setTimeout(()=> speakVoice(tr('Workout complete.'), ['complete']), 900);
   stopVoiceCommands();
   const api = audioApi();
   if(api) api.stopKeepAlive();
@@ -3776,6 +3809,15 @@ $('c-timeZone').addEventListener('change', ev=> setTimeZone(ev.target.value));
 $('c-voiceAnnounce').addEventListener('change', ev=> setVoicePref('voiceAnnounce', ev.target.checked));
 $('c-voiceCount').addEventListener('change', ev=> setVoicePref('voiceCount', ev.target.checked));
 $('c-musicFriendly').addEventListener('change', ev=> setVoicePref('musicFriendly', ev.target.checked));
+const voiceCmdBtnEl = $('voiceCmdBtn');
+if(voiceCmdBtnEl) voiceCmdBtnEl.addEventListener('click', ()=> startVoiceCommands('ptt'));
+const voiceTestBtnEl = $('voiceTestBtn');
+if(voiceTestBtnEl) voiceTestBtnEl.addEventListener('click', ()=>{
+  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if(ac && ac.state === 'suspended') ac.resume();
+  speakVoice(tr('{n} swings', {n: 5}), ['n5', 'swings']);
+  syncVoiceStatus();
+});
 $('voiceBtn').addEventListener('click', ()=>{
   const next = !voicePrefs().voiceOn;
   if(next) unlockSpeech();
