@@ -45,3 +45,15 @@ Rules:
   stamp; add one with this format, human version included, when it gets deployed.
 - Pantry does not import `@avraverse/platform` yet, so its wording is copied
   in `AppHeader.tsx`; keep it in sync with `versionStamp` until it can import.
+
+## New-version banner and in-app popups (Fabio, 2026-12-30)
+
+Every app shows the same in-app "A new version is ready / Update now" banner
+when a new service worker is waiting: shared `installUpdateBanner` in
+`@avraverse/platform/ui` (home, My Day, Escaping Letters), a standalone copy
+in Chat RPG, a React copy in Pantry, and Workout's original banner. Service
+workers wait for the tap (only first install activates at once) and answer
+`SKIP_WAITING`; nothing reloads mid-game or mid-workout.
+
+All popups in Avraverse are in-app modals/banners — never native browser
+`confirm`/`alert`/`prompt` dialogs.

@@ -7,7 +7,7 @@ import {
   loadProfile,
   saveProfile,
 } from "@avraverse/platform/profile";
-import { renderBuildInfo, renderContact, renderLanguageChoice } from "@avraverse/platform/ui";
+import { installUpdateBanner, renderBuildInfo, renderContact, renderLanguageChoice } from "@avraverse/platform/ui";
 import { HOME_VERSION } from "./app-version";
 import { apps } from "./apps";
 import { renderHome } from "./home";
@@ -73,11 +73,7 @@ const mountHome = (): void => {
       renderBuildInfo(__BUILD_INFO__, brand.name, HOME_VERSION),
     );
 
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    });
-  }
+  installUpdateBanner();
 };
 
 if (isLinksPath()) {

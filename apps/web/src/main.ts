@@ -1,7 +1,7 @@
 import { appNames } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
 import { setLocale, startLocale } from "@avraverse/platform/i18n";
-import { renderBuildInfo } from "@avraverse/platform/ui";
+import { installUpdateBanner, renderBuildInfo } from "@avraverse/platform/ui";
 import {
   completeStep,
   editRoutine,
@@ -50,8 +50,4 @@ if (app) {
   app.append(renderBuildInfo(__BUILD_INFO__, appNames.myDay, MY_DAY_VERSION));
 }
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-  });
-}
+installUpdateBanner();

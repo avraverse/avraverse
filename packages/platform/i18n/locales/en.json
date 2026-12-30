@@ -107,5 +107,10 @@
         "about": "A timer for kettlebell and mobility exercises."
       }
     }
+  },
+  "updateBanner": {
+    "message": "A new version is ready.",
+    "update": "Update now",
+    "dismiss": "Dismiss"
   }
 }

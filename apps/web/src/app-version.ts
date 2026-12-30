@@ -4,4 +4,4 @@
  * always match. Started at the existing cache version v2; this stamp
  * change is v3.
  */
-export const MY_DAY_VERSION = "v3";
+export const MY_DAY_VERSION = "v4";
