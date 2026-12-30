@@ -69,7 +69,7 @@ const mountHome = (): void => {
       editor.root,
       renderHome(apps),
       renderLanguageChoice(chooseLanguage),
-      renderContact(brand.name),
+      renderContact(brand.name, Math.random, { gate: false, socials: false }),
       renderBuildInfo(__BUILD_INFO__, brand.name, HOME_VERSION),
     );
 

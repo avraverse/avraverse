@@ -53,6 +53,13 @@ describe("contact and feedback", () => {
     expect(section.textContent).toContain("All links");
     expect(section.textContent).toContain("Thank you in advance!");
   });
+
+  it("can show public contact links with no gate and no duplicate socials", () => {
+    const section = renderContact("Avraverse", () => 0, { gate: false, socials: false });
+    expect(section.querySelector("form")).toBeNull();
+    const links = [...section.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    expect(links).toEqual([`mailto:${contactEmail}?subject=Avraverse%20feedback`, allLinksUrl]);
+  });
 });
 
 describe("version line", () => {

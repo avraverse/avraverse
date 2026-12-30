@@ -75,10 +75,10 @@ const devToIcon = (): SVGSVGElement => {
   return svg;
 };
 
-/** Every Avraverse social profile (canonical list, minus the personal AI Lounge) plus dev.to. */
+/** Every canonical social profile (AI Lounge included) plus dev.to: the one socials section. */
 const renderSocials = (): HTMLElement => {
   const entries = [
-    ...socialLinks.filter((link) => link.id !== "ai-lounge").map((link) => ({ ...link, glyph: svgIcon(link.icon) })),
+    ...socialLinks.map((link) => ({ ...link, glyph: svgIcon(link.icon) })),
     { id: "dev-to", name: "dev.to", url: "https://dev.to/avraverse", glyph: devToIcon() },
   ];
   const heading = element("h2", "home__social-title", t("links.social"));
@@ -95,7 +95,7 @@ const renderSocials = (): HTMLElement => {
         anchor.href = link.url;
         anchor.target = "_blank";
         anchor.rel = "noopener noreferrer";
-        anchor.setAttribute("aria-label", `Avraverse on ${link.name} (opens in a new tab)`);
+        anchor.setAttribute("aria-label", `${link.id === "ai-lounge" ? "Fabio" : "Avraverse"} on ${link.name} (opens in a new tab)`);
         return element("li", "", anchor);
       }),
     ),

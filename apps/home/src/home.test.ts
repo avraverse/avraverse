@@ -56,7 +56,7 @@ describe("home screen", () => {
     const home = renderHome(apps);
     const social = [...home.querySelectorAll<HTMLAnchorElement>(".home__social-link")];
     const expected = [
-      ...socialLinks.filter((link) => link.id !== "ai-lounge"),
+      ...socialLinks,
       { name: "dev.to", url: "https://dev.to/avraverse" },
     ];
     expect(social.map((link) => link.getAttribute("href"))).toEqual(expected.map((link) => link.url));
