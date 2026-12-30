@@ -112,7 +112,7 @@ describe("workout progress persistence", () => {
     expect(html).toContain("$('reset').addEventListener('click', ()=> reset());");
     // History/settings store is a separate key and untouched by progress.
     expect(html).toContain("const SCHEMA = 1, STORE_KEY = 'avraverse.workout';");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v21"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v22"');
     expect(worker).toContain('"/workout-progress.js"');
   });
 });
