@@ -1,4 +1,4 @@
-const CACHE_NAME = "avraverse-workout-v18";
+const CACHE_NAME = "avraverse-workout-v19";
 const PRECACHE = [
   "/",
   "/index.html",

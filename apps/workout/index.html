@@ -496,6 +496,9 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <div class="custom-sec">Swings voice cues</div>
     <label class="ctoggle"><input id="c-voiceAnnounce" type="checkbox"> Announce target swings at minute start</label>
     <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
+    <div class="custom-sec">Music</div>
+    <label class="ctoggle"><input id="c-musicFriendly" type="checkbox"> Keep music playing (beeps mix over other apps)</label>
+    <p class="tips">On: beeps and voice cues mix over music from other apps, and the timer keeps time by the clock. Off: background notification card and cues with the screen off, but starting a workout may pause other apps' music.</p>
     <button id="checkUpdatesBtn" type="button">Check for updates</button>
     <p class="tips" id="updateStatus" role="status"></p>
   </div>
@@ -991,7 +994,7 @@ let raf = 0, tickTimer = 0, tickWorker = null, tickWorkerUrl = '', ticking = fal
 let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '', circuitCueReadyAt = 0;
 let manualSegAt = 0, recog = null, recogWanted = false, lastVoiceCmdAt = 0;
 
-const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true };
+const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true, musicFriendly: true };
 const SWING_CADENCE_MS = 1500;
 
 function clockNow(){ return Date.now(); }
@@ -1001,7 +1004,8 @@ function voicePrefs(){
   return {
     voiceOn: s.voiceOn !== false,
     voiceAnnounce: s.voiceAnnounce !== false,
-    voiceCount: s.voiceCount !== false
+    voiceCount: s.voiceCount !== false,
+    musicFriendly: s.musicFriendly !== false
   };
 }
 function stopSpeech(){
@@ -1201,14 +1205,20 @@ function syncVoiceBtn(){
 }
 function syncVoiceInputs(){
   const p = voicePrefs();
-  const a = $('c-voiceAnnounce'), c = $('c-voiceCount');
+  const a = $('c-voiceAnnounce'), c = $('c-voiceCount'), m = $('c-musicFriendly');
   if(a) a.checked = p.voiceAnnounce;
   if(c) c.checked = p.voiceCount;
+  if(m) m.checked = p.musicFriendly;
   syncVoiceBtn();
+}
+function applyMusicFriendly(){
+  const api = audioApi();
+  if(api && api.setMusicFriendly) api.setMusicFriendly(voicePrefs().musicFriendly);
 }
 function setVoicePref(k, v){
   setSetting(k, !!v);
   if(k === 'voiceOn' && !v) stopSpeech();
+  if(k === 'musicFriendly') applyMusicFriendly();
   syncVoiceInputs();
 }
 function maybeSpeakSwingCues(seg, i, intoMs){
@@ -3619,6 +3629,7 @@ $('generalReset').addEventListener('click', ()=>{
 $('c-timeZone').addEventListener('change', ev=> setTimeZone(ev.target.value));
 $('c-voiceAnnounce').addEventListener('change', ev=> setVoicePref('voiceAnnounce', ev.target.checked));
 $('c-voiceCount').addEventListener('change', ev=> setVoicePref('voiceCount', ev.target.checked));
+$('c-musicFriendly').addEventListener('change', ev=> setVoicePref('musicFriendly', ev.target.checked));
 $('voiceBtn').addEventListener('click', ()=>{
   const next = !voicePrefs().voiceOn;
   if(next) unlockSpeech();
@@ -3705,6 +3716,7 @@ setCamMode(STORE.data.settings.camMode || 'auto');
 setRoutine(saved);
 renderHist();
 const bootAudio = audioApi();
+applyMusicFriendly();
 if(bootAudio){
   const keep = $('keepAliveAudio');
   if(keep) keep.src = bootAudio.makeSilentWavUri();
