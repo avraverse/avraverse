@@ -40,8 +40,8 @@ const PLANETS: Record<string, string> = {
   '🕳️': svg('<ellipse cx="32" cy="34" rx="28" ry="10" fill="none" stroke="#f59e0b" stroke-width="5"/><circle cx="32" cy="32" r="14" fill="#020617"/><ellipse cx="32" cy="38" rx="28" ry="10" fill="none" stroke="#db2777" stroke-width="3"/>'),
   '🌌': svg('<path d="M8 46c14-22 34-32 48-34-6 16-20 32-40 40z" fill="#312e81"/><g fill="#fff"><circle cx="24" cy="36" r="2.5"/><circle cx="36" cy="28" r="2"/><circle cx="46" cy="20" r="2.5"/><circle cx="30" cy="44" r="1.8"/><circle cx="52" cy="34" r="1.8"/></g><ellipse cx="32" cy="34" rx="24" ry="8" fill="none" stroke="#a5b4fc" stroke-width="3" transform="rotate(-24 32 34)"/>'),
 };
-PLANETS['🌎'] = PLANETS['🌍'];
-PLANETS['🌏'] = PLANETS['🌍'];
+PLANETS['🌎'] = PLANETS['🌍'] ?? '';
+PLANETS['🌏'] = PLANETS['🌍'] ?? '';
 
 const PICTURES: Record<string, string> = {
   [SEAGULL_PICTURE]: SEAGULL_SVG,
