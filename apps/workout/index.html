@@ -583,6 +583,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
 <script src="workout-voice-clips.js"></script>
 <script src="workout-audio.js"></script>
 <script src="workout-progress.js"></script>
+<script src="workout-history-repair.js"></script>
 <script src="pwa-update.js"></script>
 <script src="avra-i18n.js"></script>
 <script src="i18n/es.js"></script>
@@ -603,7 +604,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v24';
+  const APP_VERSION = 'v25';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -3233,6 +3234,14 @@ function migrate(raw){
   }
   if(!recognized && ver < 1) throw new Error('does not look like a workout backup file');
   out.data.sessions = dedupe(out.data.sessions);
+  /* Repair workouts split by a reload/update into Partial + Complete
+     neighbours (pre-v21). Totals/streak/week derive from sessions. */
+  const repair = typeof window !== 'undefined' ? window.WorkoutHistoryRepair : null;
+  if(repair){
+    const fixed = repair.repairSessions(out.data.sessions);
+    out.data.sessions = fixed.sessions;
+    if(fixed.merged) out.data.extra._historyRepaired = (out.data.extra._historyRepaired || 0) + fixed.merged;
+  }
   return out;
 }
 
@@ -3265,6 +3274,10 @@ function loadStore(){
 }
 
 let STORE = loadStore();
+if(STORE.data.extra && STORE.data.extra._historyRepaired && !STORE.data.extra._historyRepairSaved){
+  STORE.data.extra._historyRepairSaved = true;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(STORE)); }catch(e){}
+}
 if(STORE.data.settings.timeZone != null) STORE.data.settings.timeZone = normalizeTimeZoneSetting(STORE.data.settings.timeZone);
 CFG = normCustom(STORE.data.settings.custom);
 buildRoutines();
@@ -3280,7 +3293,13 @@ function setSetting(k, v){ STORE.data.settings[k] = v; saveStore(); }
 function upsertSession(s){
   const L = STORE.data.sessions, i = L.findIndex(x=> x.id === s.id);
   if(i >= 0) L[i] = s; else L.unshift(s);
-  STORE.data.sessions = dedupe(L); saveStore();
+  STORE.data.sessions = dedupe(L);
+  /* A restored/continued workout keeps its history session id (progress
+     snapshot carries cur), so it updates in place. Repair is the safety net
+     for any split that still slips through: it merges at finish, not later. */
+  const repair = typeof window !== 'undefined' ? window.WorkoutHistoryRepair : null;
+  if(repair) STORE.data.sessions = repair.repairSessions(STORE.data.sessions).sessions;
+  saveStore();
 }
 
 /* Active session tracking */
