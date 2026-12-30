@@ -1,4 +1,4 @@
-const CACHE_NAME = "avraverse-chat-rpg-v3";
+const CACHE_NAME = "avraverse-chat-rpg-v4";
 const PRECACHE = ["/", "/index.html", "/app.js", "/domain.js", "/version.js", "/update-banner.js"];
 
 // A new version waits for the banner tap; first install activates at once.
