@@ -33,7 +33,7 @@ const STAMP_WORDS: Record<string, { version: string; updated: string; spainTime:
  * Commit and build time come from the build (scripts/build-info.mjs), never typed by hand.
  */
 export const versionStamp = (appName: string, info: BuildInfo, locale = "en", humanVersion?: string): string => {
-  const words = STAMP_WORDS[locale] ?? STAMP_WORDS.en;
+  const words = STAMP_WORDS[locale] ?? (STAMP_WORDS.en as { version: string; updated: string; spainTime: string });
   const name = humanVersion ? `${appName} ${humanVersion}` : appName;
   return `${name} · ${words.version} ${info.version} · ${words.updated} ${formatDeployTime(info.deployedAt, locale)} (${words.spainTime})`;
 };
