@@ -406,8 +406,8 @@ html[data-letter-mode="ligada"] .word-group.active-word .slot{font-size:clamp(18
 
 /* v45 calm mode: whole game gray tones, less excitement. */
 html[data-calm="1"] body{filter:grayscale(.94) contrast(.96)}
-html[data-calm="1"] *,html[data-calm="1"] *::before,html[data-calm="1"] *::after{
- animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+html[data-calm="1"] body *,html[data-calm="1"] body *::before,html[data-calm="1"] body *::after{
+ animation-duration:.01ms;animation-iteration-count:1;transition-duration:.01ms}
 #calm{background:linear-gradient(145deg,#94a3b8,#475569);box-shadow:0 5px 0 #334155;color:#fff;border:none;flex:0 0 auto}
 #calm[aria-pressed="true"]{background:linear-gradient(145deg,#334155,#0f172a);outline:3px solid #cbd5e1}
 
