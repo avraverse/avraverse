@@ -47,17 +47,23 @@
       "nature": "Naturaleza",
       "home": "Casa y cosas",
       "transport": "Viajes",
-      "stories": "Cuentos"
+      "stories": "Cuentos",
+      "body": "Mi cuerpo",
+      "insects": "Insectos y bichos",
+      "science": "Biología y ciencia",
+      "solar": "Sistema solar"
     }
   },
   "words": [
     {
       "word": "sol",
-      "emoji": "☀️"
+      "emoji": "☀️",
+      "category": "solar"
     },
     {
       "word": "luna",
-      "emoji": "🌙"
+      "emoji": "🌙",
+      "category": "solar"
     },
     {
       "word": "gato",
@@ -109,7 +115,8 @@
     },
     {
       "word": "mano",
-      "emoji": "✋"
+      "emoji": "✋",
+      "category": "body"
     },
     {
       "word": "nube",
@@ -225,7 +232,8 @@
     },
     {
       "word": "estrella",
-      "emoji": "⭐"
+      "emoji": "⭐",
+      "category": "solar"
     },
     {
       "word": "tortuga",
@@ -325,15 +333,18 @@
     },
     {
       "word": "cohete",
-      "emoji": "🚀"
+      "emoji": "🚀",
+      "category": "solar"
     },
     {
       "word": "planeta",
-      "emoji": "🪐"
+      "emoji": "🪐",
+      "category": "solar"
     },
     {
       "word": "cometa",
-      "emoji": "☄️"
+      "emoji": "☄️",
+      "category": "solar"
     },
     {
       "word": "puente",
@@ -350,6 +361,234 @@
     {
       "word": "semilla",
       "emoji": "🌱"
+    },
+    {
+      "word": "ojo",
+      "emoji": "👁️",
+      "category": "body",
+      "display": "OJO"
+    },
+    {
+      "word": "oreja",
+      "emoji": "👂",
+      "category": "body",
+      "display": "OREJA"
+    },
+    {
+      "word": "nariz",
+      "emoji": "👃",
+      "category": "body",
+      "display": "NARIZ"
+    },
+    {
+      "word": "boca",
+      "emoji": "👄",
+      "category": "body",
+      "display": "BOCA"
+    },
+    {
+      "word": "diente",
+      "emoji": "🦷",
+      "category": "body",
+      "display": "DIENTE"
+    },
+    {
+      "word": "pie",
+      "emoji": "🦶",
+      "category": "body",
+      "display": "PIE"
+    },
+    {
+      "word": "pierna",
+      "emoji": "🦵",
+      "category": "body",
+      "display": "PIERNA"
+    },
+    {
+      "word": "brazo",
+      "emoji": "💪",
+      "category": "body",
+      "display": "BRAZO"
+    },
+    {
+      "word": "corazon",
+      "emoji": "❤️",
+      "category": "body",
+      "display": "CORAZÓN"
+    },
+    {
+      "word": "cerebro",
+      "emoji": "🧠",
+      "category": "body",
+      "display": "CEREBRO"
+    },
+    {
+      "word": "hormiga",
+      "emoji": "🐜",
+      "category": "insects",
+      "display": "HORMIGA"
+    },
+    {
+      "word": "abeja",
+      "emoji": "🐝",
+      "category": "insects",
+      "display": "ABEJA"
+    },
+    {
+      "word": "escarabajo",
+      "emoji": "🪲",
+      "category": "insects",
+      "display": "ESCARABAJO"
+    },
+    {
+      "word": "mariquita",
+      "emoji": "🐞",
+      "category": "insects",
+      "display": "MARIQUITA"
+    },
+    {
+      "word": "oruga",
+      "emoji": "🐛",
+      "category": "insects",
+      "display": "ORUGA"
+    },
+    {
+      "word": "grillo",
+      "emoji": "🦗",
+      "category": "insects",
+      "display": "GRILLO"
+    },
+    {
+      "word": "mosquito",
+      "emoji": "🦟",
+      "category": "insects",
+      "display": "MOSQUITO"
+    },
+    {
+      "word": "mosca",
+      "emoji": "🪰",
+      "category": "insects",
+      "display": "MOSCA"
+    },
+    {
+      "word": "arana",
+      "emoji": "🕷️",
+      "category": "insects",
+      "display": "ARAÑA"
+    },
+    {
+      "word": "caracol",
+      "emoji": "🐌",
+      "category": "insects",
+      "display": "CARACOL"
+    },
+    {
+      "word": "hoja",
+      "emoji": "🍃",
+      "category": "science",
+      "display": "HOJA"
+    },
+    {
+      "word": "hongo",
+      "emoji": "🍄",
+      "category": "science",
+      "display": "HONGO"
+    },
+    {
+      "word": "concha",
+      "emoji": "🐚",
+      "category": "science",
+      "display": "CONCHA"
+    },
+    {
+      "word": "pluma",
+      "emoji": "🪶",
+      "category": "science",
+      "display": "PLUMA"
+    },
+    {
+      "word": "huella",
+      "emoji": "🐾",
+      "category": "science",
+      "display": "HUELLA"
+    },
+    {
+      "word": "volcan",
+      "emoji": "🌋",
+      "category": "science",
+      "display": "VOLCÁN"
+    },
+    {
+      "word": "lluvia",
+      "emoji": "🌧️",
+      "category": "science",
+      "display": "LLUVIA"
+    },
+    {
+      "word": "iman",
+      "emoji": "🧲",
+      "category": "science",
+      "display": "IMÁN"
+    },
+    {
+      "word": "microscopio",
+      "emoji": "🔬",
+      "category": "science",
+      "display": "MICROSCOPIO"
+    },
+    {
+      "word": "adn",
+      "emoji": "🧬",
+      "category": "science",
+      "display": "ADN"
+    },
+    {
+      "word": "mercurio",
+      "emoji": "☿️",
+      "category": "solar",
+      "display": "MERCURIO"
+    },
+    {
+      "word": "venus",
+      "emoji": "♀️",
+      "category": "solar",
+      "display": "VENUS"
+    },
+    {
+      "word": "marte",
+      "emoji": "🔴",
+      "category": "solar",
+      "display": "MARTE"
+    },
+    {
+      "word": "jupiter",
+      "emoji": "🟠",
+      "category": "solar",
+      "display": "JÚPITER"
+    },
+    {
+      "word": "saturno",
+      "emoji": "🪐",
+      "category": "solar",
+      "display": "SATURNO"
+    },
+    {
+      "word": "tierra",
+      "emoji": "🌍",
+      "category": "solar",
+      "display": "TIERRA"
+    },
+    {
+      "word": "telescopio",
+      "emoji": "🔭",
+      "category": "solar",
+      "display": "TELESCOPIO"
+    },
+    {
+      "word": "astronauta",
+      "emoji": "🧑‍🚀",
+      "category": "solar",
+      "display": "ASTRONAUTA"
     }
   ]
 }

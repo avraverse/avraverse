@@ -1,0 +1,394 @@
+{
+ "id": "science",
+ "icon": "🔬",
+ "labels": {
+  "es": "Biología y ciencia",
+  "en": "Biology and science",
+  "it": "Biologia e scienza",
+  "fr": "Biologie et science",
+  "de": "Biologie und Wissenschaft",
+  "pt": "Biologia e ciência"
+ },
+ "adopt": {
+  "es": [],
+  "en": [],
+  "it": [],
+  "fr": [],
+  "de": [],
+  "pt": []
+ },
+ "words": {
+  "es": [
+   {
+    "word": "hoja",
+    "prompt": "hoja",
+    "display": "HOJA",
+    "emoji": "🍃"
+   },
+   {
+    "word": "hongo",
+    "prompt": "hongo",
+    "display": "HONGO",
+    "emoji": "🍄"
+   },
+   {
+    "word": "concha",
+    "prompt": "concha",
+    "display": "CONCHA",
+    "emoji": "🐚"
+   },
+   {
+    "word": "pluma",
+    "prompt": "pluma",
+    "display": "PLUMA",
+    "emoji": "🪶"
+   },
+   {
+    "word": "huella",
+    "prompt": "huella",
+    "display": "HUELLA",
+    "emoji": "🐾"
+   },
+   {
+    "word": "volcan",
+    "prompt": "volcán",
+    "display": "VOLCÁN",
+    "emoji": "🌋"
+   },
+   {
+    "word": "lluvia",
+    "prompt": "lluvia",
+    "display": "LLUVIA",
+    "emoji": "🌧️"
+   },
+   {
+    "word": "iman",
+    "prompt": "imán",
+    "display": "IMÁN",
+    "emoji": "🧲"
+   },
+   {
+    "word": "microscopio",
+    "prompt": "microscopio",
+    "display": "MICROSCOPIO",
+    "emoji": "🔬"
+   },
+   {
+    "word": "adn",
+    "prompt": "ADN",
+    "display": "ADN",
+    "emoji": "🧬"
+   }
+  ],
+  "en": [
+   {
+    "word": "leaf",
+    "prompt": "leaf",
+    "display": "LEAF",
+    "emoji": "🍃"
+   },
+   {
+    "word": "mushroom",
+    "prompt": "mushroom",
+    "display": "MUSHROOM",
+    "emoji": "🍄"
+   },
+   {
+    "word": "shell",
+    "prompt": "shell",
+    "display": "SHELL",
+    "emoji": "🐚"
+   },
+   {
+    "word": "feather",
+    "prompt": "feather",
+    "display": "FEATHER",
+    "emoji": "🪶"
+   },
+   {
+    "word": "paw",
+    "prompt": "paw",
+    "display": "PAW",
+    "emoji": "🐾"
+   },
+   {
+    "word": "volcano",
+    "prompt": "volcano",
+    "display": "VOLCANO",
+    "emoji": "🌋"
+   },
+   {
+    "word": "rain",
+    "prompt": "rain",
+    "display": "RAIN",
+    "emoji": "🌧️"
+   },
+   {
+    "word": "magnet",
+    "prompt": "magnet",
+    "display": "MAGNET",
+    "emoji": "🧲"
+   },
+   {
+    "word": "microscope",
+    "prompt": "microscope",
+    "display": "MICROSCOPE",
+    "emoji": "🔬"
+   },
+   {
+    "word": "dna",
+    "prompt": "DNA",
+    "display": "DNA",
+    "emoji": "🧬"
+   }
+  ],
+  "it": [
+   {
+    "word": "foglia",
+    "prompt": "foglia",
+    "display": "FOGLIA",
+    "emoji": "🍃"
+   },
+   {
+    "word": "fungo",
+    "prompt": "fungo",
+    "display": "FUNGO",
+    "emoji": "🍄"
+   },
+   {
+    "word": "conchiglia",
+    "prompt": "conchiglia",
+    "display": "CONCHIGLIA",
+    "emoji": "🐚"
+   },
+   {
+    "word": "piuma",
+    "prompt": "piuma",
+    "display": "PIUMA",
+    "emoji": "🪶"
+   },
+   {
+    "word": "zampa",
+    "prompt": "zampa",
+    "display": "ZAMPA",
+    "emoji": "🐾"
+   },
+   {
+    "word": "vulcano",
+    "prompt": "vulcano",
+    "display": "VULCANO",
+    "emoji": "🌋"
+   },
+   {
+    "word": "pioggia",
+    "prompt": "pioggia",
+    "display": "PIOGGIA",
+    "emoji": "🌧️"
+   },
+   {
+    "word": "magnete",
+    "prompt": "magnete",
+    "display": "MAGNETE",
+    "emoji": "🧲"
+   },
+   {
+    "word": "microscopio",
+    "prompt": "microscopio",
+    "display": "MICROSCOPIO",
+    "emoji": "🔬"
+   },
+   {
+    "word": "dna",
+    "prompt": "DNA",
+    "display": "DNA",
+    "emoji": "🧬"
+   }
+  ],
+  "fr": [
+   {
+    "word": "feuille",
+    "prompt": "feuille",
+    "display": "FEUILLE",
+    "emoji": "🍃"
+   },
+   {
+    "word": "champignon",
+    "prompt": "champignon",
+    "display": "CHAMPIGNON",
+    "emoji": "🍄"
+   },
+   {
+    "word": "coquillage",
+    "prompt": "coquillage",
+    "display": "COQUILLAGE",
+    "emoji": "🐚"
+   },
+   {
+    "word": "plume",
+    "prompt": "plume",
+    "display": "PLUME",
+    "emoji": "🪶"
+   },
+   {
+    "word": "patte",
+    "prompt": "patte",
+    "display": "PATTE",
+    "emoji": "🐾"
+   },
+   {
+    "word": "volcan",
+    "prompt": "volcan",
+    "display": "VOLCAN",
+    "emoji": "🌋"
+   },
+   {
+    "word": "pluie",
+    "prompt": "pluie",
+    "display": "PLUIE",
+    "emoji": "🌧️"
+   },
+   {
+    "word": "aimant",
+    "prompt": "aimant",
+    "display": "AIMANT",
+    "emoji": "🧲"
+   },
+   {
+    "word": "microscope",
+    "prompt": "microscope",
+    "display": "MICROSCOPE",
+    "emoji": "🔬"
+   },
+   {
+    "word": "adn",
+    "prompt": "ADN",
+    "display": "ADN",
+    "emoji": "🧬"
+   }
+  ],
+  "de": [
+   {
+    "word": "blatt",
+    "prompt": "blatt",
+    "display": "BLATT",
+    "emoji": "🍃"
+   },
+   {
+    "word": "pilz",
+    "prompt": "pilz",
+    "display": "PILZ",
+    "emoji": "🍄"
+   },
+   {
+    "word": "muschel",
+    "prompt": "muschel",
+    "display": "MUSCHEL",
+    "emoji": "🐚"
+   },
+   {
+    "word": "feder",
+    "prompt": "feder",
+    "display": "FEDER",
+    "emoji": "🪶"
+   },
+   {
+    "word": "pfote",
+    "prompt": "pfote",
+    "display": "PFOTE",
+    "emoji": "🐾"
+   },
+   {
+    "word": "vulkan",
+    "prompt": "vulkan",
+    "display": "VULKAN",
+    "emoji": "🌋"
+   },
+   {
+    "word": "regen",
+    "prompt": "regen",
+    "display": "REGEN",
+    "emoji": "🌧️"
+   },
+   {
+    "word": "magnet",
+    "prompt": "magnet",
+    "display": "MAGNET",
+    "emoji": "🧲"
+   },
+   {
+    "word": "mikroskop",
+    "prompt": "mikroskop",
+    "display": "MIKROSKOP",
+    "emoji": "🔬"
+   },
+   {
+    "word": "dna",
+    "prompt": "DNA",
+    "display": "DNA",
+    "emoji": "🧬"
+   }
+  ],
+  "pt": [
+   {
+    "word": "folha",
+    "prompt": "folha",
+    "display": "FOLHA",
+    "emoji": "🍃"
+   },
+   {
+    "word": "cogumelo",
+    "prompt": "cogumelo",
+    "display": "COGUMELO",
+    "emoji": "🍄"
+   },
+   {
+    "word": "concha",
+    "prompt": "concha",
+    "display": "CONCHA",
+    "emoji": "🐚"
+   },
+   {
+    "word": "pena",
+    "prompt": "pena",
+    "display": "PENA",
+    "emoji": "🪶"
+   },
+   {
+    "word": "pata",
+    "prompt": "pata",
+    "display": "PATA",
+    "emoji": "🐾"
+   },
+   {
+    "word": "vulcao",
+    "prompt": "vulcão",
+    "display": "VULCÃO",
+    "emoji": "🌋"
+   },
+   {
+    "word": "chuva",
+    "prompt": "chuva",
+    "display": "CHUVA",
+    "emoji": "🌧️"
+   },
+   {
+    "word": "ima",
+    "prompt": "ímã",
+    "display": "ÍMÃ",
+    "emoji": "🧲"
+   },
+   {
+    "word": "microscopio",
+    "prompt": "microscópio",
+    "display": "MICROSCÓPIO",
+    "emoji": "🔬"
+   },
+   {
+    "word": "adn",
+    "prompt": "ADN",
+    "display": "ADN",
+    "emoji": "🧬"
+   }
+  ]
+ }
+}

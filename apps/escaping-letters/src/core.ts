@@ -10,7 +10,7 @@ export interface Piece { id: string; letter: string; order: number; wordIndex: n
 export interface PackWord { word: string; picture: string; start: number }
 export interface LevelState { word: string; words: PackWord[]; total: number; cols: number; rows: number; pieces: Piece[]; next: number; hints: number; mistakes: number; done: boolean; picture: string }
 export interface TapResult { ok: boolean; reason?: string; state: LevelState }
-export type WordEntry = [string, string] | { word: string; emoji: string };
+export type WordEntry = [string, string] | { word: string; emoji: string; category?: string; display?: string };
 export const DIRS: Record<Dir, Cell> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_NAMES = Object.keys(DIRS) as Dir[];
 export const WORDS: WordEntry[] = [
@@ -339,11 +339,32 @@ export function levelPlan(n: number): LevelPlan {
   if (level <= 4) return { wordCount: 4, minLen: 3, maxLen: 5, maxLetters: 16 };
   if (level <= 7) return { wordCount: 5, minLen: 3, maxLen: 6, maxLetters: 22 };
   if (level <= 10) return { wordCount: 6, minLen: 4, maxLen: 7, maxLetters: 26 };
-  return { wordCount: 7, minLen: 4, maxLen: 8, maxLetters: 30 };
+  if (level <= 20) return { wordCount: 7, minLen: 4, maxLen: 8, maxLetters: 30 };
+  if (level <= 35) return { wordCount: 7, minLen: 5, maxLen: 9, maxLetters: 32 };
+  if (level <= 60) return { wordCount: 8, minLen: 4, maxLen: 9, maxLetters: 32 };
+  if (level <= 100) return { wordCount: 8, minLen: 5, maxLen: 10, maxLetters: 32 };
+  // Mastery loop past 100: no dead end, bands cycle with fresh seeds.
+  const cycle = (level - 101) % 40;
+  if (cycle < 20) return { wordCount: 8, minLen: 5, maxLen: 10, maxLetters: 32 };
+  return { wordCount: 7, minLen: 6, maxLen: 12, maxLetters: 32 };
+}
+
+export interface LevelBand { id: string; from: number; to: number | null }
+// Named progression bands (v44): gentle start, longer words, more words,
+// then a mastery loop. Level numbers never dead-end.
+export function levelBand(n: number): LevelBand {
+  const level = Math.max(1, Math.floor(n) + 1);
+  if (level <= 4) return { id: 'starter', from: 1, to: 4 };
+  if (level <= 10) return { id: 'explorer', from: 5, to: 10 };
+  if (level <= 20) return { id: 'builder', from: 11, to: 20 };
+  if (level <= 35) return { id: 'thinker', from: 21, to: 35 };
+  if (level <= 60) return { id: 'expert', from: 36, to: 60 };
+  if (level <= 100) return { id: 'master', from: 61, to: 100 };
+  return { id: 'mastery', from: 101, to: null };
 }
 
 export function boardFor(letterCount: number): { cols: number; rows: number } {
-  const extra = letterCount >= 26 ? 2 : 4;
+  const extra = 2; // v44: sparse boards fill/centre instead of floating in empty cells
   const need = letterCount + extra;
   let best = { cols: 7, rows: 6, extra: 99 };
   for (let cols = 4; cols <= 7; cols++) {
@@ -432,7 +453,7 @@ export function packFor(n: number, words: WordEntry[] = WORDS, blocked: Iterable
 // nature 11-13, home 13-16, transport 5-7, stories 6-9. Body (only
 // "hand") and flowers (only "flower"/"garden") are too thin to stand
 // alone, so they live inside stories/nature instead of faking a theme.
-export type WordCategory = 'all' | 'animals' | 'food' | 'nature' | 'home' | 'transport' | 'stories';
+export type WordCategory = 'all' | 'animals' | 'food' | 'nature' | 'home' | 'transport' | 'stories' | 'body' | 'insects' | 'solar' | 'science';
 export const WORD_CATEGORIES: { id: WordCategory; icon: string }[] = [
   { id: 'all', icon: '🌈' },
   { id: 'animals', icon: '🦊' },
@@ -441,6 +462,10 @@ export const WORD_CATEGORIES: { id: WordCategory; icon: string }[] = [
   { id: 'home', icon: '🏠' },
   { id: 'transport', icon: '🚂' },
   { id: 'stories', icon: '🏰' },
+  { id: 'body', icon: '🦵' },
+  { id: 'insects', icon: '🐜' },
+  { id: 'solar', icon: '🪐' },
+  { id: 'science', icon: '🔬' },
 ];
 const CATEGORY_BY_PICTURE: Record<string, Exclude<WordCategory, 'all'>> = {};
 for (const [category, pictures] of Object.entries({
@@ -454,6 +479,12 @@ for (const [category, pictures] of Object.entries({
   for (const picture of pictures) CATEGORY_BY_PICTURE[picture] = category as Exclude<WordCategory, 'all'>;
 }
 export function categoryOf(entry: WordEntry): Exclude<WordCategory, 'all'> | null {
+  // Topic packs (v44) carry an explicit category; older words derive it
+  // from their picture. Explicit wins so adopted words (hand -> body,
+  // sun/moon -> solar) move cleanly.
+  if (!Array.isArray(entry) && entry.category && isWordCategory(entry.category) && entry.category !== 'all') {
+    return entry.category;
+  }
   const picture = Array.isArray(entry) ? entry[1] : entry.emoji;
   return CATEGORY_BY_PICTURE[picture] ?? null;
 }

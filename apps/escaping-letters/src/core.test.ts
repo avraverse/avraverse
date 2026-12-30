@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, WORD_CATEGORIES, categoryOf, wordsInCategory, packForCategory, levelPlan, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
+import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, blockedWordsFor, difficultyScore, WORD_CATEGORIES, categoryOf, wordsInCategory, packForCategory, levelPlan, levelBand, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
 import es from './i18n/es.json';
 import en from './i18n/en.json';
 import it from './i18n/it.json';
@@ -318,15 +318,19 @@ test('welcome and settings texts exist in every language', () => {
 
 test('word categories cover every word in all six languages (v43 audit)', () => {
   for (const dict of [es, en, it, fr, de, pt]) {
-    expect(dict.words).toHaveLength(75);
+    expect(dict.words.length).toBeGreaterThanOrEqual(112); // en rain already existed
     for (const entry of dict.words) expect(categoryOf(entry)).not.toBeNull();
     const counts = Object.fromEntries(WORD_CATEGORIES.filter(c => c.id !== 'all').map(c => [c.id, wordsInCategory(dict.words, c.id).length]));
     expect(counts.animals).toBeGreaterThanOrEqual(19);
     expect(counts.food).toBeGreaterThanOrEqual(11);
-    expect(counts.nature).toBeGreaterThanOrEqual(11);
+    expect(counts.nature).toBeGreaterThanOrEqual(8); // sun/moon/star moved to solar (v44)
     expect(counts.home).toBeGreaterThanOrEqual(13);
-    expect(counts.transport).toBeGreaterThanOrEqual(5);
-    expect(counts.stories).toBeGreaterThanOrEqual(6);
+    expect(counts.transport).toBeGreaterThanOrEqual(4); // rocket moved to solar (v44)
+    expect(counts.stories).toBeGreaterThanOrEqual(4); // planet/comet/hand adopted by topics (v44)
+    expect(counts.body).toBeGreaterThanOrEqual(10);
+    expect(counts.insects).toBeGreaterThanOrEqual(10);
+    expect(counts.solar).toBeGreaterThanOrEqual(12);
+    expect(counts.science).toBeGreaterThanOrEqual(10);
   }
 });
 
@@ -338,9 +342,26 @@ test('themed boards never mix categories, any language, any level', () => {
         expect(pack.length).toBeGreaterThanOrEqual(3);
         expect(new Set(pack.map(w => w.word)).size).toBe(pack.length);
         if (category.id !== 'all') {
-          for (const item of pack) expect(categoryOf([item.word, item.picture])).toBe(category.id);
+          for (const item of pack) { const entry = dict.words.find(w => w.word.toUpperCase() === item.word); expect(entry && categoryOf(entry)).toBe(category.id); }
         }
       }
     }
   }
+});
+
+
+test('level bands progress to 100 and beyond, deterministic packs (v44)', () => {
+  expect(levelBand(0).id).toBe('starter');
+  expect(levelBand(18).id).toBe('builder'); // Fabio Nivel 19
+  expect(levelBand(49).id).toBe('expert');
+  expect(levelBand(99).id).toBe('master');
+  expect(levelBand(150).id).toBe('mastery');
+  for (const n of [0, 18, 49, 99, 150]) {
+    const a = packFor(n, es.words);
+    const b = packFor(n, es.words);
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThanOrEqual(3);
+    expect(a.reduce((sum, w) => sum + w.word.length, 0)).toBeLessThanOrEqual(32);
+  }
+  expect(levelPlan(99).wordCount).toBeGreaterThan(levelPlan(0).wordCount);
 });

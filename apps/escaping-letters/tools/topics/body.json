@@ -1,0 +1,404 @@
+{
+ "id": "body",
+ "icon": "🦵",
+ "labels": {
+  "es": "Mi cuerpo",
+  "en": "My body",
+  "it": "Il mio corpo",
+  "fr": "Mon corps",
+  "de": "Mein Körper",
+  "pt": "O meu corpo"
+ },
+ "adopt": {
+  "es": [
+   "mano"
+  ],
+  "en": [],
+  "it": [
+   "mano"
+  ],
+  "fr": [
+   "main"
+  ],
+  "de": [
+   "hand"
+  ],
+  "pt": [
+   "mao"
+  ]
+ },
+ "words": {
+  "es": [
+   {
+    "word": "ojo",
+    "prompt": "ojo",
+    "display": "OJO",
+    "emoji": "👁️"
+   },
+   {
+    "word": "oreja",
+    "prompt": "oreja",
+    "display": "OREJA",
+    "emoji": "👂"
+   },
+   {
+    "word": "nariz",
+    "prompt": "nariz",
+    "display": "NARIZ",
+    "emoji": "👃"
+   },
+   {
+    "word": "boca",
+    "prompt": "boca",
+    "display": "BOCA",
+    "emoji": "👄"
+   },
+   {
+    "word": "diente",
+    "prompt": "diente",
+    "display": "DIENTE",
+    "emoji": "🦷"
+   },
+   {
+    "word": "pie",
+    "prompt": "pie",
+    "display": "PIE",
+    "emoji": "🦶"
+   },
+   {
+    "word": "pierna",
+    "prompt": "pierna",
+    "display": "PIERNA",
+    "emoji": "🦵"
+   },
+   {
+    "word": "brazo",
+    "prompt": "brazo",
+    "display": "BRAZO",
+    "emoji": "💪"
+   },
+   {
+    "word": "corazon",
+    "prompt": "corazón",
+    "display": "CORAZÓN",
+    "emoji": "❤️"
+   },
+   {
+    "word": "cerebro",
+    "prompt": "cerebro",
+    "display": "CEREBRO",
+    "emoji": "🧠"
+   }
+  ],
+  "en": [
+   {
+    "word": "eye",
+    "prompt": "eye",
+    "display": "EYE",
+    "emoji": "👁️"
+   },
+   {
+    "word": "ear",
+    "prompt": "ear",
+    "display": "EAR",
+    "emoji": "👂"
+   },
+   {
+    "word": "nose",
+    "prompt": "nose",
+    "display": "NOSE",
+    "emoji": "👃"
+   },
+   {
+    "word": "mouth",
+    "prompt": "mouth",
+    "display": "MOUTH",
+    "emoji": "👄"
+   },
+   {
+    "word": "tooth",
+    "prompt": "tooth",
+    "display": "TOOTH",
+    "emoji": "🦷"
+   },
+   {
+    "word": "foot",
+    "prompt": "foot",
+    "display": "FOOT",
+    "emoji": "🦶"
+   },
+   {
+    "word": "leg",
+    "prompt": "leg",
+    "display": "LEG",
+    "emoji": "🦵"
+   },
+   {
+    "word": "arm",
+    "prompt": "arm",
+    "display": "ARM",
+    "emoji": "💪"
+   },
+   {
+    "word": "heart",
+    "prompt": "heart",
+    "display": "HEART",
+    "emoji": "❤️"
+   },
+   {
+    "word": "brain",
+    "prompt": "brain",
+    "display": "BRAIN",
+    "emoji": "🧠"
+   }
+  ],
+  "it": [
+   {
+    "word": "occhio",
+    "prompt": "occhio",
+    "display": "OCCHIO",
+    "emoji": "👁️"
+   },
+   {
+    "word": "orecchio",
+    "prompt": "orecchio",
+    "display": "ORECCHIO",
+    "emoji": "👂"
+   },
+   {
+    "word": "naso",
+    "prompt": "naso",
+    "display": "NASO",
+    "emoji": "👃"
+   },
+   {
+    "word": "bocca",
+    "prompt": "bocca",
+    "display": "BOCCA",
+    "emoji": "👄"
+   },
+   {
+    "word": "dente",
+    "prompt": "dente",
+    "display": "DENTE",
+    "emoji": "🦷"
+   },
+   {
+    "word": "piede",
+    "prompt": "piede",
+    "display": "PIEDE",
+    "emoji": "🦶"
+   },
+   {
+    "word": "gamba",
+    "prompt": "gamba",
+    "display": "GAMBA",
+    "emoji": "🦵"
+   },
+   {
+    "word": "braccio",
+    "prompt": "braccio",
+    "display": "BRACCIO",
+    "emoji": "💪"
+   },
+   {
+    "word": "cuore",
+    "prompt": "cuore",
+    "display": "CUORE",
+    "emoji": "❤️"
+   },
+   {
+    "word": "cervello",
+    "prompt": "cervello",
+    "display": "CERVELLO",
+    "emoji": "🧠"
+   }
+  ],
+  "fr": [
+   {
+    "word": "oeil",
+    "prompt": "œil",
+    "display": "ŒIL",
+    "emoji": "👁️"
+   },
+   {
+    "word": "oreille",
+    "prompt": "oreille",
+    "display": "OREILLE",
+    "emoji": "👂"
+   },
+   {
+    "word": "nez",
+    "prompt": "nez",
+    "display": "NEZ",
+    "emoji": "👃"
+   },
+   {
+    "word": "bouche",
+    "prompt": "bouche",
+    "display": "BOUCHE",
+    "emoji": "👄"
+   },
+   {
+    "word": "dent",
+    "prompt": "dent",
+    "display": "DENT",
+    "emoji": "🦷"
+   },
+   {
+    "word": "pied",
+    "prompt": "pied",
+    "display": "PIED",
+    "emoji": "🦶"
+   },
+   {
+    "word": "jambe",
+    "prompt": "jambe",
+    "display": "JAMBE",
+    "emoji": "🦵"
+   },
+   {
+    "word": "bras",
+    "prompt": "bras",
+    "display": "BRAS",
+    "emoji": "💪"
+   },
+   {
+    "word": "coeur",
+    "prompt": "cœur",
+    "display": "CŒUR",
+    "emoji": "❤️"
+   },
+   {
+    "word": "cerveau",
+    "prompt": "cerveau",
+    "display": "CERVEAU",
+    "emoji": "🧠"
+   }
+  ],
+  "de": [
+   {
+    "word": "auge",
+    "prompt": "auge",
+    "display": "AUGE",
+    "emoji": "👁️"
+   },
+   {
+    "word": "ohr",
+    "prompt": "ohr",
+    "display": "OHR",
+    "emoji": "👂"
+   },
+   {
+    "word": "nase",
+    "prompt": "nase",
+    "display": "NASE",
+    "emoji": "👃"
+   },
+   {
+    "word": "mund",
+    "prompt": "mund",
+    "display": "MUND",
+    "emoji": "👄"
+   },
+   {
+    "word": "zahn",
+    "prompt": "zahn",
+    "display": "ZAHN",
+    "emoji": "🦷"
+   },
+   {
+    "word": "fuss",
+    "prompt": "Fuß",
+    "display": "FUSS",
+    "emoji": "🦶"
+   },
+   {
+    "word": "bein",
+    "prompt": "bein",
+    "display": "BEIN",
+    "emoji": "🦵"
+   },
+   {
+    "word": "arm",
+    "prompt": "arm",
+    "display": "ARM",
+    "emoji": "💪"
+   },
+   {
+    "word": "herz",
+    "prompt": "herz",
+    "display": "HERZ",
+    "emoji": "❤️"
+   },
+   {
+    "word": "gehirn",
+    "prompt": "gehirn",
+    "display": "GEHIRN",
+    "emoji": "🧠"
+   }
+  ],
+  "pt": [
+   {
+    "word": "olho",
+    "prompt": "olho",
+    "display": "OLHO",
+    "emoji": "👁️"
+   },
+   {
+    "word": "orelha",
+    "prompt": "orelha",
+    "display": "ORELHA",
+    "emoji": "👂"
+   },
+   {
+    "word": "nariz",
+    "prompt": "nariz",
+    "display": "NARIZ",
+    "emoji": "👃"
+   },
+   {
+    "word": "boca",
+    "prompt": "boca",
+    "display": "BOCA",
+    "emoji": "👄"
+   },
+   {
+    "word": "dente",
+    "prompt": "dente",
+    "display": "DENTE",
+    "emoji": "🦷"
+   },
+   {
+    "word": "pe",
+    "prompt": "pé",
+    "display": "PÉ",
+    "emoji": "🦶"
+   },
+   {
+    "word": "perna",
+    "prompt": "perna",
+    "display": "PERNA",
+    "emoji": "🦵"
+   },
+   {
+    "word": "braco",
+    "prompt": "braço",
+    "display": "BRAÇO",
+    "emoji": "💪"
+   },
+   {
+    "word": "coracao",
+    "prompt": "coração",
+    "display": "CORAÇÃO",
+    "emoji": "❤️"
+   },
+   {
+    "word": "cerebro",
+    "prompt": "cérebro",
+    "display": "CÉREBRO",
+    "emoji": "🧠"
+   }
+  ]
+ }
+}
