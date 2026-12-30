@@ -34,7 +34,7 @@ describe("Avra Workout recorded voice cues", () => {
     expect(html).toContain("['n' + rep]");
     expect(html).toContain("['ready']");
     expect(html).toContain("['complete']");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v26"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v27"');
     expect(worker).toContain('"/workout-voice-clips.js"');
   });
 
@@ -129,10 +129,49 @@ describe("Avra Workout voice cue playback behaviour", () => {
   });
 
   it("page only marks a minute/rep spoken after the cue is accepted", () => {
-    expect(html).toContain("cueWasScheduled('voice-announce-' + i)");
-    expect(html).toContain("cueWasScheduled('voice-count-' + i + '-' + rep)");
     expect(html).toContain("ensureVoiceReady()");
     expect(html).toContain("Last cue: {keys} {result} {detail}");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v26"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v27"');
+  });
+
+  it("v27 foreground-first: voice is never pre-scheduled over the tick path", () => {
+    /* v26 pre-scheduled announce/count and cueWasScheduled suppressed the
+       foreground speak; Fabio heard nothing while Test spoke. */
+    expect(html).not.toContain("scheduleVoiceCue('voice-announce-'");
+    expect(html).not.toContain("scheduleVoiceCue('voice-count-'");
+    expect(html).not.toContain("cueWasScheduled('voice-announce-'");
+    expect(html).not.toContain("cueWasScheduled('voice-count-'");
+    expect(html).toContain("Foreground-first, exactly like the Test button");
+    expect(html).toContain("speakVoice(tr('{n} swings', {n: target}), ['n' + target, 'swings'])");
+    expect(html).toContain("speakVoice(String(rep), ['n' + rep])");
+    /* skipped reasons are recorded, never silent */
+    expect(html).toContain("'skipped', 'voice off'");
+    expect(html).toContain("'skipped', 'announce off'");
+  });
+
+  it("v27 diagnostic log is visible and exportable, cues louder over music", () => {
+    expect(html).toContain('id="voiceDiag"');
+    expect(html).toContain('id="voiceDiagCopy"');
+    expect(html).toContain("voiceDiagnosticText()");
+    expect(html).toContain("navigator.clipboard.writeText(txt)");
+    expect(audio).toContain("cueLog");
+    expect(audio).toContain("contextState");
+    expect(audio).toContain("gain.gain.value = 1.6");
+    expect(audio).toContain("createDynamicsCompressor");
+  });
+
+  it("cue log records played and skipped cues with context state", async () => {
+    const api = loadAudio() as ReturnType<typeof loadAudio> & {
+      noteCue: (k: string[], r: string, d: string) => void;
+      voiceStatus: (l: string) => { log: { keys: string; result: string }[]; contextState: string };
+    };
+    const { ac } = fakeContext();
+    api.speak("5 swings", { lang: "en-US", ac, cueKeys: ["n5", "swings"] });
+    await settle();
+    api.noteCue(["announce-0"], "skipped", "voice off");
+    const st = api.voiceStatus("en-US");
+    expect(st.contextState).toBe("running");
+    expect(st.log.map((c) => c.result)).toContain("played");
+    expect(st.log[st.log.length - 1]).toMatchObject({ keys: "announce-0", result: "skipped" });
   });
 });

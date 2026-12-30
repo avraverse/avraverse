@@ -25,6 +25,10 @@
   var clipSources = [];
   var clipPlayingUntil = 0;
   var lastCue = null;
+  var cueLog = [];
+  var lastContext = null;
+  var masterFor = null;
+  var masterNode = null;
   var cueGeneration = 0;
   /* Music-friendly is the default: no silent keep-alive media element and no
      Media Session playback, because Android Chrome treats a long/looping
@@ -113,12 +117,35 @@
       recorded: pack ? Object.keys(pack).length : 0,
       deviceVoices: refreshVoices().length,
       canSpeak: canSpeak(),
-      lastCue: lastCue
+      lastCue: lastCue,
+      log: cueLog.slice(),
+      contextState: lastContext ? lastContext.state : 'none',
+      contextTime: lastContext ? Math.round(lastContext.currentTime * 100) / 100 : null
     };
   }
   function noteCue(keys, result, detail) {
     lastCue = { keys: (keys || []).join('+'), result: result, detail: detail || '', at: Date.now() };
+    cueLog.push(lastCue);
+    if (cueLog.length > 30) cueLog = cueLog.slice(-30);
     return lastCue;
+  }
+  /* Louder than the music bed without clipping: gain into a compressor.
+     Test cue at gain 1 was audible alone but announcements over Amazon
+     Music were not heard (Fabio 2026-12-30), so cues get headroom. */
+  function master(ac) {
+    if (masterFor === ac && masterNode) return masterNode;
+    var gain = ac.createGain();
+    gain.gain.value = 1.6;
+    var out = gain;
+    if (typeof ac.createDynamicsCompressor === 'function') {
+      var comp = ac.createDynamicsCompressor();
+      gain.connect(comp);
+      out = comp;
+    }
+    out.connect(ac.destination);
+    masterFor = ac;
+    masterNode = gain;
+    return gain;
   }
   function stopClips() {
     clipSources.forEach(function (src) { try { src.stop(); } catch (e) {} });
@@ -142,6 +169,7 @@
   /* Decode every clip up front, inside the Start/Test tap, so minute-start
      and count cues never wait on decode (or fail on it) mid-workout. */
   function preloadCues(lang, ac) {
+    if (ac) lastContext = ac;
     var pack = recordedPack(lang);
     if (!pack || !ac) return Promise.resolve(0);
     var keys = Object.keys(pack);
@@ -173,7 +201,7 @@
       gain.gain.value = 1;
       src.buffer = buf;
       src.connect(gain);
-      gain.connect(ac.destination);
+      gain.connect(master(ac));
       src.start(t);
       sources.push(src);
       if (track) clipSources.push(src);
@@ -182,6 +210,7 @@
     return { sources: sources, endsAt: t };
   }
   function playRecordedCue(keys, lang, ac) {
+    if (ac) lastContext = ac;
     var pack = recordedPack(lang);
     if (!pack || !keys || !keys.length) { noteCue(keys, 'error', 'no recorded pack'); return false; }
     if (!ac) { noteCue(keys, 'error', 'no audio context'); return false; }
@@ -206,7 +235,7 @@
       if (!buffers || generation !== cueGeneration) return;
       var played = startBuffers(ac, buffers, ac.currentTime + 0.02, true);
       clipPlayingUntil = Date.now() + Math.max(0, (played.endsAt - ac.currentTime) * 1000);
-      noteCue(keys, 'played', 'context running');
+      noteCue(keys, 'played', 'context running, gain 1.6, t=' + Math.round(ac.currentTime * 100) / 100);
     }).catch(function (err) {
       if (generation !== cueGeneration) return;
       clipPlayingUntil = 0;
@@ -217,6 +246,7 @@
   /* Pre-schedule a recorded cue on the audio clock (background-safe, like
      scheduleBeep). Returns a cancel function, or null if not ready. */
   function scheduleRecordedCue(keys, lang, ac, delaySec) {
+    if (ac) lastContext = ac;
     var pack = recordedPack(lang);
     if (!pack || !ac || ac.state !== 'running' || !keys || !keys.length) return null;
     var clips = keys.map(function (k) { return pack[k]; });
@@ -764,6 +794,7 @@
     scheduleRecordedCue: scheduleRecordedCue,
     preloadCues: preloadCues,
     voiceStatus: voiceStatus,
+    noteCue: noteCue,
     setMusicFriendly: setMusicFriendly,
     isMusicFriendly: function () { return musicFriendly; },
     startKeepAlive: startKeepAlive,

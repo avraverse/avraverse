@@ -170,6 +170,60 @@ describe("Avra Workout history repair", () => {
     expect(repair.mergeMode(swingsPartial, heavier)).toBeNull(); /* different weight */
   });
 
+  it("v27 screenshot: merged Arms 140/14 with offset indices corrects to 70/7", () => {
+    const names = ["Halo", "Curl", "Triceps", "Halo", "Curl", "Triceps", "Halo"];
+    const items = names.map((name, i) => ({ i, name, kind: "kb", reps: 10 }))
+      .concat(names.map((name, i) => ({ i: i + 7, name, kind: "kb", reps: 10 })));
+    const mergedArms = arms({
+      id: "s_arms_a", status: "completed",
+      startedAt: "2026-12-30T08:10:00.000Z", endedAt: "2026-12-30T08:30:00.000Z",
+      activeSec: 17 * 60 + 32, segsDone: 14, kbDone: 14, kbReps: 140,
+      mergedFrom: ["s_arms_a", "s_arms_b"], items,
+    } as Partial<Session>);
+    const { sessions } = repair.repairSessions([mergedArms]);
+    expect(sessions[0]!.kbReps).toBe(70);
+    expect(sessions[0]!.kbDone).toBe(7);
+    expect(sessions[0]!.segsDone).toBe(7);
+    expect(sessions[0]!.status).toBe("completed");
+    /* Idempotent: never halves twice. */
+    expect(repair.repairSessions(sessions).sessions[0]!.kbReps).toBe(70);
+  });
+
+  it("v27 future duplicate merge keeps max items, never unions to double", () => {
+    const names = ["Halo", "Curl", "Triceps", "Halo", "Curl", "Triceps", "Halo"];
+    const a = arms({ id: "s_arms_a", startedAt: "2026-12-30T08:10:00.000Z", endedAt: "2026-12-30T08:18:00.000Z",
+      items: names.map((name, i) => ({ i, name, kind: "kb", reps: 10 })) } as Partial<Session>);
+    const b = arms({ id: "s_arms_b", status: "completed", startedAt: "2026-12-30T08:18:00.000Z", endedAt: "2026-12-30T08:30:00.000Z",
+      items: names.map((name, i) => ({ i: i + 7, name, kind: "kb", reps: 10 })) } as Partial<Session>);
+    const { sessions } = repair.repairSessions([b, a]);
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]!.kbReps).toBe(70);
+    expect(sessions[0]!.kbDone).toBe(7);
+  });
+
+  it("v27 manual status override is never merged over or reverted", () => {
+    const toggled = { ...swingsPartial, status: "completed",
+      statusOverride: { from: "partial", to: "completed", at: "2026-12-30T09:31:00.000Z", by: "manual" } } as Session;
+    expect(repair.mergeMode(toggled, swingsComplete)).toBeNull();
+    const { sessions, merged } = repair.repairSessions([swingsComplete, toggled]);
+    expect(merged).toBe(0);
+    expect(sessions).toHaveLength(2);
+    expect(sessions.find((s) => s.id === toggled.id)!.status).toBe("completed");
+  });
+
+  it("v27 history delete with confirmation, undo, and status toggle are wired", () => {
+    expect(html).toContain("function deleteSession(id)");
+    expect(html).toContain("confirm(tr('Delete this workout from history? {what}'");
+    expect(html).toContain("function undoDelete()");
+    expect(html).toContain('id="hundoBtn"');
+    expect(html).toContain("function toggleSessionStatus(id)");
+    expect(html).toContain("confirm(tr('Mark this workout as {status}? {what}'");
+    expect(html).toContain("statusOverride = {from: s.status, to: next");
+    expect(html).toContain("tr('Mark Partial')");
+    expect(html).toContain("tr('Mark Complete')");
+    expect(html).toContain("tr('Delete')");
+  });
+
   it("is wired into load, import and finish, and restore keeps the session id", () => {
     expect(html).toContain('<script src="workout-history-repair.js"></script>');
     expect(html).toContain("repair.repairSessions(out.data.sessions)");
@@ -178,6 +232,6 @@ describe("Avra Workout history repair", () => {
     expect(html).toContain("session: cur ? Object.assign({}, cur) : null");
     expect(html).toContain("cur = saved.session || null");
     expect(worker).toContain('"/workout-history-repair.js"');
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v26"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v27"');
   });
 });
