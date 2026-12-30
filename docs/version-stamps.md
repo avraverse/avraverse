@@ -43,8 +43,11 @@ Rules:
   (`versionStamp` in `packages/platform/src/build-info`, en/es/it/fr/de/pt).
 - Learning (`apps/learning`) has no deploy or build step yet, so it has no
   stamp; add one with this format, human version included, when it gets deployed.
-- Pantry does not import `@avraverse/platform` yet, so its wording is copied
-  in `AppHeader.tsx`; keep it in sync with `versionStamp` until it can import.
+- The stamp always sits in the bottom footer of the page, never under the
+  app title (Fabio, 2026-12-30). Pantry imports the shared `versionStamp`
+  from `@avraverse/platform/build-info` and renders it in
+  `apps/pantry/src/components/VersionFooter.tsx` at the bottom of the app
+  and auth layouts.
 
 ## New-version banner and in-app popups (Fabio, 2026-12-30)
 

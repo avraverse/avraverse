@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     '@avraverse/cooking',
     '@avraverse/family',
     '@avraverse/pantry',
+    '@avraverse/platform',
     '@avraverse/shopping',
   ],
   turbopack: { root: path.join(__dirname, '../..') },

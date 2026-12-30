@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import LanguageSelect from '@/components/LanguageSelect';
 import ThemeSelect from '@/components/ThemeSelect';
+import BetaSocials from '@/components/BetaSocials';
+import VersionFooter from '@/components/VersionFooter';
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -15,6 +17,8 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           <LanguageSelect />
           <ThemeSelect />
         </div>
+        <BetaSocials />
+        <VersionFooter />
       </div>
     </div>
   );

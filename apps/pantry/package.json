@@ -22,6 +22,7 @@
     "@avraverse/cooking": "link:../../packages/cooking",
     "@avraverse/family": "link:../../packages/family",
     "@avraverse/pantry": "link:../../packages/pantry",
+    "@avraverse/platform": "link:../../packages/platform",
     "@avraverse/shopping": "link:../../packages/shopping",
     "@opennextjs/cloudflare": "^1.21.2",
     "@radix-ui/react-dialog": "^1.1.15",
