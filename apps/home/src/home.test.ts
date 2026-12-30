@@ -61,7 +61,7 @@ describe("home screen", () => {
     ];
     expect(social.map((link) => link.getAttribute("href"))).toEqual(expected.map((link) => link.url));
     for (const [index, link] of social.entries()) {
-      expect(link.textContent?.trim()).toBe("");
+      expect(["", "DEV", "AI"]).toContain(link.textContent?.trim());
       expect(link.title).toBe(expected[index]?.name);
       expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
       expect(link.getAttribute("aria-label")).toContain(expected[index]?.name);

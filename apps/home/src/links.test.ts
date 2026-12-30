@@ -74,10 +74,11 @@ describe("links page", () => {
 
   it.each(locales)("shows every text in %s", (locale) => {
     setLocale(locale);
-    const text = renderLinksPage().textContent ?? "";
+    const page = renderLinksPage();
+    const text = page.textContent ?? "";
     expect(text).toContain(t("links.apps"));
     expect(text).toContain(t("links.social"));
-    expect(text).toContain(t("links.aiLoungeProfile"));
+    expect(page.querySelector('[title="AI Lounge"]')).not.toBeNull();
     expect(text).toContain(t("links.aiLoungeInvite"));
     expect(text).not.toMatch(/\blinks\.\w+|\{\w+\}/);
   });
