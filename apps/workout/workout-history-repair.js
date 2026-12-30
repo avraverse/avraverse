@@ -58,6 +58,9 @@
   /* 'sum' | 'max' | null for a neighbouring pair (a before b). */
   function mergeMode(a, b) {
     if (!a || !b || a.routine !== b.routine) return null;
+    /* A status Fabio set by hand is final: repair never merges over it
+       or reverts Partial/Complete (2026-12-30). */
+    if (a.statusOverride || b.statusOverride) return null;
     if (a.status === 'completed' && b.status === 'completed') return null;
     if (a.kbWeight && b.kbWeight && Number(a.kbWeight) !== Number(b.kbWeight)) return null;
     var aEnd = endOf(a), bStart = timeOf(b.startedAt);
@@ -84,13 +87,23 @@
       out[f] = Math.max(num(a[f]), num(b[f]));
     });
     if (a.kbWeight || b.kbWeight) out.kbWeight = a.kbWeight || b.kbWeight;
-    var byKey = {};
-    itemsOf(a).concat(itemsOf(b)).forEach(function (it) {
-      var k = itemKey(it);
-      if (!byKey[k] || num(it.reps) > num(byKey[k].reps)) byKey[k] = it;
-    });
-    out.items = Object.keys(byKey).map(function (k) { return byKey[k]; })
-      .sort(function (x, y) { return num(x.i) - num(y.i); });
+    out.mergeMode = mode;
+    if (mode === 'max') {
+      /* Duplicate snapshot: keep the fuller side's items only. Unioning
+         them doubled Fabio's Arms entry to 140 reps / 14 sets when the
+         second snapshot's segment indices were offset (2026-12-30). */
+      var fuller = (itemsOf(b).length >= itemsOf(a).length) ? b : a;
+      out.items = itemsOf(fuller).slice()
+        .sort(function (x, y) { return num(x.i) - num(y.i); });
+    } else {
+      var byKey = {};
+      itemsOf(a).concat(itemsOf(b)).forEach(function (it) {
+        var k = itemKey(it);
+        if (!byKey[k] || num(it.reps) > num(byKey[k].reps)) byKey[k] = it;
+      });
+      out.items = Object.keys(byKey).map(function (k) { return byKey[k]; })
+        .sort(function (x, y) { return num(x.i) - num(y.i); });
+    }
     if (out.items.length) {
       out.segsDone = out.items.length;
       out.swingsDone = out.items.reduce(function (t, it) { return t + (it.kind === 'swing' ? num(it.reps) : 0); }, 0);
@@ -106,6 +119,30 @@
     return out;
   }
 
+  /* Retroactive fix for entries merged before the max-items fix: a merged
+     session whose item list is the same name/reps sequence twice (segment
+     indices offset in the second snapshot) was double-counted, e.g. Arms
+     140 reps / 14 sets instead of 70 / 7. Halve it once, flagged so it
+     never runs twice. */
+  function correctMergedDuplicate(s) {
+    if (!s || s.countsCorrected || !Array.isArray(s.mergedFrom) || s.mergedFrom.length < 2) return s;
+    var items = itemsOf(s);
+    if (items.length < 2 || items.length % 2 !== 0) return s;
+    var half = items.length / 2;
+    for (var i = 0; i < half; i++) {
+      var x = items[i], y = items[i + half];
+      if (x.kind !== y.kind || x.name !== y.name || num(x.reps) !== num(y.reps)) return s;
+    }
+    if (num(s.segsDone) !== items.length) return s;
+    var out = Object.assign({}, s, { countsCorrected: 'duplicate-merge-v27' });
+    out.items = items.slice(0, half);
+    out.segsDone = out.items.length;
+    out.swingsDone = out.items.reduce(function (t, it) { return t + (it.kind === 'swing' ? num(it.reps) : 0); }, 0);
+    out.kbDone = out.items.filter(function (it) { return it.kind === 'kb'; }).length;
+    out.kbReps = out.items.reduce(function (t, it) { return t + (it.kind === 'kb' ? num(it.reps) : 0); }, 0);
+    return out;
+  }
+
   /* Repair a session list. Returns {sessions, merged} with sessions sorted
      newest first, matching the store's existing order. Idempotent. */
   function repairSessions(list) {
@@ -113,6 +150,7 @@
       .filter(function (s) { return s && timeOf(s.startedAt) != null; })
       .sort(function (a, b) { return timeOf(a.startedAt) - timeOf(b.startedAt); });
     var out = [], merged = 0;
+    sorted = sorted.map(correctMergedDuplicate);
     sorted.forEach(function (s) {
       var prev = out[out.length - 1];
       var mode = prev ? mergeMode(prev, s) : null;
@@ -132,6 +170,7 @@
   global.WorkoutHistoryRepair = {
     MAX_GAP_MS: MAX_GAP_MS,
     mergeMode: mergeMode,
+    correctMergedDuplicate: correctMergedDuplicate,
     repairSessions: repairSessions
   };
 })(typeof window !== 'undefined' ? window : self);

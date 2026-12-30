@@ -231,6 +231,12 @@ button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .hrow .hdet{color:var(--muted);font-size:.83rem;margin-top:2px}
 .hrow .badge{position:absolute;right:10px;top:10px;font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--ember);color:#fff}
 .hrow.partial .badge{background:var(--line);color:var(--ink)}
+.hactions{display:flex;gap:8px;margin-top:8px}
+.hactions button{flex:1;padding:8px 10px;font-size:.85rem;min-height:40px}
+.hactions .hdel{color:var(--ember);border-color:var(--ember)}
+.hundo{display:flex;gap:8px;align-items:center;margin:8px 0}
+.hundo p{flex:1;margin:0}
+#voiceDiag{white-space:pre-wrap;word-break:break-word;font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0;max-height:180px;overflow:auto}
 .hbtns{display:flex;gap:8px;flex-wrap:wrap}
 .hbtns button,.hbtns label{flex:1;padding:10px 12px;font-size:.92rem;text-align:center}
 .hbtns label{font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
@@ -503,6 +509,8 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <label class="ctoggle"><input id="c-voiceCount" type="checkbox"> Count swing rhythm out loud</label>
     <button id="voiceTestBtn" type="button">Test voice cue</button>
     <p class="tips" id="voiceStatus" role="status"></p>
+    <pre id="voiceDiag" aria-label="Voice diagnostic log"></pre>
+    <button id="voiceDiagCopy" type="button">Copy voice diagnostic</button>
     <div class="custom-sec">Music</div>
     <label class="ctoggle"><input id="c-musicFriendly" type="checkbox"> Keep music playing (beeps mix over other apps)</label>
     <p class="tips">On: beeps and voice cues mix over music from other apps, and the timer keeps time by the clock. Off: background notification card and cues with the screen off, but starting a workout may pause other apps' music.</p>
@@ -561,6 +569,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
   </div>
   <p class="tips">Your totals and past workouts</p>
   <div class="hstats" id="hstats"></div>
+  <div class="hundo" id="hundo" hidden><p class="tips" id="hundoText" role="status"></p><button id="hundoBtn" type="button">Undo delete</button></div>
   <div id="hlist"></div>
 </div>
 
@@ -604,7 +613,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v26';
+  const APP_VERSION = 'v27';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -1049,6 +1058,7 @@ function speechBusy(){
 const SPEECH_LANG = {en: 'en-US', es: 'es-ES'}[I18N.locale];
 function speakVoice(text, cueKeys){
   pauseListenForSpeech();
+  if(!ac) ensureVoiceReady();
   const api = audioApi();
   if(api) return api.speak(text, {lang: SPEECH_LANG, rate:1.18, ac: ac, cueKeys: cueKeys});
   try{
@@ -1257,6 +1267,20 @@ function syncVoiceStatus(){
     el.textContent += ' ' + tr('Last cue: {keys} {result} {detail}', {
       keys: st.lastCue.keys, result: st.lastCue.result, detail: st.lastCue.detail || ''}).trim();
   }
+  const diag = $('voiceDiag');
+  if(diag){
+    const lines = (st.log || []).slice(-12).map(c=>
+      new Date(c.at).toLocaleTimeString() + ' ' + c.keys + ' ' + c.result + (c.detail ? ' ' + c.detail : ''));
+    diag.textContent = tr('Audio context: {state}', {state: st.contextState || 'none'}) +
+      (lines.length ? '\n' + lines.join('\n') : '\n' + tr('No cues yet. Tap Test voice cue, then start Swings.'));
+  }
+}
+function voiceDiagnosticText(){
+  const api = audioApi();
+  const st = api && api.voiceStatus ? api.voiceStatus(SPEECH_LANG) : {};
+  return JSON.stringify({app:'Avra Workout v27', at:new Date().toISOString(),
+    prefs:voicePrefs(), recorded:st.recorded, deviceVoices:st.deviceVoices,
+    contextState:st.contextState, contextTime:st.contextTime, lastCue:st.lastCue, log:st.log}, null, 2);
 }
 function syncVoiceInputs(){
   const p = voicePrefs();
@@ -1283,14 +1307,20 @@ function setVoicePref(k, v){
 function maybeSpeakSwingCues(seg, i, intoMs){
   if(!isSwingMinute(seg) || phase !== 'run') return;
   const prefs = voicePrefs();
-  if(!prefs.voiceOn){ lastVoiceSeg = i; return; }
+  const api = audioApi();
+  if(!prefs.voiceOn){
+    if(i !== lastVoiceSeg && api && api.noteCue) api.noteCue(['announce-' + i], 'skipped', 'voice off');
+    lastVoiceSeg = i; return;
+  }
   const target = Math.max(0, Math.round(Number(seg.big) || 0));
   if(i !== lastVoiceSeg){
-    /* Only mark the minute announced when the cue was accepted (or already
-       pre-scheduled on the audio clock); a failed cue retries next tick
-       instead of staying silent for the whole minute. */
+    /* Foreground-first, exactly like the Test button that Fabio hears:
+       speak now from the tick, never rely on a pre-scheduled cue (those
+       suppressed this path and stayed silent on his phone, v26). Only mark
+       the minute announced when the cue was accepted; a failed cue retries
+       next tick instead of staying silent for the whole minute. */
+    if(!prefs.voiceAnnounce && api && api.noteCue) api.noteCue(['announce-' + i], 'skipped', 'announce off');
     const announced = !prefs.voiceAnnounce || target <= 0 ||
-      cueWasScheduled('voice-announce-' + i) ||
       speakVoice(tr('{n} swings', {n: target}), ['n' + target, 'swings']);
     if(!announced) return;
     lastVoiceSeg = i;
@@ -1305,7 +1335,7 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   const elapsed = intoMs - delay;
   const rep = Math.min(target, Math.floor(elapsed / cadence) + 1);
   if(rep > lastSpokenRep && rep <= target){
-    if(cueWasScheduled('voice-count-' + i + '-' + rep) || speakVoice(String(rep), ['n' + rep])){
+    if(speakVoice(String(rep), ['n' + rep])){
       lastSpokenRep = rep;
     }
   }
@@ -1502,16 +1532,6 @@ function scheduleCue(name, atWall, freq, dur, vol){
   const cancel = api.scheduleBeep(ac, delay, freq, dur, vol);
   if(cancel) scheduledCues[key] = { cancel, atWall };
 }
-function scheduleVoiceCue(name, atWall, cueKeys){
-  const key = cueKey(name);
-  if(scheduledCues[key]) return;
-  const delay = (atWall - clockNow()) / 1000;
-  if(delay < 0.3 || delay > 600) return;
-  const api = audioApi();
-  if(!api || !api.scheduleRecordedCue || !ac) return;
-  const cancel = api.scheduleRecordedCue(cueKeys, SPEECH_LANG, ac, delay);
-  if(cancel) scheduledCues[key] = { cancel, atWall };
-}
 function scheduleCuesAhead(){
   if(!ac || ac.state !== 'running') return;
   if(phase === 'prep'){
@@ -1532,22 +1552,11 @@ function scheduleCuesAhead(){
       scheduleCue('half-' + i + '-a', segStart + seg.secs * 500, 990, 0.15);
       scheduleCue('half-' + i + '-b', segStart + seg.secs * 500 + 220, 990, 0.15);
     }
-    /* Voice on the audio clock too (next 10 minutes), so switching to
-       Muse or Amazon Music does not silence the target or the count. */
-    const prefs = voicePrefs();
-    if(prefs.voiceOn && isSwingMinute(seg)){
-      const target = Math.max(0, Math.round(Number(seg.big) || 0));
-      if(target > 0){
-        if(prefs.voiceAnnounce) scheduleVoiceCue('voice-announce-' + i, segStart, ['n' + target, 'swings']);
-        if(prefs.voiceCount){
-          const cadence = (ANIM.swing && ANIM.swing.p) ? Math.round(ANIM.swing.p * 1000) : SWING_CADENCE_MS;
-          const delay = prefs.voiceAnnounce ? Math.max(cadence, 2200) : 0;
-          for(let rep = 1; rep <= target; rep++){
-            scheduleVoiceCue('voice-count-' + i + '-' + rep, segStart + delay + (rep - 1) * cadence, ['n' + rep]);
-          }
-        }
-      }
-    }
+    /* Voice cues are NOT pre-scheduled (v27): scheduled voice suppressed
+       the foreground speak path and Fabio heard nothing, while the Test
+       button speaking immediately works. Announce/count speak from the
+       tick (worker ticker keeps ticking in background); beeps above stay
+       pre-scheduled on the audio clock. */
   }
   scheduleCue('finish-a', t0 + totalMs, 880, 0.25);
   scheduleCue('finish-b', t0 + totalMs + 300, 1100, 0.5);
@@ -3609,10 +3618,62 @@ function fillHistList(box, sessions){
     else if(endClock) timeEl.setAttribute('aria-label', tr('End {time}', {time: endClock}));
     e.querySelector('.hdet').textContent = bits.join(' · ');
     e.querySelector('.badge').textContent = s.status === 'completed' ? tr('Complete') : tr('Partial');
+    const actions = document.createElement('div');
+    actions.className = 'hactions';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.textContent = s.status === 'completed' ? tr('Mark Partial') : tr('Mark Complete');
+    toggle.addEventListener('click', ()=> toggleSessionStatus(s.id));
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'hdel';
+    del.textContent = tr('Delete');
+    del.addEventListener('click', ()=> deleteSession(s.id));
+    actions.appendChild(toggle);
+    actions.appendChild(del);
+    e.appendChild(actions);
     box.appendChild(e);
   });
 }
+let lastDeleted = null;
+function sessionLabel(s){
+  return tr(englishTitle(s.routine, s.title)) + ' ' + formatHistoryRange(s.startedAt, s.endedAt, I18N.locale, currentTimeZone());
+}
+function deleteSession(id){
+  const i = STORE.data.sessions.findIndex(s=> s.id === id);
+  if(i < 0) return;
+  const s = STORE.data.sessions[i];
+  if(!confirm(tr('Delete this workout from history? {what}', {what: sessionLabel(s)}))) return;
+  lastDeleted = {session: s, index: i};
+  STORE.data.sessions.splice(i, 1);
+  saveStore();
+  renderHist();
+}
+function undoDelete(){
+  if(!lastDeleted) return;
+  STORE.data.sessions.splice(Math.min(lastDeleted.index, STORE.data.sessions.length), 0, lastDeleted.session);
+  lastDeleted = null;
+  saveStore();
+  renderHist();
+}
+function toggleSessionStatus(id){
+  const s = STORE.data.sessions.find(x=> x.id === id);
+  if(!s) return;
+  const next = s.status === 'completed' ? 'partial' : 'completed';
+  const label = next === 'completed' ? tr('Complete') : tr('Partial');
+  if(!confirm(tr('Mark this workout as {status}? {what}', {status: label, what: sessionLabel(s)}))) return;
+  /* Manual override is audited and repair must never revert it. */
+  s.statusOverride = {from: s.status, to: next, at: new Date().toISOString(), by: 'manual'};
+  s.status = next;
+  saveStore();
+  renderHist();
+}
 function renderHist(){
+  const undo = $('hundo');
+  if(undo){
+    undo.hidden = !lastDeleted;
+    if(lastDeleted) $('hundoText').textContent = tr('Deleted {what}. Totals updated.', {what: sessionLabel(lastDeleted.session)});
+  }
   const L = STORE.data.sessions;
   fillHistStats($('hstats'), L);
   fillHistList($('hlist'), L);
@@ -3803,6 +3864,7 @@ function showView(v){
   scrollTo(0, 0);
   drawFig();
   if(view === 'history') renderHist();
+  if(view === 'general') syncVoiceStatus();
   if(view !== 'main') $('view-' + view).querySelector('h1').focus({preventScroll: true});
 }
 function openView(v){
@@ -3819,6 +3881,19 @@ try{ history.replaceState({view: 'main'}, ''); }catch(e){}
 
 $('customBtn').addEventListener('click', ()=> openView('customize'));
 $('historyBtn').addEventListener('click', ()=> openView('history'));
+const hundoBtnEl = $('hundoBtn');
+if(hundoBtnEl) hundoBtnEl.addEventListener('click', undoDelete);
+const voiceDiagCopyEl = $('voiceDiagCopy');
+if(voiceDiagCopyEl) voiceDiagCopyEl.addEventListener('click', async ()=>{
+  const txt = voiceDiagnosticText();
+  try{ await navigator.clipboard.writeText(txt); voiceDiagCopyEl.textContent = tr('Diagnostic copied'); }
+  catch(e){
+    const diag = $('voiceDiag');
+    if(diag){ diag.textContent = txt; }
+    voiceDiagCopyEl.textContent = tr('Copy voice diagnostic');
+  }
+  setTimeout(()=>{ voiceDiagCopyEl.textContent = tr('Copy voice diagnostic'); }, 2500);
+});
 $('settingsBtn').addEventListener('click', ()=> openView('settings'));
 document.querySelectorAll('[data-open]').forEach(b=> b.addEventListener('click', ()=> openView(b.dataset.open)));
 document.querySelectorAll('[data-back]').forEach(b=> b.addEventListener('click', goBack));
