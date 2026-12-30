@@ -22,6 +22,8 @@ type FakeAudio = {
 };
 
 type WorkoutAudio = {
+  setMusicFriendly(value: boolean): boolean;
+  isMusicFriendly(): boolean;
   startKeepAlive(): void;
   pauseKeepAlive(): void;
   stopKeepAlive(): void;
@@ -350,6 +352,7 @@ describe("Avra Workout keep-alive audio", () => {
 
   it("starts, pauses, resumes, and stops the Media Session without restarting a playing loop", () => {
     const { api, keepAlive, mediaSession } = loadAudio();
+    api.setMusicFriendly(false);
     api.bindSession({});
     api.startKeepAlive();
     expect(keepAlive.paused).toBe(false);
@@ -390,6 +393,7 @@ describe("Avra Workout keep-alive audio", () => {
 
   it("holds the audio context while a workout is active and still beeps if the context stays suspended", async () => {
     const { api, created } = loadAudio();
+    api.setMusicFriendly(false);
     const running = fakeContext("running");
     api.startKeepAlive();
     api.holdAudioContext(running);
@@ -409,6 +413,53 @@ describe("Avra Workout keep-alive audio", () => {
   });
 });
 
+describe("Avra Workout music-friendly audio (Fabio 2026-12-30, Amazon Music paused)", () => {
+  it("defaults to music-friendly: starting never plays a media element or Media Session", () => {
+    const { api, keepAlive, mediaSession, created } = loadAudio();
+    expect(api.isMusicFriendly()).toBe(true);
+    api.bindSession({});
+    api.startKeepAlive();
+    api.resumeKeepAliveIfNeeded();
+    expect(keepAlive.playCount).toBe(0);
+    expect(keepAlive.paused).toBe(true);
+    expect(mediaSession.playbackState).toBe("none");
+    expect(created).toHaveLength(0);
+    expect(html).toContain('id="c-musicFriendly"');
+    expect(html).toContain("musicFriendly: s.musicFriendly !== false");
+  });
+
+  it("beeps only through Web Audio in music-friendly mode, never a media element", async () => {
+    const { api, created } = loadAudio();
+    const suspended = fakeContext("suspended", false);
+    suspended.resume = () => Promise.resolve();
+    expect(api.playBeep(660, 0.12, 0.18, suspended)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(created.find((node) => node.id === "fallbackBeepAudio")).toBeUndefined();
+    expect(api.playBeep(660, 0.12, 0.18, null)).toBe(false);
+    expect(created).toHaveLength(0);
+  });
+
+  it("does not auto-replay the keep-alive when another app pauses it", () => {
+    const { api, keepAlive } = loadAudio();
+    api.setMusicFriendly(false);
+    api.startKeepAlive();
+    const plays = keepAlive.playCount;
+    keepAlive.paused = true;
+    (keepAlive.listeners.pause ?? []).forEach((handler) => { handler(); });
+    expect(keepAlive.playCount).toBe(plays);
+  });
+
+  it("switching to music-friendly mid-workout releases the keep-alive at once", () => {
+    const { api, keepAlive, mediaSession } = loadAudio();
+    api.setMusicFriendly(false);
+    api.startKeepAlive();
+    expect(keepAlive.paused).toBe(false);
+    api.setMusicFriendly(true);
+    expect(keepAlive.paused).toBe(true);
+    expect(mediaSession.playbackState).toBe("none");
+  });
+});
+
 describe("Avra Workout background timer", () => {
   it("uses a worker ticker with an interval fallback and stops it when idle", () => {
     expect(html).toContain("new Worker(tickWorkerUrl)");
@@ -419,7 +470,7 @@ describe("Avra Workout background timer", () => {
   });
 
   it("bumps the service worker cache so phones pick up the audio fix", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v18"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v19"');
     expect(worker).toContain('"/index.html"');
     expect(worker).toContain('"/workout-audio.js"');
   });

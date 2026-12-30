@@ -21,6 +21,13 @@
   var cachedVoices = [];
   var voicesBound = false;
   var speakTimer = 0;
+  /* Music-friendly is the default: no silent keep-alive media element and no
+     Media Session playback, because Android Chrome treats a long/looping
+     media element as full audio-focus gain and pauses other apps' music
+     (Amazon Music stopped at every beep, Fabio 2026-12-30). Short Web Audio
+     oscillator beeps mix over music instead. Turning this off restores the
+     background keep-alive + notification card, which may pause other music. */
+  var musicFriendly = true;
   var SPEAK_AFTER_CANCEL_MS = 60;
 
   function canSpeak() {
@@ -228,10 +235,9 @@
   function bindKeepAliveRecovery(el) {
     if (keepAliveBound || !el || typeof el.addEventListener !== 'function') return;
     keepAliveBound = true;
-    el.addEventListener('pause', function () {
-      if (!keepAliveWanted) return;
-      playElement(el);
-    });
+    /* Never auto-replay on 'pause': that pause is usually another app taking
+       audio focus, and replaying steals it straight back (the music fight).
+       Resume only from Start/Resume/visibility in the page. */
     el.addEventListener('ended', function () {
       if (!keepAliveWanted) return;
       try { el.currentTime = 0; } catch (e) {}
@@ -322,8 +328,27 @@
     });
   }
 
+  function setMusicFriendly(value) {
+    musicFriendly = value !== false;
+    if (musicFriendly) {
+      try { if (audioEl) audioEl.pause(); } catch (e) {}
+      try { if (streamEl) { streamEl.pause(); streamEl.srcObject = null; } } catch (e) {}
+      streamDest = null;
+      setPlaybackState('none');
+    } else if (keepAliveWanted) {
+      startKeepAlive();
+    }
+    return musicFriendly;
+  }
+
   function startKeepAlive() {
     keepAliveWanted = true;
+    if (musicFriendly) {
+      /* No media element, no Media Session playback: nothing here may ask
+         Android for audio focus, so other apps' music keeps playing. */
+      setPlaybackState('none');
+      return;
+    }
     var el = ensureAudio();
     if (el.paused !== false) playElement(el);
     playStreamKeepAlive();
@@ -357,7 +382,7 @@
   }
 
   function resumeKeepAliveIfNeeded() {
-    if (!keepAliveWanted) return;
+    if (!keepAliveWanted || musicFriendly) return;
     var el = ensureAudio();
     if (el.paused !== false) playElement(el);
     playStreamKeepAlive();
@@ -426,7 +451,9 @@
       osc.connect(gain);
       gain.connect(ac.destination);
       streamDest = null;
-      if (typeof ac.createMediaStreamDestination === 'function') {
+      /* The stream element is another media player asking for audio focus;
+         in music-friendly mode the inaudible oscillator hold is enough. */
+      if (!musicFriendly && typeof ac.createMediaStreamDestination === 'function') {
         try {
           streamDest = ac.createMediaStreamDestination();
           gain.connect(streamDest);
@@ -493,7 +520,7 @@
   function playBeep(freq, dur, vol, ac) {
     var length = dur || 0.12;
     var level = vol || 0.18;
-    if (!ac) return htmlBeep(freq, length, level);
+    if (!ac) return musicFriendly ? false : htmlBeep(freq, length, level);
     resumeAudioContext(ac);
     if (ac.state === 'running') {
       try {
@@ -511,7 +538,7 @@
           return;
         } catch (e) {}
       }
-      htmlBeep(freq, length, level);
+      if (!musicFriendly) htmlBeep(freq, length, level);
     };
     try {
       var resumed = resumeAudioContext(ac);
@@ -519,7 +546,7 @@
         resumed.then(fallback).catch(function () {
           if (!played) {
             played = true;
-            htmlBeep(freq, length, level);
+            if (!musicFriendly) htmlBeep(freq, length, level);
           }
         });
         if (typeof global.setTimeout === 'function') {
@@ -558,6 +585,8 @@
     unlockSpeech: unlockSpeech,
     isSpeaking: isSpeaking,
     speak: speak,
+    setMusicFriendly: setMusicFriendly,
+    isMusicFriendly: function () { return musicFriendly; },
     startKeepAlive: startKeepAlive,
     pauseKeepAlive: pauseKeepAlive,
     stopKeepAlive: stopKeepAlive,
