@@ -25,9 +25,9 @@ describe("links page", () => {
     const escaping = [...page.querySelectorAll("a")].find((link) => link.textContent?.includes("Avraverse Escaping Letters"));
     expect(escaping?.querySelector("img")?.getAttribute("src")).toBe("/app-icons/escaping-letters.png");
     expect(page.textContent).not.toContain("Not ready yet");
-    expect(page.textContent).not.toContain("Family Pantry");
+    expect(page.textContent).toContain("Family Pantry");
     expect(apps.some((app) => app.url === undefined)).toBe(true);
-    expect(activeApps.map((app) => app.url)).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://avraverse.app/roadmap"]);
+    expect(activeApps.map((app) => app.url)).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://avraverse.app/roadmap", "https://pantry.avraverse.app/"]);
   });
 
   it("lists every social profile from the shared brand list", () => {

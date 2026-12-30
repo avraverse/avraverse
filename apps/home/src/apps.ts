@@ -50,16 +50,17 @@ export const apps: readonly AppEntry[] = [
     url: "https://avraverse.app/roadmap",
   },
   {
-    id: "exam-practice",
-    name: () => t("home.apps.examPractice.name"),
-    about: () => t("home.apps.examPractice.about"),
-    icon: "/app-icons/exam-practice.png",
-  },
-  {
     id: "family-pantry",
     name: () => appNames.familyPantry,
     about: () => t("home.apps.familyPantry.about"),
     icon: "/app-icons/family-pantry.png",
+    url: "https://pantry.avraverse.app/",
+  },
+  {
+    id: "exam-practice",
+    name: () => t("home.apps.examPractice.name"),
+    about: () => t("home.apps.examPractice.about"),
+    icon: "/app-icons/exam-practice.png",
   },
 ];
 
