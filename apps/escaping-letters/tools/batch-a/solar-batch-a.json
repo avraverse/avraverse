@@ -1,0 +1,386 @@
+{
+ "batch": "A",
+ "category": "solar",
+ "targetPerCategory": 25,
+ "note": "Generator input proof: merge via tools/generate-topic.py after audio generation; clips = entries x2 voices",
+ "concepts": [
+  {
+   "id": "uranus",
+   "picture": "svg:uranus",
+   "words": {
+    "es": {
+     "word": "urano",
+     "prompt": "urano",
+     "display": "URANO",
+     "emoji": "svg:uranus"
+    },
+    "en": {
+     "word": "uranus",
+     "prompt": "uranus",
+     "display": "URANUS",
+     "emoji": "svg:uranus"
+    },
+    "it": {
+     "word": "urano",
+     "prompt": "urano",
+     "display": "URANO",
+     "emoji": "svg:uranus"
+    },
+    "fr": {
+     "word": "uranus",
+     "prompt": "uranus",
+     "display": "URANUS",
+     "emoji": "svg:uranus"
+    },
+    "de": {
+     "word": "uranus",
+     "prompt": "uranus",
+     "display": "URANUS",
+     "emoji": "svg:uranus"
+    },
+    "pt": {
+     "word": "urano",
+     "prompt": "urano",
+     "display": "URANO",
+     "emoji": "svg:uranus"
+    }
+   }
+  },
+  {
+   "id": "neptune",
+   "picture": "svg:neptune",
+   "words": {
+    "es": {
+     "word": "neptuno",
+     "prompt": "neptuno",
+     "display": "NEPTUNO",
+     "emoji": "svg:neptune"
+    },
+    "en": {
+     "word": "neptune",
+     "prompt": "neptune",
+     "display": "NEPTUNE",
+     "emoji": "svg:neptune"
+    },
+    "it": {
+     "word": "nettuno",
+     "prompt": "nettuno",
+     "display": "NETTUNO",
+     "emoji": "svg:neptune"
+    },
+    "fr": {
+     "word": "neptune",
+     "prompt": "neptune",
+     "display": "NEPTUNE",
+     "emoji": "svg:neptune"
+    },
+    "de": {
+     "word": "neptun",
+     "prompt": "neptun",
+     "display": "NEPTUN",
+     "emoji": "svg:neptune"
+    },
+    "pt": {
+     "word": "neptuno",
+     "prompt": "neptuno",
+     "display": "NEPTUNO",
+     "emoji": "svg:neptune"
+    }
+   }
+  },
+  {
+   "id": "orbit",
+   "picture": "🛰️",
+   "words": {
+    "es": {
+     "word": "orbita",
+     "prompt": "órbita",
+     "display": "ÓRBITA",
+     "emoji": "🛰️"
+    },
+    "en": {
+     "word": "orbit",
+     "prompt": "orbit",
+     "display": "ORBIT",
+     "emoji": "🛰️"
+    },
+    "it": {
+     "word": "orbita",
+     "prompt": "orbita",
+     "display": "ORBITA",
+     "emoji": "🛰️"
+    },
+    "fr": {
+     "word": "orbite",
+     "prompt": "orbite",
+     "display": "ORBITE",
+     "emoji": "🛰️"
+    },
+    "de": {
+     "word": "umlaufbahn",
+     "prompt": "Umlaufbahn",
+     "display": "UMLAUFBAHN",
+     "emoji": "🛰️"
+    },
+    "pt": {
+     "word": "orbita",
+     "prompt": "órbita",
+     "display": "ÓRBITA",
+     "emoji": "🛰️"
+    }
+   }
+  },
+  {
+   "id": "eclipse",
+   "picture": "🌑",
+   "words": {
+    "es": {
+     "word": "eclipse",
+     "prompt": "eclipse",
+     "display": "ECLIPSE",
+     "emoji": "🌑"
+    },
+    "en": {
+     "word": "eclipse",
+     "prompt": "eclipse",
+     "display": "ECLIPSE",
+     "emoji": "🌑"
+    },
+    "it": {
+     "word": "eclissi",
+     "prompt": "eclissi",
+     "display": "ECLISSI",
+     "emoji": "🌑"
+    },
+    "fr": {
+     "word": "eclipse",
+     "prompt": "éclipse",
+     "display": "ÉCLIPSE",
+     "emoji": "🌑"
+    },
+    "de": {
+     "word": "finsternis",
+     "prompt": "Finsternis",
+     "display": "FINSTERNIS",
+     "emoji": "🌑"
+    },
+    "pt": {
+     "word": "eclipse",
+     "prompt": "eclipse",
+     "display": "ECLIPSE",
+     "emoji": "🌑"
+    }
+   }
+  },
+  {
+   "id": "galaxy",
+   "picture": "🌌",
+   "words": {
+    "es": {
+     "word": "galaxia",
+     "prompt": "galaxia",
+     "display": "GALAXIA",
+     "emoji": "🌌"
+    },
+    "en": {
+     "word": "galaxy",
+     "prompt": "galaxy",
+     "display": "GALAXY",
+     "emoji": "🌌"
+    },
+    "it": {
+     "word": "galassia",
+     "prompt": "galassia",
+     "display": "GALASSIA",
+     "emoji": "🌌"
+    },
+    "fr": {
+     "word": "galaxie",
+     "prompt": "galaxie",
+     "display": "GALAXIE",
+     "emoji": "🌌"
+    },
+    "de": {
+     "word": "galaxie",
+     "prompt": "Galaxie",
+     "display": "GALAXIE",
+     "emoji": "🌌"
+    },
+    "pt": {
+     "word": "galaxia",
+     "prompt": "galáxia",
+     "display": "GALÁXIA",
+     "emoji": "🌌"
+    }
+   }
+  },
+  {
+   "id": "universe",
+   "picture": "✨",
+   "words": {
+    "es": {
+     "word": "universo",
+     "prompt": "universo",
+     "display": "UNIVERSO",
+     "emoji": "✨"
+    },
+    "en": {
+     "word": "universe",
+     "prompt": "universe",
+     "display": "UNIVERSE",
+     "emoji": "✨"
+    },
+    "it": {
+     "word": "universo",
+     "prompt": "universo",
+     "display": "UNIVERSO",
+     "emoji": "✨"
+    },
+    "fr": {
+     "word": "univers",
+     "prompt": "univers",
+     "display": "UNIVERS",
+     "emoji": "✨"
+    },
+    "de": {
+     "word": "universum",
+     "prompt": "Universum",
+     "display": "UNIVERSUM",
+     "emoji": "✨"
+    },
+    "pt": {
+     "word": "universo",
+     "prompt": "universo",
+     "display": "UNIVERSO",
+     "emoji": "✨"
+    }
+   }
+  },
+  {
+   "id": "gravity",
+   "picture": "🧲",
+   "words": {
+    "es": {
+     "word": "gravedad",
+     "prompt": "gravedad",
+     "display": "GRAVEDAD",
+     "emoji": "🧲"
+    },
+    "en": {
+     "word": "gravity",
+     "prompt": "gravity",
+     "display": "GRAVITY",
+     "emoji": "🧲"
+    },
+    "it": {
+     "word": "gravita",
+     "prompt": "gravità",
+     "display": "GRAVITÀ",
+     "emoji": "🧲"
+    },
+    "fr": {
+     "word": "gravite",
+     "prompt": "gravité",
+     "display": "GRAVITÉ",
+     "emoji": "🧲"
+    },
+    "de": {
+     "word": "schwerkraft",
+     "prompt": "Schwerkraft",
+     "display": "SCHWERKRAFT",
+     "emoji": "🧲"
+    },
+    "pt": {
+     "word": "gravidade",
+     "prompt": "gravidade",
+     "display": "GRAVIDADE",
+     "emoji": "🧲"
+    }
+   }
+  },
+  {
+   "id": "satellite",
+   "picture": "🛰️",
+   "words": {
+    "es": {
+     "word": "satelite",
+     "prompt": "satélite",
+     "display": "SATÉLITE",
+     "emoji": "🛰️"
+    },
+    "en": {
+     "word": "satellite",
+     "prompt": "satellite",
+     "display": "SATELLITE",
+     "emoji": "🛰️"
+    },
+    "it": {
+     "word": "satellite",
+     "prompt": "satellite",
+     "display": "SATELLITE",
+     "emoji": "🛰️"
+    },
+    "fr": {
+     "word": "satellite",
+     "prompt": "satellite",
+     "display": "SATELLITE",
+     "emoji": "🛰️"
+    },
+    "de": {
+     "word": "satellit",
+     "prompt": "Satellit",
+     "display": "SATELLIT",
+     "emoji": "🛰️"
+    },
+    "pt": {
+     "word": "satelite",
+     "prompt": "satélite",
+     "display": "SATÉLITE",
+     "emoji": "🛰️"
+    }
+   }
+  },
+  {
+   "id": "space",
+   "picture": "🚀",
+   "words": {
+    "es": {
+     "word": "espacio",
+     "prompt": "espacio",
+     "display": "ESPACIO",
+     "emoji": "🚀"
+    },
+    "en": {
+     "word": "space",
+     "prompt": "space",
+     "display": "SPACE",
+     "emoji": "🚀"
+    },
+    "it": {
+     "word": "spazio",
+     "prompt": "spazio",
+     "display": "SPAZIO",
+     "emoji": "🚀"
+    },
+    "fr": {
+     "word": "espace",
+     "prompt": "espace",
+     "display": "ESPACE",
+     "emoji": "🚀"
+    },
+    "de": {
+     "word": "weltraum",
+     "prompt": "Weltraum",
+     "display": "WELTRAUM",
+     "emoji": "🚀"
+    },
+    "pt": {
+     "word": "espaco",
+     "prompt": "espaço",
+     "display": "ESPAÇO",
+     "emoji": "🚀"
+    }
+   }
+  }
+ ]
+}
