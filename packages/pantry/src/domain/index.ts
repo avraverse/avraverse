@@ -1,4 +1,16 @@
 export {
+  type BulkReceipt,
+  type BulkRowError,
+  categoryFromAlias,
+  markDuplicates,
+  parseAmount,
+  parseBulkCsv,
+  receiptFingerprint,
+  textFromEml,
+  toIsoDate,
+  unitFromAlias,
+} from "./bulk-import";
+export {
   type Budget,
   type BudgetPeriod,
   type BudgetPlan,

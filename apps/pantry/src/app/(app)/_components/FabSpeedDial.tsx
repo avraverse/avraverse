@@ -50,6 +50,13 @@ const ACTIONS = [
     href: '/import-ticket',
   },
   {
+    id: 'import-bulk',
+    label: 'Importación masiva',
+    icon: IMPORT_ICON,
+    type: 'navigate' as const,
+    href: '/import-bulk',
+  },
+  {
     id: 'add',
     label: 'Agregar producto',
     icon: ADD_ICON,
