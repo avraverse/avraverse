@@ -26,7 +26,7 @@ export const toBase = (amount: number, unit: string): PackInfo | null => {
   return f ? { amount: tidyAmount(amount * f.factor), measure: f.measure } : null;
 };
 
-const num = (s: string) => Number(s.replace(",", "."));
+const num = (s: string | undefined) => Number((s ?? "0").replace(",", "."));
 /**
  * What one purchased pack contains, read from its name: "24 Huevos Frescos" is
  * 24 pieces (not 1), "Burger 500g" is 500 g, "Coca Cola 4l" is 4000 ml,
@@ -35,14 +35,14 @@ const num = (s: string) => Number(s.replace(",", "."));
 export const detectPack = (name: string): PackInfo | null => {
   const n = ` ${name.toLowerCase().replace(/\s+/g, " ")} `;
   let m = n.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)\b/);
-  if (m) { const one = toBase(num(m[2]!), m[3]!); return one && { ...one, amount: tidyAmount(one.amount * num(m[1]!)) }; }
+  if (m) { const one = toBase(num(m[2]), m[3] ?? ""); return one && { ...one, amount: tidyAmount(one.amount * num(m[1])) }; }
   m = n.match(/(\d+(?:[.,]\d+)?)\s*(kg|ml|cl|g|l)\b/);
-  if (m) return toBase(num(m[1]!), m[2]!);
+  if (m) return toBase(num(m[1]), m[2] ?? "");
   m = n.match(/^\s*(\d+)\s+(huevos?|eggs?|uova|oeufs?|œufs?|ovos?|eier)\b/);
-  if (m) return { amount: num(m[1]!), measure: "piece" };
+  if (m) return { amount: num(m[1]), measure: "piece" };
   m = n.match(/\b(\d+)\s*-?\s*pack\b/) ?? n.match(/\bpack\s*(?:de\s*)?(\d+)\b/) ??
       n.match(/\b(\d+)\s*(?:ud|uds|unidades|units?|pcs?)\b/);
-  if (m) return { amount: num(m[1]!), measure: "piece" };
+  if (m) return { amount: num(m[1]), measure: "piece" };
   return null;
 };
 
