@@ -15,15 +15,21 @@ describe('LanguageSelect', () => {
         <LanguageSelect />
       </LocaleProvider>,
     );
-    expect(screen.getByLabelText('Language')).toHaveValue('en-US');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English (US)', 'English (UK)', 'Español', 'Italiano', 'Français', 'Deutsch', 'Português', '한국어', '日本語']);
+    expect(screen.getByLabelText(/Language/)).toHaveValue('en-US');
+    expect(document.querySelector('select')).toBeNull();
+    fireEvent.click(screen.getByLabelText(/Language/));
+    expect(document.querySelector('.avra-lang-list')).not.toBeNull();
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('data-value'))).toEqual(['en-US', 'en-GB', 'es', 'it', 'fr', 'de', 'pt', 'ko', 'ja']);
+    expect(screen.getAllByRole('option').map((option) => option.textContent).join()).toContain('한국어');
+    expect(screen.getAllByRole('option').map((option) => option.textContent).join()).toContain('日本語');
   });
 
   it('remembers the choice and loads the screen again', async () => {
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     render(<LanguageSelect />);
 
-    fireEvent.change(screen.getByLabelText('Idioma'), { target: { value: 'en-GB' } });
+    fireEvent.click(screen.getByLabelText(/Idioma/));
+    fireEvent.click(screen.getByRole('option', { name: /English \(UK\)/ }));
 
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
     expect(document.cookie).toContain('avraverse.locale=en-GB');

@@ -85,7 +85,7 @@ const matchLocale = (preferred: readonly string[]): string => {
 const aliasEn = <T,>(map: Record<string, T>): Record<string, T> => { map['en-US'] = map.en as T; map['en-GB'] = map.en as T; return map; };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v58';
+const APP_VERSION = 'v59';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';

@@ -6,17 +6,78 @@
   font-weight: 600;
 }
 
-.language-choice select {
-  min-width: 10rem;
-  min-height: var(--avra-touch-target);
-  font: inherit;
-  text-align: center;
-}
+.language-choice .avra-lang-trigger { min-width: 10rem; }
 
-.language-choice select:focus-visible {
-  outline: var(--avra-focus-ring);
-  outline-offset: var(--avra-focus-offset);
+/* In-app language bottom sheet (never a native select popup: Android clips
+   those below the fold with no visible scroll, hiding the last languages).
+   The same .avra-lang-* pattern is copied into the standalone avra-i18n.js
+   and Pantry's LanguageSelect; keep the three in sync. */
+.avra-lang-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: var(--avra-touch-target);
+  padding: 0.4rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: var(--avra-radius);
+  background: var(--avra-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
+.avra-lang-trigger:focus-visible { outline: var(--avra-focus-ring); outline-offset: var(--avra-focus-offset); }
+.avra-lang-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in oklab, var(--avra-ink) 45%, transparent);
+}
+.avra-lang-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 28rem);
+  max-height: min(80dvh, 36rem);
+  padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--avra-surface);
+  color: var(--avra-ink);
+  font-family: var(--avra-font);
+  box-shadow: 0 -0.5rem 2rem color-mix(in oklab, var(--avra-ink) 30%, transparent);
+}
+.avra-lang-handle { width: 2.75rem; height: 0.3rem; margin: 0.25rem auto 0.5rem; border-radius: 999px; background: currentColor; opacity: 0.35; }
+.avra-lang-title { margin: 0 0 0.5rem; font-weight: 700; text-align: center; }
+.avra-lang-list {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.avra-lang-list::-webkit-scrollbar { width: 6px; }
+.avra-lang-list::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--avra-ink-soft); }
+.avra-lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-bottom: 1px solid var(--avra-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.05rem;
+  text-align: start;
+  cursor: pointer;
+}
+.avra-lang-option[aria-selected="true"] { font-weight: 700; }
+.avra-lang-option:focus-visible { outline: var(--avra-focus-ring); outline-offset: -3px; }
+.avra-lang-check { min-width: 1.5rem; text-align: center; }
 
 .build-info {
   padding: 1rem;

@@ -11,19 +11,24 @@ afterEach(() => setLocale("en-US"));
 describe("language choice", () => {
   it("shows every language in its own words, with the current one selected", () => {
     setLocale("es");
-    const select = renderLanguageChoice().querySelector("select");
-    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
+    const root = renderLanguageChoice();
+    document.body.append(root);
+    expect(root.querySelector("select")).toBeNull();
+    root.querySelector<HTMLButtonElement>(".avra-lang-trigger")?.click();
+    const options = [...document.querySelectorAll<HTMLButtonElement>(".avra-lang-option")];
+    expect(options.map((option) => option.textContent?.replace("✓", ""))).toEqual([
       "English (US)", "English (UK)", "Español", "Italiano", "Français", "Deutsch", "Português", "한국어", "日本語",
     ]);
-    expect(select?.value).toBe("es");
+    expect(options.find((option) => option.getAttribute("aria-selected") === "true")?.dataset.value).toBe("es");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   });
 
   it("passes on the language that was picked", () => {
     const choose = vi.fn();
-    const select = renderLanguageChoice(choose).querySelector("select");
-    if (!select) throw new Error("No choice");
-    select.value = "es";
-    select.dispatchEvent(new Event("change"));
+    const root = renderLanguageChoice(choose);
+    document.body.append(root);
+    root.querySelector<HTMLButtonElement>(".avra-lang-trigger")?.click();
+    document.querySelector<HTMLButtonElement>('.avra-lang-option[data-value="es"]')?.click();
     expect(choose).toHaveBeenCalledExactlyOnceWith("es");
   });
 });

@@ -14,10 +14,14 @@ describe("home profile editor", () => {
     expect(editor.root.textContent).toContain(t("home.profileTitle"));
     expect(editor.root.querySelector<HTMLInputElement>("#homeNick")?.value).toBe("Sunny Fox");
     expect(editor.root.querySelector("#homeProfileLang")).toHaveProperty("value", "en-US");
-    const options = [...(editor.root.querySelector<HTMLSelectElement>("#homeProfileLang")?.options ?? [])];
-    expect(options.map((option) => option.value)).toEqual(["en-US", "en-GB", "es", "it", "fr", "de", "pt", "ko", "ja"]);
-    expect(options.map((option) => option.textContent)).toContain("한국어");
-    expect(options.map((option) => option.textContent)).toContain("日本語");
+    expect(editor.root.querySelector("select")).toBeNull();
+    editor.root.querySelector<HTMLButtonElement>("#homeProfileLang")?.click();
+    const options = [...document.querySelectorAll<HTMLButtonElement>(".avra-lang-option")];
+    expect(options.map((option) => option.dataset.value)).toEqual(["en-US", "en-GB", "es", "it", "fr", "de", "pt", "ko", "ja"]);
+    expect(options.map((option) => option.textContent).join()).toContain("한국어");
+    expect(options.map((option) => option.textContent).join()).toContain("日本語");
+    expect(document.querySelector(".avra-lang-list")).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(editor.root.querySelector('[data-avatar="🦊"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -31,9 +35,8 @@ describe("home profile editor", () => {
     if (!nick) throw new Error("No nickname");
     nick.value = "Happy Bunny";
     editor.root.querySelector<HTMLButtonElement>('[data-avatar="🐰"]')?.click();
-    const language = editor.root.querySelector<HTMLSelectElement>("#homeProfileLang");
-    if (!language) throw new Error("No language");
-    language.value = "it";
+    editor.root.querySelector<HTMLButtonElement>("#homeProfileLang")?.click();
+    document.querySelector<HTMLButtonElement>('.avra-lang-option[data-value="it"]')?.click();
     editor.root.querySelector<HTMLButtonElement>("#homeSaveProfile")?.click();
     expect(onSave).toHaveBeenCalledExactlyOnceWith({
       nickname: "Happy Bunny",
