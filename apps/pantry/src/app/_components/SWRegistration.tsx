@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslate } from '@/i18n/client';
 
 /**
  * The shared Avraverse new-version banner (see
@@ -8,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
  * popup, and nothing reloads until "Update now" is tapped.
  */
 export default function SWRegistration() {
+  const t = useTranslate();
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const updating = useRef(false);
@@ -60,7 +62,7 @@ export default function SWRegistration() {
         background: '#1f2933', color: '#fff', fontFamily: 'system-ui, sans-serif',
       }}
     >
-      <p style={{ flex: 1, margin: 0, fontWeight: 700 }}>Hay una versión nueva.</p>
+      <p style={{ flex: 1, margin: 0, fontWeight: 700 }}>{t('Hay una versión nueva.')}</p>
       <button
         type="button"
         style={{ minHeight: 48, padding: '8px 14px', border: 0, borderRadius: 16, background: '#fff', color: '#1f2933', fontWeight: 700, cursor: 'pointer' }}
@@ -69,11 +71,11 @@ export default function SWRegistration() {
           waiting.postMessage({ type: 'SKIP_WAITING' });
         }}
       >
-        Actualizar ahora
+        {t('Actualizar ahora')}
       </button>
       <button
         type="button"
-        aria-label="Cerrar"
+        aria-label={t('Cerrar')}
         style={{ width: 48, minHeight: 48, border: 0, background: 'transparent', color: 'inherit', fontSize: 22, cursor: 'pointer' }}
         onClick={() => setDismissed(true)}
       >
