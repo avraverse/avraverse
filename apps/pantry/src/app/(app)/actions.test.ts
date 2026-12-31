@@ -243,10 +243,17 @@ describe('deleteProductAction and bulkDeleteProductsAction', () => {
 });
 
 describe('logoutAction', () => {
-  it('signs out and goes to the login', async () => {
+  it('signs out locally and goes to the login', async () => {
     supabaseWith([]);
     await logoutAction();
-    expect(signOut).toHaveBeenCalledOnce();
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(redirect).toHaveBeenCalledWith('/login');
+  });
+
+  it('still goes to the login when signOut fails', async () => {
+    supabaseWith([]);
+    signOut.mockRejectedValueOnce(new Error('network down'));
+    await logoutAction();
     expect(redirect).toHaveBeenCalledWith('/login');
   });
 });

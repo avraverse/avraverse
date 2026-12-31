@@ -1,4 +1,7 @@
-const CACHE_NAME = 'despensa-v3';
+/* Bump this on every Pantry release: a byte-identical sw.js is never seen
+   as an update, so the new-version banner could never appear. The new
+   worker waits until the banner's "Update now" sends SKIP_WAITING. */
+const CACHE_NAME = 'avraverse-pantry-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
@@ -92,7 +95,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   const data = event.data?.json() ?? {};
   event.waitUntil(
-    self.registration.showNotification(data.title ?? 'Family Pantry', {
+    self.registration.showNotification(data.title ?? 'Avraverse Pantry', {
       body: data.body,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',

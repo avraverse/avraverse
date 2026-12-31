@@ -434,5 +434,7 @@
   "En tickets {tickets} · A mano {manual}": "Em tickets {tickets} · À mão {manual}",
   "Se actualiza solo con cada compra e importación.": "Atualiza-se sozinho a cada compra e importação.",
   "Buscar en tu despensa": "Buscar na sua despensa",
-  "Quedan {count}": "Restam {count}"
+  "Quedan {count}": "Restam {count}",
+  "Hay una versión nueva.": "Há uma nova versão disponível.",
+  "Actualizar ahora": "Atualizar agora"
 }

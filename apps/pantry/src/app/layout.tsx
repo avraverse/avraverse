@@ -13,7 +13,7 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   title: 'Avraverse Pantry',
-  appleWebApp: { title: 'Avraverse Pantry' },
+  appleWebApp: { capable: true, title: 'Avraverse Pantry' },
   description: 'Home inventory and shopping list for the family',
   manifest: '/manifest.json',
 };
@@ -41,8 +41,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="font-sans bg-app text-foreground antialiased">
-        <LocaleProvider locale={locale}>{children}</LocaleProvider>
-        <SWRegistration />
+        <LocaleProvider locale={locale}>
+          <SWRegistration />
+          {children}
+        </LocaleProvider>
       </body>
     </html>
   );

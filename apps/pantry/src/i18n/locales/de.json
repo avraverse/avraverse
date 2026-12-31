@@ -434,5 +434,7 @@
   "En tickets {tickets} · A mano {manual}": "Auf Belegen {tickets} · Von Hand {manual}",
   "Se actualiza solo con cada compra e importación.": "Es aktualisiert sich bei jedem Kauf und Import von selbst.",
   "Buscar en tu despensa": "In deiner Speisekammer suchen",
-  "Quedan {count}": "Noch {count} übrig"
+  "Quedan {count}": "Noch {count} übrig",
+  "Hay una versión nueva.": "Eine neue Version ist verfügbar.",
+  "Actualizar ahora": "Jetzt aktualisieren"
 }
