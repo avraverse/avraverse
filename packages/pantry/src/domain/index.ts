@@ -24,8 +24,17 @@ export { type CalendarDate, calendarDate, isCalendarDate } from "./calendar-date
 export { CATEGORIES, type Category, DEFAULT_CATEGORY, isCategory } from "./category";
 export { type Consumption, consumptionByCategory, mostConsumed } from "./consumption";
 export {
+  dueInMonth,
+  entriesFromInstallment,
   entriesFromPlanRows,
+  flexibilityFromPlanRows,
+  type IncomeSource,
+  type IncomeSourceKind,
+  type InstallmentPlan,
+  type InstallmentState,
+  installmentState,
   mergeMoneyEntries,
+  type MoneyRecurrence,
   type MoneyCategory,
   type MoneyEntry,
   type MoneyKind,
