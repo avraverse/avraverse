@@ -32,7 +32,7 @@ To add a new app, add an entry to `src/apps.ts`, its texts under `home.apps` in 
 
 ## Languages
 
-English and Spanish, from `@avraverse/platform/i18n`. It starts from the shared profile language when that language is English or Spanish, otherwise from the device. The profile language can be any of the six family languages (`es`, `en`, `it`, `fr`, `de`, `pt`) and is saved with the nickname and avatar. The choice at the bottom of the page still changes the Home screen language.
+The nine shared locales (`en-US`, `en-GB`, `es`, `it`, `fr`, `de`, `pt`, `ko`, `ja` — the one registry in `packages/platform/i18n/locale.ts`), from `@avraverse/platform/i18n`. It starts from the shared profile language, otherwise from the device. The profile language is one of the same nine and is saved with the nickname and avatar. The choice at the bottom of the page still changes the Home screen language (and the profile language with it).
 
 ## Use it locally
 

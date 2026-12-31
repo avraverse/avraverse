@@ -36,10 +36,14 @@ export const LETTER_NAMES: Record<string, Record<string, string>> = {
   it: {A:'a',B:'bi',C:'ci',D:'di',E:'e',F:'effe',G:'gi',H:'acca',I:'i',J:'i lunga',K:'cappa',L:'elle',M:'emme',N:'enne',O:'o',P:'pi',Q:'cu',R:'erre',S:'esse',T:'ti',U:'u',V:'vu',W:'doppia vu',X:'ics',Y:'ipsilon',Z:'zeta'},
   fr: {A:'a',B:'bé',C:'cé',D:'dé',E:'e',F:'effe',G:'gé',H:'ache',I:'i',J:'ji',K:'ka',L:'elle',M:'emme',N:'enne',O:'o',P:'pé',Q:'cu',R:'erre',S:'esse',T:'té',U:'u',V:'vé',W:'double vé',X:'ixe',Y:'i grec',Z:'zède'},
   de: {A:'a',B:'be',C:'ze',D:'de',E:'e',F:'ef',G:'ge',H:'ha',I:'i',J:'jot',K:'ka',L:'el',M:'em',N:'en',O:'o',P:'pe',Q:'ku',R:'er',S:'ess',T:'te',U:'u',V:'fau',W:'we',X:'ix',Y:'ypsilon',Z:'zett'},
+  ko: {}, // prototype: tile unit itself is its name (no recorded clips)
+  ja: {},
   pt: {A:'a',B:'bê',C:'cê',D:'dê',E:'e',F:'efe',G:'gê',H:'agá',I:'i',J:'jota',K:'cá',L:'ele',M:'eme',N:'ene',O:'o',P:'pê',Q:'quê',R:'erre',S:'esse',T:'tê',U:'u',V:'vê',W:'dáblio',X:'xis',Y:'ípsilon',Z:'zê'},
 };
 export function letterName(letter: string, lang = 'es'): string {
-  return (LETTER_NAMES[lang] || SOUNDS)[letter] || SOUNDS[letter] || letter.toLowerCase();
+  if (lang === 'en-GB' && letter === 'Z') return 'zed';
+  const key = lang.startsWith('en') ? 'en' : lang; // en-US/en-GB share English letter names
+  return (LETTER_NAMES[key] || SOUNDS)[letter] || SOUNDS[letter] || letter.toLowerCase();
 }
 const LETTER_PHRASE: Record<string, (n: string) => string> = {
   es: n => `¡${n}! La letra ${n}.`,
@@ -48,9 +52,12 @@ const LETTER_PHRASE: Record<string, (n: string) => string> = {
   fr: n => `${n} ! La lettre ${n}.`,
   de: n => `${n}! Der Buchstabe ${n}.`,
   pt: n => `${n}! A letra ${n}.`,
+  ko: n => `${n}! ${n}.`,
+  ja: n => `${n}! ${n}。`,
 };
 export function spokenLetter(letter: string, lang = 'es'): string {
-  return ((LETTER_PHRASE[lang] ?? LETTER_PHRASE.es) as (n: string) => string)(letterName(letter, lang));
+  const key = lang.startsWith('en') ? 'en' : lang;
+  return ((LETTER_PHRASE[key] ?? LETTER_PHRASE.es) as (n: string) => string)(letterName(letter, lang));
 }
 export function spelledWord(word: string, lang = 'es'): string[] {
   return [...word.toUpperCase()].map(c => letterName(c, lang));

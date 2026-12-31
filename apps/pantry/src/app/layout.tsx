@@ -12,8 +12,8 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: 'Avraverse Pantry',
-  appleWebApp: { capable: true, title: 'Avraverse Pantry' },
+  title: 'Avra Pantry',
+  appleWebApp: { capable: true, title: 'Avra Pantry' },
   description: 'Home inventory and shopping list for the family',
   manifest: '/manifest.json',
 };

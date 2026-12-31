@@ -13,7 +13,7 @@ export default function ShareButton({ text }: ShareButtonProps) {
 
   return (
     <button
-      onClick={() => share(t('Lista de la Compra - Family Pantry'), text)}
+      onClick={() => share(t('Lista de la Compra - Avra Pantry'), text)}
       className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-white py-4 text-lg font-bold text-[var(--color-brand)] shadow-lg transition-transform active:scale-95"
     >
       <svg

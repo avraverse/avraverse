@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { createLevel, createPackLevel, packFor, canEscape, tap, hint, score, SOUNDS, spokenLetter, spelledWord, letterName, neededLetter, validNextPieces, isSolvable, wordLetterBagsMatch, currentWord, completedWord, completedWordCount, blockedWordsFor, difficultyScore, WORD_CATEGORIES, categoryOf, wordsInCategory, packForCategory, levelPlan, levelBand, boardFor, SEAGULL_PICTURE, LEVEL_SNAPSHOT_VERSION, parseLevelSnapshot, type LevelState } from './core';
 import es from './i18n/es.json';
-import en from './i18n/en.json';
+import en from './i18n/en-US.json';
 import it from './i18n/it.json';
 import fr from './i18n/fr.json';
 import de from './i18n/de.json';

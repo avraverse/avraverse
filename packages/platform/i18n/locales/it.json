@@ -1,0 +1,118 @@
+{
+  "myDay": {
+    "progress": "{completed} di {total}",
+    "done": "Fatto!",
+    "forParents": "Per i genitori",
+    "whatComesNext": "Cosa viene dopo?",
+    "notYet": "Non ancora, ripensaci",
+    "justDid": "Hai appena fatto: {word}. Cosa viene dopo?",
+    "whatFor": "Ti aiuta a {purpose}.",
+    "comesBefore": "Dopo viene: {word}.",
+    "doneSoFar": "Fatto finora",
+    "tookOneSecond": "1 secondo",
+    "tookSeconds": "{amount} secondi",
+    "tookOneMinute": "1 minuto",
+    "tookMinutes": "{amount} minuti"
+  },
+  "editRoutine": {
+    "title": "Modifica la routine",
+    "word": "Parola",
+    "emoji": "Disegno (emoji)",
+    "add": "Aggiungi un passo",
+    "back": "Torna a My Day",
+    "moveUp": "Sposta {word} in su",
+    "moveDown": "Sposta {word} in giù",
+    "remove": "Togli {word}",
+    "purpose": "A cosa serve? (facoltativo)",
+    "purposeOf": "A cosa serve {word}",
+    "errors": {
+      "duplicateStep": "\"{word}\" è già nella routine.",
+      "unknownStep": "Quel passo non è più nella routine.",
+      "positionOutOfRange": "Quel passo non può spostarsi lì.",
+      "purposeNamesStep": "\"A cosa serve?\" non può usare le parole di \"{word}\": svelerebbe la risposta."
+    }
+  },
+  "contact": {
+    "title": "Contatti e suggerimenti",
+    "gateQuestion": "Per i grandi: quanto fa {a} × {b}?",
+    "gateSubmit": "Mostra i link di contatto",
+    "gateWrong": "Non è giusto. Eccone un'altra.",
+    "invite": "Domande, idee o suggerimenti? Lasciaci un commento sui social o mandaci un'email. Grazie in anticipo!",
+    "emailSubject": "Suggerimenti su {app}",
+    "social": "{brandName} sui social",
+    "allLinks": "Tutti i link"
+  },
+  "links": {
+    "title": "Tutti i link",
+    "pageTitle": "Tutti i link · {brandName}",
+    "description": "App, profili social e altri link di {brandName}.",
+    "homeAbout": "La casa di tutte le app Avraverse.",
+    "apps": "App",
+    "social": "Social",
+    "more": "Altro",
+    "tip": "Offrici un caffè",
+    "aiLoungeProfile": "Profilo AI Lounge",
+    "aiLoungeInvite": "Link di invito AI Lounge"
+  },
+  "buildInfo": {
+    "version": "{app} · Versione {version} · Ultimo aggiornamento {when} (ora spagnola)"
+  },
+  "language": {
+    "label": "Lingua"
+  },
+  "sampleRoutine": {
+    "name": "Mattina",
+    "wakeUp": {
+      "word": "Svegliarsi",
+      "purpose": "aprire gli occhi e iniziare la giornata"
+    },
+    "brushTeeth": {
+      "word": "Lavarsi i denti",
+      "purpose": "tenere il sorriso pulito"
+    },
+    "getDressed": {
+      "word": "Vestirsi",
+      "purpose": "essere pronti per uscire"
+    },
+    "breakfast": {
+      "word": "Fare colazione",
+      "purpose": "avere energia per la scuola"
+    }
+  },
+  "home": {
+    "intro": "Scegli un'app per aprirla.",
+    "profileTitle": "Il tuo profilo",
+    "profileHint": "Il tuo utente Avra condiviso: soprannome, animale e lingua per tutte le app Avraverse. In Home vivono i dati comuni della persona e della famiglia. Nessun accesso e nessuna password.",
+    "profileEdit": "Modifica",
+    "profileSaved": "Salvato",
+    "nickname": "Soprannome",
+    "avatar": "Animale",
+    "shuffle": "Nuovo soprannome",
+    "saveProfile": "Salva il profilo",
+    "profileLanguage": "Lingua del profilo",
+    "notReady": "Non è ancora pronta",
+    "apps": {
+      "myDay": {
+        "about": "La tua routine quotidiana, passo dopo passo."
+      },
+      "escapingLetters": {
+        "about": "Libera le lettere nell'ordine giusto per formare la parola."
+      },
+      "examPractice": {
+        "name": "Simulazione d'esame",
+        "about": "Prova un esame di scuola, sullo schermo o su carta."
+      },
+      "familyPantry": {
+        "about": "Cosa c'è in casa e cosa comprare."
+      },
+      "workout": {
+        "about": "Un timer per esercizi con kettlebell e mobilità."
+      }
+    }
+  },
+  "updateBanner": {
+    "message": "C'è una nuova versione.",
+    "update": "Aggiorna ora",
+    "dismiss": "Chiudi"
+  }
+}

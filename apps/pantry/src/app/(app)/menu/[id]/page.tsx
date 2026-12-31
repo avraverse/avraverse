@@ -26,7 +26,7 @@ export default async function MealPage({ params }: { params: Promise<{ id: strin
     <main className="space-y-4 pb-16">
       <PageHeader
         breadcrumbs={[
-          { label: 'Family Pantry', href: '/' },
+          { label: 'Avra Pantry', href: '/' },
           { label: t('Menú'), href: `/menu?week=${meal.day}` },
         ]}
         title={meal.recipe.name}

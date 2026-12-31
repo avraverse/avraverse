@@ -162,7 +162,7 @@ export default function ImportBulkPage() {
 
   return (
     <main className="mx-auto flex max-w-[480px] flex-col gap-4 px-5 py-8">
-      <PageHeader breadcrumbs={[{ label: 'Family Pantry', href: '/' }]} title={t('Importación masiva')} />
+      <PageHeader breadcrumbs={[{ label: 'Avra Pantry', href: '/' }]} title={t('Importación masiva')} />
       <p className="text-sm opacity-80">
         {t('Adjuntá muchos tickets a la vez (PDF, CSV, TXT o correo .eml). Revisás todo antes de importar; los repetidos se saltean solos.')}
       </p>

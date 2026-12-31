@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import de from './i18n/de.json';
-import en from './i18n/en.json';
+import en from './i18n/en-US.json';
 import es from './i18n/es.json';
 import fr from './i18n/fr.json';
 import it from './i18n/it.json';

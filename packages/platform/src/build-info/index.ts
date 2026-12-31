@@ -1,3 +1,5 @@
+import { type Locale, normalizeLocale } from "../../i18n/locale";
+
 export type BuildInfo = {
   /** Short id of the commit that was deployed. */
   readonly version: string;
@@ -5,9 +7,13 @@ export type BuildInfo = {
   readonly deployedAt: string;
 };
 
-/** "23 Dec 2026, 18:44" in the given language ("en" is written the British way), always in Spain time, summer or winter. */
-export const formatDeployTime = (deployedAt: string, locale = "en"): string =>
-  new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
+/**
+ * The deployment time in the given language, always in Spain time, summer or
+ * winter: "Dec 23, 2026, 6:44 PM" in en-US, "23 Dec 2026, 18:44" in en-GB.
+ * A legacy bare "en" reads as en-US, the default English.
+ */
+export const formatDeployTime = (deployedAt: string, locale: string = "en-US"): string =>
+  new Intl.DateTimeFormat(normalizeLocale(locale) ?? "en-US", {
     timeZone: "Europe/Madrid",
     day: "numeric",
     month: "short",
@@ -17,13 +23,16 @@ export const formatDeployTime = (deployedAt: string, locale = "en"): string =>
     hourCycle: "h23",
   }).format(new Date(deployedAt));
 
-const STAMP_WORDS: Record<string, { version: string; updated: string; spainTime: string }> = {
-  en: { version: "Version", updated: "Last updated", spainTime: "Spain time" },
+const STAMP_WORDS: Record<Locale, { version: string; updated: string; spainTime: string }> = {
+  "en-US": { version: "Version", updated: "Last updated", spainTime: "Spain time" },
+  "en-GB": { version: "Version", updated: "Last updated", spainTime: "Spain time" },
   es: { version: "Versión", updated: "Última actualización", spainTime: "hora de España" },
   it: { version: "Versione", updated: "Ultimo aggiornamento", spainTime: "ora spagnola" },
   fr: { version: "Version", updated: "Dernière mise à jour", spainTime: "heure espagnole" },
   de: { version: "Version", updated: "Zuletzt aktualisiert", spainTime: "spanische Zeit" },
   pt: { version: "Versão", updated: "Última atualização", spainTime: "hora de Espanha" },
+  ko: { version: "버전", updated: "마지막 업데이트", spainTime: "스페인 시간" },
+  ja: { version: "バージョン", updated: "最終更新", spainTime: "スペイン時間" },
 };
 
 /**
@@ -35,7 +44,7 @@ const STAMP_WORDS: Record<string, { version: string; updated: string; spainTime:
  * Commit and build time come from the build (scripts/build-info.mjs), never typed by hand.
  */
 export const versionStamp = (appName: string, info: BuildInfo, locale: string, humanVersion: string): string => {
-  const words = STAMP_WORDS[locale] ?? (STAMP_WORDS.en as { version: string; updated: string; spainTime: string });
+  const words = STAMP_WORDS[normalizeLocale(locale) ?? "en-US"];
   const name = `${appName} ${humanVersion}`;
   return `${name} · ${words.version} ${info.version} · ${words.updated} ${formatDeployTime(info.deployedAt, locale)} (${words.spainTime})`;
 };

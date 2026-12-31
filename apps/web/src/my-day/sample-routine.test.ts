@@ -2,7 +2,7 @@ import { locales, setLocale } from "@avraverse/platform/i18n";
 import { afterEach, describe, expect, it } from "vitest";
 import { inCurrentLanguage, morningRoutine } from "./sample-routine";
 
-afterEach(() => setLocale("en"));
+afterEach(() => setLocale("en-US"));
 
 const words = (routine: ReturnType<typeof morningRoutine>) => routine.steps.map((step) => step.word);
 
@@ -24,7 +24,7 @@ describe("sample routine", () => {
     expect(shown.name).toBe("Por la mañana");
     expect(words(shown)).toEqual(["Desayunar", "Despertarse", "Lavarse los dientes", "Vestirse"]);
     expect(shown.steps[0]?.purpose).toBe("tener energía para el cole");
-    setLocale("en");
+    setLocale("en-US");
     expect(inCurrentLanguage(shown)).toEqual(saved);
   });
 

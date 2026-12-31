@@ -33,14 +33,14 @@ describe('AppHeader', () => {
   // -------------------------------------------------------------------------
   // 1. Static structure
   // -------------------------------------------------------------------------
-  it('renders the "Family Pantry" title', () => {
+  it('renders the "Avra Pantry" title', () => {
     render(<AppHeader />);
     expect(screen.getByRole('heading', { level: 1, name: /family pantry/i })).toBeInTheDocument();
   });
 
   it('does not render the version stamp under the title (it lives in the footer)', () => {
     render(<AppHeader />);
-    expect(screen.queryByText(/^Family Pantry v\d/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Avra Pantry v\d/)).not.toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------

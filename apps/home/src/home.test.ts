@@ -23,12 +23,12 @@ const card = (home: HTMLElement, name: string): HTMLElement => {
   return found;
 };
 
-afterEach(() => setLocale("en"));
+afterEach(() => setLocale("en-US"));
 
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Roadmap", "Family Pantry", "Exam practice"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Roadmap", "Avra Pantry", "Exam practice"]);
   });
 
   it("opens the apps that are online", () => {
@@ -38,8 +38,8 @@ describe("home screen", () => {
     expect(card(home, "Avra My Day").textContent).not.toContain("Not ready yet");
   });
 
-  it("opens Family Pantry at its live address", () => {
-    const pantry = card(renderHome(apps), "Family Pantry");
+  it("opens Avra Pantry at its live address", () => {
+    const pantry = card(renderHome(apps), "Avra Pantry");
     expect(pantry.textContent).not.toContain("Not ready yet");
     expect(pantry.closest("a")?.getAttribute("href")).toBe("https://pantry.avraverse.app/");
   });

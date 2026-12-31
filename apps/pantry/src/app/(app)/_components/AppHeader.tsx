@@ -58,7 +58,7 @@ export default function AppHeader({ isHelper = false, hasMenu = true }: Props) {
             Avraverse
           </a>
           <h1 className="text-3xl font-extrabold leading-tight text-[var(--color-brand)]">
-            <Link href="/">Family Pantry</Link>
+            <Link href="/">Avra Pantry</Link>
           </h1>
         </div>
       </div>

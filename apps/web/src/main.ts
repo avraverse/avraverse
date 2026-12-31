@@ -18,10 +18,7 @@ import { inCurrentLanguage, morningRoutine } from "./my-day/sample-routine";
 import { pageTitle } from "./page-title";
 
 const sharedProfile = loadProfile();
-const locale =
-  sharedProfile?.language === "en" || sharedProfile?.language === "es"
-    ? sharedProfile.language
-    : startLocale(window.localStorage, navigator.languages);
+const locale = sharedProfile?.language ?? startLocale(window.localStorage, navigator.languages);
 setLocale(locale);
 document.documentElement.lang = locale;
 document.title = pageTitle();

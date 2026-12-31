@@ -613,10 +613,18 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
 <script src="workout-history-repair.js"></script>
 <script src="pwa-update.js"></script>
 <script src="avra-i18n.js"></script>
+<script src="i18n/en-US.js"></script>
+<script src="i18n/en-GB.js"></script>
 <script src="i18n/es.js"></script>
+<script src="i18n/it.js"></script>
+<script src="i18n/fr.js"></script>
+<script src="i18n/de.js"></script>
+<script src="i18n/pt.js"></script>
+<script src="i18n/ko.js"></script>
+<script src="i18n/ja.js"></script>
 <script>
 /* Texts are written here in English and looked up in i18n/<lang>.js. Saved data always keeps the English names. */
-const I18N = window.AvraI18n.create('en', window.AVRA_WORKOUT_MESSAGES);
+const I18N = window.AvraI18n.create('en-US', window.AVRA_WORKOUT_MESSAGES);
 const tr = window.AVRA_TR = I18N.tr;
 I18N.translatePage(document.body);
 I18N.bindSelect(document.getElementById('c-language'));
@@ -627,11 +635,11 @@ I18N.bindSelect(document.getElementById('c-language'));
 (function(){
   const b = window.AVRA_BUILD;
   if(!b || !b.version || !b.deployedAt) return;
-  const when = new Intl.DateTimeFormat(I18N.locale === 'en' ? 'en-GB' : I18N.locale, {timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', year: 'numeric',
+  const when = new Intl.DateTimeFormat(I18N.locale, {timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v30';
+  const APP_VERSION = 'v31';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -1073,7 +1081,8 @@ function speechBusy(){
   if(api && api.isSpeaking) return api.isSpeaking();
   try{ return !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); }catch(e){ return false; }
 }
-const SPEECH_LANG = {en: 'en-US', es: 'es-ES'}[I18N.locale];
+/* Recorded clips exist for en/es only; other languages use device speech if it has a voice. */
+const SPEECH_LANG = {'en-US':'en-US','en-GB':'en-GB',es:'es-ES',it:'it-IT',fr:'fr-FR',de:'de-DE',pt:'pt-PT',ko:'ko-KR',ja:'ja-JP'}[I18N.locale] || 'en-US';
 function speakVoice(text, cueKeys){
   pauseListenForSpeech();
   if(!ac) ensureVoiceReady();
@@ -3563,11 +3572,11 @@ function formatHistoryDate(iso, locale, timeZone){
   const d = parseHistoryDate(iso);
   if(!d) return '';
   try{
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : locale, {
+    return new Intl.DateTimeFormat(locale, {
       timeZone: timeZone || undefined, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
     }).format(d);
   }catch(e){
-    try{ return d.toLocaleDateString(locale === 'en' ? 'en-US' : locale, {weekday:'long', month:'long', day:'numeric', year:'numeric'}); }
+    try{ return d.toLocaleDateString(locale, {weekday:'long', month:'long', day:'numeric', year:'numeric'}); }
     catch(_){ return ''; }
   }
 }
@@ -3575,7 +3584,7 @@ function formatHistoryClock(iso, locale, timeZone){
   const d = parseHistoryDate(iso);
   if(!d) return '';
   try{
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+    return new Intl.DateTimeFormat(locale, {
       timeZone: timeZone || undefined, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     }).format(d);
   }catch(e){

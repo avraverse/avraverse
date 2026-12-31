@@ -7,7 +7,7 @@ import { PageHeader } from '../_components/PageHeader';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: `${t('Recetas')} — Family Pantry` };
+  return { title: `${t('Recetas')} — Avra Pantry` };
 }
 
 export default async function RecipesPage() {
@@ -18,7 +18,7 @@ export default async function RecipesPage() {
     <main className="space-y-6 pb-16">
       <PageHeader
         breadcrumbs={[
-          { label: 'Family Pantry', href: '/' },
+          { label: 'Avra Pantry', href: '/' },
           { label: t('Menú'), href: '/menu' },
         ]}
         title={t('Recetas')}

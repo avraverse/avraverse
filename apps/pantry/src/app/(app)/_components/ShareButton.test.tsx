@@ -20,7 +20,7 @@ describe('ShareButton', () => {
     fireEvent.click(screen.getByText(/compartir lista/i));
 
     expect(shareMock).toHaveBeenCalledWith({
-      title: 'Lista de la Compra - Family Pantry',
+      title: 'Lista de la Compra - Avra Pantry',
       text: 'Test text',
     });
   });

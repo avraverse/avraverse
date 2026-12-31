@@ -12,9 +12,9 @@ describe('LoginForm', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('shows the Family Pantry brand logo', () => {
+  it('shows the Avra Pantry brand logo', () => {
     render(<LoginForm />);
-    expect(screen.getByRole('img', { name: 'Family Pantry' })).toHaveAttribute('src', '/icons/icon.svg');
+    expect(screen.getByRole('img', { name: 'Avra Pantry' })).toHaveAttribute('src', '/icons/icon.svg');
     expect(screen.getByText('Avraverse')).toBeInTheDocument();
   });
 

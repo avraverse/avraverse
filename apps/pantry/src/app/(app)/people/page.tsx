@@ -13,7 +13,7 @@ import PeopleList from './PeopleList';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: `${t('Personas')} — Family Pantry` };
+  return { title: `${t('Personas')} — Avra Pantry` };
 }
 
 export default async function PeoplePage() {
@@ -28,7 +28,7 @@ export default async function PeoplePage() {
   return (
     <main className="pb-16">
       <PageHeader
-        breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
+        breadcrumbs={[{ label: 'Avra Pantry', href: '/' }]}
         title={t('Personas')}
       />
       <div className="space-y-6">

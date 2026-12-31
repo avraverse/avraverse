@@ -8,7 +8,7 @@ The bottom of the page shows the version (commit) and the time of the last deplo
 
 ## Languages
 
-English and Spanish, from the shared `@avraverse/platform/i18n`. The app starts in the device's language (English when the device uses another one). Parents can change it under **For parents → Language**, and the choice stays on this device.
+The nine shared locales (`en-US`, `en-GB`, `es`, `it`, `fr`, `de`, `pt`, `ko`, `ja` — the one registry in `packages/platform/i18n/locale.ts`), from the shared `@avraverse/platform/i18n`. The app starts in the shared profile language, or the device's language (English when the device uses another one). Parents can change it under **For parents → Language**, and the choice stays on this device.
 
 The sample routine follows the language too, also after reordering it. Steps a parent wrote stay as they wrote them.
 

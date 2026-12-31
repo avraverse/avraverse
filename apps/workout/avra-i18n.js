@@ -8,8 +8,11 @@
   'use strict';
 
   var STORAGE_KEY = 'avraverse.locale'; /* the same as packages/platform/i18n/locale.ts */
-  var NAMES = { en: 'English', es: 'Español' };
-  var FALLBACK = 'en';
+  var NAMES = { 'en-US': 'English (US)', 'en-GB': 'English (UK)', es: 'Español', it: 'Italiano', fr: 'Français', de: 'Deutsch', pt: 'Português', ko: '한국어', ja: '日本語' };
+  var FALLBACK = 'en-US';
+
+  /* The old single 'en' choice is now en-US; en-GB is UK spellings of the same texts. */
+  function normalize(locale) { return locale === 'en' ? 'en-US' : locale; }
   var ATTRIBUTES = ['aria-label', 'title', 'placeholder'];
 
   /* The language chosen in the app or, until then, the device's; English when the app has neither. */
@@ -21,23 +24,24 @@
         if (match) raw = decodeURIComponent(match[1]);
       }
       var profile = raw ? JSON.parse(raw) : null;
-      if (profile && profile.saved === true && locales.indexOf(profile.language) !== -1) return profile.language;
+      if (profile && profile.saved === true && locales.indexOf(normalize(profile.language)) !== -1) return normalize(profile.language);
     } catch (e) { /* Shared profile is optional. */ }
     return null;
   }
 
-  function startLocale(locales, storage, preferred) {
+  function startLocale(locales, storage, preferred, source) {
     var shared = sharedProfileLocale(locales, storage);
     if (shared) return shared;
     try {
-      var saved = storage().getItem(STORAGE_KEY);
+      var saved = normalize(storage().getItem(STORAGE_KEY));
       if (locales.indexOf(saved) !== -1) return saved;
     } catch (e) { /* Storage can be blocked; the device's language still works. */ }
     for (var i = 0; i < preferred.length; i++) {
-      var language = preferred[i].toLowerCase().split('-')[0];
+      var tag = preferred[i].toLowerCase();
+      var language = tag === 'en-gb' || tag.indexOf('en-gb-') === 0 ? 'en-GB' : normalize(tag.split('-')[0]);
       if (locales.indexOf(language) !== -1) return language;
     }
-    return FALLBACK;
+    return locales.indexOf(FALLBACK) !== -1 ? FALLBACK : source;
   }
 
   function saveLocale(storage, locale) {
@@ -45,10 +49,13 @@
   }
 
   function create(source, messages) {
+    source = normalize(source);
+    if (messages.en && !messages['en-US']) messages['en-US'] = messages.en;
     var locales = Object.keys(NAMES).filter(function (l) { return l === source || messages[l]; });
     var storage = function () { return global.localStorage; };
-    var locale = startLocale(locales, storage, global.navigator.languages || [global.navigator.language || '']);
-    var texts = locale === source ? {} : messages[locale];
+    var locale = startLocale(locales, storage, global.navigator.languages || [global.navigator.language || ''], source);
+    /* The source language may still carry spelling variants (en-US colour -> color). */
+    var texts = messages[locale] || {};
 
     function has(text) { return Object.prototype.hasOwnProperty.call(texts, text); }
 
@@ -68,7 +75,7 @@
     /* Translates the texts and labels written in the HTML. Call it before the app adds its own. */
     function translatePage(root) {
       global.document.documentElement.lang = locale;
-      if (locale === source) return;
+      if (locale === source && !messages[locale]) return;
       root.querySelectorAll('[translate="yes"]').forEach(function (element) { element.lang = locale; });
       var walker = global.document.createTreeWalker(root, 4 /* text */);
       for (var node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -101,5 +108,5 @@
     return { locale: locale, tr: tr, translatePage: translatePage, bindSelect: bindSelect };
   }
 
-  global.AvraI18n = { create: create };
+  global.AvraI18n = { create: create, NAMES: NAMES };
 })(window);

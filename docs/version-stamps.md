@@ -14,7 +14,7 @@ Examples:
 - `Avra Workout v24 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Avraverse Escaping Letters v44 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 - `Avra Realms v7 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
-- `Family Pantry v0.7.0-rc.1 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avra Pantry v0.7.0-rc.2 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 
 Rules:
 
@@ -32,7 +32,9 @@ Rules:
   - Escaping Letters: `APP_VERSION` in `apps/escaping-letters/src/main.ts`.
   - Avra Realms: footer text in `apps/chat-rpg/index.html` + `CACHE_NAME`
     in `apps/chat-rpg/sw.js` (v7).
-  - Pantry: `version` in `apps/pantry/package.json`.
+  - Pantry: `version` in `apps/pantry/package.json` + `CACHE_NAME` in
+    `apps/pantry/public/sw.js` (bumped on every release so the
+    new-version banner can appear; the two numbers are not the same).
   Tests assert the stamp number matches the cache number where both exist.
   When parallel branches both bump the same app, the later merge rebases and
   takes the next number; never reuse a number for two different releases.
@@ -40,7 +42,9 @@ Rules:
   Vite apps and the Workout/Avra Realms `version.js` stamp scripts; `next.config.ts` env for Pantry), never
   typed by hand, so the stamp cannot drift from what is actually deployed.
 - Time is always Europe/Madrid, written in the app's language
-  (`versionStamp` in `packages/platform/src/build-info`, en/es/it/fr/de/pt).
+  (`versionStamp` in `packages/platform/src/build-info`,
+  en-US/en-GB/es/it/fr/de/pt/ko/ja — the shared registry in
+  `packages/platform/i18n/locale.ts`).
 - Learning (`apps/learning`) has no deploy or build step yet, so it has no
   stamp; add one with this format, human version included, when it gets deployed.
 - The stamp always sits in the bottom footer of the page, never under the

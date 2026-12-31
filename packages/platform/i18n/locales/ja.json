@@ -1,0 +1,118 @@
+{
+  "myDay": {
+    "progress": "{total} のうち {completed}",
+    "done": "できた！",
+    "forParents": "保護者の方へ",
+    "whatComesNext": "次は何かな？",
+    "notYet": "まだだよ、もう一度考えてみて",
+    "justDid": "いまやったこと：{word}。その次は何かな？",
+    "whatFor": "{purpose}のに役立つよ。",
+    "comesBefore": "その次は：{word}。",
+    "doneSoFar": "ここまでできたこと",
+    "tookOneSecond": "1秒",
+    "tookSeconds": "{amount}秒",
+    "tookOneMinute": "1分",
+    "tookMinutes": "{amount}分"
+  },
+  "editRoutine": {
+    "title": "ルーティンを編集",
+    "word": "言葉",
+    "emoji": "絵（絵文字）",
+    "add": "ステップを追加",
+    "back": "My Day に戻る",
+    "moveUp": "{word} を上へ",
+    "moveDown": "{word} を下へ",
+    "remove": "{word} を消す",
+    "purpose": "何のため？（任意）",
+    "purposeOf": "{word} の役目",
+    "errors": {
+      "duplicateStep": "「{word}」はもうルーティンにあるよ。",
+      "unknownStep": "そのステップはもうルーティンにないよ。",
+      "positionOutOfRange": "そのステップはそこへ動かせないよ。",
+      "purposeNamesStep": "「何のため？」に「{word}」の言葉は使えないよ。答えがわかってしまうからね。"
+    }
+  },
+  "contact": {
+    "title": "連絡とご意見",
+    "gateQuestion": "大人の方へ：{a} × {b} はいくつ？",
+    "gateSubmit": "連絡先リンクを表示",
+    "gateWrong": "ちがうよ。別の問題を出すね。",
+    "invite": "質問、アイデア、ご意見はありますか？ソーシャルメディアにコメントするか、メールを送ってください。ありがとうございます！",
+    "emailSubject": "{app} へのご意見",
+    "social": "ソーシャルメディアの {brandName}",
+    "allLinks": "すべてのリンク"
+  },
+  "links": {
+    "title": "すべてのリンク",
+    "pageTitle": "すべてのリンク · {brandName}",
+    "description": "{brandName} のアプリ、ソーシャルプロフィール、その他のリンクです。",
+    "homeAbout": "すべての Avraverse アプリの家です。",
+    "apps": "アプリ",
+    "social": "ソーシャルメディア",
+    "more": "もっと見る",
+    "tip": "コーヒーをおごる",
+    "aiLoungeProfile": "AI Lounge プロフィール",
+    "aiLoungeInvite": "AI Lounge 招待リンク"
+  },
+  "buildInfo": {
+    "version": "{app} · バージョン {version} · 最終更新 {when}（スペイン時間）"
+  },
+  "language": {
+    "label": "言語"
+  },
+  "sampleRoutine": {
+    "name": "朝",
+    "wakeUp": {
+      "word": "起きる",
+      "purpose": "目を開けて一日を始める"
+    },
+    "brushTeeth": {
+      "word": "歯を磨く",
+      "purpose": "笑顔をきれいに保つ"
+    },
+    "getDressed": {
+      "word": "服を着る",
+      "purpose": "外へ出る準備をする"
+    },
+    "breakfast": {
+      "word": "朝ごはんを食べる",
+      "purpose": "学校へ行く元気を出す"
+    }
+  },
+  "home": {
+    "intro": "開くアプリを選んでね。",
+    "profileTitle": "あなたのプロフィール",
+    "profileHint": "すべての Avraverse アプリで共通の Avra ユーザーです。ニックネーム、動物、言語が入っています。人と家族の共通情報は Home にあります。ログインもパスワードもありません。",
+    "profileEdit": "編集",
+    "profileSaved": "保存しました",
+    "nickname": "ニックネーム",
+    "avatar": "動物",
+    "shuffle": "新しいニックネーム",
+    "saveProfile": "プロフィールを保存",
+    "profileLanguage": "プロフィールの言語",
+    "notReady": "まだ準備できていません",
+    "apps": {
+      "myDay": {
+        "about": "毎日のルーティンを、一歩ずつ。"
+      },
+      "escapingLetters": {
+        "about": "文字を正しい順番に解放して、言葉を作ろう。"
+      },
+      "examPractice": {
+        "name": "試験の練習",
+        "about": "学校の試験を、画面でも紙でも練習できます。"
+      },
+      "familyPantry": {
+        "about": "家にあるものと、買うもの。"
+      },
+      "workout": {
+        "about": "ケトルベルとモビリティ運動のためのタイマーです。"
+      }
+    }
+  },
+  "updateBanner": {
+    "message": "新しいバージョンの準備ができました。",
+    "update": "今すぐ更新",
+    "dismiss": "閉じる"
+  }
+}

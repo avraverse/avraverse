@@ -18,8 +18,8 @@ describe('PageHeader', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('renders the title', () => {
-    render(<PageHeader breadcrumbs={[]} title="Family Pantry" />);
-    expect(screen.getByRole('heading', { name: 'Family Pantry' })).toBeInTheDocument();
+    render(<PageHeader breadcrumbs={[]} title="Avra Pantry" />);
+    expect(screen.getByRole('heading', { name: 'Avra Pantry' })).toBeInTheDocument();
   });
 
   it('renders breadcrumbs without links when href is absent', () => {

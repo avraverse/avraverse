@@ -5,6 +5,8 @@ import manifest from "../../../../apps/chat-rpg/manifest.webmanifest?raw";
 import sw from "../../../../apps/chat-rpg/sw.js?raw";
 import storageSource from "../../../../apps/chat-rpg/storage.js?raw";
 import icon from "../../../../apps/chat-rpg/icon.svg?raw";
+import realmsI18n from "../../../../apps/chat-rpg/i18n.js?raw";
+import realmsApp from "../../../../apps/chat-rpg/app.js?raw";
 
 type Character = {
   id: string;
@@ -116,13 +118,13 @@ describe("Avra Realms prototype", () => {
   it("page declares 18+, invite-only, prototype, version stamp", () => {
     expect(html).toContain("18+");
     expect(html).toContain("Invite only");
-    expect(html).toContain("Avra Realms v7");
+    expect(html).toContain("Avra Realms v8");
     expect(html).toContain('rel="manifest"');
     expect(JSON.parse(manifest).name).toBe("Avra Realms");
     expect(JSON.parse(manifest).short_name).toBe("Avra Realms");
     expect(JSON.parse(manifest).display).toBe("standalone");
     expect(JSON.parse(manifest).icons.length).toBeGreaterThan(0);
-    expect(sw).toContain("avraverse-chat-rpg-v7");
+    expect(sw).toContain("avraverse-chat-rpg-v8");
     expect(sw).toContain("SKIP_WAITING");
     expect(html).toContain("version.js");
     expect(html).toContain("noindex");
@@ -130,6 +132,35 @@ describe("Avra Realms prototype", () => {
     expect(html).toContain("Your player characters");
     expect(sw).toContain("/storage.js");
     expect(icon).toContain("Avra Realms — realm shield");
+  });
+
+  it("offers the nine shared languages with UI texts in each", () => {
+    expect(html).toContain('id="ui-language"');
+    expect(html).toContain('<option value="ko">한국어</option>');
+    expect(html).toContain('<option value="ja">日本語</option>');
+    expect(html).toContain('<option value="en-GB">English (UK)</option>');
+    expect(sw).toContain('"/avra-i18n.js"');
+    expect(sw).toContain('"/i18n.js"');
+    const page: { AVRA_REALMS_MESSAGES?: Record<string, Record<string, string>> } = {};
+    new Function("window", realmsI18n)(page);
+    const messages = page.AVRA_REALMS_MESSAGES ?? {};
+    const langs = ["es", "it", "fr", "de", "pt", "ko", "ja"];
+    const keySets = langs.map((lang) => Object.keys(messages[lang] ?? {}).sort());
+    for (const [i, lang] of langs.entries()) {
+      expect(keySets[i], lang).toEqual(keySets[0]);
+      expect(keySets[i].length, lang).toBeGreaterThanOrEqual(100);
+      for (const [text, translated] of Object.entries(messages[lang] ?? {})) {
+        expect(translated.trim(), `${lang} ${text}`).not.toBe("");
+        const ph = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+        expect(ph(translated), `${lang} ${text}`).toEqual(ph(text));
+      }
+    }
+    expect(messages["en-US"]?.["Invite code not recognised."]).toBe("Invite code not recognized.");
+    expect(messages["en-GB"]).toEqual({});
+    // Every tr("...") key in app.js and the page title is translated.
+    for (const match of realmsApp.matchAll(/\btr\("([^"]+)"/g)) {
+      expect(messages.es?.[match[1]], match[1]).toBeDefined();
+    }
   });
 
   it("keeps shared profile, Realms account and characters in separate storage", () => {

@@ -4,10 +4,13 @@
 // 0 device TTS voices (Fabio's phone), never a mixed-gender surprise.
 import type { VoiceGender } from './voice';
 
+const clipLang = (lang: string): string => (lang.startsWith('en') ? 'en' : lang); // en-US/en-GB share English clips
+
 export async function loadLetterAudio(
-  lang: string,
+  langIn: string,
   gender: VoiceGender = 'female',
 ): Promise<Record<string, string>> {
+  const lang = clipLang(langIn);
   if (gender === 'male') {
     switch (lang) {
       case 'en': return (await import('./audio/en-male')).LETTER_AUDIO;
@@ -29,9 +32,10 @@ export async function loadLetterAudio(
 }
 
 export async function loadWordAudio(
-  lang: string,
+  langIn: string,
   gender: VoiceGender = 'female',
 ): Promise<Record<string, string>> {
+  const lang = clipLang(langIn);
   if (gender === 'male') {
     switch (lang) {
       case 'en': return (await import('./audio/words-en-male')).WORD_AUDIO;

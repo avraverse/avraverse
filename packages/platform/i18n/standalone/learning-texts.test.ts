@@ -4,7 +4,8 @@ import html from "../../../../apps/learning/index.html?raw";
 const table = html.match(/window\.AVRA_LEARNING_MESSAGES = [\s\S]*?\n\} \};/)?.[0] ?? "";
 const page: { AVRA_LEARNING_MESSAGES?: Record<string, Record<string, string>> } = {};
 new Function("window", table)(page);
-const en = page.AVRA_LEARNING_MESSAGES?.en ?? {};
+const all = page.AVRA_LEARNING_MESSAGES ?? {};
+const en = all["en-US"] ?? {};
 
 const matches = (source: string, pattern: RegExp): string[] =>
   [...source.matchAll(pattern)].map((match) => match[1] ?? "");
@@ -27,7 +28,7 @@ const needed = [
 
 const placeholders = (text: string) => matches(text, /(\{\w+\})/g).sort();
 
-describe("the exam simulator in English", () => {
+describe("the exam simulator in the shared languages", () => {
   it("keeps both exams and their header in Spanish", () => {
     expect(matches(markup, /<(header|section)\b[^>]*lang="es" translate="no"/g)).toEqual(["header", "section", "section"]);
     expect(Object.keys(en)).not.toContain("Haz las operaciones:");
@@ -46,6 +47,16 @@ describe("the exam simulator in English", () => {
   it("keeps the placeholders of every text", () => {
     for (const [text, translated] of Object.entries(en)) {
       expect(placeholders(translated), text).toEqual(placeholders(text));
+    }
+  });
+
+  it("has every interface text in en-GB, it, fr, de, pt, ko and ja too", () => {
+    for (const lang of ["en-GB", "it", "fr", "de", "pt", "ko", "ja"]) {
+      expect(Object.keys(all[lang] ?? {}).sort(), lang).toEqual(Object.keys(en).sort());
+      for (const [text, translated] of Object.entries(all[lang] ?? {})) {
+        expect(translated.trim(), `${lang} ${text}`).not.toBe("");
+        expect(placeholders(translated), `${lang} ${text}`).toEqual(placeholders(text));
+      }
     }
   });
 });

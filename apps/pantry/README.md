@@ -1,4 +1,4 @@
-# Family Pantry
+# Avra Pantry
 
 A home inventory app: stock, shopping list, ticket import, budget and statistics. It is an existing Next.js app, added here as the starting point for the pantry migration in Phase 2 of the [roadmap](../../ROADMAP.md).
 
@@ -34,12 +34,12 @@ People sign in with Google; there are no passwords. Google sends them back to `/
 
 ## Languages
 
-The app is in Spanish and English. It starts in the browser's language, or in English when the browser asks for neither. The choice in the menu and on the login screen is kept in the `avraverse.locale` cookie, which holds nothing else.
+The app is in the nine shared Avraverse locales (`en-US`, `en-GB`, `es`, `it`, `fr`, `de`, `pt`, `ko`, `ja` — the one registry in `packages/platform/i18n/locale.ts`, imported here as `@avraverse/platform/i18n/locale`). It starts in the browser's language, or in English when the browser asks for none of them. The choice in the menu and on the login screen is kept in the `avraverse.locale` cookie, which holds nothing else.
 
-- Texts are written in Spanish in the code, inside `t('…')`. That Spanish text is the key of its English translation in `src/i18n/locales/en.json`, and a text without one fails `pnpm typecheck`.
+- Texts are written in Spanish in the code, inside `t('…')`. That Spanish text is the key of its translation in `src/i18n/locales/<lang>.json` (Spanish itself needs no file), and a text without one fails `pnpm typecheck`.
 - Client components get `t` from `useTranslate()` (`src/i18n/client.tsx`); pages and server actions from `await getTranslate()` (`src/i18n/server.ts`).
 - Saved data is never translated: product names, units, shops, and the keys of categories and types of purchase. The ticket parsers read Spanish tickets in both languages.
-- This app is outside the pnpm workspace, so it cannot import `@avraverse/platform/i18n` yet.
+- This app is outside the pnpm workspace; it links `@avraverse/platform` (`link:../../packages/platform`) for the shared language registry and version stamp, but keeps its own translated texts in `src/i18n/locales/`.
 
 ## Run it
 

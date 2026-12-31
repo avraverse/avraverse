@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { locales, matchLocale, saveLocale, startLocale } from "./locale";
+import { localeNames, locales, matchLocale, normalizeLocale, saveLocale, startLocale } from "./locale";
 
 const fakeStorage = (saved: Record<string, string> = {}) => ({
   getItem: (key: string) => saved[key] ?? null,
@@ -22,19 +22,42 @@ describe("language", () => {
     [["es-ES", "en"], "es"],
     [["es-AR"], "es"],
     [["ES"], "es"],
-    [["en-GB", "es"], "en"],
-    [["ja", "es-MX"], "es"],
-    [["ja"], "en"],
-    [[], "en"],
+    [["en-GB", "es"], "en-GB"],
+    [["en-US"], "en-US"],
+    [["en-AU", "es"], "en-US"],
+    [["en"], "en-US"],
+    [["it-IT"], "it"],
+    [["fr-CA", "en"], "fr"],
+    [["de-DE"], "de"],
+    [["pt-BR"], "pt"],
+    [["ko-KR", "en"], "ko"],
+    [["ja-JP"], "ja"],
+    [["nl", "es-MX"], "es"],
+    [["nl"], "en-US"],
+    [[], "en-US"],
   ])("for a device set to %j is %s", (preferred, expected) => {
     expect(matchLocale(preferred)).toBe(expected);
+  });
+
+  it("is the same nine locales, in the same order, with native names", () => {
+    expect(locales).toEqual(["en-US", "en-GB", "es", "it", "fr", "de", "pt", "ko", "ja"]);
+    expect(locales.map((locale) => localeNames[locale])).toEqual([
+      "English (US)", "English (UK)", "Español", "Italiano", "Français", "Deutsch", "Português", "한국어", "日本語",
+    ]);
   });
 
   it("is the device's until one is chosen, and then the chosen one", () => {
     const storage = fakeStorage();
     expect(startLocale(storage, ["es-ES"])).toBe("es");
-    expect(saveLocale(storage, "en")).toBe(true);
-    expect(startLocale(storage, ["es-ES"])).toBe("en");
+    expect(saveLocale(storage, "en-GB")).toBe(true);
+    expect(startLocale(storage, ["es-ES"])).toBe("en-GB");
+  });
+
+  it("migrates a saved legacy \"en\" to en-US", () => {
+    expect(normalizeLocale("en")).toBe("en-US");
+    expect(normalizeLocale("en-GB")).toBe("en-GB");
+    expect(normalizeLocale("xx")).toBeUndefined();
+    expect(startLocale(fakeStorage({ "avraverse.locale": "en" }), ["es"])).toBe("en-US");
   });
 
   it("ignores a saved language the apps don't have", () => {

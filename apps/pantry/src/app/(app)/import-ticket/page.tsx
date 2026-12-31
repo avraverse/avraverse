@@ -410,7 +410,7 @@ export default function ImportTicketPage() {
         <ModeCTA inputRef={inputRef} />
       </Suspense>
       <PageHeader
-        breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
+        breadcrumbs={[{ label: 'Avra Pantry', href: '/' }]}
         title={t('Importar ticket')}
       />
 

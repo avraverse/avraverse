@@ -9,7 +9,7 @@ import AcceptInvitation from './accept-invitation';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
   // The address is the invitation, so it never goes to another site.
-  return { title: `${t('Te invitaron a un hogar')} — Family Pantry`, referrer: 'no-referrer' };
+  return { title: `${t('Te invitaron a un hogar')} — Avra Pantry`, referrer: 'no-referrer' };
 }
 
 /** The link that the owner shares. Only the owner can read an invitation, so it shows no details. */

@@ -18,17 +18,13 @@ const isLinksPath = (): boolean => {
   return path === "/links";
 };
 
-const homeLocaleFromProfile = (language: string | undefined): Locale | undefined =>
-  language === "en" || language === "es" ? language : undefined;
-
 const mountHome = (): void => {
   const profile = loadProfile();
   const preferred = browserLanguages(navigator.languages, navigator.language);
-  const locale =
-    homeLocaleFromProfile(profile?.language) ?? startLocale(window.localStorage, preferred);
-  if (profile && homeLocaleFromProfile(profile.language)) {
-    saveLocale(window.localStorage, locale);
-  }
+  // Profile language and Home language are the same shared registry, so any
+  // of the nine profile locales is a Home language too.
+  const locale = profile?.language ?? startLocale(window.localStorage, preferred);
+  if (profile) saveLocale(window.localStorage, locale);
   setLocale(locale);
   document.documentElement.lang = locale;
   document.title = brand.name;
@@ -48,8 +44,8 @@ const mountHome = (): void => {
 
   const editor = renderProfileEditor(profile ?? draftFromBrowser(preferred), (draft) => {
     const saved = saveProfile(draft);
-    const nextLocale = homeLocaleFromProfile(saved.language);
-    if (nextLocale && nextLocale !== locale) {
+    const nextLocale = saved.language;
+    if (nextLocale !== locale) {
       saveLocale(window.localStorage, nextLocale);
       window.location.reload();
     }

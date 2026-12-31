@@ -12,7 +12,7 @@ import { getTranslate } from '@/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: `${t('Presupuesto')} | Family Pantry` };
+  return { title: `${t('Presupuesto')} | Avra Pantry` };
 }
 
 const TAG_LABELS: Record<ShoppingTransactionTag, MessageKey> = {

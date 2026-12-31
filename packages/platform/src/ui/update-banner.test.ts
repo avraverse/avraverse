@@ -6,7 +6,7 @@ import { installUpdateBanner } from "./update-banner";
 afterEach(() => {
   document.body.innerHTML = "";
   document.body.className = "";
-  setLocale("en");
+  setLocale("en-US");
 });
 
 const setup = (waiting: object | null, controller: unknown = {}) => {

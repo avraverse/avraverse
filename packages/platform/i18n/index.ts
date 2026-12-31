@@ -1,15 +1,40 @@
-import en from "./locales/en.json";
+import de from "./locales/de.json";
+import enGB from "./locales/en-GB.json";
+import enUS from "./locales/en-US.json";
 import es from "./locales/es.json";
+import fr from "./locales/fr.json";
+import it from "./locales/it.json";
+import ja from "./locales/ja.json";
+import ko from "./locales/ko.json";
+import pt from "./locales/pt.json";
 import type { Locale } from "./locale";
 
-export { type Locale, localeNames, locales, matchLocale, saveLocale, startLocale } from "./locale";
+export {
+  type Locale,
+  localeNames,
+  locales,
+  matchLocale,
+  normalizeLocale,
+  saveLocale,
+  startLocale,
+} from "./locale";
 
 type Messages = { readonly [key: string]: string | Messages };
 type Params = Readonly<Record<string, string | number>>;
 
-const messages: Readonly<Record<Locale, Messages>> = { en, es };
+const messages: Readonly<Record<Locale, Messages>> = {
+  "en-US": enUS,
+  "en-GB": enGB,
+  es,
+  it,
+  fr,
+  de,
+  pt,
+  ko,
+  ja,
+};
 
-let current: Locale = "en";
+let current: Locale = "en-US";
 
 /** Chooses the language of every later `t(...)`. Call it once, before anything is shown. */
 export const setLocale = (locale: Locale): void => {

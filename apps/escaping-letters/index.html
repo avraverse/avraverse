@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071233">
 <title>Avraverse Escaping Letters</title>
-<meta name="description" content="Avraverse Escaping Letters is a free family word game for kids: tap a letter tile, it escapes along its lane, and you hear the letter and the whole word. Six languages, letra ligada mode, no ads.">
+<meta name="description" content="Avraverse Escaping Letters is a free family word game for kids: tap a letter tile, it escapes along its lane, and you hear the letter and the whole word. Nine locales (English US/UK, Spanish, Italian, French, German, Portuguese, plus Korean/Japanese prototype words), letra ligada mode, no ads.">
 <link rel="canonical" href="https://escaping-letters.avraverse.app/">
 <meta property="og:title" content="Avraverse Escaping Letters">
 <meta property="og:description" content="Avraverse Escaping Letters is a free family word game for kids: tap a letter tile, it escapes along its lane, and you hear the letter and the whole word. Six languages, letra ligada mode, no ads.">
@@ -28,11 +28,14 @@
   "operatingSystem": "Web",
   "inLanguage": [
     "es",
-    "en",
+    "en-US",
+    "en-GB",
     "it",
     "fr",
     "de",
-    "pt"
+    "pt",
+    "ko",
+    "ja"
   ],
   "isAccessibleForFree": true,
   "offers": {
@@ -83,9 +86,11 @@
     <div id="welcomeAvatars" class="avatar-picker" role="listbox" aria-label="Animal"></div>
     <label class="welcome-lang-label" for="welcomeLang" id="welcomeLangLabel">Language</label>
     <select id="welcomeLang" aria-label="Language">
-      <option value="es">Español</option><option value="en">English</option>
+      <option value="es">Español</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
       <option value="it">Italiano</option><option value="fr">Français</option>
       <option value="de">Deutsch</option><option value="pt">Português</option>
+  <option value="ko">한국어</option><option value="ja">日本語</option>
+      <option value="ko">한국어</option><option value="ja">日本語</option>
     </select>
     <button type="button" id="welcomePlay">Play</button>
   </div>
@@ -188,7 +193,7 @@
 <div id="settingsAvatars" class="avatar-picker" role="listbox" aria-label="Animal"></div>
 <label class="welcome-lang-label" for="settingsLang" id="settingsLangLabel">Language</label>
 <select id="settingsLang" aria-label="Language">
-  <option value="es">Español</option><option value="en">English</option>
+  <option value="es">Español</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
   <option value="it">Italiano</option><option value="fr">Français</option>
   <option value="de">Deutsch</option><option value="pt">Português</option>
 </select>

@@ -21,7 +21,7 @@ export default async function StatsPage() {
   return (
     <main className="mx-auto max-w-[480px] px-5 py-8">
       <PageHeader
-        breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
+        breadcrumbs={[{ label: 'Avra Pantry', href: '/' }]}
         title={t('Estadísticas')}
       />
 

@@ -49,7 +49,7 @@ function DevToIcon() {
  */
 export default function BetaSocials({ variant = 'auth' }: { variant?: 'auth' | 'menu' }) {
   const t = useTranslate();
-  const mailto = `mailto:${betaEmail}?subject=${encodeURIComponent(t('Quiero participar en la beta de Family Pantry'))}`;
+  const mailto = `mailto:${betaEmail}?subject=${encodeURIComponent(t('Quiero participar en la beta de Avra Pantry'))}`;
   return (
     <section
       aria-label={t('Beta y redes sociales')}
@@ -61,7 +61,7 @@ export default function BetaSocials({ variant = 'auth' }: { variant?: 'auth' | '
     >
       <p className="text-sm font-bold text-[var(--color-foreground)]">{t('Estamos en beta')}</p>
       <p className="mt-1 text-sm text-gray-600">
-        {t('Family Pantry está en pruebas beta. ¿Querés participar? Escribinos a')}{ ' ' }
+        {t('Avra Pantry está en pruebas beta. ¿Querés participar? Escribinos a')}{ ' ' }
         <a href={mailto} className="font-semibold text-[var(--color-brand)] underline underline-offset-2">
           {betaEmail}
         </a>

@@ -54,7 +54,7 @@ function PendingInvitation({ invitation: { id, details, expiresAt } }: { invitat
           type="button"
           className={SECONDARY_BUTTON}
           onClick={() =>
-            share(t('Invitación a Family Pantry'), `${window.location.origin}${invitationPath(id)}`)
+            share(t('Invitación a Avra Pantry'), `${window.location.origin}${invitationPath(id)}`)
           }
         >
           {copied ? t('¡Copiado!') : t('Compartir enlace')}

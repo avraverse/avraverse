@@ -1,0 +1,118 @@
+{
+  "myDay": {
+    "progress": "{completed} sur {total}",
+    "done": "Fait !",
+    "forParents": "Pour les parents",
+    "whatComesNext": "Qu'est-ce qui vient ensuite ?",
+    "notYet": "Pas encore, réfléchis encore",
+    "justDid": "Tu viens de faire : {word}. Qu'est-ce qui vient après ?",
+    "whatFor": "Ça t'aide à {purpose}.",
+    "comesBefore": "Après vient : {word}.",
+    "doneSoFar": "Fait jusqu'ici",
+    "tookOneSecond": "1 seconde",
+    "tookSeconds": "{amount} secondes",
+    "tookOneMinute": "1 minute",
+    "tookMinutes": "{amount} minutes"
+  },
+  "editRoutine": {
+    "title": "Modifier la routine",
+    "word": "Mot",
+    "emoji": "Image (emoji)",
+    "add": "Ajouter une étape",
+    "back": "Retour à My Day",
+    "moveUp": "Monter {word}",
+    "moveDown": "Descendre {word}",
+    "remove": "Retirer {word}",
+    "purpose": "À quoi ça sert ? (facultatif)",
+    "purposeOf": "À quoi sert {word}",
+    "errors": {
+      "duplicateStep": "« {word} » est déjà dans la routine.",
+      "unknownStep": "Cette étape n'est plus dans la routine.",
+      "positionOutOfRange": "Cette étape ne peut pas aller là.",
+      "purposeNamesStep": "« À quoi ça sert ? » ne peut pas utiliser les mots de « {word} » : ça donnerait la réponse."
+    }
+  },
+  "contact": {
+    "title": "Contact et suggestions",
+    "gateQuestion": "Pour les grands : combien font {a} × {b} ?",
+    "gateSubmit": "Afficher les liens de contact",
+    "gateWrong": "Ce n'est pas ça. En voici une autre.",
+    "invite": "Des questions, des idées ou des suggestions ? Laisse-nous un commentaire sur les réseaux sociaux ou envoie-nous un e-mail. Merci d'avance !",
+    "emailSubject": "Suggestions sur {app}",
+    "social": "{brandName} sur les réseaux sociaux",
+    "allLinks": "Tous les liens"
+  },
+  "links": {
+    "title": "Tous les liens",
+    "pageTitle": "Tous les liens · {brandName}",
+    "description": "Applications, profils sociaux et autres liens de {brandName}.",
+    "homeAbout": "La maison de toutes les applications Avraverse.",
+    "apps": "Applications",
+    "social": "Réseaux sociaux",
+    "more": "Plus",
+    "tip": "Offre-nous un café",
+    "aiLoungeProfile": "Profil AI Lounge",
+    "aiLoungeInvite": "Lien d'invitation AI Lounge"
+  },
+  "buildInfo": {
+    "version": "{app} · Version {version} · Dernière mise à jour {when} (heure espagnole)"
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "sampleRoutine": {
+    "name": "Le matin",
+    "wakeUp": {
+      "word": "Se réveiller",
+      "purpose": "ouvrir les yeux et commencer la journée"
+    },
+    "brushTeeth": {
+      "word": "Se brosser les dents",
+      "purpose": "garder ton sourire propre"
+    },
+    "getDressed": {
+      "word": "S'habiller",
+      "purpose": "être prêt à sortir"
+    },
+    "breakfast": {
+      "word": "Prendre le petit déjeuner",
+      "purpose": "avoir de l'énergie pour l'école"
+    }
+  },
+  "home": {
+    "intro": "Choisis une application pour l'ouvrir.",
+    "profileTitle": "Ton profil",
+    "profileHint": "Ton utilisateur Avra partagé : surnom, animal et langue pour toutes les applications Avraverse. C'est dans Home que vivent les informations communes de la personne et de la famille. Aucun compte ni mot de passe.",
+    "profileEdit": "Modifier",
+    "profileSaved": "Enregistré",
+    "nickname": "Surnom",
+    "avatar": "Animal",
+    "shuffle": "Nouveau surnom",
+    "saveProfile": "Enregistrer le profil",
+    "profileLanguage": "Langue du profil",
+    "notReady": "Pas encore prête",
+    "apps": {
+      "myDay": {
+        "about": "Ta routine quotidienne, étape par étape."
+      },
+      "escapingLetters": {
+        "about": "Libère les lettres dans le bon ordre pour former le mot."
+      },
+      "examPractice": {
+        "name": "Entraînement à l'examen",
+        "about": "Entraîne-toi à un examen d'école, à l'écran ou sur papier."
+      },
+      "familyPantry": {
+        "about": "Ce qu'il y a à la maison et ce qu'il faut acheter."
+      },
+      "workout": {
+        "about": "Un minuteur pour les exercices de kettlebell et de mobilité."
+      }
+    }
+  },
+  "updateBanner": {
+    "message": "Une nouvelle version est prête.",
+    "update": "Mettre à jour",
+    "dismiss": "Fermer"
+  }
+}

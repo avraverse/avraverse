@@ -1,5 +1,5 @@
-const CACHE_NAME = "avraverse-chat-rpg-v7";
-const PRECACHE = ["/", "/index.html", "/app.js", "/domain.js", "/storage.js", "/version.js", "/update-banner.js", "/manifest.webmanifest", "/icon.svg", "/icon-maskable.svg"];
+const CACHE_NAME = "avraverse-chat-rpg-v8";
+const PRECACHE = ["/", "/index.html", "/app.js", "/avra-i18n.js", "/i18n.js", "/domain.js", "/storage.js", "/version.js", "/update-banner.js", "/manifest.webmanifest", "/icon.svg", "/icon-maskable.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-192.png", "/icon-maskable-512.png"];
 
 // A new version waits for the banner tap; first install activates at once.
 self.addEventListener("install", (event) => {

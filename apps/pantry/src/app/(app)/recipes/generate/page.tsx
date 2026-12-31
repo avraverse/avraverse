@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: `${t('Recetas con tu despensa')} — Avraverse Pantry` };
+  return { title: `${t('Recetas con tu despensa')} — Avra Pantry` };
 }
 
 export default async function GenerateRecipePage() {
@@ -26,7 +26,7 @@ export default async function GenerateRecipePage() {
     <main className="space-y-4 pb-16">
       <PageHeader
         breadcrumbs={[
-          { label: 'Family Pantry', href: '/' },
+          { label: 'Avra Pantry', href: '/' },
           { label: t('Menú'), href: '/menu' },
         ]}
         title={t('Recetas con tu despensa')}
