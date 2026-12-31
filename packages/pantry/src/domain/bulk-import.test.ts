@@ -21,13 +21,13 @@ describe("parseBulkCsv", () => {
       defaults,
     );
     expect(receipts).toHaveLength(2);
-    expect(receipts[0]).toMatchObject({ store: "Mercadona", purchasedOn: "2026-12-30" });
-    expect(receipts[0].lines[0]).toMatchObject({ name: "Leche entera", qty: 2, price: 1.15, category: "frescos" });
-    expect(receipts[1].store).toBe("Aldi");
+    expect(receipts[0]!).toMatchObject({ store: "Mercadona", purchasedOn: "2026-12-30" });
+    expect(receipts[0]!.lines[0]).toMatchObject({ name: "Leche entera", qty: 2, price: 1.15, category: "frescos" });
+    expect(receipts[1]!.store).toBe("Aldi");
   });
 
   it("reads English headers and keeps bad rows as errors", () => {
-    const [receipt] = parseBulkCsv(
+    const receipt = parseBulkCsv(
       [
         "name,qty,price,category",
         "Eggs,1,2.40,fresh",
@@ -37,7 +37,7 @@ describe("parseBulkCsv", () => {
         "Mystery,1,1.00,spaceship",
       ].join("\n"),
       defaults,
-    );
+    )[0]!;
     expect(receipt.lines).toHaveLength(1);
     expect(receipt.errors.map((e) => e.reason)).toEqual([
       "missing-name",
@@ -48,7 +48,7 @@ describe("parseBulkCsv", () => {
   });
 
   it("works without a header row", () => {
-    const [receipt] = parseBulkCsv("Pan;1;0,80", defaults);
+    const receipt = parseBulkCsv("Pan;1;0,80", defaults)[0]!;
     expect(receipt.lines[0]).toMatchObject({ name: "Pan", qty: 1, price: 0.8 });
   });
 });
@@ -57,12 +57,12 @@ describe("fingerprint + duplicates", () => {
   it("same receipt twice is a duplicate, order does not matter", () => {
     const csv = "name,qty,price\nEggs,1,2.40\nMilk,2,1.10";
     const shuffled = "name,qty,price\nMilk,2,1.10\nEggs,1,2.40";
-    const [a] = parseBulkCsv(csv, defaults);
-    const [b] = parseBulkCsv(shuffled, { ...defaults, sourceName: "b.csv" });
+    const a = parseBulkCsv(csv, defaults)[0]!;
+    const b = parseBulkCsv(shuffled, { ...defaults, sourceName: "b.csv" })[0]!;
     expect(a.fingerprint).toBe(b.fingerprint);
     const marked = markDuplicates([a, b]);
-    expect(marked[0].duplicateOf).toBeUndefined();
-    expect(marked[1].duplicateOf).toBe("a.csv");
+    expect(marked[0]!.duplicateOf).toBeUndefined();
+    expect(marked[1]!.duplicateOf).toBe("a.csv");
   });
 
   it("different date, different fingerprint", () => {
