@@ -16,7 +16,7 @@ describe('LanguageSelect', () => {
       </LocaleProvider>,
     );
     expect(screen.getByLabelText('Language')).toHaveValue('en');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English', 'Español']);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English', 'Español', 'Italiano', 'Français', 'Deutsch', 'Português']);
   });
 
   it('remembers the choice and loads the screen again', async () => {

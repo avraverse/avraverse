@@ -2,7 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cookies, headers } from 'next/headers';
 import { describe, expect, it, vi } from 'vitest';
+import deTexts from './locales/de.json';
 import en from './locales/en.json';
+import frTexts from './locales/fr.json';
+import itTexts from './locales/it.json';
+import ptTexts from './locales/pt.json';
 import { createTranslate, matchLocale } from '.';
 import { getLocale } from './server';
 
@@ -27,10 +31,13 @@ describe('matchLocale', () => {
   it.each([
     ['es-AR,es;q=0.9,en;q=0.8', 'es'],
     ['en-GB,en;q=0.9,es;q=0.8', 'en'],
-    ['fr-FR,fr;q=0.9,es;q=0.8,en;q=0.7', 'es'],
+    ['fr-FR,fr;q=0.9,es;q=0.8,en;q=0.7', 'fr'],
+    ['it-IT,it;q=0.9,en;q=0.8', 'it'],
+    ['de-DE,de;q=0.9,en;q=0.8', 'de'],
+    ['pt-PT,pt;q=0.9,en;q=0.8', 'pt'],
     ['en;q=0.5,es;q=0.9', 'es'],
     ['es;q=0,en;q=0.1', 'en'],
-    ['fr', 'en'],
+    ['nl', 'en'],
     ['', 'en'],
     [null, 'en'],
   ])('reads %s as %s', (header, locale) => {
@@ -66,13 +73,20 @@ describe('createTranslate', () => {
   });
 });
 
-describe('English texts', () => {
+describe('translated texts', () => {
   const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 
-  it('keep the same values as the Spanish texts', () => {
-    for (const [spanish, english] of Object.entries(en)) {
-      expect(english.trim(), spanish).not.toBe('');
-      expect(placeholders(english), spanish).toEqual(placeholders(spanish));
+  it.each([
+    ['en', en],
+    ['it', itTexts],
+    ['fr', frTexts],
+    ['de', deTexts],
+    ['pt', ptTexts],
+  ])('%s has every text, keeping the same values as the Spanish texts', (_locale, texts) => {
+    expect(Object.keys(texts)).toEqual(Object.keys(en));
+    for (const [spanish, translated] of Object.entries(texts)) {
+      expect(translated.trim(), spanish).not.toBe('');
+      expect(placeholders(translated), spanish).toEqual(placeholders(spanish));
     }
   });
 
