@@ -1,4 +1,4 @@
-const CACHE_NAME = "avraverse-home-v14";
+const CACHE_NAME = "avraverse-home-v15";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -14,7 +14,7 @@ const PRECACHE = [
   "/favicon.ico",
   "/icon.svg",
   "/app-icons/my-day.svg",
-  "/app-icons/escaping-letters.png",
+  "/app-icons/escaping-letters.svg",
   "/app-icons/exam-practice.png",
   "/app-icons/family-pantry.png",
   "/app-icons/workout.svg",

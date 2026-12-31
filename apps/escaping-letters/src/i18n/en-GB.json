@@ -1,5 +1,5 @@
 {
-  "name": "English",
+  "name": "English (UK)",
   "speech": "en-GB",
   "ui": {
     "title": "Escaping Letters",
@@ -9,7 +9,7 @@
     "retry": "Try again",
     "wrong": "That letter doesn't go yet!",
     "blocked": "Someone is in the way. Free the path first!",
-    "win": "Great job! You spelled",
+    "win": "Well done! You spelt",
     "lang": "Language",
     "voice": "Voice",
     "voiceFemale": "Female",
@@ -38,7 +38,7 @@
     "footerInvite": "Questions, ideas or feedback? Leave us a comment on social media or send an email. Thank you in advance!",
     "allLinks": "All links",
     "social": "Avraverse on social media",
-    "aboutGame": "About this game: in Avraverse Escaping Letters, each letter tile escapes along its lane when tapped, and kids hear the letter name and the whole word spoken aloud. It teaches letters and first words in Spanish, English, Italian, French, German and Portuguese, with a letra ligada (joined handwriting) mode. No ads, no public ranking, made by Avraverse, a dad building family apps in public.",
+    "aboutGame": "About this game: in Avraverse Escaping Letters, each letter tile escapes along its lane when tapped, and kids hear the letter name and the whole word spoken aloud. It teaches letters and first words in Spanish, English (US and UK), Italian, French, German and Portuguese, with a joined-up handwriting mode. Korean and Japanese are a small prototype: 6 words each and no recorded voice clips yet (the device voice is used). No ads, no public ranking, made by Avraverse, a dad building family apps in public.",
     "categoryLabel": "Words",
     "categories": {
       "all": "All",
@@ -49,7 +49,7 @@
       "transport": "Travel",
       "stories": "Stories",
       "body": "My body",
-      "insects": "Insects and bugs",
+      "insects": "Insects and minibeasts",
       "science": "Biology and science",
       "solar": "Solar system"
     }

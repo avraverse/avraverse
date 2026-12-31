@@ -22,9 +22,9 @@ export default function LoginForm({ failed = false, invitationId }: Props) {
     <div className="overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--color-brand-2)] bg-white shadow-[var(--shadow-card)]">
       <div className="flex flex-col items-center bg-[#0a1432] px-8 pb-6 pt-8 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- static brand icon, no optimizer needed */}
-        <img src="/icons/icon.svg" alt="Family Pantry" width={96} height={96} className="h-24 w-24 rounded-3xl" />
+        <img src="/icons/icon.svg" alt="Avra Pantry" width={96} height={96} className="h-24 w-24 rounded-3xl" />
         <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--color-brand-2)]">Avraverse</p>
-        <p className="text-2xl font-extrabold text-[#f8f1e5]">Family Pantry</p>
+        <p className="text-2xl font-extrabold text-[#f8f1e5]">Avra Pantry</p>
       </div>
       <div className="p-8">
         <h1 className="mb-2 text-center text-2xl font-bold text-[var(--color-foreground)]">

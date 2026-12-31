@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 import spanish from "../../../../apps/workout/i18n/es.js?raw";
+import italian from "../../../../apps/workout/i18n/it.js?raw";
+import french from "../../../../apps/workout/i18n/fr.js?raw";
+import german from "../../../../apps/workout/i18n/de.js?raw";
+import portuguese from "../../../../apps/workout/i18n/pt.js?raw";
+import korean from "../../../../apps/workout/i18n/ko.js?raw";
+import japanese from "../../../../apps/workout/i18n/ja.js?raw";
+import englishUs from "../../../../apps/workout/i18n/en-US.js?raw";
+import englishGb from "../../../../apps/workout/i18n/en-GB.js?raw";
 import html from "../../../../apps/workout/index.html?raw";
 import lookPanel from "../../../../apps/workout/3d-test/look-panel.js?raw";
 import looks from "../../../../apps/workout/3d-test/looks.js?raw";
 import pwaUpdate from "../../../../apps/workout/pwa-update.js?raw";
 
 const page: { AVRA_WORKOUT_MESSAGES?: Record<string, Record<string, string>> } = {};
-new Function("window", spanish)(page);
-const es = page.AVRA_WORKOUT_MESSAGES?.es ?? {};
+for (const source of [spanish, italian, french, german, portuguese, korean, japanese, englishUs, englishGb]) {
+  new Function("window", source)(page);
+}
+const messages = page.AVRA_WORKOUT_MESSAGES ?? {};
+const es = messages.es ?? {};
 
 const matches = (source: string, pattern: RegExp): string[] =>
   [...source.matchAll(pattern)].map((match) => match.slice(1).find((group) => group !== undefined) ?? "");
@@ -68,5 +79,22 @@ describe("Avra Workout in Spanish", () => {
     for (const [text, translated] of Object.entries(es)) {
       expect(placeholders(translated), text).toEqual(placeholders(text));
     }
+  });
+
+  it("has the same visible-UI texts in it, fr, de, pt, ko and ja, falling back to English for the rest", () => {
+    const langs = ["it", "fr", "de", "pt", "ko", "ja"];
+    const keySets = langs.map((lang) => Object.keys(messages[lang] ?? {}).sort());
+    for (const [i, lang] of langs.entries()) {
+      expect(keySets[i], lang).toEqual(keySets[0]);
+      // Honest floor: at least 70% of the Spanish key set; the rest stays English, never blank.
+      expect((keySets[i]?.length ?? 0) / Object.keys(es).length, lang).toBeGreaterThanOrEqual(0.7);
+      for (const [text, translated] of Object.entries(messages[lang] ?? {})) {
+        expect(es[text], `${lang} ${text}`).toBeDefined();
+        expect(translated.trim(), `${lang} ${text}`).not.toBe("");
+        expect(placeholders(translated), `${lang} ${text}`).toEqual(placeholders(text));
+      }
+    }
+    expect(messages["en-US"]?.["Shirt colour"]).toBe("Shirt color");
+    expect(messages["en-GB"]?.Customize).toBe("Customise");
   });
 });

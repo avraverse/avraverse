@@ -1,0 +1,118 @@
+{
+  "myDay": {
+    "progress": "{completed} von {total}",
+    "done": "Geschafft!",
+    "forParents": "Für Eltern",
+    "whatComesNext": "Was kommt als Nächstes?",
+    "notYet": "Noch nicht, denk noch einmal nach",
+    "justDid": "Du hast gerade gemacht: {word}. Was kommt danach?",
+    "whatFor": "Es hilft dir, {purpose}.",
+    "comesBefore": "Danach kommt: {word}.",
+    "doneSoFar": "Bis jetzt geschafft",
+    "tookOneSecond": "1 Sekunde",
+    "tookSeconds": "{amount} Sekunden",
+    "tookOneMinute": "1 Minute",
+    "tookMinutes": "{amount} Minuten"
+  },
+  "editRoutine": {
+    "title": "Routine bearbeiten",
+    "word": "Wort",
+    "emoji": "Bild (Emoji)",
+    "add": "Schritt hinzufügen",
+    "back": "Zurück zu My Day",
+    "moveUp": "{word} nach oben",
+    "moveDown": "{word} nach unten",
+    "remove": "{word} entfernen",
+    "purpose": "Wofür ist es? (freiwillig)",
+    "purposeOf": "Wofür {word} ist",
+    "errors": {
+      "duplicateStep": "„{word}“ ist schon in der Routine.",
+      "unknownStep": "Dieser Schritt ist nicht mehr in der Routine.",
+      "positionOutOfRange": "Dieser Schritt kann nicht dorthin.",
+      "purposeNamesStep": "„Wofür ist es?“ darf die Wörter von „{word}“ nicht benutzen: Das würde die Antwort verraten."
+    }
+  },
+  "contact": {
+    "title": "Kontakt und Vorschläge",
+    "gateQuestion": "Für Große: Wie viel ist {a} × {b}?",
+    "gateSubmit": "Kontaktlinks zeigen",
+    "gateWrong": "Das stimmt nicht. Hier ist noch eine Frage.",
+    "invite": "Fragen, Ideen oder Vorschläge? Schreib uns einen Kommentar in den sozialen Netzwerken oder eine E-Mail. Vielen Dank im Voraus!",
+    "emailSubject": "Vorschläge zu {app}",
+    "social": "{brandName} in den sozialen Netzwerken",
+    "allLinks": "Alle Links"
+  },
+  "links": {
+    "title": "Alle Links",
+    "pageTitle": "Alle Links · {brandName}",
+    "description": "Apps, Social-Media-Profile und andere Links von {brandName}.",
+    "homeAbout": "Das Zuhause aller Avraverse-Apps.",
+    "apps": "Apps",
+    "social": "Soziale Netzwerke",
+    "more": "Mehr",
+    "tip": "Spendier uns einen Kaffee",
+    "aiLoungeProfile": "AI-Lounge-Profil",
+    "aiLoungeInvite": "AI-Lounge-Einladungslink"
+  },
+  "buildInfo": {
+    "version": "{app} · Version {version} · Zuletzt aktualisiert {when} (spanische Zeit)"
+  },
+  "language": {
+    "label": "Sprache"
+  },
+  "sampleRoutine": {
+    "name": "Morgens",
+    "wakeUp": {
+      "word": "Aufwachen",
+      "purpose": "die Augen zu öffnen und den Tag zu beginnen"
+    },
+    "brushTeeth": {
+      "word": "Zähne putzen",
+      "purpose": "dein Lächeln sauber zu halten"
+    },
+    "getDressed": {
+      "word": "Sich anziehen",
+      "purpose": "bereit zu sein, nach draußen zu gehen"
+    },
+    "breakfast": {
+      "word": "Frühstücken",
+      "purpose": "Energie für die Schule zu haben"
+    }
+  },
+  "home": {
+    "intro": "Wähle eine App, um sie zu öffnen.",
+    "profileTitle": "Dein Profil",
+    "profileHint": "Dein gemeinsamer Avra-Benutzer: Spitzname, Tier und Sprache für alle Avraverse-Apps. In Home stehen die gemeinsamen Angaben zur Person und zur Familie. Kein Login und kein Passwort.",
+    "profileEdit": "Bearbeiten",
+    "profileSaved": "Gespeichert",
+    "nickname": "Spitzname",
+    "avatar": "Tier",
+    "shuffle": "Neuer Spitzname",
+    "saveProfile": "Profil speichern",
+    "profileLanguage": "Profilsprache",
+    "notReady": "Noch nicht bereit",
+    "apps": {
+      "myDay": {
+        "about": "Deine tägliche Routine, Schritt für Schritt."
+      },
+      "escapingLetters": {
+        "about": "Befreie die Buchstaben in der richtigen Reihenfolge, um das Wort zu bilden."
+      },
+      "examPractice": {
+        "name": "Prüfungsübung",
+        "about": "Übe eine Schulprüfung, auf dem Bildschirm oder auf Papier."
+      },
+      "familyPantry": {
+        "about": "Was zu Hause ist und was zu kaufen ist."
+      },
+      "workout": {
+        "about": "Ein Timer für Kettlebell- und Beweglichkeitsübungen."
+      }
+    }
+  },
+  "updateBanner": {
+    "message": "Eine neue Version ist bereit.",
+    "update": "Jetzt aktualisieren",
+    "dismiss": "Schließen"
+  }
+}

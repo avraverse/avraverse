@@ -13,7 +13,7 @@ import pkg from '../../package.json';
 export default function VersionFooter() {
   const locale = useLocale();
   const stamp = versionStamp(
-    'Family Pantry',
+    'Avra Pantry',
     {
       version: process.env.NEXT_PUBLIC_BUILD_VERSION || 'dev',
       deployedAt: process.env.NEXT_PUBLIC_BUILD_AT || new Date().toISOString(),

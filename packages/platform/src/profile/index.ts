@@ -1,17 +1,18 @@
-/** Languages a shared Avraverse profile can store. Same six as the family apps. */
-export const profileLanguages = ["es", "en", "it", "fr", "de", "pt"] as const;
+import { type Locale, localeNames, locales, matchLocale, normalizeLocale } from "../../i18n/locale";
 
-export type ProfileLanguage = (typeof profileLanguages)[number];
+/**
+ * Languages a shared Avraverse profile can store: the one shared registry
+ * (`i18n/locale.ts`), derived here so the profile can never offer a language
+ * an app does not have, or miss one it does. Importing `locale.ts` directly
+ * (not `i18n/index.ts`) keeps the translated texts out of this module and
+ * avoids any import cycle: `locale.ts` imports nothing.
+ */
+export const profileLanguages = locales;
+
+export type ProfileLanguage = Locale;
 
 /** Each language in its own words, so a child can find theirs. */
-export const profileLanguageNames: Readonly<Record<ProfileLanguage, string>> = {
-  es: "Español",
-  en: "English",
-  it: "Italiano",
-  fr: "Français",
-  de: "Deutsch",
-  pt: "Português",
-};
+export const profileLanguageNames: Readonly<Record<ProfileLanguage, string>> = localeNames;
 
 /**
  * Avatar set used by Avraverse Home and the small apps.
@@ -22,7 +23,7 @@ export const profileAvatars = ["🦊", "🐰", "🐢", "🦉", "🐼"] as const;
 export type ProfileAvatar = (typeof profileAvatars)[number];
 
 export const DEFAULT_AVATAR: ProfileAvatar = "🦊";
-export const DEFAULT_LANGUAGE: ProfileLanguage = "en";
+export const DEFAULT_LANGUAGE: ProfileLanguage = "en-US";
 export const NICKNAME_MAX_LENGTH = 20;
 
 /** Cookie and localStorage key. Holds only nickname, avatar, language and a saved marker. */
@@ -54,20 +55,26 @@ export type ProfileIo = {
 
 const ADJECTIVES: Readonly<Record<ProfileLanguage, readonly string[]>> = {
   es: ["Soleado", "Alegre", "Valiente", "Listo", "Amable", "Veloz", "Suertudo", "Feliz"],
-  en: ["Sunny", "Happy", "Brave", "Clever", "Kind", "Swift", "Lucky", "Merry"],
+  "en-US": ["Sunny", "Happy", "Brave", "Clever", "Kind", "Swift", "Lucky", "Merry"],
+  "en-GB": ["Sunny", "Happy", "Brave", "Clever", "Kind", "Swift", "Lucky", "Merry"],
   it: ["Solare", "Allegro", "Coraggioso", "Furbo", "Gentile", "Veloce", "Fortunato", "Felice"],
   fr: ["Joyeux", "Brave", "Malin", "Gentil", "Rapide", "Chanceux", "Doux", "Vif"],
   de: ["Sonnig", "Froh", "Mutig", "Klug", "Lieb", "Flink", "Glücklich", "Sanft"],
   pt: ["Solar", "Alegre", "Valente", "Esperto", "Gentil", "Veloz", "Sortudo", "Feliz"],
+  ko: ["햇살", "행복한", "용감한", "똑똑한", "다정한", "빠른", "행운의", "즐거운"],
+  ja: ["ひだまり", "にこにこ", "ゆうかん", "かしこい", "やさしい", "すばやい", "らっきー", "たのしい"],
 };
 
 const ANIMAL_NAMES: Readonly<Record<ProfileLanguage, Readonly<Record<ProfileAvatar, string>>>> = {
   es: { "🦊": "Zorro", "🐰": "Conejo", "🐢": "Tortuga", "🦉": "Búho", "🐼": "Panda" },
-  en: { "🦊": "Fox", "🐰": "Bunny", "🐢": "Turtle", "🦉": "Owl", "🐼": "Panda" },
+  "en-US": { "🦊": "Fox", "🐰": "Bunny", "🐢": "Turtle", "🦉": "Owl", "🐼": "Panda" },
+  "en-GB": { "🦊": "Fox", "🐰": "Bunny", "🐢": "Turtle", "🦉": "Owl", "🐼": "Panda" },
   it: { "🦊": "Volpe", "🐰": "Coniglio", "🐢": "Tartaruga", "🦉": "Gufo", "🐼": "Panda" },
   fr: { "🦊": "Renard", "🐰": "Lapin", "🐢": "Tortue", "🦉": "Hibou", "🐼": "Panda" },
   de: { "🦊": "Fuchs", "🐰": "Hase", "🐢": "Schildkröte", "🦉": "Eule", "🐼": "Panda" },
   pt: { "🦊": "Raposa", "🐰": "Coelho", "🐢": "Tartaruga", "🦉": "Coruja", "🐼": "Panda" },
+  ko: { "🦊": "여우", "🐰": "토끼", "🐢": "거북이", "🦉": "부엉이", "🐼": "판다" },
+  ja: { "🦊": "キツネ", "🐰": "ウサギ", "🐢": "カメ", "🦉": "フクロウ", "🐼": "パンダ" },
 };
 
 export const isProfileLanguage = (value: unknown): value is ProfileLanguage =>
@@ -82,14 +89,13 @@ export const isAvraverseHost = (hostname: string): boolean => {
   return host === "avraverse.app" || host.endsWith(".avraverse.app");
 };
 
-/** First supported language in the browser list; English when none match. */
-export const matchProfileLanguage = (preferred: readonly string[]): ProfileLanguage => {
-  for (const tag of preferred) {
-    const language = tag.toLowerCase().split("-")[0];
-    if (isProfileLanguage(language)) return language;
-  }
-  return DEFAULT_LANGUAGE;
-};
+/**
+ * First supported language in the browser list; US English when none match.
+ * Delegates to the shared registry, so `en-GB` stays British and every
+ * other `en-*` is `en-US`, exactly like every app.
+ */
+export const matchProfileLanguage = (preferred: readonly string[]): ProfileLanguage =>
+  matchLocale(preferred);
 
 /** Browser language list, preferring `navigator.languages` then `navigator.language`. */
 export const browserLanguages = (
@@ -128,10 +134,13 @@ const parseProfile = (raw: string | null | undefined): AvraverseProfile | null =
   try {
     const value = JSON.parse(raw) as Partial<AvraverseProfile>;
     if (value.saved !== true) return null;
-    if (!isProfileAvatar(value.avatar) || !isProfileLanguage(value.language)) return null;
+    // A profile saved before the en-US/en-GB split holds "en": it migrates
+    // to "en-US" here, and the next save writes the new code back.
+    const language = normalizeLocale(value.language);
+    if (!isProfileAvatar(value.avatar) || !language) return null;
     const nickname = sanitizeNickname(typeof value.nickname === "string" ? value.nickname : "");
     if (!nickname) return null;
-    return { nickname, avatar: value.avatar, language: value.language, saved: true };
+    return { nickname, avatar: value.avatar, language, saved: true };
   } catch {
     return null;
   }
@@ -243,7 +252,7 @@ export const saveProfile = (
   const profile: AvraverseProfile = {
     nickname,
     avatar: isProfileAvatar(draft.avatar) ? draft.avatar : DEFAULT_AVATAR,
-    language: isProfileLanguage(draft.language) ? draft.language : DEFAULT_LANGUAGE,
+    language: normalizeLocale(draft.language) ?? DEFAULT_LANGUAGE,
     saved: true,
   };
   writeStorage(io.storage, profile);

@@ -10,6 +10,7 @@
     "./parental-gate": "./src/parental-gate/index.ts",
     "./profile": "./src/profile/index.ts",
     "./i18n": "./i18n/index.ts",
+    "./i18n/locale": "./i18n/locale.ts",
     "./ui": "./src/ui/index.ts",
     "./ui/parts.css": "./src/ui/parts.css",
     "./ui/theme.css": "./src/ui/theme.css"

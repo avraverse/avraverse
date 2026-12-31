@@ -13,5 +13,6 @@ describe("brand", () => {
   it("names each app with an Avra prefix", () => {
     expect(appNames.myDay).toBe("Avra My Day");
     expect(appNames.workout).toBe("Avra Workout");
+    expect(appNames.familyPantry).toBe("Avra Pantry");
   });
 });

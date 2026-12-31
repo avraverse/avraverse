@@ -30,7 +30,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await openReturningGame(page);
   await expect(page.locator("#gameApp h1")).toContainText("Escaping");
   await expect(page.locator("#board .tile").first()).toBeVisible();
-  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v57");
+  await expect(page.locator("#version")).toContainText("Avraverse Escaping Letters v58");
   const headerMark = page.locator(".app-title__mark");
   await expect(headerMark).toBeVisible();
   await expect(headerMark).toHaveCSS("box-shadow", "none");
@@ -122,7 +122,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
 
   await page.locator("#profilePill").click();
   await expect(page.locator("#profileModal")).toBeVisible();
-  await page.locator("#settingsLang").selectOption("en");
+  await page.locator("#settingsLang").selectOption("en-US");
   await page.locator("#settingsSave").click();
   await expect(page.locator("#profileModal")).toBeHidden();
   await expect(page.locator("#hint")).toContainText("Hint");
@@ -131,7 +131,7 @@ test("loads, hint and language switch work, sound diagnostic visible", async ({ 
   await expect(page.locator("#msg")).toContainText("🔊");
 
   await expect(page.locator("#testSound")).toBeHidden();
-  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v57 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
+  await expect(page.locator("#version")).toContainText(/Avraverse Escaping Letters v58 · (Version|Versión) [0-9a-f]{7} · .*\d{1,2}:\d{2}/);
   // Level 1 is the gentle board: fewer letters than later levels.
   const tileCount = await page.locator("#board .tile").count();
   expect(tileCount).toBeGreaterThanOrEqual(9);
@@ -537,7 +537,7 @@ test("first visit shows the Welcome screen and Play starts the game", async ({ b
 });
 
 test("a returning player with a shared profile skips Welcome", async ({ page }) => {
-  await seedProfile(page, { nickname: "Brave Turtle", avatar: "🐢", language: "en", saved: true });
+  await seedProfile(page, { nickname: "Brave Turtle", avatar: "🐢", language: "en-US", saved: true });
   await page.goto("/");
   await expect(page.locator("#welcome")).toBeHidden();
   await expect(page.locator("#board .tile").first()).toBeVisible();
@@ -586,7 +586,7 @@ test("the avatar pill opens Profile and Settings and saves changes", async ({ pa
   await expect(page.locator("#profileTitle")).toContainText(/Perfil|Profile/);
   await page.locator("#settingsNick").fill("Kind Panda");
   await page.locator("#settingsAvatars [data-avatar='🐼']").click();
-  await page.locator("#settingsLang").selectOption("en");
+  await page.locator("#settingsLang").selectOption("en-US");
   await expect(page.locator("#settingsVoice")).toBeVisible();
   await page.locator("#settingsVoice").selectOption("male");
   await page.locator("#settingsSave").click();
@@ -595,7 +595,7 @@ test("the avatar pill opens Profile and Settings and saves changes", async ({ pa
   await expect(page.locator("#avatar")).toHaveText("🐼");
   await expect(page.locator("#hint")).toContainText("Hint");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("avraverse.profile") || "null"));
-  expect(stored).toMatchObject({ nickname: "Kind Panda", avatar: "🐼", language: "en", saved: true });
+  expect(stored).toMatchObject({ nickname: "Kind Panda", avatar: "🐼", language: "en-US", saved: true });
   expect(await page.evaluate(() => localStorage.getItem("el-voice"))).toBe("male");
 });
 
@@ -987,11 +987,11 @@ test("footer about appears once in the UI language and follows language switch (
   await expect(page.locator("#aboutGame")).toHaveAttribute("lang", "es");
   await expect(page.locator(".foot .privacy")).toHaveCount(1);
   await page.locator("#profilePill").click();
-  await page.locator("#settingsLang").selectOption("en");
+  await page.locator("#settingsLang").selectOption("en-US");
   await page.locator("#settingsSave").click();
   await expect(page.locator("#aboutGame")).toHaveCount(1);
   await expect(page.locator("#aboutGame")).toContainText("About this game");
-  await expect(page.locator("#aboutGame")).toHaveAttribute("lang", "en");
+  await expect(page.locator("#aboutGame")).toHaveAttribute("lang", "en-US");
 });
 
 test("category sheet themes the board and persists (v44)", async ({ page }) => {

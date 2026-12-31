@@ -8,10 +8,7 @@ import { renderLinksPage } from "./links";
 
 export const mountLinksPage = (): void => {
   const profile = loadProfile();
-  const locale =
-    profile?.language === "en" || profile?.language === "es"
-      ? profile.language
-      : startLocale(window.localStorage, navigator.languages);
+  const locale = profile?.language ?? startLocale(window.localStorage, navigator.languages);
   setLocale(locale);
   document.documentElement.lang = locale;
   document.title = withBrand(t("links.pageTitle"));

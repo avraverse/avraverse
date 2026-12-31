@@ -92,7 +92,7 @@ describe("Avra Workout time zone setting", () => {
     expect(html).toContain("setTimeZone('auto')");
     expect(html).toContain('id="historyBtn"');
     expect(html).toContain("history:'main'");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v30"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v31"');
   });
 });
 
@@ -113,7 +113,7 @@ describe("Avra Workout history controls v29", () => {
     expect(html).toContain("badge.setAttribute('aria-pressed'");
     expect(html).toContain("badge.addEventListener('click', ()=> toggleSessionStatus(s.id))");
     expect(html).toContain("del.setAttribute('aria-label', tr('Delete')");
-    expect(html).toContain("APP_VERSION = 'v30'");
+    expect(html).toContain("APP_VERSION = 'v31'");
   });
 });
 

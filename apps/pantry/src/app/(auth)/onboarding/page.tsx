@@ -7,7 +7,7 @@ import { getTranslate } from '@/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: `${t('Configurá tu hogar')} — Family Pantry` };
+  return { title: `${t('Configurá tu hogar')} — Avra Pantry` };
 }
 
 export default async function OnboardingPage() {

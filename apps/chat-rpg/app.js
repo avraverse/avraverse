@@ -6,6 +6,7 @@
   var pack = R.LANTERN_SHORE;
   var INVITE_CODE = "LANTERN-1"; // prototype gate only, not security
   var Store = window.AvraRealmsStore;
+  var tr = window.AVRA_I18N.tr;
   var storage = window.localStorage;
   var shared = Store.sharedProfile(storage, document.cookie);
   var state = { account: Store.loadAccount(storage), character: null, scene: null, quest: null, ledger: R.createLedger(), avatarSeed: "maren-1", questIndex: 0 };
@@ -35,7 +36,7 @@
       feather: '<path d="M48 62 Q60 72 48 86 Q38 72 48 62" fill="#e8e3d5"/>',
     }[recipe.emblem] || "";
     return (
-      '<svg class="avatar" viewBox="0 0 96 96" role="img" aria-label="Generated avatar">' +
+      '<svg class="avatar" viewBox="0 0 96 96" role="img" aria-label="' + esc(tr("Generated avatar")) + '">' +
       '<rect width="96" height="96" fill="' + bg + '"/>' +
       '<circle cx="48" cy="40" r="17" fill="#e8c39e"/>' +
       '<g fill="' + recipe.palette + '">' + hair + "/></g>" +
@@ -48,13 +49,12 @@
   function renderAvatar() {
     var recipe = R.generateAvatar(pack, state.avatarSeed);
     $("avatar-preview").innerHTML = avatarSvg(recipe);
-    $("avatar-recipe").textContent =
-      recipe.outfit + " · " + recipe.hair + " hair · " + recipe.emblem + " emblem · " + recipe.background;
+    $("avatar-recipe").textContent = tr("{outfit} · {hair} hair · {emblem} emblem · {background}", recipe);
   }
 
   function fillSelect(id, items) {
     $(id).innerHTML = items
-      .map(function (item) { return '<option value="' + item.id + '">' + esc(item.label) + " — " + esc(item.blurb) + "</option>"; })
+      .map(function (item) { return '<option value="' + item.id + '">' + esc(tr(item.label)) + " — " + esc(tr(item.blurb)) + "</option>"; })
       .join("");
   }
 
@@ -62,7 +62,7 @@
     $("rooms").innerHTML = pack.rooms
       .map(function (room) {
         var pressed = state.scene && state.scene.roomId === room.id;
-        return '<button type="button" data-room="' + room.id + '" aria-pressed="' + pressed + '">' + esc(room.label) + "</button>";
+        return '<button type="button" data-room="' + room.id + '" aria-pressed="' + pressed + '">' + esc(tr(room.label)) + "</button>";
       })
       .join("");
     Array.prototype.forEach.call($("rooms").querySelectorAll("button"), function (btn) {
@@ -75,11 +75,11 @@
       .map(function (turn) {
         if (turn.kind === "system-check") {
           var ok = R.verifySystemLine(state.scene, turn);
-          return '<div class="turn system">⚙ ' + esc(turn.text) + (ok ? " ✓ signed" : " ✗ INVALID") + "</div>";
+          return '<div class="turn system">⚙ ' + esc(turn.text) + esc(ok ? tr("✓ signed") : tr("✗ INVALID")) + "</div>";
         }
         return (
           '<div class="turn' + (turn.whisper ? " whisper" : "") + '"><span class="who">' +
-          esc(turn.actorName) + (turn.whisper ? " whispers" : "") + ":</span> " + esc(turn.text) + "</div>"
+          esc(turn.whisper ? tr("{name} whispers", { name: turn.actorName }) : turn.actorName) + ":</span> " + esc(turn.text) + "</div>"
         );
       })
       .join("");
@@ -95,15 +95,16 @@
     var c = state.character;
     $("char-title").textContent = c.name + " · " + c.raceId + " · " + c.factionId;
     $("char-stats").textContent =
-      pack.stats.map(function (s) { return s + " " + c.stats[s]; }).join(" · ") +
-      " · embers " + c.embers + (c.items.length ? " · items: " + c.items.join(", ") : "");
+      pack.stats.map(function (s) { return tr(s) + " " + c.stats[s]; }).join(" · ") +
+      " · " + tr("embers {n}", { n: c.embers }) +
+      (c.items.length ? " · " + tr("items: {items}", { items: c.items.map(function (i) { return tr(i); }).join(", ") }) : "");
   }
 
   function enterRoom(roomId) {
     state.scene = R.openScene(pack, roomId, state.character);
     var room = pack.rooms.find(function (r) { return r.id === roomId; });
-    $("room-blurb").textContent = room.label + " — " + room.blurb;
-    R.postTurn(state.scene, state.character, "arrives, lantern raised, looking for who needs guiding.");
+    $("room-blurb").textContent = tr(room.label) + " — " + tr(room.blurb);
+    R.postTurn(state.scene, state.character, tr("arrives, lantern raised, looking for who needs guiding."));
     renderRooms();
     renderTurns();
   }
@@ -111,11 +112,12 @@
   function renderQuest() {
     var q = state.quest;
     $("quest-box").innerHTML = q
-      ? "<p><strong>" + esc(q.title) + "</strong> (" + esc(q.kind) + ", " + esc(q.status) + ")</p><p>" +
-        esc(q.hook) + '</p><p class="muted">Proposed by ' + esc(q.proposedBy) +
-        " reading ledger v" + q.readLedgerVersion + " · reward " + q.reward.embers +
-        " embers + " + esc(q.reward.item) + "</p>"
-      : '<p class="muted">No proposal yet.</p>';
+      ? "<p><strong>" + esc(tr(q.title)) + "</strong> (" + esc(tr(q.kind)) + ", " + esc(tr(q.status)) + ")</p><p>" +
+        esc(tr(q.hook)) + '</p><p class="muted">' +
+        esc(tr("Proposed by {who} reading ledger v{v} · reward {n} embers + {item}", {
+          who: tr(q.proposedBy), v: q.readLedgerVersion, n: q.reward.embers, item: tr(q.reward.item),
+        })) + "</p>"
+      : '<p class="muted">' + esc(tr("No proposal yet.")) + "</p>";
     $("approve").disabled = !(q && q.status === "proposed");
     $("accept").disabled = !(q && q.status === "approved");
     $("resolve").disabled = !(q && q.status === "accepted");
@@ -124,13 +126,14 @@
   function renderAccount() {
     if (state.account) {
       $("account-name").value = state.account.displayName;
-      $("account-language").value = state.account.language || "en";
-      $("account-status").textContent = "✓ Account saved on this device: " + state.account.displayName;
+      $("account-language").value = state.account.language === "en" ? "en-US" : state.account.language || "en-US";
+      $("account-status").textContent = tr("✓ Account saved on this device: {name}", { name: state.account.displayName });
     } else if (shared) {
       $("account-name").value = shared.nickname || "";
-      $("account-language").value = shared.language || "en";
-      $("shared-profile-note").textContent =
-        "Shared Avra user found (" + (shared.avatar || "") + " " + shared.nickname + "). Save it as your Realms account, or change the name. Player characters stay in their own list.";
+      $("account-language").value = shared.language === "en" ? "en-US" : shared.language || "en-US";
+      $("shared-profile-note").textContent = tr(
+        "Shared Avra user found ({avatar} {name}). Save it as your Realms account, or change the name. Player characters stay in their own list.",
+        { avatar: shared.avatar || "", name: shared.nickname });
     }
     renderCharacterList();
   }
@@ -138,10 +141,10 @@
     var characters = state.account ? Store.listCharacters(storage, state.account.id) : [];
     $("character-list").innerHTML = characters.length
       ? characters.map(function (c) {
-          return '<button type="button" class="secondary" data-character="' + esc(c.id) + '">Play ' + esc(c.name) +
-            " · " + esc(c.raceId) + " · " + c.embers + " embers</button>";
+          return '<button type="button" class="secondary" data-character="' + esc(c.id) + '">' +
+            esc(tr("Play {name} · {kind} · {n} embers", { name: c.name, kind: c.raceId, n: c.embers })) + "</button>";
         }).join("")
-      : '<p class="muted">No characters yet. Create your first player below.</p>';
+      : '<p class="muted">' + esc(tr("No characters yet. Create your first player below.")) + '</p>';
     Array.prototype.forEach.call($("character-list").querySelectorAll("[data-character]"), function (btn) {
       btn.addEventListener("click", function () {
         var found = characters.find(function (c) { return c.id === btn.getAttribute("data-character"); });
@@ -176,7 +179,7 @@
   renderAvatar();
   renderAccount();
   $("save-account").addEventListener("click", function () {
-    try { saveAccountFromForm(); } catch (err) { $("account-status").textContent = err.message; }
+    try { saveAccountFromForm(); } catch (err) { $("account-status").textContent = tr(err.message); }
   });
   $("new-character").addEventListener("click", function () {
     $("gate-card").hidden = false;
@@ -208,10 +211,10 @@
         avatarSeed: state.avatarSeed,
       });
       state.character = Store.addCharacter(storage, account.id, created);
-      R.recordLedger(state.ledger, "arrival", state.character.name + " arrived on the Lantern Shore.", "engine:character");
+      R.recordLedger(state.ledger, "arrival", tr("{name} arrived on the Lantern Shore.", { name: state.character.name }), "engine:character");
       enterAs(state.character);
     } catch (err) {
-      $("gate-error").textContent = err.message;
+      $("gate-error").textContent = tr(err.message);
     }
   });
 
@@ -222,7 +225,7 @@
       $("play-error").textContent = "";
       renderTurns();
     } catch (err) {
-      $("play-error").textContent = err.message;
+      $("play-error").textContent = tr(err.message);
     }
   }
   $("post").addEventListener("click", function () { post(false); });
@@ -240,7 +243,7 @@
   });
   $("approve").addEventListener("click", function () {
     R.transitionQuest(state.quest, "approved", "human");
-    R.recordLedger(state.ledger, "quest", "Human approved \"" + state.quest.title + "\".", "human:approval");
+    R.recordLedger(state.ledger, "quest", tr('Human approved "{title}".', { title: tr(state.quest.title) }), "human:approval");
     renderQuest(); renderLedger();
   });
   $("accept").addEventListener("click", function () {

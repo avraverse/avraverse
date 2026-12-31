@@ -10,6 +10,8 @@ import {
   isAvraverseHost,
   loadProfile,
   matchProfileLanguage,
+  profileLanguageNames,
+  profileLanguages,
   type ProfileIo,
   saveProfile,
 } from "./index";
@@ -53,12 +55,22 @@ describe("shared profile language", () => {
     [["fr-CA", "en"], "fr"],
     [["de"], "de"],
     [["pt-BR"], "pt"],
-    [["en-GB"], "en"],
-    [["ja", "nl", "es-MX"], "es"],
-    [["ja"], "en"],
-    [[], "en"],
+    [["en-GB"], "en-GB"],
+    [["en-AU"], "en-US"],
+    [["en"], "en-US"],
+    [["ko-KR"], "ko"],
+    [["ja-JP"], "ja"],
+    [["nl", "es-MX"], "es"],
+    [["nl"], "en-US"],
+    [[], "en-US"],
   ] as const)("maps %j to %s", (preferred, expected) => {
     expect(matchProfileLanguage(preferred)).toBe(expected);
+  });
+
+  it("is the shared nine-locale registry, native names included", () => {
+    expect(profileLanguages).toEqual(["en-US", "en-GB", "es", "it", "fr", "de", "pt", "ko", "ja"]);
+    expect(profileLanguageNames.ko).toBe("한국어");
+    expect(profileLanguageNames.ja).toBe("日本語");
   });
 
   it("reads navigator.languages first, then navigator.language", () => {
@@ -70,13 +82,14 @@ describe("shared profile language", () => {
 
 describe("auto-generated nicknames", () => {
   it("builds a playful adjective + animal name for the avatar and language", () => {
-    expect(generateNickname("en", "🦊", () => 0)).toBe("Sunny Fox");
+    expect(generateNickname("en-US", "🦊", () => 0)).toBe("Sunny Fox");
+    expect(generateNickname("en-GB", "🦊", () => 0)).toBe("Sunny Fox");
     expect(generateNickname("es", "🐰", () => 0)).toBe("Soleado Conejo");
     expect(generateNickname("de", "🦉", () => 0.99)).toBe("Sanft Eule");
   });
 
   it("stays within the nickname length and never returns empty", () => {
-    for (const language of ["es", "en", "it", "fr", "de", "pt"] as const) {
+    for (const language of profileLanguages) {
       const nickname = generateNickname(language, "🐢", () => 0.3);
       expect(nickname.length).toBeGreaterThan(0);
       expect(nickname.length).toBeLessThanOrEqual(20);
@@ -87,8 +100,8 @@ describe("auto-generated nicknames", () => {
 describe("cookie and localStorage sync", () => {
   it("saves to localStorage on localhost and does not set a Domain cookie", () => {
     const io = fakeIo({ hostname: "localhost" });
-    const saved = saveProfile({ nickname: "Sunny Fox", avatar: "🦊", language: "en" }, io);
-    expect(saved).toEqual({ nickname: "Sunny Fox", avatar: "🦊", language: "en", saved: true });
+    const saved = saveProfile({ nickname: "Sunny Fox", avatar: "🦊", language: "en-US" }, io);
+    expect(saved).toEqual({ nickname: "Sunny Fox", avatar: "🦊", language: "en-US", saved: true });
     expect(io.storage.getItem(PROFILE_STORAGE_KEY)).toContain("Sunny Fox");
     expect(io.cookies).toEqual([]);
     expect(loadProfile(io)?.nickname).toBe("Sunny Fox");
@@ -111,7 +124,7 @@ describe("cookie and localStorage sync", () => {
   it("does not treat pages.dev previews as the shared cookie domain", () => {
     expect(isAvraverseHost("avraverse-home.pages.dev")).toBe(false);
     const io = fakeIo({ hostname: "escaping-letters.pages.dev" });
-    saveProfile({ nickname: "Lucky Owl", avatar: "🦉", language: "en" }, io);
+    saveProfile({ nickname: "Lucky Owl", avatar: "🦉", language: "en-US" }, io);
     expect(io.cookies).toEqual([]);
     expect(loadProfile(io)?.nickname).toBe("Lucky Owl");
   });
@@ -127,7 +140,7 @@ describe("cookie and localStorage sync", () => {
         [PROFILE_STORAGE_KEY]: JSON.stringify({
           nickname: "Old Nick",
           avatar: "🦊",
-          language: "en",
+          language: "en-US",
           saved: true,
         }),
       }),
@@ -158,13 +171,27 @@ describe("cookie and localStorage sync", () => {
     expect(loadProfile(io)?.language).toBe("pt");
   });
 
+  it("migrates a saved legacy \"en\" profile language to en-US", () => {
+    const io = fakeIo({
+      storage: memoryStorage({
+        [PROFILE_STORAGE_KEY]: JSON.stringify({
+          nickname: "Sunny Fox",
+          avatar: "🦊",
+          language: "en",
+          saved: true,
+        }),
+      }),
+    });
+    expect(loadProfile(io)?.language).toBe("en-US");
+  });
+
   it("ignores a profile that was never marked saved", () => {
     const io = fakeIo({
       storage: memoryStorage({
         [PROFILE_STORAGE_KEY]: JSON.stringify({
           nickname: "Nope",
           avatar: "🦊",
-          language: "en",
+          language: "en-US",
           saved: false,
         }),
       }),
@@ -180,6 +207,8 @@ describe("first-visit draft", () => {
   });
 
   it("falls back to English when the browser language is unsupported", () => {
-    expect(draftFromBrowser(["ja-JP"], () => 0).language).toBe("en");
+    expect(draftFromBrowser(["nl-NL"], () => 0).language).toBe("en-US");
+    expect(draftFromBrowser(["ko-KR"], () => 0).language).toBe("ko");
+    expect(draftFromBrowser(["ja-JP"], () => 0).language).toBe("ja");
   });
 });

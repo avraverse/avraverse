@@ -1,0 +1,118 @@
+{
+  "myDay": {
+    "progress": "{completed} de {total}",
+    "done": "Feito!",
+    "forParents": "Para os pais",
+    "whatComesNext": "O que vem a seguir?",
+    "notYet": "Ainda não, pensa outra vez",
+    "justDid": "Acabaste de fazer: {word}. O que vem depois?",
+    "whatFor": "Ajuda-te a {purpose}.",
+    "comesBefore": "Depois vem: {word}.",
+    "doneSoFar": "Feito até agora",
+    "tookOneSecond": "1 segundo",
+    "tookSeconds": "{amount} segundos",
+    "tookOneMinute": "1 minuto",
+    "tookMinutes": "{amount} minutos"
+  },
+  "editRoutine": {
+    "title": "Editar a rotina",
+    "word": "Palavra",
+    "emoji": "Desenho (emoji)",
+    "add": "Adicionar passo",
+    "back": "Voltar ao My Day",
+    "moveUp": "Subir {word}",
+    "moveDown": "Descer {word}",
+    "remove": "Retirar {word}",
+    "purpose": "Para que serve? (opcional)",
+    "purposeOf": "Para que serve {word}",
+    "errors": {
+      "duplicateStep": "«{word}» já está na rotina.",
+      "unknownStep": "Esse passo já não está na rotina.",
+      "positionOutOfRange": "Esse passo não pode ir para aí.",
+      "purposeNamesStep": "«Para que serve?» não pode usar as palavras de «{word}»: daria a resposta."
+    }
+  },
+  "contact": {
+    "title": "Contacto e sugestões",
+    "gateQuestion": "Para os crescidos: quanto é {a} × {b}?",
+    "gateSubmit": "Mostrar os links de contacto",
+    "gateWrong": "Não está certo. Aqui tens outra pergunta.",
+    "invite": "Perguntas, ideias ou sugestões? Deixa-nos um comentário nas redes sociais ou envia-nos um e-mail. Obrigado desde já!",
+    "emailSubject": "Sugestões sobre {app}",
+    "social": "{brandName} nas redes sociais",
+    "allLinks": "Todos os links"
+  },
+  "links": {
+    "title": "Todos os links",
+    "pageTitle": "Todos os links · {brandName}",
+    "description": "Apps, perfis sociais e outros links do {brandName}.",
+    "homeAbout": "A casa de todas as apps Avraverse.",
+    "apps": "Apps",
+    "social": "Redes sociais",
+    "more": "Mais",
+    "tip": "Paga-nos um café",
+    "aiLoungeProfile": "Perfil AI Lounge",
+    "aiLoungeInvite": "Link de convite AI Lounge"
+  },
+  "buildInfo": {
+    "version": "{app} · Versão {version} · Última atualização {when} (hora de Espanha)"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "sampleRoutine": {
+    "name": "De manhã",
+    "wakeUp": {
+      "word": "Acordar",
+      "purpose": "abrir os olhos e começar o dia"
+    },
+    "brushTeeth": {
+      "word": "Lavar os dentes",
+      "purpose": "manter o teu sorriso limpo"
+    },
+    "getDressed": {
+      "word": "Vestir-se",
+      "purpose": "estar pronto para sair"
+    },
+    "breakfast": {
+      "word": "Tomar o pequeno-almoço",
+      "purpose": "ter energia para a escola"
+    }
+  },
+  "home": {
+    "intro": "Escolhe uma app para a abrir.",
+    "profileTitle": "O teu perfil",
+    "profileHint": "O teu utilizador Avra partilhado: alcunha, animal e idioma para todas as apps Avraverse. É na Home que vivem os dados comuns da pessoa e da família. Sem conta nem palavra-passe.",
+    "profileEdit": "Editar",
+    "profileSaved": "Guardado",
+    "nickname": "Alcunha",
+    "avatar": "Animal",
+    "shuffle": "Nova alcunha",
+    "saveProfile": "Guardar perfil",
+    "profileLanguage": "Idioma do perfil",
+    "notReady": "Ainda não está pronta",
+    "apps": {
+      "myDay": {
+        "about": "A tua rotina diária, passo a passo."
+      },
+      "escapingLetters": {
+        "about": "Liberta as letras na ordem certa para formar a palavra."
+      },
+      "examPractice": {
+        "name": "Simulação de exame",
+        "about": "Pratica um exame da escola, no ecrã ou em papel."
+      },
+      "familyPantry": {
+        "about": "O que há em casa e o que comprar."
+      },
+      "workout": {
+        "about": "Um temporizador para exercícios com kettlebell e mobilidade."
+      }
+    }
+  },
+  "updateBanner": {
+    "message": "Há uma versão nova.",
+    "update": "Atualizar agora",
+    "dismiss": "Fechar"
+  }
+}

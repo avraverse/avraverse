@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: `${t('Lista base')} — Family Pantry` };
+  return { title: `${t('Lista base')} — Avra Pantry` };
 }
 
 export default async function BaseListPage() {
@@ -40,7 +40,7 @@ export default async function BaseListPage() {
     <main className="space-y-6 pb-16">
       <PageHeader
         breadcrumbs={[
-          { label: 'Family Pantry', href: '/' },
+          { label: 'Avra Pantry', href: '/' },
           { label: t('Lista de Compra'), href: '/shopping-list' },
         ]}
         title={t('Lista base')}

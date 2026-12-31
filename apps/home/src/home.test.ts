@@ -23,12 +23,12 @@ const card = (home: HTMLElement, name: string): HTMLElement => {
   return found;
 };
 
-afterEach(() => setLocale("en"));
+afterEach(() => setLocale("en-US"));
 
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Roadmap", "Family Pantry", "Exam practice"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Roadmap", "Avra Pantry", "Exam practice"]);
   });
 
   it("opens the apps that are online", () => {
@@ -38,8 +38,8 @@ describe("home screen", () => {
     expect(card(home, "Avra My Day").textContent).not.toContain("Not ready yet");
   });
 
-  it("opens Family Pantry at its live address", () => {
-    const pantry = card(renderHome(apps), "Family Pantry");
+  it("opens Avra Pantry at its live address", () => {
+    const pantry = card(renderHome(apps), "Avra Pantry");
     expect(pantry.textContent).not.toContain("Not ready yet");
     expect(pantry.closest("a")?.getAttribute("href")).toBe("https://pantry.avraverse.app/");
   });
@@ -95,19 +95,18 @@ describe("the look of the home screen", () => {
   });
 
   it("shows the same navy-and-gold Escaping Letters icon as the app itself", () => {
-    const homeIcons = import.meta.glob<string>("../public/app-icons/escaping-letters.png", {
-      query: "?inline",
+    const homeIcons = import.meta.glob<string>("../public/app-icons/escaping-letters.svg", {
+      query: "?raw",
       import: "default",
       eager: true,
     });
-    const appIcons = import.meta.glob<string>("../../escaping-letters/public/icons/icon-192.png.b64", {
+    const appIcons = import.meta.glob<string>("../../escaping-letters/public/icons/icon.svg", {
       query: "?raw",
       import: "default",
       eager: true,
     });
     const homeIcon = Object.values(homeIcons)[0] ?? "";
     const appIcon = Object.values(appIcons)[0] ?? "";
-    expect(homeIcon.startsWith("data:image/png")).toBe(true);
-    expect(homeIcon.split(",")[1]).toBe(appIcon.replace(/\s+/g, ""));
+    expect(homeIcon).toBe(appIcon);
   });
 });

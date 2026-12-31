@@ -11,21 +11,21 @@ describe('LanguageSelect', () => {
 
   it('shows the current language, with each language in its own name', () => {
     render(
-      <LocaleProvider locale="en">
+      <LocaleProvider locale="en-US">
         <LanguageSelect />
       </LocaleProvider>,
     );
-    expect(screen.getByLabelText('Language')).toHaveValue('en');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English', 'Español', 'Italiano', 'Français', 'Deutsch', 'Português']);
+    expect(screen.getByLabelText('Language')).toHaveValue('en-US');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['English (US)', 'English (UK)', 'Español', 'Italiano', 'Français', 'Deutsch', 'Português', '한국어', '日本語']);
   });
 
   it('remembers the choice and loads the screen again', async () => {
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     render(<LanguageSelect />);
 
-    fireEvent.change(screen.getByLabelText('Idioma'), { target: { value: 'en' } });
+    fireEvent.change(screen.getByLabelText('Idioma'), { target: { value: 'en-GB' } });
 
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
-    expect(document.cookie).toContain('avraverse.locale=en');
+    expect(document.cookie).toContain('avraverse.locale=en-GB');
   });
 });

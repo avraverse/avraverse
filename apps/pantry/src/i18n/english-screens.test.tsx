@@ -28,7 +28,7 @@ const product: Product = {
 describe('the app in English', () => {
   it('translates the texts of a product and keeps its saved name', () => {
     render(
-      <LocaleProvider locale="en">
+      <LocaleProvider locale="en-US">
         <ProductList products={[product]} />
       </LocaleProvider>,
     );
@@ -36,7 +36,7 @@ describe('the app in English', () => {
     expect(screen.getByText('Fresh food')).toBeInTheDocument();
     expect(screen.getByText('low stock')).toBeInTheDocument();
     expect(screen.getByText('Expired')).toBeInTheDocument();
-    expect(screen.getByText('Added on 24/12/2026')).toBeInTheDocument();
+    expect(screen.getByText('Added on 12/24/2026')).toBeInTheDocument();
   });
 
   it('translates the errors that come from the server', async () => {

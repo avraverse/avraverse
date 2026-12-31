@@ -6,13 +6,15 @@ import { renderBuildInfo, renderContact, renderLanguageChoice } from "./index";
 import css from "./parts.css?raw";
 import theme from "./theme.css?raw";
 
-afterEach(() => setLocale("en"));
+afterEach(() => setLocale("en-US"));
 
 describe("language choice", () => {
   it("shows every language in its own words, with the current one selected", () => {
     setLocale("es");
     const select = renderLanguageChoice().querySelector("select");
-    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual(["English", "Español"]);
+    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
+      "English (US)", "English (UK)", "Español", "Italiano", "Français", "Deutsch", "Português", "한국어", "日本語",
+    ]);
     expect(select?.value).toBe("es");
   });
 
@@ -67,13 +69,13 @@ describe("version line", () => {
 
   it("shows app name, version and deployment time in Spain, in that order", () => {
     expect(renderBuildInfo(info, "Avra My Day", "v3").textContent).toBe(
-      "Avra My Day v3 · Version a0310e1 · Last updated 23 Dec 2026, 18:44 (Spain time)",
+      "Avra My Day v3 · Version a0310e1 · Last updated Dec 23, 2026, 18:44 (Spain time)",
     );
   });
 
   it("keeps a human version after the app name", () => {
     expect(renderBuildInfo(info, "Avraverse Escaping Letters", "v44").textContent).toBe(
-      "Avraverse Escaping Letters v44 · Version a0310e1 · Last updated 23 Dec 2026, 18:44 (Spain time)",
+      "Avraverse Escaping Letters v44 · Version a0310e1 · Last updated Dec 23, 2026, 18:44 (Spain time)",
     );
   });
 

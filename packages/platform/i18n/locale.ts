@@ -1,15 +1,28 @@
-/** Languages with a complete `locales/<lang>.json`. A new one needs its file, its name here and its entry in `index.ts`. */
-export const locales = ["en", "es"] as const;
+/**
+ * The one shared language registry for every Avraverse app (Fabio): the same
+ * nine locales, in this order, everywhere. `en-US` is the default/public
+ * English; `en-GB` is its spelling/date variant. A new locale needs its name
+ * here, a complete `locales/<locale>.json` and its entry in `index.ts`; the
+ * profile languages and Pantry derive from this list, so they cannot drift.
+ */
+export const locales = ["en-US", "en-GB", "es", "it", "fr", "de", "pt", "ko", "ja"] as const;
 
 export type Locale = (typeof locales)[number];
 
 /** Each language in its own words, so people can find theirs whatever is on screen. */
 export const localeNames: Readonly<Record<Locale, string>> = {
-  en: "English",
+  "en-US": "English (US)",
+  "en-GB": "English (UK)",
   es: "Español",
+  it: "Italiano",
+  fr: "Français",
+  de: "Deutsch",
+  pt: "Português",
+  ko: "한국어",
+  ja: "日本語",
 };
 
-const FALLBACK: Locale = "en";
+const FALLBACK: Locale = "en-US";
 
 /** Same key in every app, so apps served from one address share the choice. */
 const STORAGE_KEY = "avraverse.locale";
@@ -18,10 +31,24 @@ type LocaleStorage = Pick<Storage, "getItem" | "setItem">;
 
 const isLocale = (value: unknown): value is Locale => locales.includes(value as Locale);
 
-/** The first language in `preferred` ("es-AR", "en-GB"...) that the apps have; English when none is. */
+/**
+ * A stored/chosen value as a current locale. The legacy bare `"en"` (stored
+ * before the en-US/en-GB split) migrates to `"en-US"`, the default English.
+ */
+export const normalizeLocale = (value: unknown): Locale | undefined =>
+  value === "en" ? "en-US" : isLocale(value) ? value : undefined;
+
+/**
+ * The first language in `preferred` ("es-AR", "en-GB"...) that the apps have;
+ * US English when none is. British English must be asked for as `en-GB`;
+ * every other `en-*` (and bare `en`) is `en-US`.
+ */
 export const matchLocale = (preferred: readonly string[]): Locale => {
   for (const tag of preferred) {
-    const language = tag.toLowerCase().split("-")[0];
+    const normalized = tag.trim().toLowerCase();
+    if (normalized === "en-gb" || normalized.startsWith("en-gb-")) return "en-GB";
+    const language = normalized.split("-")[0];
+    if (language === "en") return "en-US";
     if (isLocale(language)) return language;
   }
   return FALLBACK;
@@ -30,8 +57,8 @@ export const matchLocale = (preferred: readonly string[]): Locale => {
 /** The language to start in: the one chosen in the app or, until then, the device's. */
 export const startLocale = (storage: LocaleStorage, preferred: readonly string[]): Locale => {
   try {
-    const saved = storage.getItem(STORAGE_KEY);
-    if (isLocale(saved)) return saved;
+    const saved = normalizeLocale(storage.getItem(STORAGE_KEY));
+    if (saved) return saved;
   } catch {
     // Storage can be blocked; the device's language still works.
   }

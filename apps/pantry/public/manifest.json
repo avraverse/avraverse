@@ -1,6 +1,6 @@
 {
-  "name": "Avraverse Pantry",
-  "short_name": "Avraverse Pantry",
+  "name": "Avra Pantry",
+  "short_name": "Avra Pantry",
   "description": "Home inventory and shopping list for the family",
   "start_url": "/",
   "display": "standalone",

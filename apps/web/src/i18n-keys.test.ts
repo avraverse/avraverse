@@ -22,7 +22,7 @@ const usedKeys = [
 
 const keepOrder = <T>(items: readonly T[]): T[] => [...items];
 
-afterEach(() => setLocale("en"));
+afterEach(() => setLocale("en-US"));
 
 describe("i18n: the real locales", () => {
   it("finds the keys the app uses", () => {

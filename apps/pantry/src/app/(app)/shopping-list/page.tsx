@@ -49,7 +49,7 @@ export default async function ShoppingListPage() {
   return (
     <main className="space-y-6 pb-16">
       <PageHeader
-        breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
+        breadcrumbs={[{ label: 'Avra Pantry', href: '/' }]}
         title={t('Lista de Compra')}
       />
       <AddItemForm

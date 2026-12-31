@@ -17,7 +17,6 @@ import {
   isProfileAvatar,
   isProfileLanguage,
   loadProfile,
-  matchProfileLanguage,
   saveProfile,
   type AvraverseProfile,
   type ProfileDraft,
@@ -60,17 +59,33 @@ import {
 } from './hint-ladder';
 import { closeProfileModal, copyFromDict, hideWelcome, openProfileModal, renderProfilePill, showWelcome, type SettingsDraft } from './profile-ui';
 import es from './i18n/es.json';
-import en from './i18n/en.json';
+import enUS from './i18n/en-US.json';
+import enGB from './i18n/en-GB.json';
 import it from './i18n/it.json';
 import fr from './i18n/fr.json';
 import de from './i18n/de.json';
 import pt from './i18n/pt.json';
+import ko from './i18n/ko.json';
+import ja from './i18n/ja.json';
 
 interface Dict { speech: string; ui: Record<string, string> & { categories?: Record<string, string> }; words: { word: string; emoji: string; category?: string; display?: string }[] }
-const DICTS: Record<string, Dict> = { es, en, it, fr, de, pt } as unknown as Record<string, Dict>;
+const DICTS: Record<string, Dict> = { es, 'en-US': enUS, 'en-GB': enGB, en: enUS, it, fr, de, pt, ko, ja } as unknown as Record<string, Dict>;
+// 9 shared locales; legacy stored 'en' migrates to en-US.
+const normalizeLang = (value: string | null | undefined): string => (value === 'en' ? 'en-US' : value || 'en-US');
+const matchLocale = (preferred: readonly string[]): string => {
+  for (const tag of preferred) {
+    const lower = tag.toLowerCase();
+    if (lower.startsWith('en-gb')) return 'en-GB'; // en-GB browser matches en-GB
+    const base = lower.split('-')[0] as string;
+    if (base === 'en') return 'en-US';
+    if (['es','it','fr','de','pt','ko','ja'].includes(base)) return base;
+  }
+  return 'en-US';
+};
+const aliasEn = <T,>(map: Record<string, T>): Record<string, T> => { map['en-US'] = map.en as T; map['en-GB'] = map.en as T; return map; };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const APP_VERSION = 'v57';
+const APP_VERSION = 'v58';
 const HISTORY_KEY = 'el-word-history';
 const SNAPSHOT_KEY = 'el-level-state';
 const CATEGORY_KEY = 'el-word-category';
@@ -86,7 +101,7 @@ let n = +(localStorage.getItem('el-level') ?? 0) || 0;
 let stars = +(localStorage.getItem('el-stars') ?? 0) || 0;
 const preferredLanguages = browserLanguages(navigator.languages, navigator.language);
 let profile: AvraverseProfile | null = loadProfile();
-let lang = profile?.language || matchProfileLanguage(preferredLanguages);
+let lang: string = profile ? normalizeLang(profile.language) : matchLocale(preferredLanguages);
 let voiceGender: VoiceGender = loadVoicePreference();
 let dict: Dict | null = null;
 let gameStarted = false;
@@ -101,18 +116,21 @@ const pendingSlots = new Map<number, string>();
 let lockedWordStart: number | null = null;
 let landChain: Promise<void> = Promise.resolve();
 let escapeGeneration = 0;
-const PRAISE: Record<string, string[]> = {
+const PRAISE: Record<string, string[]> = aliasEn({
   es: ['¡Bien! 🎉','¡Eso es! ⭐','¡Genial! 🚀','¡Sigue así! 🌈','¡Bravo! 👏'],
   en: ['Well done! 🎉','That is it! ⭐','Great! 🚀','Keep going! 🌈','Bravo! 👏'],
   it: ['Bene! 🎉','Esatto! ⭐','Fantastico! 🚀','Continua così! 🌈','Bravo! 👏'],
   fr: ['Bien ! 🎉',"C'est ça ! ⭐",'Génial ! 🚀','Continue comme ça ! 🌈','Bravo ! 👏'],
   de: ['Gut gemacht! 🎉','Genau! ⭐','Toll! 🚀','Weiter so! 🌈','Bravo! 👏'],
   pt: ['Muito bem! 🎉','É isso! ⭐','Genial! 🚀','Continua assim! 🌈','Bravo! 👏'],
-};
-const NEXT_Q: Record<string, string> = {
+  ko: ['잘했어요! 🎉','맞아요! ⭐','멋져요! 🚀','계속해요! 🌈','브라보! 👏'],
+  ja: ['よくできたね！🎉','そのとおり！⭐','すごい！🚀','その調子！🌈','ブラボー！👏'],
+});
+const NEXT_Q: Record<string, string> = aliasEn({
   es: '¿Cuál sigue?', en: 'Which one is next?', it: 'Quale viene dopo?',
   fr: 'Laquelle vient ensuite ?', de: 'Welcher kommt als Nächstes?', pt: 'Qual vem a seguir?',
-};
+  ko: '다음은 어느 글자일까요?', ja: 'つぎは どの もじかな？',
+});
 const praise = (): string => ((PRAISE[lang] ?? PRAISE.es) as string[])[(streak - 1) % 5] as string;
 
 const migrateLegacyProfile = (): AvraverseProfile | null => {
@@ -124,31 +142,33 @@ const migrateLegacyProfile = (): AvraverseProfile | null => {
   return saveProfile({
     nickname: legacyNick || draft.nickname,
     avatar: isProfileAvatar(legacyAnimal) ? legacyAnimal : draft.avatar,
-    language: isProfileLanguage(legacyLang) ? legacyLang : draft.language,
+    language: (legacyLang && ['es','en','en-US','en-GB','it','fr','de','pt','ko','ja'].includes(legacyLang) ? normalizeLang(legacyLang) : draft.language) as typeof draft.language,
   });
 };
 if (!profile) profile = migrateLegacyProfile();
-if (profile) lang = profile.language;
+if (profile) lang = normalizeLang(profile.language);
 
 
 // Diagnostic + PIN labels in every app language (were Spanish-only).
-const DIAG: Record<string, Record<string, string>> = {
+const DIAG: Record<string, Record<string, string>> = aliasEn({
   es: { mode:'Modo', installed:'app instalada', browser:'navegador', voice:'Voz (speechSynthesis)', yes:'sí', voices:'Voces totales', inLang:'en este idioma', audio:'AudioContext', notCreated:'sin crear (toca un botón)', sw:'Service worker', active:'activo', noControl:'sin control (recarga)', started:'voz empezó', ended:'voz terminó', error:'voz ERROR', noStart:'voz NO arrancó', recorded:'audio grabado', test:'prueba: pitidos + letra grabada', noVoice:'sin voz en este navegador, uso audio grabado' },
   en: { mode:'Mode', installed:'installed app', browser:'browser', voice:'Voice (speechSynthesis)', yes:'yes', voices:'Total voices', inLang:'in this language', audio:'AudioContext', notCreated:'not created (tap a button)', sw:'Service worker', active:'active', noControl:'not controlling (reload)', started:'voice started', ended:'voice ended', error:'voice ERROR', noStart:'voice did NOT start', recorded:'recorded audio', test:'test: beeps + recorded letter', noVoice:'no voice in this browser, using recorded audio' },
   it: { mode:'Modalità', installed:'app installata', browser:'browser', voice:'Voce (speechSynthesis)', yes:'sì', voices:'Voci totali', inLang:'in questa lingua', audio:'AudioContext', notCreated:'non creato (tocca un pulsante)', sw:'Service worker', active:'attivo', noControl:'senza controllo (ricarica)', started:'voce iniziata', ended:'voce finita', error:'voce ERRORE', noStart:'voce NON iniziata', recorded:'audio registrato', test:'prova: bip + lettera registrata', noVoice:'nessuna voce in questo browser, uso audio registrato' },
   fr: { mode:'Mode', installed:'app installée', browser:'navigateur', voice:'Voix (speechSynthesis)', yes:'oui', voices:'Voix totales', inLang:'dans cette langue', audio:'AudioContext', notCreated:'non créé (touche un bouton)', sw:'Service worker', active:'actif', noControl:'sans contrôle (recharge)', started:'voix commencée', ended:'voix terminée', error:'voix ERREUR', noStart:'voix NON commencée', recorded:'audio enregistré', test:'test : bips + lettre enregistrée', noVoice:'aucune voix dans ce navigateur, audio enregistré' },
   de: { mode:'Modus', installed:'installierte App', browser:'Browser', voice:'Stimme (speechSynthesis)', yes:'ja', voices:'Stimmen gesamt', inLang:'in dieser Sprache', audio:'AudioContext', notCreated:'nicht erstellt (Button tippen)', sw:'Service worker', active:'aktiv', noControl:'ohne Kontrolle (neu laden)', started:'Stimme gestartet', ended:'Stimme beendet', error:'Stimme FEHLER', noStart:'Stimme NICHT gestartet', recorded:'aufgenommenes Audio', test:'Test: Pieptöne + aufgenommener Buchstabe', noVoice:'keine Stimme in diesem Browser, aufgenommenes Audio' },
-  pt: { mode:'Modo', installed:'app instalada', browser:'navegador', voice:'Voz (speechSynthesis)', yes:'sim', voices:'Vozes totais', inLang:'neste idioma', audio:'AudioContext', notCreated:'não criado (toque num botão)', sw:'Service worker', active:'ativo', noControl:'sem controle (recarregue)', started:'voz começou', ended:'voz terminou', error:'voz ERRO', noStart:'voz NÃO começou', recorded:'áudio gravado', test:'teste: bips + letra gravada', noVoice:'sem voz neste navegador, usando áudio gravado' },
-};
+  ko: { mode:'모드', installed:'설치된 앱', browser:'브라우저', voice:'음성 (speechSynthesis)', yes:'예', voices:'전체 음성', inLang:'이 언어의 음성', audio:'AudioContext', notCreated:'아직 없음 (버튼을 눌러 주세요)', sw:'서비스 워커', active:'활성', noControl:'제어 없음 (새로고침)', started:'음성 시작', ended:'음성 종료', error:'음성 오류', noStart:'음성이 시작되지 않음', recorded:'녹음된 소리', test:'테스트: 신호음 + 글자', noVoice:'이 브라우저에 음성이 없어요' },
+  ja: { mode:'モード', installed:'インストール済みアプリ', browser:'ブラウザ', voice:'声 (speechSynthesis)', yes:'はい', voices:'声の合計', inLang:'このことばの声', audio:'AudioContext', notCreated:'未作成（ボタンを押してね）', sw:'Service worker', active:'有効', noControl:'制御なし（再読み込み）', started:'声が開始', ended:'声が終了', error:'声エラー', noStart:'声が開始しなかった', recorded:'録音した音', test:'テスト：ビープ＋もじ', noVoice:'このブラウザに声がありません' },
+  pt: { mode:'Modo', installed:'app instalada', browser:'navegador', voice:'Voz (speechSynthesis)', yes:'sim', voices:'Vozes totais', inLang:'neste idioma', audio:'AudioContext', notCreated:'não criado (toque num botão)', sw:'Service worker', active:'ativo', noControl:'sem controle (recarregue)', started:'voz começou', ended:'voz terminou', error:'voz ERRO', noStart:'voz NÃO começou', recorded:'áudio gravado', test:'teste: bips + letra gravada', noVoice:'sem voz neste navegador, usando áudio gravado' },});
 const dlabel = (k: string): string => (DIAG[lang] ?? DIAG.en)?.[k] ?? k;
-const PIN_T: Record<string, Record<string, string>> = {
+const PIN_T: Record<string, Record<string, string>> = aliasEn({
   es: { title:'Zona de padres', explain:'Sin cuenta y sin nube: el PIN vive solo en este dispositivo (guardado con hash, nunca se envía). Sirve para que los peques no entren a los ajustes. Si lo olvidas, borra los datos del sitio en el navegador y crea uno nuevo.', create:'Crea un PIN de 4 dígitos', enter:'Escribe tu PIN', confirm:'Repite el PIN', save:'Guardar PIN', unlock:'Entrar', cancel:'Cancelar', change:'Cambiar PIN', reset:'Borrar PIN', close:'Cerrar', wrong:'PIN no válido', mismatch:'Los PIN no coinciden', digits:'4 dígitos', unlocked:'Zona de padres abierta', newPin:'PIN nuevo de 4 dígitos' },
   en: { title:'Parents area', explain:'No account and no cloud: the PIN lives only on this device (stored hashed, never sent anywhere). It keeps little hands out of the settings. If you forget it, clear this site\u2019s data in the browser and create a new one.', create:'Create a 4-digit PIN', enter:'Enter your PIN', confirm:'Repeat the PIN', save:'Save PIN', unlock:'Unlock', cancel:'Cancel', change:'Change PIN', reset:'Remove PIN', close:'Close', wrong:'Wrong PIN', mismatch:'PINs do not match', digits:'4 digits', unlocked:'Parents area unlocked', newPin:'New 4-digit PIN' },
   it: { title:'Area genitori', explain:'Nessun account e nessun cloud: il PIN vive solo su questo dispositivo (salvato con hash, mai inviato). Tiene i piccoli fuori dalle impostazioni. Se lo dimentichi, cancella i dati del sito nel browser e creane uno nuovo.', create:'Crea un PIN di 4 cifre', enter:'Scrivi il PIN', confirm:'Ripeti il PIN', save:'Salva PIN', unlock:'Entra', cancel:'Annulla', change:'Cambia PIN', reset:'Elimina PIN', close:'Chiudi', wrong:'PIN non valido', mismatch:'I PIN non coincidono', digits:'4 cifre', unlocked:'Area genitori aperta', newPin:'Nuovo PIN di 4 cifre' },
   fr: { title:'Espace parents', explain:'Pas de compte et pas de cloud : le PIN vit uniquement sur cet appareil (stocké haché, jamais envoyé). Il garde les petites mains hors des réglages. Si tu l\u2019oublies, efface les données du site dans le navigateur et crées-en un nouveau.', create:'Crée un PIN de 4 chiffres', enter:'Écris ton PIN', confirm:'Répète le PIN', save:'Enregistrer le PIN', unlock:'Entrer', cancel:'Annuler', change:'Changer le PIN', reset:'Supprimer le PIN', close:'Fermer', wrong:'PIN invalide', mismatch:'Les PIN ne correspondent pas', digits:'4 chiffres', unlocked:'Espace parents ouvert', newPin:'Nouveau PIN de 4 chiffres' },
   de: { title:'Elternbereich', explain:'Kein Konto und keine Cloud: Die PIN lebt nur auf diesem Gerät (gehasht gespeichert, wird nie gesendet). Sie hält kleine Hände von den Einstellungen fern. Wenn du sie vergisst, lösche die Websitedaten im Browser und erstelle eine neue.', create:'Erstelle eine 4-stellige PIN', enter:'PIN eingeben', confirm:'PIN wiederholen', save:'PIN speichern', unlock:'Öffnen', cancel:'Abbrechen', change:'PIN ändern', reset:'PIN löschen', close:'Schließen', wrong:'Falsche PIN', mismatch:'PINs stimmen nicht überein', digits:'4 Ziffern', unlocked:'Elternbereich offen', newPin:'Neue 4-stellige PIN' },
-  pt: { title:'Área dos pais', explain:'Sem conta e sem nuvem: o PIN vive só neste dispositivo (guardado com hash, nunca é enviado). Mantém as mãozinhas fora das definições. Se o esquecer, apague os dados do site no navegador e crie um novo.', create:'Crie um PIN de 4 dígitos', enter:'Escreva o PIN', confirm:'Repita o PIN', save:'Guardar PIN', unlock:'Entrar', cancel:'Cancelar', change:'Mudar PIN', reset:'Apagar PIN', close:'Fechar', wrong:'PIN inválido', mismatch:'Os PIN não coincidem', digits:'4 dígitos', unlocked:'Área dos pais aberta', newPin:'Novo PIN de 4 dígitos' },
-};
+  ko: { title:'부모님 공간', explain:'계정도 클라우드도 없어요. PIN은 이 기기에만 있고(해시로 저장, 어디에도 보내지 않아요) 아이들이 설정에 들어가지 못하게 해요. 잊으면 브라우저에서 이 사이트의 데이터를 지우고 새로 만드세요.', create:'4자리 PIN 만들기', enter:'PIN 입력', confirm:'PIN 다시 입력', save:'PIN 저장', unlock:'열기', cancel:'취소', change:'PIN 바꾸기', reset:'PIN 지우기', close:'닫기', wrong:'PIN이 틀려요', mismatch:'PIN이 서로 달라요', digits:'숫자 4자리', unlocked:'부모님 공간이 열렸어요', newPin:'새 4자리 PIN' },
+  ja: { title:'保護者エリア', explain:'アカウントもクラウドもありません。PINはこの端末にだけあり（ハッシュで保存、どこにも送りません）、小さな手が設定に入らないようにします。忘れたらブラウザでこのサイトのデータを消して新しく作ってください。', create:'4桁のPINを作る', enter:'PINを入力', confirm:'PINをもう一度', save:'PINを保存', unlock:'開く', cancel:'キャンセル', change:'PINを変える', reset:'PINを消す', close:'閉じる', wrong:'PINが違います', mismatch:'PINが一致しません', digits:'数字4桁', unlocked:'保護者エリアが開きました', newPin:'新しい4桁のPIN' },
+  pt: { title:'Área dos pais', explain:'Sem conta e sem nuvem: o PIN vive só neste dispositivo (guardado com hash, nunca é enviado). Mantém as mãozinhas fora das definições. Se o esquecer, apague os dados do site no navegador e crie um novo.', create:'Crie um PIN de 4 dígitos', enter:'Escreva o PIN', confirm:'Repita o PIN', save:'Guardar PIN', unlock:'Entrar', cancel:'Cancelar', change:'Mudar PIN', reset:'Apagar PIN', close:'Fechar', wrong:'PIN inválido', mismatch:'Os PIN não coincidem', digits:'4 dígitos', unlocked:'Área dos pais aberta', newPin:'Novo PIN de 4 dígitos' },});
 const pinT = (k: string): string => (PIN_T[lang] ?? PIN_T.en)?.[k] ?? k;
 
 // --- Sound: speech + tiny WebAudio pops (no assets) ---
@@ -453,7 +473,7 @@ async function playCompletedWord(word: string, letterDur: number): Promise<void>
   }
   document.documentElement.dataset.wordClip = 'done';
 }
-const hasRecorded = (): boolean => ['es','en','it','fr','de','pt'].includes(lang);
+const hasRecorded = (): boolean => ['es','en','en-US','en-GB','it','fr','de','pt'].includes(lang); // ko/ja: no clips yet
 
 // Android Chrome bug: cancel() immediately before speak() can swallow the
 // utterance silently. Only cancel when actually speaking, then wait a beat,
@@ -667,6 +687,11 @@ function closeCategorySheet(): void {
 
 function loadLang(): void {
   cancelListen();
+  // ko/ja prototype: only 6 words, so a saved category can be near-empty.
+  if ((lang === 'ko' || lang === 'ja') && wordCategory !== 'all') {
+    wordCategory = 'all';
+    try { localStorage.setItem(CATEGORY_KEY, wordCategory); } catch { /* private mode */ }
+  }
   dict = DICTS[lang] ?? DICTS.es ?? null;
   if (dict?.ui) {
     const ui = dict.ui as Record<string, string>;
@@ -1076,10 +1101,9 @@ function confetti(count = 60): void {
 
 // v45 calm mode (Fabio): whole game in gray tones, less excitement.
 // Persisted, accessible toggle; confetti off, animations softened in CSS.
-const CALM_T: Record<string, string> = {
+const CALM_T: Record<string, string> = aliasEn({
   es: '🩶 Calma', en: '🩶 Calm', it: '🩶 Calma',
-  fr: '🩶 Calme', de: '🩶 Ruhe', pt: '🩶 Calma',
-};
+  fr: '🩶 Calme', de: '🩶 Ruhe', pt: '🩶 Calma', ko: '🩶 차분하게', ja: '🩶 しずかに',});
 let calmMode = false;
 try { calmMode = localStorage.getItem('el-calm') === '1'; } catch { calmMode = false; }
 function renderCalmButton(): void {
@@ -1098,14 +1122,15 @@ document.getElementById('calm')?.addEventListener('click', () => setCalmMode(!ca
 renderCalmButton();
 
 // --- Letra ligada toggle + hint ladder (Fabio, 2026-12-29) ---
-const MODE_T: Record<string, { ligada: string; print: string }> = {
+const MODE_T: Record<string, { ligada: string; print: string }> = aliasEn({
   es: { ligada: 'Letra ligada', print: 'Mayúsculas' },
   en: { ligada: 'Joined-up letters', print: 'Capital letters' },
   it: { ligada: 'Corsivo', print: 'Stampatello' },
   fr: { ligada: 'Lettres attachées', print: 'Majuscules' },
   de: { ligada: 'Schreibschrift', print: 'Großbuchstaben' },
   pt: { ligada: 'Letra ligada', print: 'Maiúsculas' },
-};
+  ko: { ligada: '이어 쓰기', print: '바른 글자' },
+  ja: { ligada: 'つなげ文字', print: 'ふつうの文字' },});
 function letterModeLabel(): string {
   const t = MODE_T[lang] ?? MODE_T.en;
   return letterMode === 'ligada' ? (t?.print ?? 'Capital letters') : (t?.ligada ?? 'Joined-up letters');
@@ -1126,19 +1151,20 @@ function setLetterMode(mode: LetterMode): void {
   renderLetterModeButton();
   render($('msg').textContent || '');
 }
-const HINT_LOCK_T: Record<string, (n: number) => string> = {
+const HINT_LOCK_T: Record<string, (n: number) => string> = aliasEn({
   es: n => `🔒 Pista · prueba ${n} ${n === 1 ? 'vez' : 'veces'} más`,
   en: n => `🔒 Hint · try ${n} more ${n === 1 ? 'time' : 'times'}`,
   it: n => `🔒 Aiuto · prova ancora ${n} ${n === 1 ? 'volta' : 'volte'}`,
   fr: n => `🔒 Indice · essaie encore ${n} ${n === 1 ? 'fois' : 'fois'}`,
   de: n => `🔒 Tipp · versuch es noch ${n}×`,
   pt: n => `🔒 Dica · tenta mais ${n} ${n === 1 ? 'vez' : 'vezes'}`,
-};
-const HINT_WAIT_T: Record<string, (s: number) => string> = {
+  ko: n => `🔒 힌트 · ${n}번 더 해 보세요`,
+  ja: n => `🔒 ヒント · あと${n}回ためしてね`,});
+const HINT_WAIT_T: Record<string, (s: number) => string> = aliasEn({
   es: s => `🔒 Pista · piensa ${s}s`, en: s => `🔒 Hint · think ${s}s`,
   it: s => `🔒 Aiuto · pensa ${s}s`, fr: s => `🔒 Indice · réfléchis ${s}s`,
   de: s => `🔒 Tipp · denk nach ${s}s`, pt: s => `🔒 Dica · pensa ${s}s`,
-};
+  ko: s => `🔒 힌트 · ${s}초 생각해요`, ja: s => `🔒 ヒント · ${s}秒かんがえてね`,});
 let hintTick: number | undefined;
 function renderHintButton(): void {
   const btn = $('hint') as HTMLButtonElement;
@@ -1173,8 +1199,11 @@ $('hint').onclick = () => {
     it:{dirs:{up:'su',down:'giù',left:'sinistra',right:'destra'},text:(l,n,d,a)=>`💡 Aiuto: tocca la lettera ${l} (${n}). Sta brillando ed esce verso ${d} ${a}`},
     fr:{dirs:{up:'en haut',down:'en bas',left:'à gauche',right:'à droite'},text:(l,n,d,a)=>`💡 Indice : touche la lettre ${l} (${n}). Elle brille et sort ${d} ${a}`},
     de:{dirs:{up:'nach oben',down:'nach unten',left:'nach links',right:'nach rechts'},text:(l,n,d,a)=>`💡 Tipp: Tippe auf den Buchstaben ${l} (${n}). Er leuchtet und läuft ${d} ${a}`},
+    ko:{dirs:{up:'위로',down:'아래로',left:'왼쪽으로',right:'오른쪽으로'},text:(l,n,d,a)=>`💡 힌트: 글자 ${l} (${n})를 눌러요. 빛나고 있고 ${d} 나가요 ${a}`},
+    ja:{dirs:{up:'上',down:'下',left:'左',right:'右'},text:(l,n,d,a)=>`💡 ヒント：もじ ${l} (${n}) を押してね。光っていて ${d} へ出るよ ${a}`},
     pt:{dirs:{up:'para cima',down:'para baixo',left:'para a esquerda',right:'para a direita'},text:(l,n,d,a)=>`💡 Dica: toca na letra ${l} (${n}). Está a brilhar e sai ${d} ${a}`},
   };
+  aliasEn(HINT_T);
   const ht = (HINT_T[lang] ?? HINT_T.en) as NonNullable<typeof HINT_T.en>;
   if (next.stage === 1) {
     // Highlight the next correct tile only. Letters stay hidden.
@@ -1194,7 +1223,9 @@ $('hint').onclick = () => {
       es: '💡 Escucha la palabra completa…', en: '💡 Listen to the whole word…',
       it: '💡 Ascolta la parola intera…', fr: '💡 Écoute le mot entier…',
       de: '💡 Hör dir das ganze Wort an…', pt: '💡 Ouve a palavra completa…',
+      ko: '💡 단어 전체를 들어 보세요…', ja: '💡 ことば全体を きいてね…',
     };
+    aliasEn(listenT);
     saveLevelProgress();
     render(listenT[lang] ?? listenT.en ?? '');
     void playCompletedWord(word, 0);
@@ -1210,7 +1241,10 @@ $('hint').onclick = () => {
     fr: w => `💡 Le mot est ${w}`,
     de: w => `💡 Das Wort ist ${w}`,
     pt: w => `💡 A palavra é ${w}`,
+    ko: w => `💡 단어는 ${w}예요`,
+    ja: w => `💡 ことばは ${w} だよ`,
   };
+  aliasEn(revealT);
   saveLevelProgress();
   render((revealT[lang] ?? revealT.en)?.(displayWord(word, letterMode)) ?? word);
 };
@@ -1249,7 +1283,7 @@ $('next').onclick = () => {
 };
 const applyProfile = (draft: ProfileDraft | SettingsDraft): void => {
   profile = saveProfile(draft);
-  lang = profile.language;
+  lang = normalizeLang(draft.language);
   renderProfilePill(profile, dict?.ui?.settings || 'Profile and settings');
 };
 const startGame = (): void => {
@@ -1258,7 +1292,7 @@ const startGame = (): void => {
   loadLang();
 };
 const presentWelcome = (draft: ProfileDraft): void => {
-  lang = draft.language;
+  lang = normalizeLang(draft.language);
   dict = DICTS[lang] ?? DICTS.en ?? null;
   document.documentElement.lang = lang;
   showWelcome(draft, copyFromDict(dict?.ui), (next) => {
@@ -1271,7 +1305,8 @@ const boot = (): void => {
     startGame();
     return;
   }
-  presentWelcome(draftFromBrowser(preferredLanguages));
+  const draft = draftFromBrowser(preferredLanguages);
+  presentWelcome({ ...draft, language: matchLocale(preferredLanguages) as typeof draft.language });
 };
 $('profilePill').onclick = () => {
   if (!profile) return;
@@ -1376,18 +1411,19 @@ $('testSound').onclick = () => {
   diag(dlabel('test'));
   [523, 659, 784].forEach((f, i) => { beep(f, .16, 'triangle', .16, i * .18); });
   setTimeout(() => {
-    void speakLetter('L', true);
+    void speakLetter(lang === 'ko' ? '사' : lang === 'ja' ? 'ね' : 'L', true);
   }, 650);
   setTimeout(showDiag, 900);
 };
 $('version').textContent = versionStamp();
-const UPDATE_LABELS: Record<string, { message: string; update: string; dismiss: string }> = {
+const UPDATE_LABELS: Record<string, { message: string; update: string; dismiss: string }> = aliasEn({
   es: { message: 'Hay una versión nueva.', update: 'Actualizar ahora', dismiss: 'Cerrar' },
   en: { message: 'A new version is ready.', update: 'Update now', dismiss: 'Dismiss' },
   it: { message: 'È pronta una nuova versione.', update: 'Aggiorna ora', dismiss: 'Chiudi' },
   fr: { message: 'Une nouvelle version est prête.', update: 'Mettre à jour', dismiss: 'Fermer' },
   de: { message: 'Eine neue Version ist bereit.', update: 'Jetzt aktualisieren', dismiss: 'Schließen' },
   pt: { message: 'Há uma nova versão.', update: 'Atualizar agora', dismiss: 'Fechar' },
-};
+  ko: { message: '새 버전이 준비됐어요.', update: '지금 업데이트', dismiss: '닫기' },
+  ja: { message: '新しいバージョンがあります。', update: '今すぐ更新', dismiss: '閉じる' },});
 installUpdateBanner({ labels: UPDATE_LABELS[lang] ?? UPDATE_LABELS.en });
 boot();

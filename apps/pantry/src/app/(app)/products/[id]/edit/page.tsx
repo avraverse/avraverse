@@ -28,7 +28,7 @@ export default async function EditProductPage({ params }: Props) {
   return (
     <div className="max-w-[480px] mx-auto px-5 py-8">
       <PageHeader
-        breadcrumbs={[{ label: 'Family Pantry', href: '/' }]}
+        breadcrumbs={[{ label: 'Avra Pantry', href: '/' }]}
         title={t('Editar producto')}
       />
       <EditForm

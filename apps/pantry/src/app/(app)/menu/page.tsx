@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslate();
-  return { title: `${t('Menú')} — Family Pantry` };
+  return { title: `${t('Menú')} — Avra Pantry` };
 }
 
 const ARROW =
@@ -53,7 +53,7 @@ export default async function MenuPage({
 
   return (
     <main className="space-y-6 pb-16">
-      <PageHeader breadcrumbs={[{ label: 'Family Pantry', href: '/' }]} title={t('Menú')} />
+      <PageHeader breadcrumbs={[{ label: 'Avra Pantry', href: '/' }]} title={t('Menú')} />
       <nav className="flex items-center justify-between">
         <Link href={`/menu?week=${addDays(first, -7)}`} aria-label={t('Semana anterior')} className={ARROW}>
           ‹

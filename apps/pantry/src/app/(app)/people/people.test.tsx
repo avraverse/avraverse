@@ -106,7 +106,7 @@ describe('PendingInvitations', () => {
     expect(screen.getByText(/Ayudante: Cocina/)).toHaveTextContent('Vence 31/12');
     fireEvent.click(screen.getByRole('button', { name: 'Compartir enlace' }));
     expect(share).toHaveBeenCalledWith({
-      title: 'Invitación a Family Pantry',
+      title: 'Invitación a Avra Pantry',
       text: `${window.location.origin}/invitation/invitation-1`,
     });
     vi.unstubAllGlobals();

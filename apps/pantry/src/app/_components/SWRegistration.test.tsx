@@ -35,7 +35,7 @@ describe('SWRegistration new-version banner', () => {
   });
 
   it('shows the in-app banner when a worker is waiting and updates only on tap', async () => {
-    render(<LocaleProvider locale="en"><SWRegistration /></LocaleProvider>);
+    render(<LocaleProvider locale="en-US"><SWRegistration /></LocaleProvider>);
     expect(await screen.findByText('A new version is available.')).toBeInTheDocument();
     expect(waiting.postMessage).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
@@ -43,7 +43,7 @@ describe('SWRegistration new-version banner', () => {
   });
 
   it('dismiss hides the banner without updating', async () => {
-    render(<LocaleProvider locale="en"><SWRegistration /></LocaleProvider>);
+    render(<LocaleProvider locale="en-US"><SWRegistration /></LocaleProvider>);
     await screen.findByText('A new version is available.');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('A new version is available.')).not.toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('SWRegistration new-version banner', () => {
         removeEventListener: vi.fn(),
       },
     });
-    render(<LocaleProvider locale="en"><SWRegistration /></LocaleProvider>);
+    render(<LocaleProvider locale="en-US"><SWRegistration /></LocaleProvider>);
     await vi.waitFor(() => expect(registration.update).toHaveBeenCalled());
     expect(screen.queryByText('A new version is available.')).not.toBeInTheDocument();
   });

@@ -1,6 +1,6 @@
 # Pantry
 
-The logic of Family Pantry: what a family has at home, what it needs to buy, its shopping tickets and its budget. It has no screens. [`apps/pantry`](../../apps/pantry/README.md) uses it today, and the main Avraverse app can use it later.
+The logic of Avra Pantry: what a family has at home, what it needs to buy, its shopping tickets and its budget. It has no screens. [`apps/pantry`](../../apps/pantry/README.md) uses it today, and the main Avraverse app can use it later.
 
 ## Layers
 

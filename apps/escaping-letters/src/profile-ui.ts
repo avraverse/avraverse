@@ -48,13 +48,19 @@ const fillAvatars = (host: HTMLElement, selected: ProfileAvatar, onPick: (avatar
   );
 };
 
-const readDraft = (nickId: string, langId: string, avatar: ProfileAvatar): ProfileDraft => ({
-  nickname: sanitizeNickname($<HTMLInputElement>(nickId).value),
-  avatar,
-  language: isProfileLanguage($<HTMLSelectElement>(langId).value)
-    ? ($<HTMLSelectElement>(langId).value as ProfileLanguage)
-    : "en",
-});
+export const ESCAPING_LOCALES = ["es", "en-US", "en-GB", "it", "fr", "de", "pt", "ko", "ja"] as const;
+const normalizeLocale = (value: string): string => (value === "en" ? "en-US" : value);
+const safeNickname = (language: string, avatar: ProfileAvatar): string =>
+  generateNickname((isProfileLanguage(language) ? language : "en") as ProfileLanguage, avatar);
+
+const readDraft = (nickId: string, langId: string, avatar: ProfileAvatar): ProfileDraft => {
+  const picked = normalizeLocale($<HTMLSelectElement>(langId).value);
+  return {
+    nickname: sanitizeNickname($<HTMLInputElement>(nickId).value),
+    avatar,
+    language: ((ESCAPING_LOCALES as readonly string[]).includes(picked) ? picked : "en-US") as ProfileLanguage,
+  };
+};
 
 export const renderProfilePill = (profile: Pick<AvraverseProfile, "nickname" | "avatar">, settingsLabel: string): void => {
   $("avatar").textContent = profile.avatar;
@@ -75,14 +81,14 @@ export const showWelcome = (draft: ProfileDraft, copy: ProfileCopy, onPlay: (dra
   $("welcomeLang").setAttribute("aria-label", copy.lang);
   $("welcomeLangLabel").textContent = copy.lang;
   $<HTMLInputElement>("welcomeNick").value = draft.nickname;
-  $<HTMLSelectElement>("welcomeLang").value = draft.language;
+  $<HTMLSelectElement>("welcomeLang").value = normalizeLocale(draft.language);
 
   const paintAvatars = (): void => {
     fillAvatars($("welcomeAvatars"), avatar, (next) => {
       avatar = next;
       const nick = $<HTMLInputElement>("welcomeNick");
       if (!nick.dataset.edited) {
-        nick.value = generateNickname($<HTMLSelectElement>("welcomeLang").value as ProfileLanguage, avatar);
+        nick.value = safeNickname($<HTMLSelectElement>("welcomeLang").value, avatar);
       }
       paintAvatars();
     });
@@ -94,13 +100,13 @@ export const showWelcome = (draft: ProfileDraft, copy: ProfileCopy, onPlay: (dra
   };
   $("welcomeShuffle").onclick = () => {
     const nick = $<HTMLInputElement>("welcomeNick");
-    nick.value = generateNickname($<HTMLSelectElement>("welcomeLang").value as ProfileLanguage, avatar);
+    nick.value = safeNickname($<HTMLSelectElement>("welcomeLang").value, avatar);
     delete nick.dataset.edited;
   };
   $<HTMLSelectElement>("welcomeLang").onchange = () => {
     const language = $<HTMLSelectElement>("welcomeLang").value as ProfileLanguage;
     const nick = $<HTMLInputElement>("welcomeNick");
-    if (!nick.dataset.edited) nick.value = generateNickname(language, avatar);
+    if (!nick.dataset.edited) nick.value = safeNickname(language, avatar);
     onLanguage(language, readDraft("welcomeNick", "welcomeLang", avatar));
   };
   $("welcomePlay").onclick = () => onPlay(readDraft("welcomeNick", "welcomeLang", avatar));
@@ -138,7 +144,7 @@ export const openProfileModal = (
     Object.assign(document.createElement("option"), { value: "male", textContent: copy.voiceMale }),
   );
   $<HTMLInputElement>("settingsNick").value = profile.nickname;
-  $<HTMLSelectElement>("settingsLang").value = profile.language;
+  $<HTMLSelectElement>("settingsLang").value = normalizeLocale(profile.language);
   voiceSelect.value = isVoiceGender(profile.voice) ? profile.voice : DEFAULT_VOICE;
 
   const paintAvatars = (): void => {
@@ -150,8 +156,8 @@ export const openProfileModal = (
   paintAvatars();
 
   $("settingsShuffle").onclick = () => {
-    $<HTMLInputElement>("settingsNick").value = generateNickname(
-      $<HTMLSelectElement>("settingsLang").value as ProfileLanguage,
+    $<HTMLInputElement>("settingsNick").value = safeNickname(
+      $<HTMLSelectElement>("settingsLang").value,
       avatar,
     );
   };
