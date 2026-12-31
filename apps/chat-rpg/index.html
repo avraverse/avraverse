@@ -59,7 +59,7 @@
     <h2>Your Realms account</h2>
     <p class="muted" id="shared-profile-note">One account for you, many player characters under it. Characters are stored separately from the account. Your shared Avra user from Home only pre-fills name and language.</p>
     <label for="ui-language">Language</label>
-    <select id="ui-language"></select>
+    <select id="ui-language" aria-label="Language"></select>
     <label for="account-name">Account name</label>
     <input id="account-name" autocomplete="off" placeholder="e.g. Fabio">
     <label for="account-language">Writing language</label>
@@ -124,7 +124,7 @@
     <ul id="ledger"></ul>
   </section>
 
-  <footer><span id="version-stamp">Avra Realms v8</span><br>prototype · The Lantern Shore pack v1 · 18+ invite-only · local account + separate characters, no payment</footer>
+  <footer><span id="version-stamp">Avra Realms v9</span><br>prototype · The Lantern Shore pack v1 · 18+ invite-only · local account + separate characters, no payment</footer>
 </main>
 <script src="version.js"></script>
 <script>
@@ -133,7 +133,7 @@
     if (!b) return;
     var when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(b.deployedAt));
     document.getElementById("version-stamp").textContent =
-      "Avra Realms v8 \u00b7 Version " + b.version + " \u00b7 Last updated " + when + " (Spain time)";
+      "Avra Realms v9 \u00b7 Version " + b.version + " \u00b7 Last updated " + when + " (Spain time)";
   })();
 </script>
 <script src="avra-i18n.js"></script>
@@ -143,6 +143,7 @@
   document.title = window.AVRA_I18N.tr("Avra Realms — The Lantern Shore (prototype)");
   window.AVRA_I18N.translatePage(document.body);
   window.AVRA_I18N.bindSelect(document.getElementById("ui-language"));
+  window.AVRA_I18N.bindSelect(document.getElementById("account-language"), { label: "Writing language", onPick: function () {} });
 </script>
 <script src="domain.js"></script>
 <script src="storage.js"></script>

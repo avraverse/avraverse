@@ -10,6 +10,7 @@ import {
   profileAvatars,
   sanitizeNickname,
 } from "@avraverse/platform/profile";
+import { createLanguagePicker, type LanguagePicker } from "@avraverse/platform/ui";
 import { DEFAULT_VOICE, isVoiceGender, type VoiceGender } from "./voice";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -49,12 +50,29 @@ const fillAvatars = (host: HTMLElement, selected: ProfileAvatar, onPick: (avatar
 };
 
 export const ESCAPING_LOCALES = ["es", "en-US", "en-GB", "it", "fr", "de", "pt", "ko", "ja"] as const;
+const ESCAPING_LOCALE_NAMES: Record<string, string> = {
+  es: "Español", "en-US": "English (US)", "en-GB": "English (UK)", it: "Italiano", fr: "Français",
+  de: "Deutsch", pt: "Português", ko: "한국어", ja: "日本語",
+};
+/** In-app bottom-sheet picker (never native select: Android clips ko/ja below the fold). */
+const mountLanguagePicker = (hostId: string, value: string, label: string, onPick?: (language: ProfileLanguage) => void): LanguagePicker => {
+  const picker = createLanguagePicker({
+    className: "welcome-lang-picker",
+    value: normalizeLocale(value),
+    choices: ESCAPING_LOCALES.map((locale) => ({ value: locale, label: ESCAPING_LOCALE_NAMES[locale] as string })),
+    label,
+    onPick: onPick ? (picked) => onPick(picked as ProfileLanguage) : undefined,
+  });
+  $(hostId).replaceChildren(picker.root);
+  return picker;
+};
 const normalizeLocale = (value: string): string => (value === "en" ? "en-US" : value);
 const safeNickname = (language: string, avatar: ProfileAvatar): string =>
   generateNickname((isProfileLanguage(language) ? language : "en") as ProfileLanguage, avatar);
 
+const pickers: Record<string, LanguagePicker> = {};
 const readDraft = (nickId: string, langId: string, avatar: ProfileAvatar): ProfileDraft => {
-  const picked = normalizeLocale($<HTMLSelectElement>(langId).value);
+  const picked = normalizeLocale(pickers[langId]?.getValue() ?? "en-US");
   return {
     nickname: sanitizeNickname($<HTMLInputElement>(nickId).value),
     avatar,
@@ -78,17 +96,20 @@ export const showWelcome = (draft: ProfileDraft, copy: ProfileCopy, onPlay: (dra
   $("welcomeShuffle").setAttribute("aria-label", copy.shuffle);
   $("welcomeNick").setAttribute("aria-label", copy.nick);
   $("welcomeAvatars").setAttribute("aria-label", copy.animal);
-  $("welcomeLang").setAttribute("aria-label", copy.lang);
   $("welcomeLangLabel").textContent = copy.lang;
   $<HTMLInputElement>("welcomeNick").value = draft.nickname;
-  $<HTMLSelectElement>("welcomeLang").value = normalizeLocale(draft.language);
+  pickers.welcomeLang = mountLanguagePicker("welcomeLang", draft.language, copy.lang, (language) => {
+    const nick = $<HTMLInputElement>("welcomeNick");
+    if (!nick.dataset.edited) nick.value = safeNickname(language, avatar);
+    onLanguage(language, readDraft("welcomeNick", "welcomeLang", avatar));
+  });
 
   const paintAvatars = (): void => {
     fillAvatars($("welcomeAvatars"), avatar, (next) => {
       avatar = next;
       const nick = $<HTMLInputElement>("welcomeNick");
       if (!nick.dataset.edited) {
-        nick.value = safeNickname($<HTMLSelectElement>("welcomeLang").value, avatar);
+        nick.value = safeNickname(pickers.welcomeLang?.getValue() ?? "en-US", avatar);
       }
       paintAvatars();
     });
@@ -100,14 +121,8 @@ export const showWelcome = (draft: ProfileDraft, copy: ProfileCopy, onPlay: (dra
   };
   $("welcomeShuffle").onclick = () => {
     const nick = $<HTMLInputElement>("welcomeNick");
-    nick.value = safeNickname($<HTMLSelectElement>("welcomeLang").value, avatar);
+    nick.value = safeNickname(pickers.welcomeLang?.getValue() ?? "en-US", avatar);
     delete nick.dataset.edited;
-  };
-  $<HTMLSelectElement>("welcomeLang").onchange = () => {
-    const language = $<HTMLSelectElement>("welcomeLang").value as ProfileLanguage;
-    const nick = $<HTMLInputElement>("welcomeNick");
-    if (!nick.dataset.edited) nick.value = safeNickname(language, avatar);
-    onLanguage(language, readDraft("welcomeNick", "welcomeLang", avatar));
   };
   $("welcomePlay").onclick = () => onPlay(readDraft("welcomeNick", "welcomeLang", avatar));
 };
@@ -134,7 +149,6 @@ export const openProfileModal = (
   $("settingsShuffle").setAttribute("aria-label", copy.shuffle);
   $("settingsNick").setAttribute("aria-label", copy.nick);
   $("settingsAvatars").setAttribute("aria-label", copy.animal);
-  $("settingsLang").setAttribute("aria-label", copy.lang);
   $("settingsLangLabel").textContent = copy.lang;
   $("settingsVoice").setAttribute("aria-label", copy.voice);
   $("settingsVoiceLabel").textContent = copy.voice;
@@ -144,7 +158,7 @@ export const openProfileModal = (
     Object.assign(document.createElement("option"), { value: "male", textContent: copy.voiceMale }),
   );
   $<HTMLInputElement>("settingsNick").value = profile.nickname;
-  $<HTMLSelectElement>("settingsLang").value = normalizeLocale(profile.language);
+  pickers.settingsLang = mountLanguagePicker("settingsLang", profile.language, copy.lang);
   voiceSelect.value = isVoiceGender(profile.voice) ? profile.voice : DEFAULT_VOICE;
 
   const paintAvatars = (): void => {
@@ -157,7 +171,7 @@ export const openProfileModal = (
 
   $("settingsShuffle").onclick = () => {
     $<HTMLInputElement>("settingsNick").value = safeNickname(
-      $<HTMLSelectElement>("settingsLang").value,
+      pickers.settingsLang?.getValue() ?? "en-US",
       avatar,
     );
   };

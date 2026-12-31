@@ -507,7 +507,7 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
   </div>
   <p class="tips" id="generalNote" role="status"></p>
   <div class="panel">
-    <label class="cfield">Language<select id="c-language"></select></label>
+    <div class="cfield"><span>Language</span><select id="c-language" aria-label="Language"></select></div>
     <label class="cfield">Time zone<select id="c-timeZone"></select></label>
     <div class="custom-sec">Workout</div>
     <div class="custom-grid">
@@ -639,7 +639,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v31';
+  const APP_VERSION = 'v32';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();

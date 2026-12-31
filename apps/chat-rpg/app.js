@@ -127,10 +127,12 @@
     if (state.account) {
       $("account-name").value = state.account.displayName;
       $("account-language").value = state.account.language === "en" ? "en-US" : state.account.language || "en-US";
+      $("account-language").dispatchEvent(new Event("avra:refresh"));
       $("account-status").textContent = tr("✓ Account saved on this device: {name}", { name: state.account.displayName });
     } else if (shared) {
       $("account-name").value = shared.nickname || "";
       $("account-language").value = shared.language === "en" ? "en-US" : shared.language || "en-US";
+      $("account-language").dispatchEvent(new Event("avra:refresh"));
       $("shared-profile-note").textContent = tr(
         "Shared Avra user found ({avatar} {name}). Save it as your Realms account, or change the name. Player characters stay in their own list.",
         { avatar: shared.avatar || "", name: shared.nickname });

@@ -11,6 +11,7 @@ import {
   profileLanguages,
 } from "@avraverse/platform/profile";
 import { t } from "@avraverse/platform/i18n";
+import { createLanguagePicker } from "@avraverse/platform/ui";
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -64,29 +65,25 @@ export const renderProfileEditor = (
   });
   avatars.append(...avatarButtons);
 
-  const language = element("select", "home-profile__lang") as HTMLSelectElement;
-  language.id = "homeProfileLang";
-  language.setAttribute("aria-label", t("home.profileLanguage"));
-  language.append(
-    ...profileLanguages.map((code) => {
-      const option = document.createElement("option");
-      option.value = code;
-      option.lang = code;
-      option.textContent = profileLanguageNames[code];
-      return option;
-    }),
-  );
-  language.value = initial.language;
+  const languagePicker = createLanguagePicker({
+    id: "homeProfileLang",
+    className: "home-profile__lang",
+    value: initial.language,
+    choices: profileLanguages.map((code) => ({ value: code, label: profileLanguageNames[code] })),
+    label: t("home.profileLanguage"),
+    onPick: () => { status.textContent = ""; refreshSummary(); },
+  });
+  const language = languagePicker.root;
 
   shuffle.addEventListener("click", () => {
-    nickname.value = generateNickname(language.value as ProfileLanguage, avatar);
+    nickname.value = generateNickname(languagePicker.getValue() as ProfileLanguage, avatar);
     nickname.dispatchEvent(new Event("input"));
   });
 
   const read = (): ProfileDraft => ({
     nickname: nickname.value,
     avatar,
-    language: language.value as ProfileLanguage,
+    language: languagePicker.getValue() as ProfileLanguage,
   });
 
   const summaryText = element("span", "home-profile__summary-text");
@@ -114,7 +111,7 @@ export const renderProfileEditor = (
     status.textContent = `✓ ${t("home.profileSaved")}`;
     root.open = false;
   });
-  for (const input of [nickname, language]) input.addEventListener("input", () => { status.textContent = ""; refreshSummary(); });
+  for (const input of [nickname]) input.addEventListener("input", () => { status.textContent = ""; refreshSummary(); });
 
   const body = element(
     "div",
@@ -124,7 +121,7 @@ export const renderProfileEditor = (
     element("label", "home-profile__label", t("home.nickname"), nickname),
     shuffle,
     avatars,
-    element("label", "home-profile__label", t("home.profileLanguage"), language),
+    element("div", "home-profile__label", t("home.profileLanguage"), language),
     save,
   );
   const root = element("details", "home-profile", summary, body) as HTMLDetailsElement;
