@@ -436,5 +436,14 @@
   "Buscar en tu despensa": "Search your pantry",
   "Quedan {count}": "{count} left",
   "Hay una versión nueva.": "A new version is available.",
-  "Actualizar ahora": "Update now"
+  "Actualizar ahora": "Update now",
+  "Dinero de casa": "Household money",
+  "Entradas y salidas del hogar, sin nombres ni cuentas: solo categorías genéricas.": "Household ins and outs, no names or accounts: generic categories only.",
+  "Ingresos recibidos": "Income received",
+  "Gastos planificados": "Planned expenses",
+  "Gastos pagados": "Expenses paid",
+  "Falta pagar": "Still to pay",
+  "Saldo en cuenta": "Account balance",
+  "Queda libre": "Left free",
+  "Vista previa con datos de ejemplo. La importación real se revisa antes de guardar y no duplica al reimportar.": "Preview with sample data. The real import is reviewed before saving and never duplicates on re-import."
 }
