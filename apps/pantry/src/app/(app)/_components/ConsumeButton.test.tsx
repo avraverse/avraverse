@@ -4,9 +4,10 @@ import ConsumeButton from './ConsumeButton';
 
 vi.mock('../actions', () => ({
   consumeProductAction: vi.fn().mockResolvedValue({}),
+  restockProductAction: vi.fn().mockResolvedValue({}),
 }));
 
-import { consumeProductAction } from '../actions';
+import { consumeProductAction, restockProductAction } from '../actions';
 
 describe('ConsumeButton', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -42,6 +43,15 @@ describe('ConsumeButton', () => {
     await waitFor(() => {
       expect(screen.getByText('Stock insuficiente')).toBeInTheDocument();
     });
+  });
+
+  it('offers undo after consuming, and undo restocks', async () => {
+    vi.mocked(consumeProductAction).mockResolvedValue({});
+    render(<ConsumeButton productId="p-1" currentStock={3} />);
+    fireEvent.click(screen.getByRole('button', { name: /consumir/i }));
+    const undo = await screen.findByRole('button', { name: /deshacer/i });
+    fireEvent.click(undo);
+    await waitFor(() => expect(restockProductAction).toHaveBeenCalledWith('p-1'));
   });
 
   it('error message is not visible by default', () => {

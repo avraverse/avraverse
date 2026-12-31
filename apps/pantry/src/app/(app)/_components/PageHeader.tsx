@@ -1,8 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useTranslate } from '@/i18n/client';
 
 interface Breadcrumb {
   label: string;
@@ -15,11 +13,8 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ breadcrumbs, title }: PageHeaderProps) {
-  const t = useTranslate();
-  const router = useRouter();
-
   return (
-    <div className="flex items-center justify-between mb-6">
+    <div className="mb-6">
       <div>
         <nav className="text-sm text-gray-500 mb-1">
           {breadcrumbs.map((b, i) => (
@@ -37,27 +32,6 @@ export function PageHeader({ breadcrumbs, title }: PageHeaderProps) {
         </nav>
         <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
       </div>
-      <button
-        onClick={() => router.back()}
-        aria-label={t('Cerrar')}
-        className="p-2 text-gray-400 hover:text-gray-700 rounded-md"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
-      </button>
     </div>
   );
 }

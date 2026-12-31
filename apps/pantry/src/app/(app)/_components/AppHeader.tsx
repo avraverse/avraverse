@@ -47,7 +47,20 @@ export default function AppHeader({ isHelper = false, hasMenu = true }: Props) {
             </svg>
           </button>
         )}
-        <h1 className="text-3xl font-extrabold text-[var(--color-brand)]">Family Pantry</h1>
+        <div>
+          <a
+            href="https://avraverse.app"
+            aria-label={t('Ir a Avraverse')}
+            className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[var(--color-brand)]"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/avraverse-logo.svg" alt="" width={18} height={18} className="rounded" />
+            Avraverse
+          </a>
+          <h1 className="text-3xl font-extrabold leading-tight text-[var(--color-brand)]">
+            <Link href="/">Family Pantry</Link>
+          </h1>
+        </div>
       </div>
 
       <button
@@ -150,6 +163,14 @@ function NavLinks({ isHelper, hasMenu, onClick }: Required<Props> & { onClick?: 
             <path d="M6 3v7a3 3 0 0 0 6 0V3M9 3v18M18 3c-2 2-3 4-3 7v3h3zM18 13v8" />
           </svg>
           <span>{t('Menú')}</span>
+        </Link>
+      )}
+      {hasMenu && !isHelper && (
+        <Link href="/recipes/generate" className={linkClass} onClick={onClick}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+          </svg>
+          <span>{t('Generar receta con lo que tengo')}</span>
         </Link>
       )}
       <Link href="/people" className={linkClass} onClick={onClick}>

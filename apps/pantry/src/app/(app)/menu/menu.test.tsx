@@ -103,6 +103,19 @@ describe('RecipeForm', () => {
     );
   });
 
+  it('ingredient picker opens with the inventory and search filters it', () => {
+    const eggs = { ...flour, id: 'p-9', name: 'Huevos frescos', stock: 24 };
+    render(<RecipeForm products={[flour, eggs]} />);
+    const input = screen.getByLabelText('Ingrediente 1');
+    fireEvent.focus(input);
+    expect(screen.getByRole('option', { name: /Harina/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Huevos frescos/ })).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'huev' } });
+    expect(screen.queryByRole('option', { name: /Harina/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Huevos frescos/ }));
+    expect(input).toHaveValue('Huevos frescos');
+  });
+
   it('keeps what was written when it cannot be saved', async () => {
     vi.mocked(saveRecipeAction).mockResolvedValueOnce({ error: 'Las porciones van de 1 a 100.' });
     const recipe = { id: 'r-1', name: 'Pan', servings: 0, ingredients: [] };

@@ -36,10 +36,10 @@ describe('what a helper sees', () => {
     expect(screen.queryByRole('button', { name: /eliminar/i })).not.toBeInTheDocument();
   });
 
-  // Menu links = app screens + beta mailto + 11 socials (BetaSocials).
+  // Links = app screens + beta mailto + 11 socials + Avraverse eyebrow + title (adult also recipe generator).
   it.each([
-    [true, 3 + 12],
-    [false, 5 + 12],
+    [true, 3 + 12 + 2],
+    [false, 5 + 12 + 3],
   ])('shows the budget and the statistics to adults only (helper: %s)', (isHelper, links) => {
     render(<AppHeader isHelper={isHelper} />);
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
