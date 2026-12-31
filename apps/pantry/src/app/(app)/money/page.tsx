@@ -1,4 +1,6 @@
-import { entriesFromPlanRows, summarizeMoneyMonth } from "@avraverse/pantry";
+import {
+  entriesFromPlanRows, flexibilityFromPlanRows, installmentState, summarizeMoneyMonth,
+} from "@avraverse/pantry";
 import { getTranslate } from "@/i18n/server";
 import { formatAmount } from "@/lib/currency";
 
@@ -10,6 +12,13 @@ const SAMPLE = entriesFromPlanRows([
   { label: "Supermarket", months: { "2027-01": [485, 62.98] } },
   { label: "Card", months: { "2027-01": [110, 60] } },
   { label: "Account balance", months: { "2027-01": [null, 1251.61] } },
+]);
+
+const FLEX = flexibilityFromPlanRows([
+  { label: "Salary", months: { "2027-01": [3000, 3000], "2027-02": [3000, null] } },
+  { label: "Other income", months: { "2027-01": [300, 250], "2027-02": [450, null] } },
+  { label: "Financed", months: {
+    "2026-11": [41.1, 41.1], "2026-12": [41.1, 41.1], "2027-01": [41.1, null] } },
 ]);
 
 export default async function MoneyPage() {
@@ -38,6 +47,30 @@ export default async function MoneyPage() {
             <p className="text-lg font-bold">{value}</p>
           </div>
         ))}
+      </section>
+      <section className="mt-6">
+        <h3 className="font-bold">{t("Ingresos")}</h3>
+        <ul className="mt-2 space-y-1 text-sm opacity-80">
+          {FLEX.incomeSources.map((src) => (
+            <li key={src.slot}>
+              {t(src.sourceKind === "salary" ? "Salario" : "Otros ingresos")} ·{" "}
+              {t(src.recurrence === "recurring" ? "Fijo mensual" : src.recurrence === "variable" ? "Variable" : "Único")}
+            </li>
+          ))}
+        </ul>
+        <h3 className="mt-4 font-bold">{t("Cuotas")}</h3>
+        <ul className="mt-2 space-y-1 text-sm opacity-80">
+          {FLEX.installments.map((plan) => {
+            const st = installmentState(plan);
+            return (
+              <li key={plan.slot}>
+                {eur(plan.monthlyCents)} × {plan.installmentCount} ·{" "}
+                {t("quedan")} {st.remainingCount} ({eur(st.remainingCents)}) ·{" "}
+                {t("termina")} {st.endMonth}
+              </li>
+            );
+          })}
+        </ul>
       </section>
       <p className="mt-4 text-sm opacity-70">
         {t("Vista previa con datos de ejemplo. La importación real se revisa antes de guardar y no duplica al reimportar.")}

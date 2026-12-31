@@ -35,3 +35,16 @@ triplets Plan / Pagado-Recibido / Por pagar. Preview shows scrubbed
 categories and totals before commit; re-import updates by fingerprint.
 Supermarket paid already includes Pantry ticket spend, so summaries report
 it as already counted and never add it twice.
+
+## Flexibility (2026-12-31)
+Installments/cuotas (total, count, paid count, monthly amount, start/end,
+remaining, early payoff), multiple generic income sources, recurring vs
+variable vs one-off income, transfers and due days are supported with the
+same scrubbing: pseudonymous slots (`income-1`, `financed-1`) and generic
+categories only.
+
+## Phase 2 — client-side encryption (parked)
+Noted in the January roadmap (`roadmap-january-20261219.md`, "Household
+money privacy — phase 2"), decide after Pantry P2 real home use. Household
+passphrase encrypts entries on-device; server stores ciphertext only.
+Trade-offs: lost passphrase = lost data, no server-side sums/search.
