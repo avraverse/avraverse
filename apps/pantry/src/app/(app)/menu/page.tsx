@@ -96,6 +96,9 @@ export default async function MenuPage({
               recipes={recipes.map(({ id, name, servings }) => ({ id, name, servings }))}
             />
           )}
+          <Link href="/recipes/generate" className={`${SECONDARY_BUTTON} flex items-center justify-center`}>
+            {t('Generar receta con lo que tengo')}
+          </Link>
           <Link href="/recipes" className={`${SECONDARY_BUTTON} flex items-center justify-center`}>
             {recipes.length > 0 ? t('Recetas') : t('Creá tu primera receta para armar el menú')}
           </Link>

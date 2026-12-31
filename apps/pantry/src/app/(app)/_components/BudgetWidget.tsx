@@ -36,7 +36,7 @@ export default function BudgetWidget({ summary, showDetailButton = true }: Budge
     );
   }
 
-  const { spent, budget, percentage, remaining, currency, manual_amount, has_manual } = summary;
+  const { spent, budget, percentage, remaining, currency, manual_amount, auto_amount, has_manual } = summary;
   const clampedPercentage = Math.min(100, percentage);
   const barColor = getBarColor(clampedPercentage);
 
@@ -67,6 +67,19 @@ export default function BudgetWidget({ summary, showDetailButton = true }: Budge
           aria-label={t('{percentage}% del presupuesto gastado', { percentage: clampedPercentage })}
         />
       </div>
+
+      <p className="mb-1 text-xs text-gray-500">
+        {t('Del {start} al {end}', {
+          start: new Date(budget.start_date + 'T12:00:00').toLocaleDateString(dateLocales[locale], { day: 'numeric', month: 'short' }),
+          end: new Date(budget.end_date + 'T12:00:00').toLocaleDateString(dateLocales[locale], { day: 'numeric', month: 'short' }),
+        })}
+        {' · '}
+        {t('En tickets {tickets} · A mano {manual}', {
+          tickets: formatAmount(auto_amount, currency),
+          manual: formatAmount(manual_amount, currency),
+        })}
+      </p>
+      <p className="mb-2 text-xs text-gray-400">{t('Se actualiza solo con cada compra e importación.')}</p>
 
       {/* Manual badge */}
       {has_manual && (

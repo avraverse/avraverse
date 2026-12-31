@@ -45,14 +45,8 @@ describe('PageHeader', () => {
     expect(link).toHaveAttribute('href', '/');
   });
 
-  it('renders the close button', () => {
+  it('renders no close button: the only way back is the header arrow', () => {
     render(<PageHeader breadcrumbs={[]} title="Test" />);
-    expect(screen.getByRole('button', { name: /cerrar/i })).toBeInTheDocument();
-  });
-
-  it('clicking the close button calls router.back()', () => {
-    render(<PageHeader breadcrumbs={[]} title="Test" />);
-    fireEvent.click(screen.getByRole('button', { name: /cerrar/i }));
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

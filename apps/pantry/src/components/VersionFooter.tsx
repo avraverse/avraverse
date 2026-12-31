@@ -22,7 +22,7 @@ export default function VersionFooter() {
     `v${pkg.version}`,
   );
   return (
-    <footer className="pb-8 pt-10 text-center">
+    <footer className="px-16 pt-10 text-center" style={{ paddingBottom: 'calc(7.5rem + env(safe-area-inset-bottom))' }}>
       <p className="text-xs text-gray-400">{stamp}</p>
     </footer>
   );
