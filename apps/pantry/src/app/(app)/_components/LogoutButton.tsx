@@ -1,8 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { logoutAction } from '../actions';
 import { useTranslate } from '@/i18n/client';
+import { createClient } from '@/lib/supabase/client';
+
+/* Logout must never hang on the network: the old server action awaited a
+   global Supabase signOut with no timeout, so a stalled request left the
+   button on "Logging out..." forever. Sign out locally, bounded, clear the
+   session cookies ourselves, and always land on /login. */
+export const LOGOUT_TIMEOUT_MS = 3000;
+
+function clearSessionCookies() {
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0]?.trim();
+    if (name?.startsWith('sb-')) {
+      document.cookie = `${name}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/`;
+    }
+  }
+}
+
+export async function signOutAndGoToLogin() {
+  try {
+    await Promise.race([
+      createClient().auth.signOut({ scope: 'local' }),
+      new Promise((resolve) => setTimeout(resolve, LOGOUT_TIMEOUT_MS)),
+    ]);
+  } catch {
+    // Offline or stalled: the cookie clear below still ends this device's session.
+  }
+  clearSessionCookies();
+  window.location.assign('/login');
+}
 
 export default function LogoutButton() {
   const t = useTranslate();
@@ -10,7 +38,7 @@ export default function LogoutButton() {
 
   async function handleClick() {
     setLoading(true);
-    await logoutAction();
+    await signOutAndGoToLogin();
   }
 
   return (

@@ -434,5 +434,7 @@
   "En tickets {tickets} · A mano {manual}": "On tickets {tickets} · By hand {manual}",
   "Se actualiza solo con cada compra e importación.": "It updates itself with every purchase and import.",
   "Buscar en tu despensa": "Search your pantry",
-  "Quedan {count}": "{count} left"
+  "Quedan {count}": "{count} left",
+  "Hay una versión nueva.": "A new version is available.",
+  "Actualizar ahora": "Update now"
 }

@@ -40,7 +40,17 @@ function readItemDetails(formData: FormData, { defaultStock }: { defaultStock: n
 
 export async function logoutAction(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  try {
+    /* Bounded, local-only: a stalled global signOut must never trap the
+       user on "Logging out..." (the menu button signs out client-side;
+       this covers the onboarding form). */
+    await Promise.race([
+      supabase.auth.signOut({ scope: 'local' }),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
+  } catch {
+    // Still redirect: leaving is the point of logout.
+  }
   redirect('/login');
 }
 
