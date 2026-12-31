@@ -1,6 +1,6 @@
 'use server';
 
-import { isCategory, receiptFingerprint } from '@avraverse/pantry';
+import { detectPack, isCategory, receiptFingerprint } from '@avraverse/pantry';
 import { revalidatePath } from 'next/cache';
 import { getTranslate } from '@/i18n/server';
 import { openFamilyPantry } from '@/lib/pantry/session';
@@ -42,12 +42,17 @@ export async function importBulkAction(receipts: BulkReceiptInput[]): Promise<Bu
       }),
       store: r.store,
       purchased_on: r.purchasedOn,
-      lines: r.lines.map((l) => ({
-        name: l.name,
-        quantity: l.qty,
-        unit_price: l.price,
-        category: l.category,
-      })),
+      lines: r.lines.map((l) => {
+        const pack = detectPack(l.name);
+        return {
+          name: l.name,
+          quantity: l.qty,
+          unit_price: l.price,
+          category: l.category,
+          pack_amount: pack?.amount ?? null,
+          pack_measure: pack?.measure ?? null,
+        };
+      }),
     }));
     const { data, error } = await supabase.rpc('import_ticket_batch', {
       p_family_group_id: familyGroupId,

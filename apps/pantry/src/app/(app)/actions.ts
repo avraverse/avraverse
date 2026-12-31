@@ -93,13 +93,13 @@ export async function importTicketItemsAction(
   }
 }
 
-export async function consumeProductAction(productId: string): Promise<ActionResult> {
+export async function consumeProductAction(productId: string, quantity = 1): Promise<ActionResult> {
   const t = await getTranslate();
   if (!productId) return { error: t('ID del producto es obligatorio.') };
   try {
     const { supabase, familyGroupId, ports } = await openFamilyPantry();
     const notifier = new PushLowStockNotifier(supabase, familyGroupId, t);
-    await consumeItem({ ...ports, notifier }, productId);
+    await consumeItem({ ...ports, notifier }, productId, quantity);
   } catch (error) {
     return { error: errorMessage(error, t) };
   }
@@ -107,12 +107,12 @@ export async function consumeProductAction(productId: string): Promise<ActionRes
   return {};
 }
 
-export async function restockProductAction(productId: string): Promise<ActionResult> {
+export async function restockProductAction(productId: string, quantity = 1): Promise<ActionResult> {
   const t = await getTranslate();
   if (!productId) return { error: t('ID del producto es obligatorio.') };
   try {
     const { ports } = await openFamilyPantry();
-    await restockItem(ports.items, productId);
+    await restockItem(ports.items, productId, quantity);
   } catch (error) {
     return { error: errorMessage(error, t) };
   }

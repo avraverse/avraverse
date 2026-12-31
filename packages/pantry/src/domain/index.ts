@@ -46,3 +46,4 @@ export { type SuggestedPurchase, suggestShoppingList } from "./shopping-list";
 export { averageByTag, type TagAverage } from "./tag-averages";
 export type { ParsedTicketItem, TicketParser } from "./ticket-parser";
 export { findTicketParser, ticketParserOf } from "./ticket-parsers";
+export { baseUnits, convertUnit, detectPack, lowStockThresholdPacks, packDelta, remainingAfter, tidyAmount, toBase, withPack, type PackInfo, type StockMeasure, type StockUnit } from "./stock-units";

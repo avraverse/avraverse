@@ -434,5 +434,10 @@
   "En tickets {tickets} · A mano {manual}": "Auf Belegen {tickets} · Von Hand {manual}",
   "Se actualiza solo con cada compra e importación.": "Es aktualisiert sich bei jedem Kauf und Import von selbst.",
   "Buscar en tu despensa": "In deiner Speisekammer suchen",
-  "Quedan {count}": "Noch {count} übrig"
+  "Quedan {count}": "Noch {count} übrig",
+  "¿Cuánto usaste?": "Wie viel hast du verbraucht?",
+  "Otra cantidad": "Andere Menge",
+  "Usar": "Verbrauchen",
+  "Consumido: {count} {unit}. Quedan {remaining} {unit}": "Verbraucht: {count} {unit}. {remaining} {unit} übrig",
+  "Quedan {count} {unit}": "{count} {unit} übrig"
 }

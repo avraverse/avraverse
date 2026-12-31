@@ -1,4 +1,5 @@
 import { CATEGORIES, type Category, DEFAULT_CATEGORY, isCategory } from "./category";
+import { withPack } from "./stock-units";
 import type { ParsedTicketItem } from "./ticket-parser";
 
 /** One receipt ready for preview: where it came from, when, and its lines. */
@@ -210,14 +211,14 @@ export const parseBulkCsv = (
       }
       category = mapped;
     }
-    group.lines.push({
+    group.lines.push(withPack({
       name,
       qty,
       price,
       category,
       unit: unitFromAlias(get("unit")),
       ...(get("brand") ? { brand: get("brand") } : {}),
-    });
+    }));
   });
 
   return [...groups.values()].map((receipt) => ({

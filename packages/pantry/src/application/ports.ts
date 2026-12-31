@@ -67,7 +67,7 @@ export interface BudgetRepository {
 }
 
 /** One product on a ticket. */
-export type TicketLine = Pick<ParsedTicketItem, "name" | "qty" | "price" | "category">;
+export type TicketLine = Pick<ParsedTicketItem, "name" | "qty" | "price" | "category" | "packAmount" | "packMeasure">;
 
 export interface PurchaseRepository {
   find(familyGroupId: string, purchaseId: string): Promise<Purchase | undefined>;

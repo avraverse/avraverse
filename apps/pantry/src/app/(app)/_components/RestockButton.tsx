@@ -6,16 +6,18 @@ import { useTranslate } from '@/i18n/client';
 
 interface Props {
   productId: string;
+  /** Stock amount to add: 1/24 for one egg of a 24-pack. */
+  quantity?: number;
 }
 
-export default function RestockButton({ productId }: Props) {
+export default function RestockButton({ productId, quantity = 1 }: Props) {
   const t = useTranslate();
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleRestock = () => {
     startTransition(async () => {
-      const result = await restockProductAction(productId);
+      const result = await restockProductAction(productId, quantity);
       if (result.error) {
         setErrorMsg(result.error ?? t('Error desconocido'));
         setTimeout(() => setErrorMsg(null), 3000);

@@ -9,6 +9,7 @@ import DeleteProductButton from './DeleteProductButton';
 import ConsumeButton from './ConsumeButton';
 import RestockButton from './RestockButton';
 import { bulkDeleteProductsAction } from '../actions';
+import { baseUnits } from '@avraverse/pantry';
 import { roundAmount } from '@/lib/round-amount';
 import { dateLocales, type Locale, type Translate } from '@/i18n';
 import { useLocale, useTranslate } from '@/i18n/client';
@@ -159,9 +160,20 @@ export default function ProductList({ products, isHelper = false }: Props) {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <ConsumeButton productId={product.id} currentStock={product.current_stock} />
-              <span className="text-sm font-semibold">{roundAmount(product.current_stock)}</span>
-              <RestockButton productId={product.id} />
+              <ConsumeButton
+                productId={product.id}
+                currentStock={product.current_stock}
+                pack={product.pack_amount && product.pack_measure ? { amount: product.pack_amount, measure: product.pack_measure } : null}
+                unit={product.unit}
+              />
+              <span className="text-sm font-semibold">
+                {roundAmount(baseUnits(product.current_stock, product.pack_amount && product.pack_measure ? { amount: product.pack_amount, measure: product.pack_measure } : null))}
+                {' '}
+                <span className="text-xs font-normal text-gray-500">
+                  {product.pack_measure && product.pack_measure !== 'piece' ? product.pack_measure : product.unit || t('uds')}
+                </span>
+              </span>
+              <RestockButton productId={product.id} quantity={product.pack_amount ? 1 / product.pack_amount : 1} />
               {isLowStock(product) && (
                 <span className="inline-flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium leading-none text-orange-600">
                   {t('stock bajo')}

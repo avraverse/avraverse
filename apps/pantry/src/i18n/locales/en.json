@@ -434,5 +434,10 @@
   "En tickets {tickets} · A mano {manual}": "On tickets {tickets} · By hand {manual}",
   "Se actualiza solo con cada compra e importación.": "It updates itself with every purchase and import.",
   "Buscar en tu despensa": "Search your pantry",
-  "Quedan {count}": "{count} left"
+  "Quedan {count}": "{count} left",
+  "¿Cuánto usaste?": "How much did you use?",
+  "Otra cantidad": "Another amount",
+  "Usar": "Use",
+  "Consumido: {count} {unit}. Quedan {remaining} {unit}": "Used: {count} {unit}. {remaining} {unit} left",
+  "Quedan {count} {unit}": "{count} {unit} left"
 }

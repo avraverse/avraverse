@@ -1,5 +1,6 @@
 import { type Category, isCategory } from "./category";
 import { PantryError } from "./pantry-error";
+import type { PackInfo } from "./stock-units";
 
 /** What a family member writes about an item. */
 export interface ItemDetails {
@@ -32,6 +33,8 @@ export const itemDetails = (
 };
 
 export interface PantryItemProps extends ItemDetails {
+  /** What one pack contains, when known: stock is in packs, spend in base units. */
+  readonly pack?: PackInfo | null;
   readonly id: string;
   readonly barcode: string | null;
   readonly addedAt: string;
@@ -53,6 +56,7 @@ export class PantryItem implements PantryItemProps {
   readonly expiresAt: string | null;
   readonly barcode: string | null;
   readonly addedAt: string;
+  readonly pack: PackInfo | null;
 
   /** Takes saved values as they are; `itemDetails` checks new ones. */
   constructor(props: PantryItemProps) {
@@ -67,6 +71,7 @@ export class PantryItem implements PantryItemProps {
     this.expiresAt = props.expiresAt;
     this.barcode = props.barcode;
     this.addedAt = props.addedAt;
+    this.pack = props.pack ?? null;
   }
 
   get isLowStock(): boolean {
