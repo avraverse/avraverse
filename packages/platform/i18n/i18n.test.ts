@@ -5,7 +5,7 @@ import enGB from "./locales/en-GB.json";
 import enUS from "./locales/en-US.json";
 import es from "./locales/es.json";
 import fr from "./locales/fr.json";
-import it from "./locales/it.json";
+import itLocale from "./locales/it.json";
 import ja from "./locales/ja.json";
 import ko from "./locales/ko.json";
 import pt from "./locales/pt.json";
@@ -14,7 +14,7 @@ const files: Readonly<Record<Locale, object>> = {
   "en-US": enUS,
   "en-GB": enGB,
   es,
-  it,
+  it: itLocale,
   fr,
   de,
   pt,
