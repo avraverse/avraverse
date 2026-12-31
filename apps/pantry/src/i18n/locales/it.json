@@ -436,5 +436,14 @@
   "Buscar en tu despensa": "Cerca nella tua dispensa",
   "Quedan {count}": "Ne restano {count}",
   "Hay una versión nueva.": "È disponibile una nuova versione.",
-  "Actualizar ahora": "Aggiorna ora"
+  "Actualizar ahora": "Aggiorna ora",
+  "Dinero de casa": "Soldi di casa",
+  "Entradas y salidas del hogar, sin nombres ni cuentas: solo categorías genéricas.": "Entrate e uscite di casa, senza nomi né conti: solo categorie generiche.",
+  "Ingresos recibidos": "Entrate ricevute",
+  "Gastos planificados": "Spese pianificate",
+  "Gastos pagados": "Spese pagate",
+  "Falta pagar": "Da pagare",
+  "Saldo en cuenta": "Saldo sul conto",
+  "Queda libre": "Resta libero",
+  "Vista previa con datos de ejemplo. La importación real se revisa antes de guardar y no duplica al reimportar.": "Anteprima con dati di esempio. L'importazione reale si rivede prima di salvare e non duplica."
 }
