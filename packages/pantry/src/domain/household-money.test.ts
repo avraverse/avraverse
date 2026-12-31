@@ -1,7 +1,8 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  entriesFromPlanRows, mergeMoneyEntries, scrubMoneyLabel, summarizeMoneyMonth,
+  dueInMonth, entriesFromInstallment, entriesFromPlanRows, flexibilityFromPlanRows,
+  installmentState, mergeMoneyEntries, scrubMoneyLabel, summarizeMoneyMonth,
 } from "./household-money";
 
 describe("scrubMoneyLabel", () => {
@@ -39,5 +40,45 @@ describe("household money import", () => {
     const first = entriesFromPlanRows(rows);
     const again = entriesFromPlanRows(rows.map((r) => ({ ...r })));
     expect(mergeMoneyEntries(first, again)).toHaveLength(first.length);
+  });
+});
+
+describe("installments (cuotas)", () => {
+  const plan = { slot: "financed-1", category: "financed" as const, totalCents: 120000,
+    installmentCount: 12, paidCount: 5, monthlyCents: 10000, startMonth: "2026-09", dueDay: 5 };
+  it("tracks remaining, end month, next due and early payoff", () => {
+    expect(installmentState(plan)).toEqual({ remainingCount: 7, remainingCents: 70000,
+      endMonth: "2027-08", nextDueMonth: "2027-02", earlyPayoffCents: 70000, done: false });
+  });
+  it("generates plan vs paid entries and due view", () => {
+    const entries = entriesFromInstallment(plan);
+    expect(entries).toHaveLength(12);
+    expect(entries.filter((e) => e.paidCents > 0)).toHaveLength(5);
+    expect(dueInMonth([plan], "2027-02")).toEqual([
+      { slot: "financed-1", category: "financed", dueDay: 5, amountCents: 10000 }]);
+    expect(dueInMonth([plan], "2026-09")).toEqual([]);
+  });
+  it("last installment absorbs rounding", () => {
+    const odd = { ...plan, totalCents: 10000, installmentCount: 3, paidCount: 0, monthlyCents: 3333 };
+    expect(entriesFromInstallment(odd).reduce((a, e) => a + e.planCents, 0)).toBe(10000);
+  });
+});
+
+describe("flexibility from Excel rows", () => {
+  it("multiple incomes stay separate generic slots; cuotas become a plan", () => {
+    const { incomeSources, installments } = flexibilityFromPlanRows([
+      { label: "Nómina Example", months: { "2027-01": [2000, 2000], "2027-02": [2000, null] } },
+      { label: "Ingreso emprendimiento", months: { "2027-01": [300, 250], "2027-02": [450, null] } },
+      { label: "Financiado ExampleBank", months: {
+        "2026-11": [41.1, 41.1], "2026-12": [41.1, 41.1], "2027-01": [41.1, null] } },
+    ]);
+    expect(incomeSources).toEqual([
+      { slot: "income-1", sourceKind: "salary", recurrence: "recurring" },
+      { slot: "income-2", sourceKind: "other-income", recurrence: "variable" },
+    ]);
+    expect(installments).toHaveLength(1);
+    expect(installments[0]).toMatchObject({ slot: "financed-1", installmentCount: 3,
+      paidCount: 2, monthlyCents: 4110, startMonth: "2026-11" });
+    expect(JSON.stringify({ incomeSources, installments })).not.toMatch(/Example/);
   });
 });

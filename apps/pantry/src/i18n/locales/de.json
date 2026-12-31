@@ -450,5 +450,14 @@
   "Otra cantidad": "Andere Menge",
   "Usar": "Verbrauchen",
   "Consumido: {count} {unit}. Quedan {remaining} {unit}": "Verbraucht: {count} {unit}. {remaining} {unit} übrig",
-  "Quedan {count} {unit}": "{count} {unit} übrig"
+  "Quedan {count} {unit}": "{count} {unit} übrig",
+  "Ingresos": "Einnahmen",
+  "Salario": "Gehalt",
+  "Otros ingresos": "Sonstige Einnahmen",
+  "Fijo mensual": "Monatlich fest",
+  "Variable": "Variabel",
+  "Único": "Einmalig",
+  "Cuotas": "Raten",
+  "quedan": "übrig",
+  "termina": "endet"
 }

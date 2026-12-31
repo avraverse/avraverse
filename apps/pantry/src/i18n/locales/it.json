@@ -450,5 +450,14 @@
   "Otra cantidad": "Altra quantità",
   "Usar": "Usa",
   "Consumido: {count} {unit}. Quedan {remaining} {unit}": "Usato: {count} {unit}. Ne restano {remaining} {unit}",
-  "Quedan {count} {unit}": "Ne restano {count} {unit}"
+  "Quedan {count} {unit}": "Ne restano {count} {unit}",
+  "Ingresos": "Entrate",
+  "Salario": "Stipendio",
+  "Otros ingresos": "Altre entrate",
+  "Fijo mensual": "Fisso mensile",
+  "Variable": "Variabile",
+  "Único": "Una tantum",
+  "Cuotas": "Rate",
+  "quedan": "restano",
+  "termina": "finisce"
 }

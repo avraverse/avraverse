@@ -450,5 +450,14 @@
   "Otra cantidad": "Another amount",
   "Usar": "Use",
   "Consumido: {count} {unit}. Quedan {remaining} {unit}": "Used: {count} {unit}. {remaining} {unit} left",
-  "Quedan {count} {unit}": "{count} {unit} left"
+  "Quedan {count} {unit}": "{count} {unit} left",
+  "Ingresos": "Income",
+  "Salario": "Salary",
+  "Otros ingresos": "Other income",
+  "Fijo mensual": "Fixed monthly",
+  "Variable": "Variable",
+  "Único": "One-off",
+  "Cuotas": "Installments",
+  "quedan": "remaining",
+  "termina": "ends"
 }
