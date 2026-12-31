@@ -34,15 +34,22 @@ export const warnAboutLowStock = (
   for (const item of items.filter(isLowStock)) notifier.notify(item);
 };
 
-/** Uses up one unit, and warns the family when the item gets low. */
+/** Uses up `quantity` of stock (packs; 3 eggs of 24 is 0.125), warns when low. */
 export const consumeItem = async (
   ports: { items: PantryItemRepository; notifier: LowStockNotifier },
   itemId: string,
+  quantity = 1,
 ): Promise<void> => {
-  warnAboutLowStock(ports.notifier, [await ports.items.changeStock(itemId, -1)]);
+  if (!(quantity > 0 && Number.isFinite(quantity))) throw new Error("quantity-not-positive");
+  warnAboutLowStock(ports.notifier, [await ports.items.changeStock(itemId, -quantity)]);
 };
 
-/** Puts one more unit in the pantry. */
-export const restockItem = async (items: PantryItemRepository, itemId: string): Promise<void> => {
-  await items.changeStock(itemId, 1);
+/** Puts `quantity` of stock back (undo of a consume passes the same amount). */
+export const restockItem = async (
+  items: PantryItemRepository,
+  itemId: string,
+  quantity = 1,
+): Promise<void> => {
+  if (!(quantity > 0 && Number.isFinite(quantity))) throw new Error("quantity-not-positive");
+  await items.changeStock(itemId, quantity);
 };

@@ -235,7 +235,7 @@ describe("SupabasePurchaseRepository", () => {
         {
           p_family_group_id: "family",
           p_purchased_on: "2026-05-04",
-          p_lines: [{ name: "Milk", category: "frescos", quantity: 2, unit_price: 1.5 }],
+          p_lines: [{ name: "Milk", category: "frescos", quantity: 2, unit_price: 1.5, pack_amount: null, pack_measure: null }],
         },
       ],
     ]);

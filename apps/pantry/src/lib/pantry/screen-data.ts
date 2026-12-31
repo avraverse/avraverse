@@ -21,6 +21,8 @@ export const toProduct = (item: pantry.PantryItem): Product => ({
   barcode: item.barcode,
   expires_at: item.expiresAt,
   created_at: item.addedAt,
+  pack_amount: item.pack?.amount ?? null,
+  pack_measure: item.pack?.measure ?? null,
 });
 
 export const toPriceHistoryEntry = (

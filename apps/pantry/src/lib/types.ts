@@ -54,6 +54,8 @@ export interface Product {
   expires_at: string | null;
   created_at: string;
   updated_at?: string;
+  pack_amount?: number | null;
+  pack_measure?: 'piece' | 'g' | 'ml' | null;
 }
 
 export interface PriceHistoryEntry {

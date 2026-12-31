@@ -20,7 +20,7 @@ describe('RestockButton', () => {
     render(<RestockButton productId="p-1" />);
     fireEvent.click(screen.getByRole('button', { name: /agregar/i }));
     await waitFor(() => {
-      expect(restockProductAction).toHaveBeenCalledWith('p-1');
+      expect(restockProductAction).toHaveBeenCalledWith('p-1', 1);
     });
   });
 
