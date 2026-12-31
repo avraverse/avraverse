@@ -517,7 +517,7 @@ test("first visit shows the Welcome screen and Play starts the game", async ({ b
   await page.goto("/");
   await expect(page.locator("#welcome")).toBeVisible();
   await expect(page.locator("#gameApp")).toBeHidden();
-  await expect(page.locator("#welcomeLang .avra-lang-trigger")).toHaveValue("fr");
+  await expect(page.locator("#welcomeLang .avra-lang-trigger")).toHaveAttribute("data-value", "fr");
   await expect(page.locator("#welcomeNick")).not.toHaveValue("");
   await expect(page.locator("#welcomePlay")).toContainText(/Jouer|Play|Jugar/);
   const firstNick = await page.locator("#welcomeNick").inputValue();
