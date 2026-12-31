@@ -23,6 +23,17 @@ export {
 export { type CalendarDate, calendarDate, isCalendarDate } from "./calendar-date";
 export { CATEGORIES, type Category, DEFAULT_CATEGORY, isCategory } from "./category";
 export { type Consumption, consumptionByCategory, mostConsumed } from "./consumption";
+export {
+  entriesFromPlanRows,
+  mergeMoneyEntries,
+  type MoneyCategory,
+  type MoneyEntry,
+  type MoneyKind,
+  type MonthSummary,
+  type PlanRow,
+  scrubMoneyLabel,
+  summarizeMoneyMonth,
+} from "./household-money";
 export { PantryError, type PantryErrorCode } from "./pantry-error";
 export {
   type ItemDetails,
