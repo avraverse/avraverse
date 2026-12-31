@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avra Realms">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Avra Realms"><title>Avra Realms — realm shield</title>
   <rect width="512" height="512" rx="114" fill="#0a1432"/>
   <rect x="22" y="22" width="468" height="468" rx="92" fill="none" stroke="#f2c14e" stroke-width="20"/>
   <path d="M136 165 H340 V305 C340 385 292 432 238 464 C184 432 136 385 136 305 Z" fill="#101f4a" stroke="#f2c14e" stroke-width="26" stroke-linejoin="round"/>

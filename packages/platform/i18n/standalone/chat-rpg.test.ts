@@ -148,7 +148,7 @@ describe("Avra Realms prototype", () => {
     const keySets = langs.map((lang) => Object.keys(messages[lang] ?? {}).sort());
     for (const [i, lang] of langs.entries()) {
       expect(keySets[i], lang).toEqual(keySets[0]);
-      expect(keySets[i].length, lang).toBeGreaterThanOrEqual(100);
+      expect(keySets[i]?.length ?? 0, lang).toBeGreaterThanOrEqual(100);
       for (const [text, translated] of Object.entries(messages[lang] ?? {})) {
         expect(translated.trim(), `${lang} ${text}`).not.toBe("");
         const ph = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -159,7 +159,7 @@ describe("Avra Realms prototype", () => {
     expect(messages["en-GB"]).toEqual({});
     // Every tr("...") key in app.js and the page title is translated.
     for (const match of realmsApp.matchAll(/\btr\("([^"]+)"/g)) {
-      expect(messages.es?.[match[1]], match[1]).toBeDefined();
+      expect(match[1] ? messages.es?.[match[1]] : undefined, match[1]).toBeDefined();
     }
   });
 

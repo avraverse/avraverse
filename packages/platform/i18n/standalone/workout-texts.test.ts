@@ -87,7 +87,7 @@ describe("Avra Workout in Spanish", () => {
     for (const [i, lang] of langs.entries()) {
       expect(keySets[i], lang).toEqual(keySets[0]);
       // Honest floor: at least 70% of the Spanish key set; the rest stays English, never blank.
-      expect(keySets[i].length / Object.keys(es).length, lang).toBeGreaterThanOrEqual(0.7);
+      expect((keySets[i]?.length ?? 0) / Object.keys(es).length, lang).toBeGreaterThanOrEqual(0.7);
       for (const [text, translated] of Object.entries(messages[lang] ?? {})) {
         expect(es[text], `${lang} ${text}`).toBeDefined();
         expect(translated.trim(), `${lang} ${text}`).not.toBe("");
