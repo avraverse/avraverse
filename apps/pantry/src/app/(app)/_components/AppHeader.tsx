@@ -127,6 +127,13 @@ function NavLinks({ isHelper, hasMenu, onClick }: Required<Props> & { onClick?: 
             </svg>
             <span>{t('Presupuesto')}</span>
           </Link>
+          <Link href="/money" className={linkClass} onClick={onClick}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v10M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.1 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5" />
+            </svg>
+            <span>{t('Dinero de casa')}</span>
+          </Link>
           <Link href="/stats" className={linkClass} onClick={onClick}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <line x1="18" y1="20" x2="18" y2="10" />

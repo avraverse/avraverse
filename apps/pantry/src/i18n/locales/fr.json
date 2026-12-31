@@ -374,8 +374,7 @@
   "Esta comida ya no está en el menú.": "Ce repas n'est plus au menu.",
   "Alguien ya confirmó esta comida.": "Quelqu'un a déjà confirmé ce repas.",
   "Esta comida no está confirmada.": "Ce repas n'est pas confirmé.",
-  "Un producto ya no está en la despensa. Refrescá la pantalla.": "Un produit n'est plus dans le garde-manger. Actualise l'écran."
-  ,
+  "Un producto ya no está en la despensa. Refrescá la pantalla.": "Un produit n'est plus dans le garde-manger. Actualise l'écran.",
   "Importación masiva": "Import en masse",
   "Adjuntá muchos tickets a la vez (PDF, CSV, TXT o correo .eml). Revisás todo antes de importar; los repetidos se saltean solos.": "Joignez plusieurs tickets à la fois (PDF, CSV, TXT ou e-mail .eml). Vous vérifiez tout avant d'importer ; les doublons sont ignorés.",
   "Adjuntar tickets": "Joindre des tickets",
@@ -394,5 +393,14 @@
   "No hay tickets válidos para importar.": "Aucun ticket valide à importer.",
   "La importación masiva todavía no está activada en la base de datos.": "L'import en masse n'est pas encore activé dans la base de données.",
   "No se pudo importar. Intentá de nuevo.": "Import impossible. Réessayez.",
-  "No se pudo deshacer la importación.": "Impossible d'annuler l'import."
+  "No se pudo deshacer la importación.": "Impossible d'annuler l'import.",
+  "Dinero de casa": "Argent du foyer",
+  "Entradas y salidas del hogar, sin nombres ni cuentas: solo categorías genéricas.": "Entrées et sorties du foyer, sans noms ni comptes : catégories génériques uniquement.",
+  "Ingresos recibidos": "Revenus reçus",
+  "Gastos planificados": "Dépenses prévues",
+  "Gastos pagados": "Dépenses payées",
+  "Falta pagar": "Reste à payer",
+  "Saldo en cuenta": "Solde du compte",
+  "Queda libre": "Reste libre",
+  "Vista previa con datos de ejemplo. La importación real se revisa antes de guardar y no duplica al reimportar.": "Aperçu avec des données d'exemple. L'import réel est vérifié avant enregistrement et ne duplique jamais."
 }
