@@ -93,6 +93,13 @@ describe("mealIngredients", () => {
     expect(flour).toMatchObject({ quantity: { amount: 300 }, packs: 0.3 });
   });
 
+  it("recipe 3 eggs deducts 3/24 of a 24-egg pack, leaving 21 eggs", () => {
+    const eggs = product("Eggs", 1, { amount: 24, measure: "piece" });
+    const [line] = mealIngredients(meal([uses("Eggs", 3, "piece")]), [eggs]);
+    expect(line?.packs).toBe(0.125);
+    expect((1 - (line?.packs ?? 0)) * 24).toBe(21);
+  });
+
   it("does not guess when nobody has said how much is in a pack", () => {
     const eggs = product("Eggs", 1, kilo);
     const [line] = mealIngredients(meal([uses("Eggs", 3, "piece")]), [eggs]);

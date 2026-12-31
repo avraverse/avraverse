@@ -7,6 +7,9 @@ export interface ParsedTicketItem {
   price: number;
   category: Category;
   brand?: string;
+  /** What one purchased pack contains (24 eggs, 500 g); qty/price stay per pack. */
+  packAmount?: number;
+  packMeasure?: 'piece' | 'g' | 'ml';
 }
 
 /** Reads the text of one shop's tickets. */

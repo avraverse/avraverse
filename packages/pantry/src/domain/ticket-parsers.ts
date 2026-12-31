@@ -1,9 +1,14 @@
 import { aldiParser } from "./aldi-ticket";
 import { carrefourParser } from "./carrefour-ticket";
 import { mercadonaParser } from "./mercadona-ticket";
+import { withPack } from "./stock-units";
 import type { TicketParser } from "./ticket-parser";
 
-const parsers: readonly TicketParser[] = [mercadonaParser, carrefourParser, aldiParser];
+const enrich = (parser: TicketParser): TicketParser => ({
+  ...parser,
+  parse: async (input) => (await parser.parse(input)).map(withPack),
+});
+const parsers: readonly TicketParser[] = [mercadonaParser, carrefourParser, aldiParser].map(enrich);
 
 /** The parser that recognises the ticket by its file name or its text. */
 export const findTicketParser = (input: {

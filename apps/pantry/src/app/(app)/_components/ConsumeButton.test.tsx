@@ -26,7 +26,7 @@ describe('ConsumeButton', () => {
     render(<ConsumeButton productId="p-1" currentStock={3} />);
     fireEvent.click(screen.getByRole('button', { name: /consumir/i }));
     await waitFor(() => {
-      expect(consumeProductAction).toHaveBeenCalledWith('p-1');
+      expect(consumeProductAction).toHaveBeenCalledWith('p-1', 1);
     });
   });
 
@@ -51,7 +51,17 @@ describe('ConsumeButton', () => {
     fireEvent.click(screen.getByRole('button', { name: /consumir/i }));
     const undo = await screen.findByRole('button', { name: /deshacer/i });
     fireEvent.click(undo);
-    await waitFor(() => expect(restockProductAction).toHaveBeenCalledWith('p-1'));
+    await waitFor(() => expect(restockProductAction).toHaveBeenCalledWith('p-1', 1));
+  });
+
+  it('eggs: 24-pack, spend 3, toast says 21 left, undo restocks 3/24', async () => {
+    render(<ConsumeButton productId="p-1" currentStock={1} pack={{ amount: 24, measure: 'piece' }} unit="ud" />);
+    fireEvent.click(screen.getByRole('button', { name: /consumir/i }));
+    fireEvent.click(screen.getByRole('button', { name: '3' }));
+    await waitFor(() => expect(consumeProductAction).toHaveBeenCalledWith('p-1', 0.125));
+    expect(await screen.findByText(/Quedan 21/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /deshacer/i }));
+    await waitFor(() => expect(restockProductAction).toHaveBeenCalledWith('p-1', 0.125));
   });
 
   it('error message is not visible by default', () => {

@@ -27,6 +27,8 @@ export interface ItemRow {
   barcode: string | null;
   expires_at: string | null;
   created_at: string;
+  pack_amount?: Numeric | null;
+  pack_measure?: "piece" | "g" | "ml" | null;
   /**
    * One at most. It is a list because the API only knows a single row by a key on every column that
    * joins the tables. Empty when the item has no price, and for a helper.
@@ -47,6 +49,7 @@ export const itemFromRow = (row: ItemRow): PantryItem =>
     barcode: row.barcode,
     expiresAt: row.expires_at,
     addedAt: row.created_at,
+    pack: row.pack_amount != null && row.pack_measure ? { amount: Number(row.pack_amount), measure: row.pack_measure } : null,
   });
 
 /** All the details except the price, which has its own table. */

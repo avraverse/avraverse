@@ -60,11 +60,13 @@ export class SupabasePurchaseRepository implements PurchaseRepository {
       await this.supabase.rpc("import_ticket", {
         p_family_group_id: familyGroupId,
         p_purchased_on: date,
-        p_lines: lines.map(({ name, category, qty, price }) => ({
+        p_lines: lines.map(({ name, category, qty, price, packAmount, packMeasure }) => ({
           name,
           category,
           quantity: qty,
           unit_price: price,
+          pack_amount: packAmount ?? null,
+          pack_measure: packMeasure ?? null,
         })),
       }),
     );

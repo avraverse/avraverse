@@ -445,5 +445,10 @@
   "Falta pagar": "Da pagare",
   "Saldo en cuenta": "Saldo sul conto",
   "Queda libre": "Resta libero",
-  "Vista previa con datos de ejemplo. La importación real se revisa antes de guardar y no duplica al reimportar.": "Anteprima con dati di esempio. L'importazione reale si rivede prima di salvare e non duplica."
+  "Vista previa con datos de ejemplo. La importación real se revisa antes de guardar y no duplica al reimportar.": "Anteprima con dati di esempio. L'importazione reale si rivede prima di salvare e non duplica.",
+  "¿Cuánto usaste?": "Quanto hai usato?",
+  "Otra cantidad": "Altra quantità",
+  "Usar": "Usa",
+  "Consumido: {count} {unit}. Quedan {remaining} {unit}": "Usato: {count} {unit}. Ne restano {remaining} {unit}",
+  "Quedan {count} {unit}": "Ne restano {count} {unit}"
 }
