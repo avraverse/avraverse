@@ -18,7 +18,7 @@ export const appNames = {
 
 /** Where each published app lives. An app that is not online yet has no address here. */
 export const appUrls = {
-  myDay: "https://avraverse-myday.pages.dev/",
+  myDay: "https://myday.avraverse.app/",
   workout: "https://workout.avraverse.app/",
   escapingLetters: "https://escaping-letters.avraverse.app/",
 } as const;
