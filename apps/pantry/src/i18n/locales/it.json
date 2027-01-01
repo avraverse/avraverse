@@ -469,5 +469,15 @@
   "Ingreso": "Entrata",
   "Gasto": "Spesa",
   "Importar Excel/CSV": "Importa Excel/CSV",
-  "Pagadas": "Pagate"
+  "Pagadas": "Pagate",
+  "Gastos obligatorios": "Spese obbligatorie",
+  "Deudas y cuotas": "Debiti e rate",
+  "Tarjetas de crédito": "Carte di credito",
+  "Extras": "Extra",
+  "Recibido": "Ricevuto",
+  "Categoría genérica": "Categoria generica",
+  "Nueva sección": "Nuova sezione",
+  "Nueva sección genérica": "Nuova sezione generica",
+  "Sección": "Sezione",
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Scrivi categorie generiche. Niente nomi, banche, carte o numeri: viene salvato solo testo generico in minuscolo."
 }

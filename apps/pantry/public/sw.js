@@ -1,7 +1,7 @@
 /* Bump this on every Pantry release: a byte-identical sw.js is never seen
    as an update, so the new-version banner could never appear. The new
    worker waits until the banner's "Update now" sends SKIP_WAITING. */
-const CACHE_NAME = 'avraverse-pantry-v9';
+const CACHE_NAME = 'avraverse-pantry-v10';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',

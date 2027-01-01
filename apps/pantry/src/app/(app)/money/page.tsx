@@ -6,11 +6,12 @@ import { getBudgetSummaryAction } from "../budget/actions";
 import BudgetWidget from "../_components/BudgetWidget";
 import BudgetClientWrapper from "../budget/_components/BudgetClientWrapper";
 const SAMPLE: Row[] = [
- {kind:'income',category:'salary',plan:3000,paid:3000},
- {kind:'expense',category:'rent',plan:1000,paid:1000},
- {kind:'expense',category:'supermarket',plan:485,paid:62.98},
- {kind:'expense',category:'card',plan:110,paid:60},
- {kind:'balance',category:'account-balance',plan:0,paid:1251.61},
+ {kind:'income',section:'income',category:'salary',plan:3000,paid:3000},
+ {kind:'expense',section:'mandatory',category:'rent',plan:1000,paid:1000},
+ {kind:'expense',section:'mandatory',category:'supermarket',plan:485,paid:62.98},
+ {kind:'expense',section:'cards',category:'card',plan:110,paid:60},
+ {kind:'expense',section:'debts',category:'financed',plan:41.10,paid:41.10,monthly:41.10,count:3,paidCount:2},
+ {kind:'balance',section:'balance',category:'account-balance',plan:0,paid:1251.61},
 ];
 export default async function MoneyPage(){
  const t=await getTranslate(); let rows:Row[]=[]; let sample=false;
@@ -18,7 +19,7 @@ export default async function MoneyPage(){
  try{
   const {supabase,familyGroupId}=await openFamilyPantry();
   const {data}=await supabase.from('household_money_entries').select('kind,category,plan_cents,paid_cents').eq('family_group_id',familyGroupId).order('created_at');
-  rows=(data??[]).map((r:any)=>({kind:r.kind,category:r.category,plan:r.plan_cents/100,paid:r.paid_cents/100}));
+  rows=(data??[]).map((r:any)=>{const [section,...rest]=String(r.category).split('--');return {kind:r.kind,section:rest.length?section:undefined,category:rest.length?rest.join('--'):r.category,plan:r.plan_cents/100,paid:r.paid_cents/100}});
  }catch{ rows=[]; }
  if(!rows.length){rows=SAMPLE;sample=true;}
  return <main className="min-w-0 overflow-x-clip pb-24">

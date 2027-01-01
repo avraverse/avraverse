@@ -469,5 +469,15 @@
   "Ingreso": "Revenu",
   "Gasto": "Dépense",
   "Importar Excel/CSV": "Importer Excel/CSV",
-  "Pagadas": "Payées"
+  "Pagadas": "Payées",
+  "Gastos obligatorios": "Dépenses obligatoires",
+  "Deudas y cuotas": "Dettes et mensualités",
+  "Tarjetas de crédito": "Cartes de crédit",
+  "Extras": "Extras",
+  "Recibido": "Reçu",
+  "Categoría genérica": "Catégorie générique",
+  "Nueva sección": "Nouvelle section",
+  "Nueva sección genérica": "Nouvelle section générique",
+  "Sección": "Section",
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Écrivez des catégories génériques. Pas de noms, banques, cartes ni numéros : seul un texte générique en minuscules est enregistré."
 }

@@ -469,5 +469,15 @@
   "Ingreso": "収入",
   "Gasto": "支出",
   "Importar Excel/CSV": "Excel/CSVを取り込む",
-  "Pagadas": "支払済み"
+  "Pagadas": "支払済み",
+  "Gastos obligatorios": "必須支出",
+  "Deudas y cuotas": "借金と分割払い",
+  "Tarjetas de crédito": "クレジットカード",
+  "Extras": "その他",
+  "Recibido": "受取済み",
+  "Categoría genérica": "一般カテゴリ",
+  "Nueva sección": "新しいセクション",
+  "Nueva sección genérica": "新しい一般セクション",
+  "Sección": "セクション",
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "一般的なカテゴリを書いてください。名前、銀行、カード、番号は入れないでください。小文字の一般テキストとしてのみ保存されます。"
 }

@@ -469,5 +469,15 @@
   "Ingreso": "Rendimento",
   "Gasto": "Despesa",
   "Importar Excel/CSV": "Importar Excel/CSV",
-  "Pagadas": "Pagas"
+  "Pagadas": "Pagas",
+  "Gastos obligatorios": "Despesas obrigatórias",
+  "Deudas y cuotas": "Dívidas e prestações",
+  "Tarjetas de crédito": "Cartões de crédito",
+  "Extras": "Extras",
+  "Recibido": "Recebido",
+  "Categoría genérica": "Categoria genérica",
+  "Nueva sección": "Nova secção",
+  "Nueva sección genérica": "Nova secção genérica",
+  "Sección": "Secção",
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Escreve categorias genéricas. Sem nomes, bancos, cartões nem números: guarda-se apenas texto genérico em minúsculas."
 }

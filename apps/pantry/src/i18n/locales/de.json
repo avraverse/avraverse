@@ -469,5 +469,15 @@
   "Ingreso": "Einnahme",
   "Gasto": "Ausgabe",
   "Importar Excel/CSV": "Excel/CSV importieren",
-  "Pagadas": "Bezahlt"
+  "Pagadas": "Bezahlt",
+  "Gastos obligatorios": "Pflichtausgaben",
+  "Deudas y cuotas": "Schulden und Raten",
+  "Tarjetas de crédito": "Kreditkarten",
+  "Extras": "Extras",
+  "Recibido": "Erhalten",
+  "Categoría genérica": "Allgemeine Kategorie",
+  "Nueva sección": "Neuer Abschnitt",
+  "Nueva sección genérica": "Neuer allgemeiner Abschnitt",
+  "Sección": "Abschnitt",
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Allgemeine Kategorien schreiben. Keine Namen, Banken, Karten oder Nummern: gespeichert wird nur allgemeiner Text in Kleinbuchstaben."
 }
