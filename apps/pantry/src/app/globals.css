@@ -17,6 +17,7 @@
   --shadow-card: 0 10px 30px rgba(10, 20, 50, .18);
 }
 
+html, body { overflow-x: clip; max-width: 100%; }
 body {
   background: linear-gradient(160deg, var(--color-app-from), var(--color-app-to));
   min-height: 100dvh;

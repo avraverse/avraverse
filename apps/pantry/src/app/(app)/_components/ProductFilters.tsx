@@ -90,7 +90,7 @@ export default function ProductFilters({ products, isHelper }: Props) {
               : 'bg-white text-gray-600 shadow-sm'
           }`}
         >
-          {t('Todos')}
+          {t('Todos')} <span aria-label="count">({products.length})</span>
         </button>
         {CATEGORIES.map((cat) => (
           <button
@@ -103,7 +103,7 @@ export default function ProductFilters({ products, isHelper }: Props) {
                 : 'bg-white text-gray-600 shadow-sm'
             }`}
           >
-            {categoryEmoji(cat.key as Category)} {t(cat.label)}
+            {categoryEmoji(cat.key as Category)} {t(cat.label)} <span>({products.filter((p) => p.category === cat.key).length})</span>
           </button>
         ))}
       </div>

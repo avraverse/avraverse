@@ -121,9 +121,9 @@ export default function ProductList({ products, isHelper = false }: Props) {
         {products.map((product) => (
           <li
             key={product.id}
-            className="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-sm"
+            className="flex min-w-0 flex-wrap items-center justify-between gap-2 overflow-hidden rounded-xl bg-white px-3 py-3 shadow-sm"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               {!isHelper && (
                 <input
                   type="checkbox"
@@ -134,8 +134,8 @@ export default function ProductList({ products, isHelper = false }: Props) {
                   aria-label={t('Seleccionar {name}', { name: product.name })}
                 />
               )}
-              <div>
-                <p className="font-medium">{product.name}</p>
+              <div className="min-w-0">
+                <p className="break-words font-medium">{product.name}</p>
                 {product.brand && (
                   <p className="text-xs text-gray-400">{product.brand}</p>
                 )}
@@ -159,7 +159,7 @@ export default function ProductList({ products, isHelper = false }: Props) {
                 })()}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1">
               <ConsumeButton
                 productId={product.id}
                 currentStock={product.current_stock}
