@@ -1,6 +1,10 @@
 import { getTranslate } from "@/i18n/server";
 import { openFamilyPantry } from "@/lib/pantry/session";
 import MoneyEditor, { type Row } from "./MoneyEditor";
+import Link from "next/link";
+import { getBudgetSummaryAction } from "../budget/actions";
+import BudgetWidget from "../_components/BudgetWidget";
+import BudgetClientWrapper from "../budget/_components/BudgetClientWrapper";
 const SAMPLE: Row[] = [
  {kind:'income',category:'salary',plan:3000,paid:3000},
  {kind:'expense',category:'rent',plan:1000,paid:1000},
@@ -10,6 +14,7 @@ const SAMPLE: Row[] = [
 ];
 export default async function MoneyPage(){
  const t=await getTranslate(); let rows:Row[]=[]; let sample=false;
+ const {data:summary}=await getBudgetSummaryAction().catch(()=>({data:null}));
  try{
   const {supabase,familyGroupId}=await openFamilyPantry();
   const {data}=await supabase.from('household_money_entries').select('kind,category,plan_cents,paid_cents').eq('family_group_id',familyGroupId).order('created_at');
@@ -20,5 +25,16 @@ export default async function MoneyPage(){
   <h2 className="text-2xl font-extrabold">{t("Dinero de casa")}</h2>
   <p className="mt-1 text-sm opacity-70">{t("Entradas y salidas del hogar, sin nombres ni cuentas: solo categorías genéricas.")}</p>
   <MoneyEditor initial={rows} sample={sample}/>
+  <section id="supermercado" className="mt-10 scroll-mt-24">
+   <div className="mb-3 flex items-center justify-between gap-3">
+    <div><h3 className="text-xl font-extrabold">{t("Presupuesto")}</h3>
+    <p className="text-sm opacity-70">{t("Seguí tus gastos de supermercado")}</p></div>
+    <Link href="/budget/settings" className="shrink-0 rounded-lg border border-[var(--color-brand)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand)]">{t("Editar presupuesto")}</Link>
+   </div>
+   {summary ? <>
+     <BudgetWidget summary={summary} showDetailButton={false}/>
+     <div className="mt-4"><BudgetClientWrapper transactions={summary.transactions} currency={summary.currency}/></div>
+   </> : <p className="text-sm opacity-70">{t("No tenés ningún presupuesto activo.")}</p>}
+  </section>
  </main>;
 }
