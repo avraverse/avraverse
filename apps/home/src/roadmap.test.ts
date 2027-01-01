@@ -16,14 +16,14 @@ describe("public roadmap page", () => {
     expect(sitemap).toContain("<loc>https://avraverse.app/roadmap</loc>");
   });
 
-  it("has Now, Next and Later with the ONE thing and the January review", () => {
+  it("has Now, Next and Later with Pantry first (Fabio 2027-01-01)", () => {
     expect(roadmapHtml).toContain("Now");
     expect(roadmapHtml).toContain("Next");
     expect(roadmapHtml).toContain("Later");
-    expect(roadmapHtml).toContain("close the first-comment loop");
-    expect(roadmapHtml).toContain("7 January");
-    expect(roadmapHtml).toContain("Pantry at home");
-    expect(roadmapHtml).toContain("Escaping Letters topics");
+    expect(roadmapHtml).toContain("Avra Pantry — food, shopping and household money");
+    expect(roadmapHtml).toContain("shared as stack-trace stories");
+    expect(roadmapHtml).toContain("delivery first, honestly");
+    expect(roadmapHtml).not.toContain("first-comment loop");
   });
 
   it("credits the principle where it is mentioned", () => {
