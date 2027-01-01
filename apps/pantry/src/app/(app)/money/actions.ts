@@ -13,8 +13,10 @@ export async function saveMoneyAction(rows:Row[],month?:string){
   await supabase.from('household_money_entries').delete().eq('family_group_id',familyGroupId).eq('fingerprint',`${m.slice(0,7)}|carryover`);
   const {error}=await supabase.from('household_money_entries').upsert(entries,{onConflict:'family_group_id,fingerprint'});
   if(error) return {error:error.message};
-  const inst=rows.filter(r=>r.section==='debts'&&(r.count??0)>0).map((r,i)=>({family_group_id:familyGroupId,slot:`financed-${i+1}`,category:r.category,total_cents:Math.round((r.monthly??0)*(r.count??0)*100),installment_count:r.count,paid_count:r.paidCount??0,monthly_cents:Math.round((r.monthly??0)*100),start_month:m}));
-  if(inst.length) await supabase.from('household_money_installments').upsert(inst,{onConflict:'family_group_id,slot'});
+  const inst=rows.filter(r=>r.section==='debts'&&(r.count??0)>0).map((r,i)=>{const start=/^\d{4}-\d{2}-\d{2}$/.test(r.startDate??'')?r.startDate!:m;return {family_group_id:familyGroupId,slot:`financed-${i+1}`,category:r.category,total_cents:Math.round((r.monthly??0)*(r.count??0)*100),installment_count:r.count,paid_count:Math.min(r.count??0,Math.max(0,r.paidCount??0)),monthly_cents:Math.round((r.monthly??0)*100),start_month:start.slice(0,8)+'01',due_day:+start.slice(8,10),tin_bps:r.tin==null?null:Math.round(r.tin*100),tae_bps:r.tae==null?null:Math.round(r.tae*100)};});
+  if(inst.length){const {error:instError}=await supabase.from('household_money_installments').upsert(inst,{onConflict:'family_group_id,slot'});
+   // Before the TAE/TIN migration is applied, save everything else instead of failing.
+   if(instError) await supabase.from('household_money_installments').upsert(inst.map(({tin_bps,tae_bps,...rest})=>rest),{onConflict:'family_group_id,slot'});}
   revalidatePath('/money'); return {};
  }catch(e){return {error:e instanceof Error?e.message:'error'};}
 }

@@ -10,7 +10,7 @@ const SAMPLE: Row[] = [
  {kind:'expense',section:'mandatory',category:'rent',plan:1000,paid:1000},
  {kind:'expense',section:'mandatory',category:'supermarket',plan:485,paid:62.98},
  {kind:'expense',section:'cards',category:'card',plan:110,paid:60},
- {kind:'expense',section:'debts',category:'financed',plan:41.10,paid:41.10,monthly:41.10,count:3,paidCount:2},
+ {kind:'expense',section:'debts',category:'financed',plan:41.10,paid:41.10,monthly:41.10,count:3,paidCount:2,startDate:'2026-11-15',tin:null,tae:null},
  {kind:'balance',section:'balance',category:'account-balance',plan:0,paid:1251.61},
 ];
 export default async function MoneyPage({searchParams}:{searchParams:Promise<{month?:string}>}){
@@ -22,6 +22,8 @@ export default async function MoneyPage({searchParams}:{searchParams:Promise<{mo
   const {supabase,familyGroupId}=await openFamilyPantry();
   const {data}=await supabase.from('household_money_entries').select('kind,category,plan_cents,paid_cents').eq('family_group_id',familyGroupId).eq('month',month+'-01').order('created_at');
   const all=data??[]; const mark=all.find((r:any)=>r.category==='month--closed'); closed=!!mark; carry=mark?mark.paid_cents/100:undefined; rows=all.filter((r:any)=>r.category!=='month--closed').map((r:any)=>{const [section,...rest]=String(r.category).split('--');return {kind:r.kind,section:rest.length?section:undefined,category:rest.length?rest.join('--'):r.category,plan:r.plan_cents/100,paid:r.paid_cents/100}});
+  const {data:inst}=await supabase.from('household_money_installments').select('*').eq('family_group_id',familyGroupId).order('slot');
+  let di=0; rows=rows.map(r=>r.section!=='debts'?r:(()=>{const x=(inst??[])[di++];if(!x)return {...r,monthly:r.plan,count:1,paidCount:r.paid>0?1:0,startDate:month+'-01',tin:null,tae:null};const start=String(x.start_month).slice(0,8)+String(x.due_day??1).padStart(2,'0');return {...r,monthly:x.monthly_cents/100,count:x.installment_count,paidCount:x.paid_count,startDate:start,tin:x.tin_bps==null?null:x.tin_bps/100,tae:x.tae_bps==null?null:x.tae_bps/100};})());
  }catch{ rows=[]; }
  if(!rows.length&&month===new Date().toISOString().slice(0,7)){rows=SAMPLE;sample=true;}
  return <main className="min-w-0 overflow-x-clip pb-24">

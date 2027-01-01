@@ -489,5 +489,11 @@
   "Mes reabierto": "月を再び開きました",
   "Reabrir mes": "月を再び開く",
   "Cerrar mes y pasar el resultado": "月を締めて結果を繰り越す",
-  "¿Eliminar esta fila?": "この行を削除しますか？"
+  "¿Eliminar esta fila?": "この行を削除しますか？",
+  "Fecha de inicio": "開始日",
+  "TIN % (opcional)": "TIN %（任意）",
+  "TAE % (opcional)": "TAE %（任意）",
+  "Próxima cuota": "次回の分割払い",
+  "Última cuota": "最後の分割払い",
+  "Terminada": "完了"
 }

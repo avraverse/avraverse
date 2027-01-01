@@ -489,5 +489,11 @@
   "Mes reabierto": "Mois rouvert",
   "Reabrir mes": "Rouvrir le mois",
   "Cerrar mes y pasar el resultado": "Clôturer le mois et reporter le résultat",
-  "¿Eliminar esta fila?": "Supprimer cette ligne ?"
+  "¿Eliminar esta fila?": "Supprimer cette ligne ?",
+  "Fecha de inicio": "Date de début",
+  "TIN % (opcional)": "TIN % (optionnel)",
+  "TAE % (opcional)": "TAEG % (optionnel)",
+  "Próxima cuota": "Prochaine mensualité",
+  "Última cuota": "Dernière mensualité",
+  "Terminada": "Terminée"
 }

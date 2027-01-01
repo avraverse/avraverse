@@ -489,5 +489,11 @@
   "Mes reabierto": "달을 다시 열었습니다",
   "Reabrir mes": "달 다시 열기",
   "Cerrar mes y pasar el resultado": "달을 마감하고 결과 이월하기",
-  "¿Eliminar esta fila?": "이 행을 삭제할까요?"
+  "¿Eliminar esta fila?": "이 행을 삭제할까요?",
+  "Fecha de inicio": "시작일",
+  "TIN % (opcional)": "TIN % (선택)",
+  "TAE % (opcional)": "TAE % (선택)",
+  "Próxima cuota": "다음 할부",
+  "Última cuota": "마지막 할부",
+  "Terminada": "완료"
 }

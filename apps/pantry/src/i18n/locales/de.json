@@ -489,5 +489,11 @@
   "Mes reabierto": "Monat wieder geöffnet",
   "Reabrir mes": "Monat wieder öffnen",
   "Cerrar mes y pasar el resultado": "Monat schließen und Ergebnis übertragen",
-  "¿Eliminar esta fila?": "Diese Zeile löschen?"
+  "¿Eliminar esta fila?": "Diese Zeile löschen?",
+  "Fecha de inicio": "Startdatum",
+  "TIN % (opcional)": "TIN % (optional)",
+  "TAE % (opcional)": "Effektivzins % (optional)",
+  "Próxima cuota": "Nächste Rate",
+  "Última cuota": "Letzte Rate",
+  "Terminada": "Fertig"
 }

@@ -489,5 +489,11 @@
   "Mes reabierto": "Month reopened",
   "Reabrir mes": "Reopen month",
   "Cerrar mes y pasar el resultado": "Close month and carry the result",
-  "¿Eliminar esta fila?": "Delete this row?"
+  "¿Eliminar esta fila?": "Delete this row?",
+  "Fecha de inicio": "Start date",
+  "TIN % (opcional)": "TIN % (optional)",
+  "TAE % (opcional)": "APR % (optional)",
+  "Próxima cuota": "Next instalment",
+  "Última cuota": "Last instalment",
+  "Terminada": "Finished"
 }
