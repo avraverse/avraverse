@@ -77,3 +77,6 @@ if (isLinksPath()) {
 } else {
   mountHome();
 }
+
+// React+Vite proof entry is main.tsx.
+export {};

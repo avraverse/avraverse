@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@avraverse/platform": "workspace:*"
+    "@avraverse/platform": "workspace:*",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
   },
   "scripts": {
     "dev": "vite",
@@ -13,6 +15,8 @@
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
   }
 }
