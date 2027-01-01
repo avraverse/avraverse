@@ -13,6 +13,7 @@ export const appNames = {
   workout: "Avra Workout",
   escapingLetters: "Avraverse Escaping Letters",
   familyPantry: "Avra Pantry",
+  examPractice: "Avra Exam Practice",
 } as const;
 
 /** Where each published app lives. An app that is not online yet has no address here. */

@@ -28,13 +28,13 @@ afterEach(() => setLocale("en-US"));
 describe("home screen", () => {
   it("has a card for every app", () => {
     const names = [...renderHome(apps).querySelectorAll(".app-card__name")].map((name) => name.textContent);
-    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Roadmap", "Avra Pantry", "Exam practice"]);
+    expect(names).toEqual(["Avra My Day", "Avra Workout", "Avraverse Escaping Letters", "Avra Realms", "Avra Pantry", "Avra Exam Practice", "Roadmap"]);
   });
 
   it("opens the apps that are online", () => {
     const home = renderHome(apps);
     const links = [...home.querySelectorAll(".home__apps a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://avraverse.app/roadmap", "https://pantry.avraverse.app/"]);
+    expect(links).toEqual([appUrls.myDay, appUrls.workout, appUrls.escapingLetters, "https://rpg.avraverse.app/", "https://pantry.avraverse.app/", "https://avraverse.app/roadmap"]);
     expect(card(home, "Avra My Day").textContent).not.toContain("Not ready yet");
   });
 
@@ -44,10 +44,12 @@ describe("home screen", () => {
     expect(pantry.closest("a")?.getAttribute("href")).toBe("https://pantry.avraverse.app/");
   });
 
-  it("is one list for the whole family, with the apps that open first", () => {
+  it("is one list for the whole family, apps first and Roadmap at the bottom", () => {
     const home = renderHome(apps);
     expect(home.querySelectorAll(".home__apps")).toHaveLength(1);
-    const opens = [...home.querySelectorAll(".app-card")].map((each) => each.matches("a"));
+    const cards = [...home.querySelectorAll(".app-card")];
+    expect(cards.at(-1)?.querySelector(".app-card__name")?.textContent).toBe("Roadmap");
+    const opens = cards.slice(0, -1).map((each) => each.matches("a"));
     expect(opens).toEqual([...opens].sort((one, other) => Number(other) - Number(one)));
   });
 
@@ -74,7 +76,7 @@ describe("home screen", () => {
     setLocale(locale);
     const text = renderHome(apps).textContent ?? "";
     expect(text).toContain(t("home.intro"));
-    expect(text).toContain(t("home.apps.examPractice.name"));
+    expect(text).toContain("Avra Exam Practice");
     expect(text).not.toMatch(/\bhome\.\w+|\{\w+\}/);
   });
 });

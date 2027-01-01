@@ -12,7 +12,7 @@ export type AppEntry = {
   readonly url?: string;
 };
 
-/** Every small app, in the order the home screen shows them: the ones that open come first. */
+/** Every small app, in home-screen order: apps first, Roadmap last at the bottom (Fabio, 2027-01-01). */
 export const apps: readonly AppEntry[] = [
   {
     id: "my-day",
@@ -43,13 +43,6 @@ export const apps: readonly AppEntry[] = [
     url: "https://rpg.avraverse.app/",
   },
   {
-    id: "roadmap",
-    name: () => "Roadmap",
-    about: () => "Now, next and later: where Avraverse is going.",
-    icon: "/app-icons/roadmap.svg",
-    url: "https://avraverse.app/roadmap",
-  },
-  {
     id: "family-pantry",
     name: () => appNames.familyPantry,
     about: () => t("home.apps.familyPantry.about"),
@@ -58,9 +51,16 @@ export const apps: readonly AppEntry[] = [
   },
   {
     id: "exam-practice",
-    name: () => t("home.apps.examPractice.name"),
+    name: () => appNames.examPractice,
     about: () => t("home.apps.examPractice.about"),
     icon: "/app-icons/exam-practice.png",
+  },
+  {
+    id: "roadmap",
+    name: () => "Roadmap",
+    about: () => "Now, next and later: where Avraverse is going.",
+    icon: "/app-icons/roadmap.svg",
+    url: "https://avraverse.app/roadmap",
   },
 ];
 

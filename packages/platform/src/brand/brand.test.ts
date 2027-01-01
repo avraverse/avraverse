@@ -14,5 +14,6 @@ describe("brand", () => {
     expect(appNames.myDay).toBe("Avra My Day");
     expect(appNames.workout).toBe("Avra Workout");
     expect(appNames.familyPantry).toBe("Avra Pantry");
+    expect(appNames.examPractice).toBe("Avra Exam Practice");
   });
 });
