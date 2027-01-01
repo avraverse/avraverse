@@ -58,7 +58,7 @@ export default function MoneyEditor({initial,sample,month,closed,carry}:{initial
   <div className="mt-3"><Link className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900" href="/import-bulk">{t('Importar Excel/CSV')}</Link></div>
   </fieldset>
   {closed?<button onClick={reopen} className="mt-5 w-full rounded-full bg-white py-3 font-bold text-slate-900">{t('Reabrir mes')}</button>:<>
-  <button onClick={save} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-white"}>{t('Guardar')}</button>
+  <button onClick={save} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-white">{t('Guardar')}</button>
   <button onClick={close} className="mt-3 w-full rounded-full border border-[var(--color-brand)] py-3 font-bold">{t('Cerrar mes y pasar el resultado')}</button></>}
   {msg&&<p className="mt-2 text-sm">{msg}</p>}
   {pendingDelete!==null&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={t('¿Eliminar esta fila?')}>
