@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { CATEGORIES, categoryEmoji } from '@/lib/types';
+import { CATEGORIES, categoryEmoji, isLowStock } from '@/lib/types';
 import type { Product, Category } from '@/lib/types';
 import ProductList from './ProductList';
 import { useTranslate } from '@/i18n/client';
@@ -15,6 +15,8 @@ export default function ProductFilters({ products, isHelper }: Props) {
   const t = useTranslate();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
+  const [lowOnly, setLowOnly] = useState(false);
+  const [view, setView] = useState<'compact'|'grid'>(() => typeof localStorage !== 'undefined' && localStorage.getItem('pantry-view') === 'grid' ? 'grid' : 'compact');
 
   const filtered = useMemo(() => {
     let result = products;
@@ -23,16 +25,20 @@ export default function ProductFilters({ products, isHelper }: Props) {
       result = result.filter((p) => p.category === activeCategory);
     }
 
+    if (lowOnly) result = result.filter(isLowStock);
     const q = searchQuery.trim().toLowerCase();
     if (q) {
       result = result.filter((p) => p.name.toLowerCase().includes(q));
     }
 
-    return result;
-  }, [products, searchQuery, activeCategory]);
+    return [...result].sort((a,b)=>a.name.localeCompare(b.name));
+  }, [products, searchQuery, activeCategory, lowOnly]);
+  const letters=[...new Set(filtered.map(p=>p.name.trim().charAt(0).toUpperCase()).filter(Boolean))];
+  const lowCount=products.filter(isLowStock).length;
 
   return (
     <div className="mt-4">
+      <div className="sticky top-0 z-20 -mx-1 bg-[var(--background,#0b1220)]/95 px-1 pb-2 pt-1 backdrop-blur">
       {/* Search input */}
       <div className="relative mb-3">
         <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
@@ -80,7 +86,7 @@ export default function ProductFilters({ products, isHelper }: Props) {
       </div>
 
       {/* Category chips */}
-      <div className="mb-1 flex flex-wrap gap-2 pb-1">
+      <div className="mb-1 flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setActiveCategory('all')}
@@ -108,7 +114,15 @@ export default function ProductFilters({ products, isHelper }: Props) {
         ))}
       </div>
 
-      <ProductList products={filtered} isHelper={isHelper} />
+      <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" onClick={()=>setLowOnly(v=>!v)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${lowOnly?'bg-orange-500 text-white':'bg-white text-gray-600 shadow-sm'}`}>⚠ {t('stock bajo')} ({lowCount})</button>
+        <button type="button" aria-label="Compact list" onClick={()=>{setView('compact');localStorage.setItem('pantry-view','compact');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='compact'?'bg-[var(--color-brand)] text-white':'bg-white text-gray-600 shadow-sm'}`}>☰</button>
+        <button type="button" aria-label="Grid" onClick={()=>{setView('grid');localStorage.setItem('pantry-view','grid');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='grid'?'bg-[var(--color-brand)] text-white':'bg-white text-gray-600 shadow-sm'}`}>▦</button>
+        <span className="shrink-0 text-xs text-gray-400">{filtered.length}</span>
+        {letters.map(l=><button key={l} type="button" onClick={()=>document.getElementById('letter-'+l)?.scrollIntoView({behavior:'smooth',block:'start'})} className="shrink-0 rounded-full bg-white px-2 py-1 text-xs font-bold text-gray-600 shadow-sm">{l}</button>)}
+      </div>
+      </div>
+      <ProductList products={filtered} isHelper={isHelper} view={view} />
     </div>
   );
 }

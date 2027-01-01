@@ -18,6 +18,7 @@ interface Props {
   products: Product[];
   /** A helper only changes how much there is. */
   isHelper?: boolean;
+  view?: 'compact' | 'grid';
 }
 
 function getExpiryStatus(expiresAt: string | null, t: Translate, locale: Locale) {
@@ -29,7 +30,7 @@ function getExpiryStatus(expiresAt: string | null, t: Translate, locale: Locale)
   return { label: t('Vence {date}', { date: new Date(expiresAt).toLocaleDateString(dateLocales[locale], { day: '2-digit', month: '2-digit' }) }), color: 'text-green-600 bg-green-50' };
 }
 
-export default function ProductList({ products, isHelper = false }: Props) {
+export default function ProductList({ products, isHelper = false, view = 'compact' }: Props) {
   const t = useTranslate();
   const router = useRouter();
   const locale = useLocale();
@@ -117,11 +118,12 @@ export default function ProductList({ products, isHelper = false }: Props) {
         </div>
       )}
 
-      <ul className="mt-2 space-y-2">
+      <ul className={view==='grid' ? 'mt-2 grid grid-cols-2 gap-2' : 'mt-2 space-y-1'}>
         {products.map((product) => (
           <li
             key={product.id}
-            className="flex min-w-0 flex-wrap items-center justify-between gap-2 overflow-hidden rounded-xl bg-white px-3 py-3 shadow-sm"
+            id={'letter-' + product.name.trim().charAt(0).toUpperCase()}
+            className={view==='grid' ? 'flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-white px-2 py-2 shadow-sm' : 'flex min-w-0 flex-wrap items-center justify-between gap-1 overflow-hidden rounded-lg bg-white px-2 py-1.5 shadow-sm'}
           >
             <div className="flex min-w-0 flex-1 items-center gap-2">
               {!isHelper && (
@@ -135,12 +137,12 @@ export default function ProductList({ products, isHelper = false }: Props) {
                 />
               )}
               <div className="min-w-0">
-                <p className="break-words font-medium">{product.name}</p>
-                {product.brand && (
+                <p className={view==='grid' ? 'break-words text-sm font-medium' : 'truncate text-sm font-medium'}>{product.name}</p>
+                {view==='grid' && product.brand && (
                   <p className="text-xs text-gray-400">{product.brand}</p>
                 )}
-                <p className="text-xs text-gray-500">{t(categoryLabel(product.category))}</p>
-                <p className="text-xs text-gray-400">
+                {view==='grid' && <p className="text-xs text-gray-500">{t(categoryLabel(product.category))}</p>}
+                <p className={view==='grid' ? 'text-xs text-gray-400' : 'hidden'}>
                   {t('Agregado el {date}', {
                     date: new Date(product.created_at).toLocaleDateString(dateLocales[locale], {
                       day: '2-digit',
