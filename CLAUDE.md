@@ -217,3 +217,6 @@ pnpm build            # static output for Cloudflare Pages
   2. If nothing clear comes up, ask only: "What did you achieve today, and what did you learn?"
   3. Once confirmed or edited, append it to `docs/build-log.md` (create if missing) and commit `docs: build log YYYY-MM-DD`.
   4. Warm tone, focused on progress. Never rush him to finish more steps.
+
+## Branch cleanup (Fabio, 2027-01-01)
+- Every PR: set it to delete the feature/head branch after merge (tick "Delete branch" / enable repo Settings → "Automatically delete head branches"). Whoever merges deletes the head branch if it survives. Never leave merged branches behind; never delete unmerged/protected branches.
