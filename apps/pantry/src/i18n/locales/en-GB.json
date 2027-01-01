@@ -488,5 +488,6 @@
   "Guarda primero y vuelve a intentarlo": "Save first, then try again",
   "Mes reabierto": "Month reopened",
   "Reabrir mes": "Reopen month",
-  "Cerrar mes y pasar el resultado": "Close month and carry the result"
+  "Cerrar mes y pasar el resultado": "Close month and carry the result",
+  "¿Eliminar esta fila?": "Delete this row?"
 }
