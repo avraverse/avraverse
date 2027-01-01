@@ -15,6 +15,7 @@ export {
   locales,
   matchLocale,
   normalizeLocale,
+  savedLocale,
   saveLocale,
   startLocale,
 } from "./locale";

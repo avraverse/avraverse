@@ -4,4 +4,4 @@
  * always match. Started at the existing cache version v2; the stamp
  * change was v3, nine shared locales are v6.
  */
-export const MY_DAY_VERSION = "v7";
+export const MY_DAY_VERSION = "v8";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localeNames, locales, matchLocale, normalizeLocale, saveLocale, startLocale } from "./locale";
+import { localeNames, locales, matchLocale, normalizeLocale, savedLocale, saveLocale, startLocale } from "./locale";
 
 const fakeStorage = (saved: Record<string, string> = {}) => ({
   getItem: (key: string) => saved[key] ?? null,
@@ -62,6 +62,14 @@ describe("language", () => {
 
   it("ignores a saved language the apps don't have", () => {
     expect(startLocale(fakeStorage({ "avraverse.locale": "xx" }), ["es"])).toBe("es");
+  });
+
+  it("exposes only an explicit choice, so it can beat a Spanish shared profile", () => {
+    expect(savedLocale(fakeStorage())).toBeUndefined();
+    for (const locale of locales) {
+      expect(savedLocale(fakeStorage({ "avraverse.locale": locale }))).toBe(locale);
+    }
+    expect(savedLocale(blockedStorage)).toBeUndefined();
   });
 
   it("still follows the device when storage is blocked", () => {

@@ -54,16 +54,18 @@ export const matchLocale = (preferred: readonly string[]): Locale => {
   return FALLBACK;
 };
 
-/** The language to start in: the one chosen in the app or, until then, the device's. */
-export const startLocale = (storage: LocaleStorage, preferred: readonly string[]): Locale => {
+/** The language explicitly chosen in an app, if any. This beats profile/device defaults. */
+export const savedLocale = (storage: LocaleStorage): Locale | undefined => {
   try {
-    const saved = normalizeLocale(storage.getItem(STORAGE_KEY));
-    if (saved) return saved;
+    return normalizeLocale(storage.getItem(STORAGE_KEY));
   } catch {
-    // Storage can be blocked; the device's language still works.
+    return undefined;
   }
-  return matchLocale(preferred);
 };
+
+/** The language to start in: the one chosen in the app or, until then, the device's. */
+export const startLocale = (storage: LocaleStorage, preferred: readonly string[]): Locale =>
+  savedLocale(storage) ?? matchLocale(preferred);
 
 /** Remembers the chosen language on this device. Returns false when it could not be saved. */
 export const saveLocale = (storage: LocaleStorage, locale: Locale): boolean => {
