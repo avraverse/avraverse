@@ -2,40 +2,74 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslate } from '@/i18n/client';
-import { saveMoneyAction } from './actions';
-export type Row={kind:string;category:string;plan:number;paid:number};
-const CATS=['salary','other-income','rent','utilities','internet','supermarket','transport','subscriptions','savings','children','pets','loan','card','financed','leisure','personal','extras','other'];
-export default function MoneyEditor({initial,sample}:{initial:Row[];sample:boolean}){
- const t=useTranslate(); const [rows,setRows]=useState(initial); const [msg,setMsg]=useState('');
- const [inst,setInst]=useState({monthly:41.10,count:3,paid:2});
- const sum=(k:string,f:'plan'|'paid')=>rows.filter(r=>r.kind===k).reduce((a,r)=>a+(+r[f]||0),0);
- const balance=rows.find(r=>r.kind==='balance')?.paid??0;
- const still=Math.max(0,sum('expense','plan')+sum('transfer','plan')-sum('expense','paid')-sum('transfer','paid'));
- const cards=[[t('Ingresos recibidos'),sum('income','paid')],[t('Gastos planificados'),sum('expense','plan')+sum('transfer','plan')],[t('Gastos pagados'),sum('expense','paid')+sum('transfer','paid')],[t('Falta pagar'),still],[t('Saldo en cuenta'),balance],[t('Queda libre'),balance-still]];
+import { saveMoneyAction, closeMonthAction, reopenMonthAction } from './actions';
+export type Row={kind:string;category:string;plan:number;paid:number;section?:string;monthly?:number;count?:number;paidCount?:number;startDate?:string;tae?:number|null;tin?:number|null};
+const BASE=[['income','Ingresos'],['mandatory','Gastos obligatorios'],['debts','Deudas y cuotas'],['cards','Tarjetas de crédito'],['extras','Extras'],['balance','Saldo en cuenta']] as const;
+const SUGGEST=['salary','other-income','rent','utilities','internet','supermarket','transport','subscriptions','savings','children','pets','loan','card','financed','leisure','personal','extras','other'];
+export const slug=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'other';
+const infer=(r:Row)=>r.section??(r.kind==='income'?'income':r.kind==='balance'?'balance':['loan','financed'].includes(r.category)?'debts':r.category==='card'?'cards':['rent','utilities','internet','supermarket','transport'].includes(r.category)?'mandatory':'extras');
+export default function MoneyEditor({initial,sample,month,closed,carry}:{initial:Row[];sample:boolean;month:string;closed:boolean;carry?:number}){
+ const t=useTranslate(); const [rows,setRows]=useState<Row[]>(initial.map(r=>({...r,section:infer(r)})));
+ const [custom,setCustom]=useState<string[]>([]); const [newSection,setNewSection]=useState(''); const [msg,setMsg]=useState(''); const [pendingDelete,setPendingDelete]=useState<number|null>(null);
+ const sections=useMemo(()=>[...new Set([...BASE.map(b=>b[0]),...custom,...rows.map(r=>r.section!)])],[custom,rows]);
+ const label=(id:string)=>{const b=BASE.find(x=>x[0]===id);return b?t(b[1]):id.replace(/-/g,' ')};
  const eur=(n:number)=>`${n.toFixed(2).replace('.',',')} €`;
- async function save(){const r=await saveMoneyAction(rows,inst);setMsg(r.error??t('Guardado'));}
+ const addMonths=(iso:string,n:number)=>{const d=new Date(iso+'T00:00:00Z');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);};
+ const fmtDate=(iso:string)=>iso.split('-').reverse().join('/');
+ const upd=(i:number,p:Partial<Row>)=>setRows(rows.map((x,j)=>j===i?{...x,...p}:x));
+ const add=(section:string)=>setRows([...rows,{kind:section==='income'?'income':section==='balance'?'balance':'expense',section,category:'',plan:0,paid:0,...(section==='debts'?{monthly:0,count:1,paidCount:0,startDate:month+'-01',tae:null,tin:null}:{})}]);
+ const total=(section:string,f:'plan'|'paid')=>rows.filter(r=>r.section===section).reduce((a,r)=>a+(+r[f]||0),0);
+ const still=rows.filter(r=>r.kind==='expense').reduce((a,r)=>a+Math.max(0,(+r.plan||0)-(+r.paid||0)),0);
+ const balance=rows.find(r=>r.kind==='balance')?.paid??0;
+ async function save(){const clean=rows.filter(r=>r.category.trim()).map(r=>({...r,category:slug(r.category)}));const r=await saveMoneyAction(clean,month);setMsg(r.error??t('Guardado'));}
+ const result=rows.some(r=>r.kind==='balance')?balance-still:total('income','paid')-rows.filter(r=>r.kind==='expense').reduce((a,r)=>a+(+r.paid||0),0);
+ async function close(){const r=await closeMonthAction(month);setMsg(r.error?t('Guarda primero y vuelve a intentarlo'):t('Mes cerrado'));if(!r.error)location.href=`/money?month=${r.next}`;}
+ async function reopen(){const r=await reopenMonthAction(month);setMsg(r.error??t('Mes reabierto'));if(!r.error)location.reload();}
  return <div className="min-w-0">
-  {sample&&<p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm font-semibold">{t('Datos de ejemplo — edita y guarda para usar los tuyos.')}</p>}
-  <section className="mt-4 grid grid-cols-2 gap-3">{cards.map(([l,v])=><div key={l as string} className="min-w-0 rounded-xl border p-3"><p className="text-xs opacity-70">{l}</p><p className="break-words text-lg font-bold">{eur(v as number)}</p></div>)}</section>
-  <h3 className="mt-6 font-bold">{t('Editar entradas y salidas')}</h3>
-  <p className="text-sm opacity-70">{t('Solo categorías genéricas: sin nombres, bancos ni tarjetas.')}</p>
-  <div className="mt-3 space-y-2">{rows.map((r,i)=><div key={i} className="grid grid-cols-[1fr_84px_84px] gap-2">
-   <select aria-label={t('Categoría')} className="min-w-0 rounded-lg border bg-white p-2 text-sm" value={r.category} onChange={e=>setRows(rows.map((x,j)=>j===i?{...x,category:e.target.value,kind:e.target.value==='salary'||e.target.value==='other-income'?'income':e.target.value==='account-balance'?'balance':'expense'}:x))}>
-    {[...CATS,'account-balance'].map(c=><option key={c} value={c}>{c}</option>)}</select>
-   <input aria-label={t('Planificado')} type="number" step="0.01" className="min-w-0 rounded-lg border p-2" value={r.plan} onChange={e=>setRows(rows.map((x,j)=>j===i?{...x,plan:+e.target.value}:x))}/>
-   <input aria-label={t('Pagado')} type="number" step="0.01" className="min-w-0 rounded-lg border p-2" value={r.paid} onChange={e=>setRows(rows.map((x,j)=>j===i?{...x,paid:+e.target.value}:x))}/>
-  </div>)}</div>
-  <div className="mt-3 flex flex-wrap gap-2">
-   <button className="rounded-full bg-white px-3 py-2 text-sm font-semibold" onClick={()=>setRows([...rows,{kind:'income',category:'other-income',plan:0,paid:0}])}>+ {t('Ingreso')}</button>
-   <button className="rounded-full bg-white px-3 py-2 text-sm font-semibold" onClick={()=>setRows([...rows,{kind:'expense',category:'other',plan:0,paid:0}])}>+ {t('Gasto')}</button>
-   <Link className="rounded-full bg-white px-3 py-2 text-sm font-semibold" href="/import-bulk">{t('Importar Excel/CSV')}</Link>
-  </div>
-  <h3 className="mt-6 font-bold">{t('Cuotas')}</h3>
-  <div className="mt-2 grid grid-cols-3 gap-2">
-   {(['monthly','count','paid'] as const).map(k=><label key={k} className="text-xs">{t(k==='monthly'?'Mensual':k==='count'?'Cuotas':'Pagadas')}<input type="number" step="0.01" className="mt-1 w-full min-w-0 rounded-lg border p-2" value={inst[k]} onChange={e=>setInst({...inst,[k]:+e.target.value})}/></label>)}
-  </div>
-  <p className="mt-2 text-sm">{eur(inst.monthly)} × {inst.count} · {t('quedan')} {Math.max(0,inst.count-inst.paid)} ({eur(inst.monthly*Math.max(0,inst.count-inst.paid))})</p>
-  <button onClick={save} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-white">{t('Guardar')}</button>
+  {closed?<p className="mt-3 rounded-xl bg-emerald-100 p-3 text-sm font-semibold text-emerald-950">{t('Mes cerrado')} · {(carry??0)>=0?t('Superávit al mes siguiente'):t('Déficit al mes siguiente')}: {eur(Math.abs(carry??0))}</p>
+  :<p className="mt-3 text-sm opacity-80">{t('Al cerrar, el resultado pasa al mes siguiente')}: <strong>{eur(result)}</strong></p>}
+  {sample&&<p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm font-semibold text-amber-950">{t('Datos de ejemplo — edita y guarda para usar los tuyos.')}</p>}
+  <p className="mt-3 rounded-xl border border-amber-400/50 p-3 text-sm">{t('Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.')}</p>
+  <fieldset disabled={closed} className="min-w-0 border-0 p-0 m-0">
+  <datalist id="money-cats">{SUGGEST.map(c=><option key={c} value={c}/>)}</datalist>
+  {sections.map(section=><section key={section} className="mt-7">
+   <div className="flex items-end justify-between gap-3"><h3 className="text-lg font-extrabold capitalize">{label(section)}</h3>
+   <p className="text-right text-xs opacity-70">{t('Planificado')} {eur(total(section,'plan'))}<br/>{section==='income'?t('Recibido'):t('Pagado')} {eur(total(section,'paid'))}</p></div>
+   <div className="mt-3 grid grid-cols-[1fr_72px_72px_40px] gap-2 border-b-2 border-amber-400/70 pb-1 text-[13px] font-extrabold uppercase tracking-wide text-amber-300"><span>{t('Categoría')}</span><span>{t('Planificado')}</span><span>{section==='income'?t('Recibido'):t('Pagado')}</span><span className="text-center">{t('Eliminar')}</span></div>
+   <div className="mt-1 space-y-2">{rows.map((r,i)=>r.section!==section?null:<div key={i}>
+    <div className="grid grid-cols-[1fr_72px_72px_40px] gap-2">
+     <input aria-label={t('Categoría')} list="money-cats" placeholder={t('Categoría genérica')} className="min-w-0 rounded-lg border bg-transparent p-2 text-sm" value={r.category} onChange={e=>upd(i,{category:e.target.value})}/>
+     <input aria-label={t('Planificado')} type="number" step="0.01" className="min-w-0 rounded-lg border bg-transparent p-2" value={r.plan} onChange={e=>upd(i,{plan:+e.target.value})}/>
+     <input aria-label={section==='income'?t('Recibido'):t('Pagado')} type="number" step="0.01" className="min-w-0 rounded-lg border bg-transparent p-2" value={r.paid} onChange={e=>upd(i,{paid:+e.target.value})}/>
+     <button type="button" aria-label={`${t('Eliminar')} ${r.category||t('Categoría')}`} title={t('Eliminar')} className="min-h-10 rounded-lg border border-red-400/70 text-lg font-bold text-red-300" onClick={()=>setPendingDelete(i)}>×</button>
+    </div>
+    {(section==='debts'||r.count!==undefined)&&(()=>{const count=Math.max(0,r.count??0),paidC=Math.min(count,Math.max(0,r.paidCount??0)),left=count-paidC,start=r.startDate||month+'-01';return <div className="mt-1 grid grid-cols-3 gap-2 pl-2 text-xs">
+     <label className="col-span-3 sm:col-span-1">{t('Fecha de inicio')}<input type="date" className="mt-1 w-full min-w-0 rounded-lg border bg-transparent p-2" value={start} onChange={e=>upd(i,{startDate:e.target.value})}/></label>
+     {([['monthly','Mensual'],['count','Cuotas'],['paidCount','Pagadas']] as const).map(([k,l])=><label key={k}>{t(l)}<input type="number" min="0" step={k==='monthly'?'0.01':'1'} className="mt-1 w-full min-w-0 rounded-lg border bg-transparent p-2" value={r[k]??0} onChange={e=>upd(i,{[k]:+e.target.value})}/></label>)}
+     {([['tin','TIN % (opcional)'],['tae','TAE % (opcional)']] as const).map(([k,l])=><label key={k}>{t(l)}<input type="number" min="0" step="0.01" placeholder="—" className="mt-1 w-full min-w-0 rounded-lg border bg-transparent p-2" value={r[k]??''} onChange={e=>upd(i,{[k]:e.target.value===''?null:+e.target.value})}/></label>)}
+     <p className="col-span-3 opacity-70">{eur(r.monthly??0)} × {count} = {eur((r.monthly??0)*count)} · {t('quedan')} {left} ({eur((r.monthly??0)*left)}){left>0?<> · {t('Próxima cuota')}: {fmtDate(addMonths(start,paidC))} · {t('Última cuota')}: {fmtDate(addMonths(start,Math.max(0,count-1)))}</>:<> · {t('Terminada')}</>}{(r.tin!=null||r.tae!=null)&&<> · {r.tin!=null&&<>TIN {r.tin}%</>}{r.tin!=null&&r.tae!=null&&' · '}{r.tae!=null&&<>TAE {r.tae}%</>}</>}</p>
+    </div>;})()}
+   </div>)}</div>
+   <button className="mt-2 rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900" onClick={()=>add(section)}>+ {section==='income'?t('Ingreso'):t('Gasto')}</button>
+  </section>)}
+  <div className="mt-7 flex gap-2"><input aria-label={t('Nueva sección')} placeholder={t('Nueva sección genérica')} className="min-w-0 flex-1 rounded-lg border bg-transparent p-2 text-sm" value={newSection} onChange={e=>setNewSection(e.target.value)}/>
+   <button className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900" onClick={()=>{const id=slug(newSection);if(id&&!sections.includes(id)){setCustom([...custom,id]);add(id);}setNewSection('')}}>+ {t('Sección')}</button></div>
+  <p className="mt-5 text-sm"><strong>{t('Falta pagar')}:</strong> {eur(still)} · <strong>{t('Queda libre')}:</strong> {eur(balance-still)}</p>
+  <div className="mt-3"><Link className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900" href="/import-bulk">{t('Importar Excel/CSV')}</Link></div>
+  </fieldset>
+  {closed?<button onClick={reopen} className="mt-5 w-full rounded-full bg-white py-3 font-bold text-slate-900">{t('Reabrir mes')}</button>:<>
+  <button onClick={save} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-white"}>{t('Guardar')}</button>
+  <button onClick={close} className="mt-3 w-full rounded-full border border-[var(--color-brand)] py-3 font-bold">{t('Cerrar mes y pasar el resultado')}</button></>}
   {msg&&<p className="mt-2 text-sm">{msg}</p>}
+  {pendingDelete!==null&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={t('¿Eliminar esta fila?')}>
+   <div className="w-full max-w-sm rounded-2xl bg-slate-900 p-5 text-white shadow-xl">
+    <h3 className="text-lg font-extrabold">{t('¿Eliminar esta fila?')}</h3>
+    <p className="mt-2 text-sm opacity-80">{rows[pendingDelete]?.category||t('Categoría')} · {eur(rows[pendingDelete]?.plan??0)} / {eur(rows[pendingDelete]?.paid??0)}</p>
+    <div className="mt-5 grid grid-cols-2 gap-3">
+     <button type="button" className="rounded-full bg-white py-3 font-bold text-slate-900" onClick={()=>setPendingDelete(null)}>{t('Cancelar')}</button>
+     <button type="button" className="rounded-full bg-red-600 py-3 font-bold text-white" onClick={()=>{setRows(rows.filter((_,j)=>j!==pendingDelete));setPendingDelete(null);}}>{t('Eliminar')}</button>
+    </div>
+   </div>
+  </div>}
  </div>;
 }
