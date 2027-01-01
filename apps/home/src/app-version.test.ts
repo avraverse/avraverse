@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import worker from "../public/sw.js?raw";
 import { HOME_VERSION } from "./app-version";
 import linksMain from "./links-main.ts?raw";
-import main from "./main.ts?raw";
+import main from "./main.tsx?raw";
 import roadmapMain from "./roadmap-main.ts?raw";
 
 describe("home version number", () => {

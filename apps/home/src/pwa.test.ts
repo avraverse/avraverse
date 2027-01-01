@@ -7,7 +7,7 @@ import redirects from "../public/_redirects?raw";
 import manifestText from "../public/manifest.webmanifest?raw";
 import worker from "../public/sw.js?raw";
 import { apps } from "./apps";
-import main from "./main.ts?raw";
+import main from "./main.tsx?raw";
 import homeCss from "./home.css?raw";
 
 const pngModules = import.meta.glob<string>("../public/*.png", {
@@ -105,7 +105,7 @@ describe("Avraverse PWA", () => {
   });
 
   it("registers a lightweight offline worker and keeps install files fresh", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v16"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-home-v17"');
     expect(worker).toContain("/manifest.webmanifest");
     expect(worker).toContain("/links/index.html");
     expect(worker).toContain("networkFirst");
