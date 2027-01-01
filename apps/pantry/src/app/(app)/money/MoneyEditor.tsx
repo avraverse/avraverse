@@ -2,13 +2,13 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslate } from '@/i18n/client';
-import { saveMoneyAction } from './actions';
+import { saveMoneyAction, closeMonthAction, reopenMonthAction } from './actions';
 export type Row={kind:string;category:string;plan:number;paid:number;section?:string;monthly?:number;count?:number;paidCount?:number};
 const BASE=[['income','Ingresos'],['mandatory','Gastos obligatorios'],['debts','Deudas y cuotas'],['cards','Tarjetas de crédito'],['extras','Extras'],['balance','Saldo en cuenta']] as const;
 const SUGGEST=['salary','other-income','rent','utilities','internet','supermarket','transport','subscriptions','savings','children','pets','loan','card','financed','leisure','personal','extras','other'];
 export const slug=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'other';
 const infer=(r:Row)=>r.section??(r.kind==='income'?'income':r.kind==='balance'?'balance':['loan','financed'].includes(r.category)?'debts':r.category==='card'?'cards':['rent','utilities','internet','supermarket','transport'].includes(r.category)?'mandatory':'extras');
-export default function MoneyEditor({initial,sample}:{initial:Row[];sample:boolean}){
+export default function MoneyEditor({initial,sample,month,closed,carry}:{initial:Row[];sample:boolean;month:string;closed:boolean;carry?:number}){
  const t=useTranslate(); const [rows,setRows]=useState<Row[]>(initial.map(r=>({...r,section:infer(r)})));
  const [custom,setCustom]=useState<string[]>([]); const [newSection,setNewSection]=useState(''); const [msg,setMsg]=useState('');
  const sections=useMemo(()=>[...new Set([...BASE.map(b=>b[0]),...custom,...rows.map(r=>r.section!)])],[custom,rows]);
@@ -19,10 +19,16 @@ export default function MoneyEditor({initial,sample}:{initial:Row[];sample:boole
  const total=(section:string,f:'plan'|'paid')=>rows.filter(r=>r.section===section).reduce((a,r)=>a+(+r[f]||0),0);
  const still=rows.filter(r=>r.kind==='expense').reduce((a,r)=>a+Math.max(0,(+r.plan||0)-(+r.paid||0)),0);
  const balance=rows.find(r=>r.kind==='balance')?.paid??0;
- async function save(){const clean=rows.filter(r=>r.category.trim()).map(r=>({...r,category:slug(r.category)}));const r=await saveMoneyAction(clean);setMsg(r.error??t('Guardado'));}
+ async function save(){const clean=rows.filter(r=>r.category.trim()).map(r=>({...r,category:slug(r.category)}));const r=await saveMoneyAction(clean,month);setMsg(r.error??t('Guardado'));}
+ const result=rows.some(r=>r.kind==='balance')?balance-still:total('income','paid')-rows.filter(r=>r.kind==='expense').reduce((a,r)=>a+(+r.paid||0),0);
+ async function close(){const r=await closeMonthAction(month);setMsg(r.error?t('Guarda primero y vuelve a intentarlo'):t('Mes cerrado'));if(!r.error)location.href=`/money?month=${r.next}`;}
+ async function reopen(){const r=await reopenMonthAction(month);setMsg(r.error??t('Mes reabierto'));if(!r.error)location.reload();}
  return <div className="min-w-0">
+  {closed?<p className="mt-3 rounded-xl bg-emerald-100 p-3 text-sm font-semibold text-emerald-950">{t('Mes cerrado')} · {(carry??0)>=0?t('Superávit al mes siguiente'):t('Déficit al mes siguiente')}: {eur(Math.abs(carry??0))}</p>
+  :<p className="mt-3 text-sm opacity-80">{t('Al cerrar, el resultado pasa al mes siguiente')}: <strong>{eur(result)}</strong></p>}
   {sample&&<p className="mt-3 rounded-xl bg-amber-100 p-3 text-sm font-semibold text-amber-950">{t('Datos de ejemplo — edita y guarda para usar los tuyos.')}</p>}
   <p className="mt-3 rounded-xl border border-amber-400/50 p-3 text-sm">{t('Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.')}</p>
+  <fieldset disabled={closed} className="min-w-0 border-0 p-0 m-0">
   <datalist id="money-cats">{SUGGEST.map(c=><option key={c} value={c}/>)}</datalist>
   {sections.map(section=><section key={section} className="mt-7">
    <div className="flex items-end justify-between gap-3"><h3 className="text-lg font-extrabold capitalize">{label(section)}</h3>
@@ -46,7 +52,10 @@ export default function MoneyEditor({initial,sample}:{initial:Row[];sample:boole
    <button className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900" onClick={()=>{const id=slug(newSection);if(id&&!sections.includes(id)){setCustom([...custom,id]);add(id);}setNewSection('')}}>+ {t('Sección')}</button></div>
   <p className="mt-5 text-sm"><strong>{t('Falta pagar')}:</strong> {eur(still)} · <strong>{t('Queda libre')}:</strong> {eur(balance-still)}</p>
   <div className="mt-3"><Link className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900" href="/import-bulk">{t('Importar Excel/CSV')}</Link></div>
-  <button onClick={save} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-white">{t('Guardar')}</button>
+  </fieldset>
+  {closed?<button onClick={reopen} className="mt-5 w-full rounded-full bg-white py-3 font-bold text-slate-900">{t('Reabrir mes')}</button>:<>
+  <button onClick={save} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-white"}>{t('Guardar')}</button>
+  <button onClick={close} className="mt-3 w-full rounded-full border border-[var(--color-brand)] py-3 font-bold">{t('Cerrar mes y pasar el resultado')}</button></>}
   {msg&&<p className="mt-2 text-sm">{msg}</p>}
  </div>;
 }

@@ -479,5 +479,14 @@
   "Nueva sección": "Neuer Abschnitt",
   "Nueva sección genérica": "Neuer allgemeiner Abschnitt",
   "Sección": "Abschnitt",
-  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Allgemeine Kategorien schreiben. Keine Namen, Banken, Karten oder Nummern: gespeichert wird nur allgemeiner Text in Kleinbuchstaben."
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Allgemeine Kategorien schreiben. Keine Namen, Banken, Karten oder Nummern: gespeichert wird nur allgemeiner Text in Kleinbuchstaben.",
+  "Ir": "Gehen",
+  "Mes cerrado": "Monat geschlossen",
+  "Superávit al mes siguiente": "Überschuss in den nächsten Monat",
+  "Déficit al mes siguiente": "Defizit in den nächsten Monat",
+  "Al cerrar, el resultado pasa al mes siguiente": "Beim Schließen geht das Ergebnis in den nächsten Monat",
+  "Guarda primero y vuelve a intentarlo": "Erst speichern, dann erneut versuchen",
+  "Mes reabierto": "Monat wieder geöffnet",
+  "Reabrir mes": "Monat wieder öffnen",
+  "Cerrar mes y pasar el resultado": "Monat schließen und Ergebnis übertragen"
 }

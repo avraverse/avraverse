@@ -479,5 +479,14 @@
   "Nueva sección": "Nuova sezione",
   "Nueva sección genérica": "Nuova sezione generica",
   "Sección": "Sezione",
-  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Scrivi categorie generiche. Niente nomi, banche, carte o numeri: viene salvato solo testo generico in minuscolo."
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Scrivi categorie generiche. Niente nomi, banche, carte o numeri: viene salvato solo testo generico in minuscolo.",
+  "Ir": "Vai",
+  "Mes cerrado": "Mese chiuso",
+  "Superávit al mes siguiente": "Avanzo al mese successivo",
+  "Déficit al mes siguiente": "Disavanzo al mese successivo",
+  "Al cerrar, el resultado pasa al mes siguiente": "Alla chiusura, il risultato passa al mese successivo",
+  "Guarda primero y vuelve a intentarlo": "Salva prima e riprova",
+  "Mes reabierto": "Mese riaperto",
+  "Reabrir mes": "Riapri mese",
+  "Cerrar mes y pasar el resultado": "Chiudi il mese e riporta il risultato"
 }

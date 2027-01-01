@@ -479,5 +479,14 @@
   "Nueva sección": "新しいセクション",
   "Nueva sección genérica": "新しい一般セクション",
   "Sección": "セクション",
-  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "一般的なカテゴリを書いてください。名前、銀行、カード、番号は入れないでください。小文字の一般テキストとしてのみ保存されます。"
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "一般的なカテゴリを書いてください。名前、銀行、カード、番号は入れないでください。小文字の一般テキストとしてのみ保存されます。",
+  "Ir": "行く",
+  "Mes cerrado": "月を締めました",
+  "Superávit al mes siguiente": "翌月への黒字",
+  "Déficit al mes siguiente": "翌月への赤字",
+  "Al cerrar, el resultado pasa al mes siguiente": "締めると結果は翌月へ繰り越されます",
+  "Guarda primero y vuelve a intentarlo": "先に保存してからもう一度",
+  "Mes reabierto": "月を再び開きました",
+  "Reabrir mes": "月を再び開く",
+  "Cerrar mes y pasar el resultado": "月を締めて結果を繰り越す"
 }

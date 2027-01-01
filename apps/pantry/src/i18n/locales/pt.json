@@ -479,5 +479,14 @@
   "Nueva sección": "Nova secção",
   "Nueva sección genérica": "Nova secção genérica",
   "Sección": "Secção",
-  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Escreve categorias genéricas. Sem nomes, bancos, cartões nem números: guarda-se apenas texto genérico em minúsculas."
+  "Escribe categorías genéricas. No pongas nombres, bancos, tarjetas ni números: se guardan solo como texto genérico en minúsculas.": "Escreve categorias genéricas. Sem nomes, bancos, cartões nem números: guarda-se apenas texto genérico em minúsculas.",
+  "Ir": "Ir",
+  "Mes cerrado": "Mês fechado",
+  "Superávit al mes siguiente": "Excedente para o mês seguinte",
+  "Déficit al mes siguiente": "Défice para o mês seguinte",
+  "Al cerrar, el resultado pasa al mes siguiente": "Ao fechar, o resultado passa para o mês seguinte",
+  "Guarda primero y vuelve a intentarlo": "Guarda primeiro e tenta outra vez",
+  "Mes reabierto": "Mês reaberto",
+  "Reabrir mes": "Reabrir mês",
+  "Cerrar mes y pasar el resultado": "Fechar o mês e passar o resultado"
 }
