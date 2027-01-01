@@ -100,7 +100,7 @@ export default function BudgetWidget({ summary, showDetailButton = true }: Budge
         </div>
         {showDetailButton && (
           <Link
-            href="/budget"
+            href="/money#supermercado"
             className="text-xs font-semibold text-[var(--color-brand)] hover:underline"
           >
             {t('Ver detalle')}

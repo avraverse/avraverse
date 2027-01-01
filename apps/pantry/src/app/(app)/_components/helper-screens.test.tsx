@@ -44,7 +44,7 @@ describe('what a helper sees', () => {
     render(<AppHeader isHelper={isHelper} />);
     fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
     expect(screen.queryAllByRole('link')).toHaveLength(links);
-    expect(screen.queryAllByRole('link', { name: 'Presupuesto' })).toHaveLength(isHelper ? 0 : 1);
+    expect(screen.queryAllByRole('link', { name: 'Presupuesto' })).toHaveLength(0);
     expect(screen.queryAllByText('notifications')).toHaveLength(isHelper ? 0 : 1);
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
   });
