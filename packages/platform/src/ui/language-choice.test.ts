@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import partsCss from "./parts.css?raw";
-import { renderLanguageChoice } from "./language-choice";
+import { chooseLanguage, renderLanguageChoice } from "./language-choice";
 
 describe("language bottom sheet", () => {
   it("renders all 9 locales incl. 한국어/日本語 in a scrollable in-app sheet, never a native select", () => {
@@ -26,6 +26,21 @@ describe("language bottom sheet", () => {
     options.find((option) => option.dataset.value === "ja")?.click();
     expect(choose).toHaveBeenCalledExactlyOnceWith("ja");
     expect(document.querySelector(".avra-lang-backdrop")).toBeNull();
+  });
+
+  it("moves the shared profile too, so My Day does not stay in Spanish", () => {
+    window.localStorage.clear();
+    window.localStorage.setItem(
+      "avraverse.profile",
+      JSON.stringify({ nickname: "Sunny Fox", avatar: "🦊", language: "es", saved: true }),
+    );
+    const reload = vi.fn();
+    chooseLanguage("ja", reload);
+    expect(window.localStorage.getItem("avraverse.locale")).toBe("ja");
+    expect(JSON.parse(window.localStorage.getItem("avraverse.profile") ?? "{}")).toEqual({
+      nickname: "Sunny Fox", avatar: "🦊", language: "ja", saved: true,
+    });
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it("closes on Escape and backdrop tap without choosing", () => {

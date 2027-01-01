@@ -1,4 +1,5 @@
 import { getLocale, type Locale, localeNames, locales, saveLocale, t } from "../../i18n";
+import { loadProfile, saveProfile } from "../profile/index";
 
 export type LanguageOption = { value: string; label: string };
 export type LanguagePicker = {
@@ -111,10 +112,21 @@ export const createLanguagePicker = (options: {
   };
 };
 
-/** Saves the language and opens the app again in it, so apps must save their own data as it changes. */
-const saveAndReload = (locale: Locale): void => {
-  if (saveLocale(window.localStorage, locale)) window.location.reload();
+/**
+ * Saves the language everywhere it is read from, then opens the app again in it.
+ * The shared profile must move too: My Day starts from profile.language, so
+ * saving only avraverse.locale left it stuck in the profile's old language.
+ */
+export const chooseLanguage = (locale: Locale, reload: () => void = () => window.location.reload()): void => {
+  if (!saveLocale(window.localStorage, locale)) return;
+  const profile = loadProfile();
+  if (profile && profile.language !== locale) {
+    saveProfile({ nickname: profile.nickname, avatar: profile.avatar, language: locale });
+  }
+  reload();
 };
+
+const saveAndReload = (locale: Locale): void => chooseLanguage(locale);
 
 /** The language choice. Each language is written in its own words. */
 export const renderLanguageChoice = (choose: (locale: Locale) => void = saveAndReload): HTMLElement => {

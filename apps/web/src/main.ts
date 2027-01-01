@@ -1,6 +1,6 @@
 import { appNames } from "@avraverse/platform/brand";
 import logoUrl from "@avraverse/platform/brand/logo.svg";
-import { setLocale, startLocale } from "@avraverse/platform/i18n";
+import { savedLocale, setLocale, startLocale } from "@avraverse/platform/i18n";
 import { loadProfile } from "@avraverse/platform/profile";
 import { installUpdateBanner, renderBuildInfo } from "@avraverse/platform/ui";
 import {
@@ -18,7 +18,12 @@ import { inCurrentLanguage, morningRoutine } from "./my-day/sample-routine";
 import { pageTitle } from "./page-title";
 
 const sharedProfile = loadProfile();
-const locale = sharedProfile?.language ?? startLocale(window.localStorage, navigator.languages);
+// An explicit in-app choice wins over the shared profile: the parents' language
+// picker saves avraverse.locale, and it must not be overridden on reload.
+const locale =
+  savedLocale(window.localStorage) ??
+  sharedProfile?.language ??
+  startLocale(window.localStorage, navigator.languages);
 setLocale(locale);
 document.documentElement.lang = locale;
 document.title = pageTitle();
