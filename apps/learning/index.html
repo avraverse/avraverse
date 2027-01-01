@@ -8,10 +8,10 @@
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Simulacro de examen – Kid</title>
+<title>Avra Exam Practice</title>
 <!--
 ================================================================================
- DEVELOPER DOCUMENTATION: "Simulacro de examen – Kid"   (single-file HTML app)
+ DEVELOPER DOCUMENTATION: "Avra Exam Practice"   (single-file HTML app)
  Hidden HTML comment: it is NOT rendered in the page.
  Written to hand this file to another tool or developer who will turn it into an
  app inside Avraverse (Parent's universe of kids' apps).
@@ -1167,7 +1167,7 @@ html, body { overscroll-behavior-y: none; }
     </noscript>
 
     <header class="top" lang="es" translate="no">
-      <h1>Simulacro de examen<span id="exam-type-title">: Matemáticas</span></h1>
+      <h1>Avra Exam Practice<span id="exam-type-title">: Matemáticas</span></h1>
       <div class="subtitle">1.º de Primaria</div>
       <div class="meta">
         <div class="field field-draw">
@@ -1593,7 +1593,6 @@ html, body { overscroll-behavior-y: none; }
 /* The interface in the shared languages. The key is the Spanish text, exactly as in this file. Exam texts are not here and stay in Spanish. */
 window.AVRA_LEARNING_MESSAGES = {
 "en-US": {
-  "Simulacro de examen – Kid": "Practice exam – Kid",
   "Sin empezar": "Not started",
   "En marcha": "Running",
   "Reiniciar tiempo": "Reset the time",
@@ -1688,7 +1687,6 @@ window.AVRA_LEARNING_MESSAGES = {
   "Copia importada. Recargando…": "Backup imported. Reloading…",
 },
 "en-GB": {
-  "Simulacro de examen – Kid": "Practice exam – Kid",
   "Sin empezar": "Not started",
   "En marcha": "Running",
   "Reiniciar tiempo": "Reset the time",
@@ -1783,7 +1781,6 @@ window.AVRA_LEARNING_MESSAGES = {
   "Copia importada. Recargando…": "Backup imported. Reloading…",
 },
 it: {
-  "Simulacro de examen – Kid": "Simulazione d'esame – Kid",
   "Sin empezar": "Non iniziato",
   "En marcha": "In corso",
   "Reiniciar tiempo": "Azzera il tempo",
@@ -1878,7 +1875,6 @@ it: {
   "Copia importada. Recargando…": "Backup importato. Ricaricamento…",
 },
 fr: {
-  "Simulacro de examen – Kid": "Examen blanc – Kid",
   "Sin empezar": "Pas commencé",
   "En marcha": "En cours",
   "Reiniciar tiempo": "Réinitialiser le temps",
@@ -1973,7 +1969,6 @@ fr: {
   "Copia importada. Recargando…": "Sauvegarde importée. Rechargement…",
 },
 de: {
-  "Simulacro de examen – Kid": "Probeprüfung – Kid",
   "Sin empezar": "Nicht begonnen",
   "En marcha": "Läuft",
   "Reiniciar tiempo": "Zeit zurücksetzen",
@@ -2068,7 +2063,6 @@ de: {
   "Copia importada. Recargando…": "Sicherung importiert. Wird neu geladen…",
 },
 pt: {
-  "Simulacro de examen – Kid": "Simulação de exame – Kid",
   "Sin empezar": "Não iniciado",
   "En marcha": "A decorrer",
   "Reiniciar tiempo": "Reiniciar o tempo",
@@ -2163,7 +2157,6 @@ pt: {
   "Copia importada. Recargando…": "Cópia importada. A recarregar…",
 },
 ko: {
-  "Simulacro de examen – Kid": "모의시험 – Kid",
   "Sin empezar": "시작 전",
   "En marcha": "진행 중",
   "Reiniciar tiempo": "시간 초기화",
@@ -2258,7 +2251,6 @@ ko: {
   "Copia importada. Recargando…": "백업을 가져왔습니다. 다시 불러오는 중…",
 },
 ja: {
-  "Simulacro de examen – Kid": "模擬試験 – Kid",
   "Sin empezar": "未開始",
   "En marcha": "進行中",
   "Reiniciar tiempo": "時間をリセット",
@@ -2356,7 +2348,7 @@ ja: {
   var i18n = window.AvraI18n.create("es", window.AVRA_LEARNING_MESSAGES);
   window.tr = i18n.tr;
   window.trLocale = i18n.locale;
-  document.title = i18n.tr("Simulacro de examen – Kid");
+  document.title = "Avra Exam Practice";
   i18n.translatePage(document.body);
   i18n.bindSelect(document.getElementById("language-choice"));
 })();
