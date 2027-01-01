@@ -459,5 +459,15 @@
   "Único": "Único",
   "Cuotas": "Prestações",
   "quedan": "restam",
-  "termina": "termina"
+  "termina": "termina",
+  "Guardado": "Guardado",
+  "Datos de ejemplo — edita y guarda para usar los tuyos.": "Dados de exemplo — edita e guarda para usar os teus.",
+  "Editar entradas y salidas": "Editar entradas e saídas",
+  "Solo categorías genéricas: sin nombres, bancos ni tarjetas.": "Apenas categorias genéricas: sem nomes, bancos nem cartões.",
+  "Planificado": "Planeado",
+  "Pagado": "Pago",
+  "Ingreso": "Rendimento",
+  "Gasto": "Despesa",
+  "Importar Excel/CSV": "Importar Excel/CSV",
+  "Pagadas": "Pagas"
 }

@@ -459,5 +459,15 @@
   "Único": "Ponctuel",
   "Cuotas": "Mensualités",
   "quedan": "restantes",
-  "termina": "se termine"
+  "termina": "se termine",
+  "Guardado": "Enregistré",
+  "Datos de ejemplo — edita y guarda para usar los tuyos.": "Données d'exemple — modifiez et enregistrez pour utiliser les vôtres.",
+  "Editar entradas y salidas": "Modifier les entrées et sorties",
+  "Solo categorías genéricas: sin nombres, bancos ni tarjetas.": "Uniquement des catégories génériques : sans noms, banques ni cartes.",
+  "Planificado": "Prévu",
+  "Pagado": "Payé",
+  "Ingreso": "Revenu",
+  "Gasto": "Dépense",
+  "Importar Excel/CSV": "Importer Excel/CSV",
+  "Pagadas": "Payées"
 }

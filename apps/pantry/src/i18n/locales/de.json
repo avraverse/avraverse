@@ -459,5 +459,15 @@
   "Único": "Einmalig",
   "Cuotas": "Raten",
   "quedan": "übrig",
-  "termina": "endet"
+  "termina": "endet",
+  "Guardado": "Gespeichert",
+  "Datos de ejemplo — edita y guarda para usar los tuyos.": "Beispieldaten — bearbeite und speichere, um deine eigenen zu verwenden.",
+  "Editar entradas y salidas": "Einnahmen und Ausgaben bearbeiten",
+  "Solo categorías genéricas: sin nombres, bancos ni tarjetas.": "Nur allgemeine Kategorien: keine Namen, Banken oder Karten.",
+  "Planificado": "Geplant",
+  "Pagado": "Bezahlt",
+  "Ingreso": "Einnahme",
+  "Gasto": "Ausgabe",
+  "Importar Excel/CSV": "Excel/CSV importieren",
+  "Pagadas": "Bezahlt"
 }

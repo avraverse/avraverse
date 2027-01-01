@@ -459,5 +459,15 @@
   "Único": "Una tantum",
   "Cuotas": "Rate",
   "quedan": "restano",
-  "termina": "finisce"
+  "termina": "finisce",
+  "Guardado": "Salvato",
+  "Datos de ejemplo — edita y guarda para usar los tuyos.": "Dati di esempio — modifica e salva per usare i tuoi.",
+  "Editar entradas y salidas": "Modifica entrate e uscite",
+  "Solo categorías genéricas: sin nombres, bancos ni tarjetas.": "Solo categorie generiche: senza nomi, banche o carte.",
+  "Planificado": "Pianificato",
+  "Pagado": "Pagato",
+  "Ingreso": "Entrata",
+  "Gasto": "Spesa",
+  "Importar Excel/CSV": "Importa Excel/CSV",
+  "Pagadas": "Pagate"
 }

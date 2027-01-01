@@ -459,5 +459,15 @@
   "Único": "一回限り",
   "Cuotas": "分割払い",
   "quedan": "残り",
-  "termina": "終了"
+  "termina": "終了",
+  "Guardado": "保存しました",
+  "Datos de ejemplo — edita y guarda para usar los tuyos.": "サンプルデータ — 編集して保存すると自分のデータを使えます。",
+  "Editar entradas y salidas": "収入と支出を編集",
+  "Solo categorías genéricas: sin nombres, bancos ni tarjetas.": "一般的なカテゴリのみ：名前、銀行、カードはなし。",
+  "Planificado": "予定",
+  "Pagado": "支払済み",
+  "Ingreso": "収入",
+  "Gasto": "支出",
+  "Importar Excel/CSV": "Excel/CSVを取り込む",
+  "Pagadas": "支払済み"
 }
