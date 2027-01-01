@@ -459,5 +459,15 @@
   "Único": "One-off",
   "Cuotas": "Installments",
   "quedan": "remaining",
-  "termina": "ends"
+  "termina": "ends",
+  "Guardado": "Saved",
+  "Datos de ejemplo — edita y guarda para usar los tuyos.": "Sample data — edit and save to use your own.",
+  "Editar entradas y salidas": "Edit income and expenses",
+  "Solo categorías genéricas: sin nombres, bancos ni tarjetas.": "Only generic categories: no names, banks or cards.",
+  "Planificado": "Planned",
+  "Pagado": "Paid",
+  "Ingreso": "Income",
+  "Gasto": "Expense",
+  "Importar Excel/CSV": "Import Excel/CSV",
+  "Pagadas": "Paid"
 }

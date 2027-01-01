@@ -459,5 +459,15 @@
   "Único": "일회성",
   "Cuotas": "할부",
   "quedan": "남음",
-  "termina": "종료"
+  "termina": "종료",
+  "Guardado": "저장됨",
+  "Datos de ejemplo — edita y guarda para usar los tuyos.": "예시 데이터 — 수정하고 저장하면 내 데이터를 사용할 수 있어요.",
+  "Editar entradas y salidas": "수입과 지출 편집",
+  "Solo categorías genéricas: sin nombres, bancos ni tarjetas.": "일반적인 카테고리만: 이름, 은행, 카드 없음.",
+  "Planificado": "계획",
+  "Pagado": "지불됨",
+  "Ingreso": "수입",
+  "Gasto": "지출",
+  "Importar Excel/CSV": "Excel/CSV 가져오기",
+  "Pagadas": "납부 완료"
 }
