@@ -18,7 +18,7 @@ export default async function BudgetSettingsPage() {
     <main className="pb-8">
       <div className="mb-6">
         <div className="mb-1 flex items-center gap-2 text-xs text-gray-400">
-          <Link href="/money#supermercado" className="hover:underline">
+          <Link href="/money" className="hover:underline">
             {t('Presupuesto')}
           </Link>
           <span>/</span>
