@@ -44,7 +44,7 @@ export default function DeleteProductButton({ productId, productName }: Props) {
         aria-label={`${t('Eliminar')} ${productName}`}
         title={t('Eliminar')}
       >
-        \u00d7
+        ×
       </button>
 
       {open && (
