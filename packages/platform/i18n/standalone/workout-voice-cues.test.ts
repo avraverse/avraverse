@@ -9,14 +9,20 @@ new Function("window", clips)(page);
 const packs = page.WorkoutVoiceClips ?? {};
 
 describe("Avra Workout recorded voice cues", () => {
-  it("ships numbers 1-25 and phrases in English and Spanish", () => {
+  it("ships numbers 1-25, phrases and every exercise name in English and Spanish", () => {
     for (const lang of ["en", "es"]) {
       const pack = packs[lang] ?? {};
       for (let n = 1; n <= 25; n++) expect(pack[`n${n}`], `${lang} n${n}`).toBeTruthy();
-      for (const key of ["swings", "ready", "rest", "complete", "next"]) {
+      for (const key of ["swings", "ready", "rest", "complete", "next", "round", "reps", "switch",
+        "ex-halo", "ex-curl", "ex-triceps", "ex-press", "ex-deadlift", "ex-goblet-squat",
+        "ex-bent-over-row", "ex-reverse-lunge", "ex-jumping-twists", "ex-arm-circles",
+        "ex-arm-swings", "ex-chiropractors", "ex-ragdoll-twists", "ex-body-waves",
+        "ex-side-bends", "ex-lunge-reaches", "ex-monk-squats", "ex-cossack-squats",
+        "ex-lift-the-sky", "ex-draw-the-bow", "ex-wise-owl", "ex-flying-crane",
+        "ex-cat-and-cow", "ex-downward-dog", "ex-cobra", "ex-sleepy-mouse", "ex-quiet-breaths"]) {
         expect(pack[key], `${lang} ${key}`).toBeTruthy();
       }
-      expect(Object.keys(pack)).toHaveLength(30);
+      expect(Object.keys(pack)).toHaveLength(60);
       // base64 MP3 payload, not an empty placeholder
       expect((pack.n5 ?? "").length).toBeGreaterThan(2000);
     }
@@ -34,7 +40,7 @@ describe("Avra Workout recorded voice cues", () => {
     expect(html).toContain("['n' + rep]");
     expect(html).toContain("['ready']");
     expect(html).toContain("['complete']");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v34"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v35"');
     expect(worker).toContain('"/workout-voice-clips.js"');
   });
 
@@ -119,7 +125,7 @@ describe("Avra Workout voice cue playback behaviour", () => {
   it("preloads all clips and pre-schedules background cues with cancel", async () => {
     const api = loadAudio();
     const { ac, started } = fakeContext();
-    await expect(api.preloadCues("es-ES", ac)).resolves.toBe(30);
+    await expect(api.preloadCues("es-ES", ac)).resolves.toBe(60);
     const cancel = api.scheduleRecordedCue(["n15", "swings"], "en-US", ac, 60);
     expect(cancel).toBeTruthy();
     await settle();
@@ -131,7 +137,7 @@ describe("Avra Workout voice cue playback behaviour", () => {
   it("page only marks a minute/rep spoken after the cue is accepted", () => {
     expect(html).toContain("ensureVoiceReady()");
     expect(html).toContain("Last cue: {keys} {result} {detail}");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v34"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v35"');
   });
 
   it("v27 foreground-first: voice is never pre-scheduled over the tick path", () => {
