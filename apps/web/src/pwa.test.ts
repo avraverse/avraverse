@@ -3,6 +3,7 @@ import html from "../index.html?raw";
 import headers from "../public/_headers?raw";
 import manifestText from "../public/manifest.webmanifest?raw";
 import worker from "../public/sw.js?raw";
+import { MY_DAY_VERSION } from "./app-version";
 import main from "./main.ts?raw";
 
 const pngModules = import.meta.glob<string>("../public/*.png", {
@@ -89,7 +90,7 @@ describe("Avra My Day PWA", () => {
   });
 
   it("registers a lightweight offline worker and keeps install files fresh", () => {
-    expect(worker).toContain('const CACHE_NAME = "avraverse-my-day-v7"');
+    expect(worker).toContain(`const CACHE_NAME = "avraverse-my-day-${MY_DAY_VERSION}"`);
     expect(worker).toContain("/manifest.webmanifest");
     expect(worker).toContain("networkFirst");
     expect(headers).toContain("/sw.js");
