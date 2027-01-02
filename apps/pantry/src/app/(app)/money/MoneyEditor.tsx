@@ -57,7 +57,7 @@ export default function MoneyEditor({initial,sample,month,closed,carry}:{initial
     {(section==='debts'||r.count!==undefined)&&(()=>{const count=Math.max(0,r.count??0),paidC=Math.min(count,Math.max(0,r.paidCount??0)),left=count-paidC,start=r.startDate||month+'-01';return <div className="mt-1 grid grid-cols-3 gap-2 pl-2 text-xs">
      <label className="col-span-3 sm:col-span-1">{t('Fecha de inicio')}<input type="date" className="mt-1 w-full min-w-0 rounded-lg border bg-transparent p-2" value={start} onChange={e=>upd(i,{startDate:e.target.value})}/></label>
      {([['monthly','Mensual'],['count','Cuotas'],['paidCount','Pagadas']] as const).map(([k,l])=><label key={k}>{t(l)}<span className="mt-1 block">{amt(`${k}-${i}`,r[k]??0,n=>upd(i,{[k]:n??0}),k==='monthly',t(l))}</span></label>)}
-     {([['tin','TIN % (opcional)'],['tae','TAE % (opcional)']] as const).map(([k,l])=><label key={k}>{t(l)}<span className="mt-1 block">{amt(`${k}-${i}`,r[k],n=>upd(i,{[k]:n}),true,t(l))}</span></label>)}/></label>)}
+     {([['tin','TIN % (opcional)'],['tae','TAE % (opcional)']] as const).map(([k,l])=><label key={k}>{t(l)}<span className="mt-1 block">{amt(`${k}-${i}`,r[k],n=>upd(i,{[k]:n}),true,t(l))}</span></label>)}
      <p className="col-span-3 opacity-70">{eur(r.monthly??0)} × {count} = {eur((r.monthly??0)*count)} · {t('quedan')} {left} ({eur((r.monthly??0)*left)}){left>0?<> · {t('Próxima cuota')}: {fmtDate(addMonths(start,paidC))} · {t('Última cuota')}: {fmtDate(addMonths(start,Math.max(0,count-1)))}</>:<> · {t('Terminada')}</>}{(r.tin!=null||r.tae!=null)&&<> · {r.tin!=null&&<>TIN {r.tin}%</>}{r.tin!=null&&r.tae!=null&&' · '}{r.tae!=null&&<>TAE {r.tae}%</>}</>}</p>
     </div>;})()}
    </div>)}</div>
