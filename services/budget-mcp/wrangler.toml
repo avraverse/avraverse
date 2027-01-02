@@ -1,0 +1,5 @@
+name = "avra-budget-mcp"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# Fabio sets SUPABASE_URL / SUPABASE_ANON_KEY (public, same as Pantry)
+# and MCP_SIGNING_SECRET (private) in Cloudflare. No values in repo.
