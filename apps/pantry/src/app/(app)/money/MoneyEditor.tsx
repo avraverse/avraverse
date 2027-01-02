@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslate } from '@/i18n/client';
 import { saveMoneyAction, closeMonthAction, reopenMonthAction } from './actions';
@@ -9,7 +10,7 @@ const SUGGEST=['salary','other-income','rent','utilities','internet','supermarke
 export const slug=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'other';
 const infer=(r:Row)=>r.section??(r.kind==='income'?'income':r.kind==='balance'?'balance':['loan','financed'].includes(r.category)?'debts':r.category==='card'?'cards':['rent','utilities','internet','supermarket','transport'].includes(r.category)?'mandatory':'extras');
 export default function MoneyEditor({initial,sample,month,closed,carry}:{initial:Row[];sample:boolean;month:string;closed:boolean;carry?:number}){
- const t=useTranslate(); const [rows,setRows]=useState<Row[]>(initial.map(r=>({...r,section:infer(r)})));
+ const t=useTranslate(); const router=useRouter(); const [saving,setSaving]=useState(false); const [rows,setRows]=useState<Row[]>(initial.map(r=>({...r,section:infer(r)})));
  const [custom,setCustom]=useState<string[]>([]); const [newSection,setNewSection]=useState(''); const [msg,setMsg]=useState(''); const [pendingDelete,setPendingDelete]=useState<number|null>(null); const [focusRow,setFocusRow]=useState<number|null>(null);
  const sections=useMemo(()=>[...new Set([...BASE.map(b=>b[0]),...custom,...rows.map(r=>r.section!)])],[custom,rows]);
  const label=(id:string)=>{const b=BASE.find(x=>x[0]===id);return b?t(b[1]):id.replace(/-/g,' ')};
@@ -21,7 +22,7 @@ export default function MoneyEditor({initial,sample,month,closed,carry}:{initial
  const total=(section:string,f:'plan'|'paid')=>rows.filter(r=>r.section===section).reduce((a,r)=>a+(+r[f]||0),0);
  const still=rows.filter(r=>r.kind==='expense').reduce((a,r)=>a+Math.max(0,(+r.plan||0)-(+r.paid||0)),0);
  const balance=rows.find(r=>r.kind==='balance')?.paid??0;
- async function save(){const clean=rows.filter(r=>r.category.trim()).map(r=>({...r,category:slug(r.category)}));const r=await saveMoneyAction(clean,month);setMsg(r.error??t('Guardado'));}
+ async function save(){if(saving)return;setSaving(true);setMsg('');try{const clean=rows.filter(r=>r.category.trim()).map(r=>({...r,category:slug(r.category)}));const r=await saveMoneyAction(clean,month);if(r.error){setMsg(r.error);}else{setMsg(t('Guardado')+' \u2713');router.refresh();}}finally{setSaving(false);}}
  const result=rows.some(r=>r.kind==='balance')?balance-still:total('income','paid')-rows.filter(r=>r.kind==='expense').reduce((a,r)=>a+(+r.paid||0),0);
  async function close(){const r=await closeMonthAction(month);setMsg(r.error?t('Guarda primero y vuelve a intentarlo'):t('Mes cerrado'));if(!r.error)location.href=`/money?month=${r.next}`;}
  async function reopen(){const r=await reopenMonthAction(month);setMsg(r.error??t('Mes reabierto'));if(!r.error)location.reload();}
@@ -58,9 +59,9 @@ export default function MoneyEditor({initial,sample,month,closed,carry}:{initial
   <div className="mt-3"><Link className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900" href="/import-bulk">{t('Importar Excel/CSV')}</Link></div>
   </fieldset>
   {closed?<button onClick={reopen} className="mt-5 w-full rounded-full bg-white py-3 font-bold text-slate-900">{t('Reabrir mes')}</button>:<>
-  <button onClick={save} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-white">{t('Guardar')}</button>
+  <button onClick={save} disabled={saving} className="mt-5 w-full rounded-full bg-[var(--color-brand)] py-3 font-bold text-[var(--color-on-brand)] disabled:opacity-60">{saving?t('Guardando...'):t('Guardar')}</button>
   <button onClick={close} className="mt-3 w-full rounded-full border border-[var(--color-brand)] py-3 font-bold">{t('Cerrar mes y pasar el resultado')}</button></>}
-  {msg&&<p className="mt-2 text-sm">{msg}</p>}
+  {msg&&<p role="status" className={`mt-2 rounded-xl p-3 text-sm font-semibold ${msg.includes('\u2713')?'bg-emerald-100 text-emerald-950':'bg-red-50 text-red-700'}`}>{msg}</p>}
   {pendingDelete!==null&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={t('¿Eliminar esta fila?')}>
    <div className="w-full max-w-sm rounded-2xl bg-slate-900 p-5 text-white shadow-xl">
     <h3 className="text-lg font-extrabold">{t('¿Eliminar esta fila?')}</h3>

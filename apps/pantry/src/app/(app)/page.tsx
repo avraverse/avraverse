@@ -30,8 +30,10 @@ export default async function Home({
     const { data } = await supabase.from('household_money_entries').select('category,plan_cents,paid_cents').eq('family_group_id',familyGroupId).eq('month',month);
     const row = (data??[]).find((r:any)=>String(r.category).split('--').pop()==='supermarket');
     if (row) { const plan=row.plan_cents/100, paid=row.paid_cents/100;
-      summary = summary ? {...summary, spent:paid, remaining:plan-paid, percentage:plan?Math.round(paid/plan*100):0, budget:{...summary.budget, amount:plan}}
-        : { budget:{id:'supermarket',amount:plan,period_type:'monthly' as const,start_date:month,end_date:month,currency:'EUR' as const}, spent:paid, remaining:plan-paid, percentage:plan?Math.round(paid/plan*100):0, transactionCount:0, currency:'EUR' as const, manual_amount:paid, auto_amount:0, has_manual:true, transactions:[] };
+      const end=new Date(month+'T12:00:00Z'); end.setUTCMonth(end.getUTCMonth()+1); end.setUTCDate(0);
+      // The supermarket row is the budget: its month and amounts, never the
+      // old standalone budget period/amount mixed in.
+      summary = { budget:{id:'supermarket',amount:plan,period_type:'monthly' as const,start_date:month,end_date:end.toISOString().slice(0,10),currency:'EUR' as const}, spent:paid, remaining:plan-paid, percentage:plan?Math.round(paid/plan*100):0, transactionCount:0, currency:'EUR' as const, manual_amount:0, auto_amount:paid, has_manual:false, transactions:[] };
     }
   } catch {} }
   const list = items.map(toProduct);
