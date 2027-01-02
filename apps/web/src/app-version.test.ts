@@ -5,8 +5,8 @@ import main from "./main.ts?raw";
 
 describe("my day version number", () => {
   it("is a human version and matches the service worker cache", () => {
-    expect(MY_DAY_VERSION).toMatch(/^v\d+$/);
-    expect(worker).toContain(`const CACHE_NAME = "avraverse-my-day-${MY_DAY_VERSION}"`);
+    expect(MY_DAY_VERSION).toMatch(/^v0\.\d+\.\d+$/);
+    expect(worker).toContain(`const CACHE_NAME = "avraverse-my-day-v${MY_DAY_VERSION.split(".")[1]}"`);
   });
 
   it("is passed to the stamp", () => {

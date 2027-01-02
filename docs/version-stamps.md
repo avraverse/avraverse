@@ -4,19 +4,27 @@ One stamp, every app, same wording and order, and every stamp includes the
 app's human version number (Fabio, 2026-12-30):
 
 ```
-{App name} v{number} · Version {short commit} · Last updated {date, time} (Spain time)
+{App name} v{major}.{minor}.{patch} · Version {short commit} · Last updated {date, time} (Spain time)
 ```
 
 Examples:
 
-- `Avraverse v5 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)` (home, /links and /roadmap: one app, one number)
-- `Avra My Day v3 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
-- `Avra Workout v24 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
-- `Avraverse Escaping Letters v44 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
-- `Avra Realms v7 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
-- `Avra Pantry v0.7.0-rc.2 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avraverse v0.20.0 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)` (home, /links and /roadmap: one app, one number)
+- `Avra My Day v0.8.0 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avra Workout v0.35.0 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avraverse Escaping Letters v0.59.0 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avra Realms v0.9.0 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
+- `Avra Pantry v0.7.0-rc.17 · Version a0567e3 · Last updated 30 Dec 2026, 08:41 (Spain time)`
 
 Rules:
+
+- Semver everywhere (Fabio, 2027-01-02): `v{major}.{minor}.{patch}`, major
+  stays 0 until an app is ready for the public, then 1.0.0. The old human
+  number became the minor (Budget v2 -> v0.2.0, Home v20 -> v0.20.0,
+  Escaping v59 -> v0.59.0); features bump minor, fixes bump patch. Pantry
+  was already semver (0.7.0-rc.17). The service-worker cache name keeps its
+  own separate `v{counter}` and bumps on every release regardless of
+  minor/patch, so the update banner still fires on patch releases.
 
 - The human version is required, never optional: `versionStamp` and
   `renderBuildInfo` in `packages/platform` take it as a required argument, so

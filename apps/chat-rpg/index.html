@@ -124,7 +124,7 @@
     <ul id="ledger"></ul>
   </section>
 
-  <footer><span id="version-stamp">Avra Realms v9</span><br>prototype · The Lantern Shore pack v1 · 18+ invite-only · local account + separate characters, no payment</footer>
+  <footer><span id="version-stamp">Avra Realms v0.9.0</span><br>prototype · The Lantern Shore pack v1 · 18+ invite-only · local account + separate characters, no payment</footer>
 </main>
 <script src="version.js"></script>
 <script>
@@ -133,7 +133,7 @@
     if (!b) return;
     var when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(b.deployedAt));
     document.getElementById("version-stamp").textContent =
-      "Avra Realms v9 \u00b7 Version " + b.version + " \u00b7 Last updated " + when + " (Spain time)";
+      "Avra Realms v0.9.0 \u00b7 Version " + b.version + " \u00b7 Last updated " + when + " (Spain time)";
   })();
 </script>
 <script src="avra-i18n.js"></script>

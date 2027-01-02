@@ -113,7 +113,7 @@ describe("Avra Workout history controls v29", () => {
     expect(html).toContain("badge.setAttribute('aria-pressed'");
     expect(html).toContain("badge.addEventListener('click', ()=> toggleSessionStatus(s.id))");
     expect(html).toContain("del.setAttribute('aria-label', tr('Delete')");
-    expect(html).toContain("APP_VERSION = 'v35'");
+    expect(html).toContain("APP_VERSION = 'v0.35.0'");
   });
 });
 

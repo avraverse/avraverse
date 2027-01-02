@@ -7,8 +7,8 @@ import roadmapMain from "./roadmap-main.ts?raw";
 
 describe("home version number", () => {
   it("is a human version and matches the service worker cache", () => {
-    expect(HOME_VERSION).toMatch(/^v\d+$/);
-    expect(worker).toContain(`const CACHE_NAME = "avraverse-home-${HOME_VERSION}"`);
+    expect(HOME_VERSION).toMatch(/^v0\.\d+\.\d+$/);
+    expect(worker).toContain(`const CACHE_NAME = "avraverse-home-v${HOME_VERSION.split(".")[1]}"`);
   });
 
   it("is passed to the stamp on home, links and roadmap", () => {

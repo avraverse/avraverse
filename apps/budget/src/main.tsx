@@ -15,7 +15,7 @@ import {
 import "./style.css";
 
 declare const __BUILD_INFO__: BuildInfo;
-export const BUDGET_VERSION = "v2";
+export const BUDGET_VERSION = "v0.2.0";
 
 const L: Record<string, Record<string, string>> = {
   en: { title: "Avra Budget", sub: "Household money in one place, no spreadsheet. Generic categories only.", income: "Income", mandatory: "Mandatory bills", debts: "Debts & installments", cards: "Credit cards", extras: "Extras", balance: "Account balance", category: "Category", planned: "Planned", paid: "Paid", received: "Received", save: "Save", saved: "Saved", close: "Close month & carry result", reopen: "Reopen month", closed: "Month closed", add: "Add", del: "Delete this row?", cancel: "Cancel", signin: "Sign in with Google", signout: "Sign out", sample: "Preview with sample data — sign in to see and save your real budget.", onboard: "Avra Budget works on its own: sign in with Google here, no other app needed. Your family budget comes from your account, not from this phone. Avraverse Home is optional — it only holds shared family profile and settings if you want them.", home: "Open Avraverse Home (optional)", month: "Month", privacy: "Write generic categories. No names, banks, cards or numbers.", currency: "Currency", language: "Language", start: "Start date", monthly: "Monthly", count: "Installments", paidCount: "Paid", next: "Next", last: "Last", done: "Finished", still: "Still to pay", free: "Free", go: "Go", newSection: "New generic section" },
