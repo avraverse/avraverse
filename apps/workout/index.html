@@ -641,7 +641,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v34';
+  const APP_VERSION = 'v35';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -1154,6 +1154,32 @@ function circuitVoiceText(seg, nextSeg, translate){
   if(seg.k === 'rest') return t('Rest');
   return '';
 }
+function exerciseCueKey(name){
+  return 'ex-' + String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+/* Recorded keys for the same announcement circuitVoiceText builds, so
+   Arms & Core / strength / mobility / animal moves speak on a phone with
+   0 device TTS voices, not only device-speech languages. */
+function circuitVoiceKeys(seg, nextSeg){
+  if(!seg) return null;
+  if(seg.k === 'kb'){
+    if(Array.isArray(seg.moves) && seg.moves.length){
+      const r = Math.max(1, Math.round(Number(seg.round) || 1));
+      return ['round', 'n' + r].concat(seg.moves.map(exerciseCueKey));
+    }
+    const reps = Math.max(0, Math.round(Number(seg.reps) || 0));
+    return reps ? [exerciseCueKey(seg.big), 'n' + reps, 'reps'] : [exerciseCueKey(seg.big)];
+  }
+  if(seg.k === 'rest' && nextSeg && (nextSeg.k === 'kb' || nextSeg.big)){
+    if(Array.isArray(nextSeg.moves) && nextSeg.moves.length){
+      return ['next'].concat(nextSeg.moves.map(exerciseCueKey));
+    }
+    return ['next', exerciseCueKey(nextSeg.big)];
+  }
+  if(seg.k === 'rest') return ['rest'];
+  if(seg.big) return [exerciseCueKey(seg.big)];
+  return null;
+}
 /* CIRCUIT_VOICE_END */
 function resetVoiceCue(){
   lastVoiceSeg = -1;
@@ -1373,7 +1399,8 @@ function maybeSpeakSwingCues(seg, i, intoMs){
   }
 }
 function maybeSpeakCircuitCues(seg, i){
-  if(!isCircuitVoiceSeg(seg) || phase !== 'run') return;
+  const moveSeg = !!(R && R.kind === 'move' && seg && (seg.k === 'rest' || seg.big));
+  if((!isCircuitVoiceSeg(seg) && !moveSeg) || phase !== 'run') return;
   const prefs = voicePrefs();
   if(!prefs.voiceOn){ lastVoiceSeg = i; circuitCueReadyAt = 0; return; }
   if(i === lastVoiceSeg) return;
@@ -1383,8 +1410,11 @@ function maybeSpeakCircuitCues(seg, i){
   if(speechBusy()) return;
   lastVoiceSeg = i;
   circuitCueReadyAt = 0;
-  const text = circuitVoiceText(seg, R.segs[i + 1], tr);
-  if(text) speakVoice(text, text === tr('Rest') ? ['rest'] : null);
+  const nextSeg = R.segs[i + 1];
+  const text = circuitVoiceText(seg, nextSeg, tr) ||
+    (seg.k === 'rest' && nextSeg && nextSeg.big ? tr('Next: {name}', {name: tr(nextSeg.big)})
+      : seg.big ? tr(seg.big) : '');
+  if(text) speakVoice(text, circuitVoiceKeys(seg, nextSeg));
 }
 function mediaTitle(){
   if(phase === 'prep' || phase === 'paused-prep') return tr('Get ready');
@@ -3023,6 +3053,7 @@ function tick(){
         if(!cueWasScheduled('half-' + i + '-a')) beep(990, 0.15);
         if(!cueWasScheduled('half-' + i + '-b')) setTimeout(()=>beep(990, 0.15), 220);
         buzz([100, 80, 100]);
+        if(voicePrefs().voiceOn) setTimeout(()=>{ if(phase === 'run' && curSeg() === i) speakVoice(tr('Switch sides.'), ['switch']); }, 550);
       }
       maybeSpeakSwingCues(seg, i, into);
       maybeSpeakCircuitCues(seg, i);
