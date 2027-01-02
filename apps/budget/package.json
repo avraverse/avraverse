@@ -1,0 +1,22 @@
+{
+  "name": "@avraverse/budget",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@avraverse/platform": "workspace:*",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "happy-dom": "^21.0.4",
+    "vite": "^8.4.0"
+  }
+}
