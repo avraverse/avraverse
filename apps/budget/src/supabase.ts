@@ -6,7 +6,7 @@ const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const configured = Boolean(URL_ && KEY);
 
-type Session = { access_token: string; refresh_token: string; expires_at: number; user: { id: string } };
+type Session = { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email?: string } };
 const store = {
   get: (): Session | null => {
     try { return JSON.parse(localStorage.getItem("avra-budget-session") ?? "null") as Session | null; }

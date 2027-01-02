@@ -5,7 +5,8 @@ export type Row = {
 };
 export const BASE = ["income", "mandatory", "debts", "cards", "extras", "balance"] as const;
 export const parseAmount = (v: string): number => {
-  const n = Number.parseFloat(v.replace(",", "."));
+  const clean = v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v;
+  const n = Number.parseFloat(clean);
   return Number.isFinite(n) ? n : 0;
 };
 export const sanitizeAmount = (v: string): string => {
@@ -48,8 +49,26 @@ export const monthResult = (rows: Row[]): number => {
       - rows.filter((r) => r.kind === "expense").reduce((a, r) => a + r.paid, 0);
 };
 export const CURRENCIES = ["EUR", "USD", "GBP", "ARS", "MXN", "BRL", "CHF", "JPY", "KRW"] as const;
+/** Always two decimals, every currency (JPY/KRW included): Fabio's rule. */
 export const formatAmount = (n: number, currency: string, locale: string): string =>
-  new Intl.NumberFormat(locale, { style: "currency", currency }).format(n);
+  new Intl.NumberFormat(locale, { style: "currency", currency,
+    minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+/** Amount input display: two decimals, locale separator, grouped (1.251,61 / 1,251.61). */
+export const amountInputText = (n: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+export const decimalPlaceholder = (locale: string): string => amountInputText(0, locale);
+/** Connected-apps toggles: only generic total+category crosses, never names/products. */
+export const CONNECTED_APPS = ["pantry-supermarket", "pantry-spend", "pets-vet", "budget-mcp"] as const;
+export const connectedDefaults = (): Record<string, boolean> =>
+  Object.fromEntries(CONNECTED_APPS.map((k) => [k, k === "pantry-supermarket"]));
+export const parseConnected = (raw: string | null): Record<string, boolean> => {
+  const d = connectedDefaults();
+  try { const p = JSON.parse(raw ?? "{}") as Record<string, unknown>;
+    for (const k of CONNECTED_APPS) if (typeof p[k] === "boolean") d[k] = p[k] as boolean;
+  } catch { /* defaults */ }
+  return d;
+};
+export const THEMES = ["system", "light", "dark"] as const;
 export const addMonths = (iso: string, n: number): string => {
   const d = new Date(`${iso}T00:00:00Z`);
   const day = d.getUTCDate();
