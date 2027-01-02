@@ -22,7 +22,8 @@ describe("planBudget", () => {
     [{ period: "weekly" }, "period-unknown"],
     [{ startDate: "1 May" }, "start-date-invalid"],
     [{ startDate: "2026-13-45" }, "start-date-invalid"],
-    [{ currency: "GBP" }, "currency-unknown"],
+    // GBP is a supported currency since the 9-currency widening; XXX is not.
+    [{ currency: "XXX" }, "currency-unknown"],
   ])("rejects %o", (change, code) => {
     expect(() => planBudget({ ...input, ...change })).toThrow(code);
   });
