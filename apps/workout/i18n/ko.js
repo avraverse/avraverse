@@ -244,4 +244,7 @@ window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {},
   "Goblet Squat": "고블릿 스쿼트",
   "Bent-over Row": "벤트오버 로우",
   "Reverse Lunge": "리버스 런지",
+  "Beep volume": "신호음 볼륨",
+  "Test beep": "신호음 테스트",
 } });
+

@@ -244,4 +244,7 @@ window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {},
   "Goblet Squat": "Goblet-Kniebeuge",
   "Bent-over Row": "Vorgebeugtes Rudern",
   "Reverse Lunge": "Rückwärts-Ausfallschritt",
+  "Beep volume": "Lautstärke der Pieptöne",
+  "Test beep": "Piepton testen",
 } });
+

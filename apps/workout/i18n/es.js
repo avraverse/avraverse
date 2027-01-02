@@ -351,4 +351,7 @@ window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {},
   "Push your hips back and lean forward with a flat back. Hold the handle with both hands, pull the bell to your belly with your elbows close to your body, and lower it slowly.": "Lleva la cadera hacia atrás e inclínate hacia delante con la espalda recta. Sujeta el asa con las dos manos, tira de la kettlebell hacia el abdomen con los codos cerca del cuerpo y bájala despacio.",
   "Reverse Lunge": "Zancada hacia atrás",
   "Hold the bell close to your chest. Step back and lower your back knee toward the floor, then push with your front foot to stand up. Change legs every rep.": "Sujeta la kettlebell cerca del pecho. Da un paso atrás y baja la rodilla de atrás hacia el suelo; después empuja con el pie de delante para subir. Cambia de pierna en cada repetición.",
+  "Beep volume": "Volumen de los pitidos",
+  "Test beep": "Probar pitido",
 } });
+

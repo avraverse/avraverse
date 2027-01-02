@@ -74,7 +74,10 @@ def clip(job):
     # retry with a carrier phrase and extract the last spoken segment.
     carrier = {"en": "The number is {w}, {w}.", "es": "El número es {w}, {w}."}[lang]
     word = text.rstrip(".")
-    for prompt in (text, carrier.format(w=word)):
+    # es "once"/"quince" bare were read as English (Fabio 2027-01-02):
+    # force the Spanish carrier phrase for those two.
+    prompts = (carrier.format(w=word),) if (lang, key) in (("es","n11"),("es","n15")) else (text, carrier.format(w=word))
+    for prompt in prompts:
         h = hashlib.sha256(f"{lang}|{VOICE}|{prompt}".encode()).hexdigest()[:20]
         raw = os.path.join(RAW, f"{h}.mp3")
         if os.path.exists(raw) and os.path.getsize(raw) > 1000:
