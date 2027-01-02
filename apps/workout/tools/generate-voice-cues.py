@@ -26,10 +26,34 @@ ES_NUM = ["uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","die
           "veinticuatro","veinticinco"]
 PHRASES = {
     "en": {"swings": "swings.", "ready": "Get ready.", "rest": "Rest.",
-           "complete": "Workout complete.", "next": "Next."},
+           "complete": "Workout complete.", "next": "Next.", "round": "Round.",
+           "reps": "reps.", "switch": "Switch sides."},
     "es": {"swings": "swings.", "ready": "Prepárate para entrenar.", "rest": "Descanso.",
-           "complete": "Entrenamiento completo.", "next": "Siguiente."},
+           "complete": "Entrenamiento completo.", "next": "Siguiente.", "round": "Ronda.",
+           "reps": "repeticiones.", "switch": "Cambia de lado."},
 }
+
+# Every exercise in every routine (mobility, animal moves, kettlebell):
+# English name -> Spanish name as shown in i18n/es.js. Key: ex-<slug>.
+EXERCISES = {
+    "Jumping Twists": "Giros con salto", "Arm Circles": "Círculos de brazos",
+    "Arm Swings": "Balanceo de brazos", "Chiropractors": "Quiroprácticos",
+    "Ragdoll Twists": "Giros sueltos", "Body Waves": "Ondas de cuerpo",
+    "Side Bends": "Inclinaciones laterales", "Lunge Reaches": "Zancadas con brazo arriba",
+    "Monk Squats": "Sentadillas del monje", "Cossack Squats": "Sentadillas cosacas",
+    "Lift the Sky": "Levantar el cielo", "Draw the Bow": "Tensar el arco",
+    "Wise Owl": "El búho sabio", "Flying Crane": "La grulla que vuela",
+    "Cat and Cow": "El gato y la vaca", "Downward Dog": "El perro boca abajo",
+    "Cobra": "La cobra", "Sleepy Mouse": "El ratón dormilón",
+    "Quiet Breaths": "Respirar con calma", "Halo": "Halo", "Press": "Press",
+    "Triceps": "Tríceps", "Curl": "Curl", "Deadlift": "Peso muerto",
+    "Goblet Squat": "Sentadilla goblet", "Bent-over Row": "Remo inclinado",
+    "Reverse Lunge": "Zancada hacia atrás",
+}
+
+def exercise_key(name):
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return "ex-" + slug
 
 def jobs():
     out = []
@@ -38,6 +62,9 @@ def jobs():
             out.append((lang, f"n{i}", word + "."))
         for key, text in PHRASES[lang].items():
             out.append((lang, key, text))
+    for en_name, es_name in EXERCISES.items():
+        out.append(("en", exercise_key(en_name), en_name + "."))
+        out.append(("es", exercise_key(en_name), es_name + "."))
     return out
 
 def run(cmd):
@@ -105,7 +132,7 @@ def clip(job):
         raise RuntimeError(f"ffmpeg failed {lang} {key}: {r.stderr[-300:]}")
     dur = float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                      "-of", "csv=p=0", final]).stdout)
-    if dur > 2.0 or dur < 0.3:
+    if dur > 2.8 or dur < 0.25:
         raise RuntimeError(f"clip too long {lang} {key} {dur:.2f}s")
     with open(final, "rb") as f:
         b64 = base64.b64encode(f.read()).decode()

@@ -15,10 +15,12 @@ type Plan = { kind: string; segs: Seg[] };
 
 const helpers = new Function(
   `${between("/* CIRCUIT_VOICE_START */", "/* CIRCUIT_VOICE_END */")}
-   return { isCircuitVoiceSeg, circuitVoiceText };`,
+   return { isCircuitVoiceSeg, circuitVoiceText, circuitVoiceKeys, exerciseCueKey };`,
 )() as {
   isCircuitVoiceSeg(seg: Seg | null, routine: Plan | null): boolean;
   circuitVoiceText(seg: Seg | null, nextSeg: Seg | null, translate?: (text: string, params?: Record<string, string | number>) => string): string;
+  circuitVoiceKeys(seg: Seg | null, nextSeg: Seg | null): string[] | null;
+  exerciseCueKey(name: string): string;
 };
 
 const page: { AVRA_WORKOUT_MESSAGES?: Record<string, Record<string, string>> } = {};
@@ -78,13 +80,25 @@ describe("Avra Workout circuit voice cues", () => {
     expect(es["Next: {name}"]).toBe("Siguiente: {name}");
   });
 
+  it("maps every announcement to recorded clips for 0-voice phones", () => {
+    expect(helpers.circuitVoiceKeys(arms.segs[0] ?? null, arms.segs[1] ?? null)).toEqual(["ex-halo", "n10", "reps"]);
+    expect(helpers.circuitVoiceKeys(arms.segs[1] ?? null, arms.segs[2] ?? null)).toEqual(["next", "ex-curl"]);
+    const round = { k: "kb", big: "Halo", reps: 10, round: 2, moves: ["Halo", "Curl", "Triceps"] };
+    expect(helpers.circuitVoiceKeys(round, null)).toEqual(["round", "n2", "ex-halo", "ex-curl", "ex-triceps"]);
+    expect(helpers.circuitVoiceKeys({ big: "Wise Owl" }, null)).toEqual(["ex-wise-owl"]);
+    expect(helpers.circuitVoiceKeys({ k: "rest", big: "Rest" }, { big: "Cobra" })).toEqual(["next", "ex-cobra"]);
+    expect(helpers.exerciseCueKey("Bent-over Row")).toBe("ex-bent-over-row");
+    expect(html).toContain("speakVoice(text, circuitVoiceKeys(seg, nextSeg))");
+    expect(html).toContain("['switch']");
+  });
+
   it("keeps circuit cues behind the Voice toggle and the Android-safe speaker", () => {
     const block = between("function maybeSpeakCircuitCues(seg, i){", "function mediaTitle()");
     expect(block).toContain("voicePrefs()");
     expect(block).toContain("prefs.voiceOn");
     expect(block).toContain("speechBusy()");
     expect(block).toContain("speakVoice(text,");
-    expect(block).toContain("circuitVoiceText(seg, R.segs[i + 1], tr)");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v34"');
+    expect(block).toContain("circuitVoiceText(seg, nextSeg, tr)");
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v35"');
   });
 });

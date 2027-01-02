@@ -150,7 +150,7 @@ describe("Arms & Core advance settings", () => {
       armsVoiceCmd: true,
     });
     expect(html).toContain("data: {sessions: STORE.data.sessions, settings: STORE.data.settings, extra: STORE.data.extra, legacy}");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v34"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v35"');
   });
 });
 
