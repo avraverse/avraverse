@@ -1,0 +1,1 @@
+{"name":"@avraverse/budget-mcp","private":true,"scripts":{"test":"node --test worker.test.js"},"type":"module"}
