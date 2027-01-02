@@ -20,7 +20,7 @@ Rules:
 
 - Semver everywhere (Fabio, 2027-01-02): `v{major}.{minor}.{patch}`, major
   stays 0 until an app is ready for the public, then 1.0.0. The old human
-  number became the minor (Budget v2 -> v0.2.0, Home v20 -> v0.20.0,
+  number became the minor (Budget v3 -> v0.3.0, Home v20 -> v0.20.0,
   Escaping v59 -> v0.59.0); features bump minor, fixes bump patch. Pantry
   was already semver (0.7.0-rc.17). The service-worker cache name keeps its
   own separate `v{counter}` and bumps on every release regardless of
