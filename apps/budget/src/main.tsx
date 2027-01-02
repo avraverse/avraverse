@@ -5,7 +5,8 @@ import { type Locale, locales, saveLocale, setLocale, startLocale } from "@avrav
 import { installUpdateBanner } from "@avraverse/platform/ui";
 import { versionStamp, type BuildInfo } from "@avraverse/platform/build-info";
 import {
-  BASE, CURRENCIES, addMonths, formatAmount, monthResult, parseAmount,
+  BASE, CONNECTED_APPS, CURRENCIES, THEMES, addMonths, amountInputText,
+  decimalPlaceholder, formatAmount, monthResult, parseAmount, parseConnected,
   monthLabel, sampleRows, sanitizeAmount, shiftMonth, type Row,
 } from "./money";
 import {
@@ -15,11 +16,11 @@ import {
 import "./style.css";
 
 declare const __BUILD_INFO__: BuildInfo;
-export const BUDGET_VERSION = "v2";
+export const BUDGET_VERSION = "v3";
 
 const L: Record<string, Record<string, string>> = {
-  en: { title: "Avra Budget", sub: "Household money in one place, no spreadsheet. Generic categories only.", income: "Income", mandatory: "Mandatory bills", debts: "Debts & installments", cards: "Credit cards", extras: "Extras", balance: "Account balance", category: "Category", planned: "Planned", paid: "Paid", received: "Received", save: "Save", saved: "Saved", close: "Close month & carry result", reopen: "Reopen month", closed: "Month closed", add: "Add", del: "Delete this row?", cancel: "Cancel", signin: "Sign in with Google", signout: "Sign out", sample: "Preview with sample data — sign in to see and save your real budget.", onboard: "Avra Budget works on its own: sign in with Google here, no other app needed. Your family budget comes from your account, not from this phone. Avraverse Home is optional — it only holds shared family profile and settings if you want them.", home: "Open Avraverse Home (optional)", month: "Month", privacy: "Write generic categories. No names, banks, cards or numbers.", currency: "Currency", language: "Language", start: "Start date", monthly: "Monthly", count: "Installments", paidCount: "Paid", next: "Next", last: "Last", done: "Finished", still: "Still to pay", free: "Free", go: "Go", newSection: "New generic section" },
-  es: { title: "Avra Budget", sub: "Dinero de casa en un solo lugar, sin Excel. Solo categorías genéricas.", income: "Ingresos", mandatory: "Gastos obligatorios", debts: "Deudas y cuotas", cards: "Tarjetas de crédito", extras: "Extras", balance: "Saldo en cuenta", category: "Categoría", planned: "Planificado", paid: "Pagado", received: "Recibido", save: "Guardar", saved: "Guardado", close: "Cerrar mes y pasar el resultado", reopen: "Reabrir mes", closed: "Mes cerrado", add: "Añadir", del: "¿Eliminar esta fila?", cancel: "Cancelar", signin: "Entrar con Google", signout: "Salir", sample: "Vista previa con datos de ejemplo: entra para ver y guardar tu presupuesto real.", onboard: "Avra Budget funciona solo: entra con Google aquí, no necesitas otra app. Tu presupuesto familiar viene de tu cuenta, no de este teléfono. Avraverse Home es opcional: solo guarda el perfil familiar y ajustes compartidos si los quieres.", home: "Abrir Avraverse Home (opcional)", month: "Mes", privacy: "Escribe categorías genéricas. Sin nombres, bancos, tarjetas ni números.", currency: "Moneda", language: "Idioma", start: "Fecha de inicio", monthly: "Mensual", count: "Cuotas", paidCount: "Pagadas", next: "Próxima", last: "Última", done: "Terminada", still: "Falta pagar", free: "Queda libre", go: "Ir", newSection: "Nueva sección genérica" },
+  en: { title: "Avra Budget", sub: "Household money in one place, no spreadsheet. Generic categories only.", income: "Income", mandatory: "Mandatory bills", debts: "Debts & installments", cards: "Credit cards", extras: "Extras", balance: "Account balance", category: "Category", planned: "Planned", paid: "Paid", received: "Received", save: "Save", saved: "Saved", close: "Close month & carry result", reopen: "Reopen month", closed: "Month closed", add: "Add", del: "Delete this row?", cancel: "Cancel", signin: "Sign in with Google", signout: "Sign out", sample: "Preview with sample data — sign in to see and save your real budget.", onboard: "Avra Budget works on its own: sign in with Google here, no other app needed. Your family budget comes from your account, not from this phone. Avraverse Home is optional — it only holds shared family profile and settings if you want them.", home: "Open Avraverse Home (optional)", month: "Month", privacy: "Write generic categories. No names, banks, cards or numbers.", currency: "Currency", language: "Language", start: "Start date", monthly: "Monthly", count: "Installments", paidCount: "Paid", next: "Next", last: "Last", done: "Finished", still: "Still to pay", free: "Free", go: "Go", newSection: "New generic section", settings: "Settings", account: "Account", signedIn: "Signed in — household budget connected.", signedOut: "Not signed in — preview with sample data, nothing is saved.", theme: "Theme", system: "System", light: "Light", dark: "Dark", connected: "Connected apps", connectedNote: "Only a generic category and total cross between apps. No names, no products, no cards. Off stops future events.", "pantry-supermarket": "Pantry supermarket total → Budget", "pantry-spend": "Pantry other spend → Budget", "pets-vet": "Pets vet total → Budget (when Pets exists)", "budget-mcp": "Claude Budget MCP proposals (you approve each one)", closeSettings: "Done" },
+  es: { title: "Avra Budget", sub: "Dinero de casa en un solo lugar, sin Excel. Solo categorías genéricas.", income: "Ingresos", mandatory: "Gastos obligatorios", debts: "Deudas y cuotas", cards: "Tarjetas de crédito", extras: "Extras", balance: "Saldo en cuenta", category: "Categoría", planned: "Planificado", paid: "Pagado", received: "Recibido", save: "Guardar", saved: "Guardado", close: "Cerrar mes y pasar el resultado", reopen: "Reabrir mes", closed: "Mes cerrado", add: "Añadir", del: "¿Eliminar esta fila?", cancel: "Cancelar", signin: "Entrar con Google", signout: "Salir", sample: "Vista previa con datos de ejemplo: entra para ver y guardar tu presupuesto real.", onboard: "Avra Budget funciona solo: entra con Google aquí, no necesitas otra app. Tu presupuesto familiar viene de tu cuenta, no de este teléfono. Avraverse Home es opcional: solo guarda el perfil familiar y ajustes compartidos si los quieres.", home: "Abrir Avraverse Home (opcional)", month: "Mes", privacy: "Escribe categorías genéricas. Sin nombres, bancos, tarjetas ni números.", currency: "Moneda", language: "Idioma", start: "Fecha de inicio", monthly: "Mensual", count: "Cuotas", paidCount: "Pagadas", next: "Próxima", last: "Última", done: "Terminada", still: "Falta pagar", free: "Queda libre", go: "Ir", newSection: "Nueva sección genérica", settings: "Ajustes", account: "Cuenta", signedIn: "Sesión iniciada: presupuesto familiar conectado.", signedOut: "Sin sesión: vista previa con datos de ejemplo, nada se guarda.", theme: "Tema", system: "Sistema", light: "Claro", dark: "Oscuro", connected: "Apps conectadas", connectedNote: "Solo cruzan una categoría genérica y un total. Sin nombres, sin productos, sin tarjetas. Apagar detiene eventos futuros.", "pantry-supermarket": "Total supermercado de Pantry → Budget", "pantry-spend": "Otros gastos de Pantry → Budget", "pets-vet": "Total veterinario de Pets → Budget (cuando exista Pets)", "budget-mcp": "Propuestas Claude Budget MCP (apruebas cada una)", closeSettings: "Listo" },
 };
 const dict = (locale: Locale): Record<string, string> => L[locale.startsWith("es") ? "es" : "en"] as Record<string, string>;
 /** Explicit in-app choice wins; then shared Home profile (cookie/localStorage); then browser. Home never required. */
@@ -49,6 +50,9 @@ function App() {
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
   const [monthOpen, setMonthOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem("avraverse.theme") ?? "system");
+  const [connected, setConnected] = useState(() => parseConnected(localStorage.getItem("avraverse.connected")));
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [custom, setCustom] = useState<string[]>([]);
   const [newSection, setNewSection] = useState("");
@@ -64,6 +68,11 @@ function App() {
   const still = rows.filter((r) => r.kind === "expense")
     .reduce((a, r) => a + Math.max(0, r.plan - r.paid), 0);
 
+  useEffect(() => {
+    if (theme === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    localStorage.setItem("avraverse.theme", theme);
+  }, [theme]);
   useEffect(() => { setLocale(locale); document.documentElement.lang = locale; installUpdateBanner(); }, [locale]);
   useEffect(() => {
     let live = true;
@@ -84,9 +93,9 @@ function App() {
 
   const amt = (key: string, val: number | null | undefined,
     set: (n: number | null) => void, decimals = true, label = key) => {
-    const shown = drafts[key] ?? (val == null || val === 0 ? "" : String(val).replace(".", ","));
+    const shown = drafts[key] ?? (val == null || val === 0 ? "" : amountInputText(val, locale));
     return <input id={key} aria-label={label} inputMode={decimals ? "decimal" : "numeric"}
-      placeholder={decimals ? "0,00" : "0"} value={shown}
+      placeholder={decimals ? decimalPlaceholder(locale) : "0"} className={decimals ? "amt" : undefined} value={shown}
       onChange={(e) => {
         const raw = decimals ? sanitizeAmount(e.target.value) : e.target.value.replace(/[^0-9]/g, "");
         setDrafts({ ...drafts, [key]: raw }); set(raw === "" ? null : parseAmount(raw));
@@ -119,17 +128,18 @@ function App() {
   return <div className="wrap">
     <header>
       <a href="https://avraverse.app"><img src={logoUrl} alt="" width={48} height={48} /></a>
-      <div><p className="eyebrow">AVRAVERSE</p><h1>{t.title}</h1><p>{t.sub}</p></div>
+      <div className="htext"><p className="eyebrow">AVRAVERSE</p><h1>{t.title}</h1><p>{t.sub}</p></div>
+      <button type="button" className="gear" aria-label={t.settings} onClick={() => setSettingsOpen(true)}>⚙ {t.settings}</button>
     </header>
     <div className="bar">
       <button type="button" aria-label="←" onClick={() => setMonth(shiftMonth(month, -1))}>←</button>
       <button type="button" className="monthbtn" aria-label={t.month} onClick={() => setMonthOpen(true)}>{monthLabel(month, locale)}</button>
       <button type="button" aria-label="→" onClick={() => setMonth(shiftMonth(month, 1))}>→</button>
-      {configured && !ctx && <button type="button" className="primary" onClick={() => void signInWithGoogle()}>{t.signin}</button>}
-      {ctx && <button type="button" onClick={() => { signOut(); location.reload(); }}>{t.signout}</button>}
     </div>
     {sample && <p className="banner">{t.sample}</p>}
-    {!ctx && <div className="note"><p>{t.onboard}</p><p><a href="https://avraverse.app">{t.home}</a></p></div>}
+    {!ctx && <div className="note"><p>{t.onboard}</p>
+      {configured && <p><button type="button" className="primary" onClick={() => void signInWithGoogle()}>{t.signin}</button></p>}
+      <p><a href="https://avraverse.app">{t.home}</a></p></div>}
     <p className="note">{t.privacy}</p>
     {closed
       ? <p className="banner">{t.closed}: {eur(Math.abs(carry ?? 0))} <button type="button" onClick={() => void reopen()}>{t.reopen}</button></p>
@@ -181,16 +191,6 @@ function App() {
         }}>+ {t.add}</button>
       </div>
     </fieldset>
-    <div className="settings">
-      <p>{t.currency}</p>
-      <div className="chips">{CURRENCIES.map((c) => <button key={c} type="button"
-        className={c === currency ? "chip on" : "chip"}
-        onClick={() => { setCurrency(c); localStorage.setItem("avraverse.currency", c); }}>{c}</button>)}</div>
-      <p>{t.language}</p>
-      <div className="chips">{locales.map((l) => <button key={l} type="button"
-        className={l === locale ? "chip on" : "chip"}
-        onClick={() => { saveLocale(localStorage, l); location.reload(); }}>{l}</button>)}</div>
-    </div>
     <button type="button" className="primary big" disabled={saving || closed} onClick={() => void save()}>
       {saving ? "…" : t.save}</button>
     {!closed && <button type="button" className="big ghost" onClick={() => void close()}>{t.close}</button>}
@@ -221,6 +221,39 @@ function App() {
           </button>;
         })}</div>
         <button type="button" className="big ghost" onClick={() => setMonthOpen(false)}>{t.cancel}</button>
+      </div>
+    </div>}
+    {settingsOpen && <div className="modal" role="dialog" aria-modal="true" aria-label={t.settings}>
+      <div className="card sheet">
+        <div className="bar"><h2>{t.settings}</h2>
+          <button type="button" className="primary" onClick={() => setSettingsOpen(false)}>{t.closeSettings}</button></div>
+        <h3>{t.account}</h3>
+        <p>{ctx ? `${t.signedIn}${ctx.s.user.email ? ` ${ctx.s.user.email}` : ""}` : t.signedOut}</p>
+        {configured && !ctx && <button type="button" className="primary big" onClick={() => void signInWithGoogle()}>{t.signin}</button>}
+        {ctx && <button type="button" className="big ghost" onClick={() => { signOut(); location.reload(); }}>{t.signout}</button>}
+        <h3>{t.language}</h3>
+        <div className="chips">{locales.map((l) => <button key={l} type="button"
+          className={l === locale ? "chip on" : "chip"} aria-pressed={l === locale}
+          onClick={() => { saveLocale(localStorage, l); location.reload(); }}>{l}</button>)}</div>
+        <h3>{t.currency}</h3>
+        <div className="chips">{CURRENCIES.map((c) => <button key={c} type="button"
+          className={c === currency ? "chip on" : "chip"} aria-pressed={c === currency}
+          onClick={() => { setCurrency(c); localStorage.setItem("avraverse.currency", c); }}>{c}</button>)}</div>
+        <h3>{t.theme}</h3>
+        <div className="chips">{THEMES.map((th) => <button key={th} type="button"
+          className={th === theme ? "chip on" : "chip"} aria-pressed={th === theme}
+          onClick={() => setTheme(th)}>{t[th]}</button>)}</div>
+        <h3>{t.connected}</h3>
+        <p>{t.connectedNote}</p>
+        {CONNECTED_APPS.map((k) => <div key={k} className="toggle">
+          <span>{t[k]}</span>
+          <button type="button" className={connected[k] ? "chip on" : "chip"} aria-pressed={Boolean(connected[k])}
+            onClick={() => { const next = { ...connected, [k]: !connected[k] };
+              setConnected(next); localStorage.setItem("avraverse.connected", JSON.stringify(next)); }}>
+            {connected[k] ? "ON" : "OFF"}</button>
+        </div>)}
+        <p>{t.onboard}</p>
+        <p><a href="https://avraverse.app">{t.home}</a></p>
       </div>
     </div>}
     <footer>{versionStamp("Avra Budget", __BUILD_INFO__, locale, BUDGET_VERSION)}</footer>

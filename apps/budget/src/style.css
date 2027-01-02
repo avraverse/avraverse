@@ -43,3 +43,14 @@ footer { text-align: center; margin-top: 36px; font-size: 13px; opacity: .8; }
 .months { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .months .chip { margin-top: 0; text-transform: capitalize; }
 a { color: var(--fg); font-weight: 700; }
+:root[data-theme="light"] { --bg: #f6ecd8; --fg: #0a1432; --card: #fffdf6; --warn: #b3261e; }
+:root[data-theme="dark"] { --bg: #0a1432; --fg: #f6ecd8; --card: #16204a; --warn: #ffb4ab; }
+header .htext { flex: 1; min-width: 0; }
+.gear { flex: none; border-radius: 999px; }
+.cols, .row { grid-template-columns: minmax(0, 1fr) 88px 88px 38px; }
+input.amt { text-align: right; font-variant-numeric: tabular-nums; padding-inline: 6px; }
+.card.sheet { max-width: 520px; max-height: 92dvh; overflow-y: auto; }
+.card.sheet h2 { margin: 0; flex: 1; }
+.card.sheet h3 { margin: 20px 0 8px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; }
+.toggle .chip { margin-top: 0; flex: none; min-width: 64px; }
