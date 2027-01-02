@@ -1,9 +1,10 @@
 import { getTranslate } from "@/i18n/server";
+import type { Translate } from "@/i18n";
 import { openFamilyPantry } from "@/lib/pantry/session";
 import MoneyEditor, { type Row, dedupeSampleTwins } from "./MoneyEditor";
 import Link from "next/link";
 // Sample categories in the currently selected language.
-const sampleRows=(t:(s:string)=>string): Row[] => [
+const sampleRows=(t:Translate): Row[] => [
  {kind:'income',section:'income',category:t('salario'),plan:3000,paid:3000},
  {kind:'expense',section:'mandatory',category:t('alquiler'),plan:1000,paid:1000},
  {kind:'expense',section:'mandatory',category:t('supermercado'),plan:485,paid:62.98},

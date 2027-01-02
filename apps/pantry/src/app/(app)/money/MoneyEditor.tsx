@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslate } from '@/i18n/client';
+import type { MessageKey } from '@/i18n';
 import { saveMoneyAction, closeMonthAction, reopenMonthAction } from './actions';
 import { formatAmount } from '@/lib/currency';
 import { useCurrency } from '@/lib/useCurrency';
@@ -10,7 +11,7 @@ export const parseAmount=(v:string)=>{const n=parseFloat(v.replace(',','.'));ret
 export const sanitizeAmount=(v:string)=>{let x=v.replace(/[^0-9.,]/g,'');const i=x.search(/[.,]/);if(i>=0)x=x.slice(0,i+1)+x.slice(i+1).replace(/[.,]/g,'');return x;};
 export type Row={kind:string;category:string;plan:number;paid:number;section?:string;monthly?:number;count?:number;paidCount?:number;startDate?:string;tae?:number|null;tin?:number|null};
 const BASE=[['income','Ingresos'],['mandatory','Gastos obligatorios'],['debts','Deudas y cuotas'],['cards','Tarjetas de crédito'],['extras','Extras'],['balance','Saldo en cuenta']] as const;
-const SUGGEST=['salario','otros ingresos','alquiler','servicios','internet','supermercado','transporte','suscripciones','ahorros','niños','mascotas','préstamo','tarjeta','financiado','ocio','personal','extras','otros'];
+const SUGGEST:MessageKey[]=['salario','otros ingresos','alquiler','servicios','internet','supermercado','transporte','suscripciones','ahorros','niños','mascotas','préstamo','tarjeta','financiado','ocio','personal','extras','otros'];
 export const slug=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'other';
 const infer=(r:Row)=>r.section??(r.kind==='income'?'income':r.kind==='balance'?'balance':['loan','financed','prestamo','financiado'].includes(r.category)?'debts':['card','tarjeta'].includes(r.category)?'cards':['rent','alquiler','utilities','servicios','internet','supermarket','supermercado','transport','transporte'].includes(r.category)?'mandatory':'extras');
 // Old English sample rows saved before localization duplicate the user's
