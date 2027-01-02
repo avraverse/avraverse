@@ -28,7 +28,7 @@ export default async function Home({
   if (!isHelper) { try {
     const month = new Date().toISOString().slice(0,7)+'-01';
     const { data } = await supabase.from('household_money_entries').select('category,plan_cents,paid_cents').eq('family_group_id',familyGroupId).eq('month',month);
-    const row = (data??[]).find((r:any)=>String(r.category).split('--').pop()==='supermarket');
+    const row = (data??[]).find((r:any)=>['supermarket','supermercado','supermercato','supermarche','supermarkt'].includes(String(r.category).split('--').pop()??''));
     if (row) { const plan=row.plan_cents/100, paid=row.paid_cents/100;
       const end=new Date(month+'T12:00:00Z'); end.setUTCMonth(end.getUTCMonth()+1); end.setUTCDate(0);
       // The supermarket row is the budget: its month and amounts, never the

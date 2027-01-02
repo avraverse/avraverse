@@ -9,17 +9,18 @@ export async function saveMoneyAction(rows:Row[],month?:string){
   const {supabase,familyGroupId}=await openFamilyPantry(); const m=norm(month);
   const {data:closed}=await supabase.from('household_money_entries').select('id').eq('family_group_id',familyGroupId).eq('fingerprint',`${m.slice(0,7)}|close`).maybeSingle();
   if(closed) return {error:'month-closed'};
-  const entries=rows.map((r,i)=>({family_group_id:familyGroupId,month:m,kind:r.kind,category:`${r.section??'extras'}--${r.category}`,plan_cents:Math.round(r.plan*100),paid_cents:Math.round(r.paid*100),fingerprint:`${m.slice(0,7)}|${r.section??'extras'}|${r.category}|${i}`,includes_pantry_spend:r.category==='supermarket'}));
+  const entries=rows.map((r,i)=>({family_group_id:familyGroupId,month:m,kind:r.kind,category:`${r.section??'extras'}--${r.category}`,plan_cents:Math.round(r.plan*100),paid_cents:Math.round(r.paid*100),fingerprint:`${m.slice(0,7)}|${r.section??'extras'}|${r.category}|${i}`,includes_pantry_spend:['supermarket','supermercado','supermercato','supermarche','supermarkt'].includes(r.category)}));
   // Full replace of the month (except the close marker): upsert-by-index
   // left stale rows behind when a row was deleted, renamed or reordered,
   // so a reload showed the old data and saving looked broken.
   const {error:delError}=await supabase.from('household_money_entries').delete().eq('family_group_id',familyGroupId).eq('month',m).neq('fingerprint',`${m.slice(0,7)}|close`);
   if(delError) return {error:delError.message};
-  const {error}=await supabase.from('household_money_entries').insert(entries);
+  const marker={family_group_id:familyGroupId,month:m,kind:'balance',category:'month--saved',plan_cents:0,paid_cents:0,fingerprint:`${m.slice(0,7)}|saved`,includes_pantry_spend:false};
+  const {error}=await supabase.from('household_money_entries').insert([...entries,marker]);
   if(error) return {error:error.message};
   // Read back: only report saved when the rows are really there.
   const {data:check,error:checkError}=await supabase.from('household_money_entries').select('id').eq('family_group_id',familyGroupId).eq('month',m).neq('fingerprint',`${m.slice(0,7)}|close`);
-  if(checkError||(check??[]).length!==entries.length) return {error:'save-not-verified'};
+  if(checkError||(check??[]).length!==entries.length+1) return {error:'save-not-verified'};
   const inst=rows.filter(r=>r.section==='debts'&&(r.count??0)>0).map((r,i)=>{const start=/^\d{4}-\d{2}-\d{2}$/.test(r.startDate??'')?r.startDate!:m;return {family_group_id:familyGroupId,slot:`financed-${i+1}`,category:r.category,total_cents:Math.round((r.monthly??0)*(r.count??0)*100),installment_count:r.count,paid_count:Math.min(r.count??0,Math.max(0,r.paidCount??0)),monthly_cents:Math.round((r.monthly??0)*100),start_month:start.slice(0,8)+'01',due_day:+start.slice(8,10),tin_bps:r.tin==null?null:Math.round(r.tin*100),tae_bps:r.tae==null?null:Math.round(r.tae*100)};});
   if(inst.length){const {error:instError}=await supabase.from('household_money_installments').upsert(inst,{onConflict:'family_group_id,slot'});
    // Before the TAE/TIN migration is applied, save everything else instead of failing.
@@ -33,7 +34,7 @@ export async function closeMonthAction(month:string){
   const {data}=await supabase.from('household_money_entries').select('kind,category,plan_cents,paid_cents,fingerprint').eq('family_group_id',familyGroupId).eq('month',m);
   const {data:nextClosed}=await supabase.from('household_money_entries').select('id').eq('family_group_id',familyGroupId).eq('fingerprint',`${next.slice(0,7)}|close`).maybeSingle();
   if(nextClosed) return {error:'next-closed'};
-  const rows=(data??[]).filter((r:any)=>!r.fingerprint.endsWith('|close'));
+  const rows=(data??[]).filter((r:any)=>!r.fingerprint.endsWith('|close')&&!r.fingerprint.endsWith('|saved'));
   if(!rows.length) return {error:'save-first'};
   const still=rows.filter((r:any)=>r.kind==='expense').reduce((a:number,r:any)=>a+Math.max(0,r.plan_cents-r.paid_cents),0);
   const bal=rows.find((r:any)=>r.kind==='balance')?.paid_cents;
@@ -43,16 +44,10 @@ export async function closeMonthAction(month:string){
    carry>=0
     ?{family_group_id:familyGroupId,month:next,kind:'income',category:'income--carryover',plan_cents:carry,paid_cents:carry,fingerprint:`${next.slice(0,7)}|carryover`,includes_pantry_spend:false}
     :{family_group_id:familyGroupId,month:next,kind:'expense',category:'mandatory--carryover-deficit',plan_cents:-carry,paid_cents:0,fingerprint:`${next.slice(0,7)}|carryover`,includes_pantry_spend:false}];
-  // Full replace of the month (except the close marker): upsert-by-index
-  // left stale rows behind when a row was deleted, renamed or reordered,
-  // so a reload showed the old data and saving looked broken.
-  const {error:delError}=await supabase.from('household_money_entries').delete().eq('family_group_id',familyGroupId).eq('month',m).neq('fingerprint',`${m.slice(0,7)}|close`);
-  if(delError) return {error:delError.message};
+  // Closing only adds the close marker + next-month carryover; the
+  // month's own rows stay untouched.
   const {error}=await supabase.from('household_money_entries').insert(entries);
   if(error) return {error:error.message};
-  // Read back: only report saved when the rows are really there.
-  const {data:check,error:checkError}=await supabase.from('household_money_entries').select('id').eq('family_group_id',familyGroupId).eq('month',m).neq('fingerprint',`${m.slice(0,7)}|close`);
-  if(checkError||(check??[]).length!==entries.length) return {error:'save-not-verified'};
   revalidatePath('/money'); revalidatePath('/'); return {carry:carry/100,next:next.slice(0,7)};
  }catch(e){return {error:e instanceof Error?e.message:'error'};}
 }
