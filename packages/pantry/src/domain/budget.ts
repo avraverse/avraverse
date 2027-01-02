@@ -5,7 +5,7 @@ import type { Purchase } from "./purchase";
 export const BUDGET_PERIODS = ["monthly", "biweekly"] as const;
 export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
 
-export const CURRENCIES = ["EUR", "USD", "ARS"] as const;
+export const CURRENCIES = ["EUR", "USD", "GBP", "ARS", "MXN", "BRL", "CHF", "JPY", "KRW"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export const DEFAULT_CURRENCY: Currency = "EUR";
 

@@ -189,7 +189,7 @@ export default function ProductList({ products, isHelper = false, view = 'compac
                     aria-label={t('Editar {name}', { name: product.name })}
                     title={t('Editar')}
                   >
-                    \u270e
+                    ✎
                   </Link>
                   <DeleteProductButton productId={product.id} productName={product.name} />
                 </>

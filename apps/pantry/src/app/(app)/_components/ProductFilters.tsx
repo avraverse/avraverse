@@ -86,7 +86,7 @@ export default function ProductFilters({ products, isHelper }: Props) {
       </div>
 
       {/* Category chips */}
-      <div className="mb-1 flex gap-2 overflow-x-auto pb-1">
+      <div className="mb-1 flex flex-wrap gap-1.5 pb-1">
         <button
           type="button"
           onClick={() => setActiveCategory('all')}
@@ -114,7 +114,7 @@ export default function ProductFilters({ products, isHelper }: Props) {
         ))}
       </div>
 
-      <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 pb-1">
         <button type="button" onClick={()=>setLowOnly(v=>!v)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${lowOnly?'bg-orange-500 text-white':'bg-white text-gray-600 shadow-sm'}`}>⚠ {t('stock bajo')} ({lowCount})</button>
         <button type="button" aria-label="Compact list" onClick={()=>{setView('compact');localStorage.setItem('pantry-view','compact');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='compact'?'bg-[var(--color-brand)] text-[var(--color-on-brand)]':'bg-white text-gray-600 shadow-sm'}`}>☰</button>
         <button type="button" aria-label="Grid" onClick={()=>{setView('grid');localStorage.setItem('pantry-view','grid');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='grid'?'bg-[var(--color-brand)] text-[var(--color-on-brand)]':'bg-white text-gray-600 shadow-sm'}`}>▦</button>

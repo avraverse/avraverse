@@ -6,6 +6,7 @@ import Link from 'next/link';
 import NotificationPermission from '@/components/NotificationPermission';
 import LanguageSelect from '@/components/LanguageSelect';
 import ThemeSelect from '@/components/ThemeSelect';
+import CurrencySelect from '@/components/CurrencySelect';
 import BetaSocials from '@/components/BetaSocials';
 import LogoutButton from './LogoutButton';
 import { useTranslate } from '@/i18n/client';
@@ -114,6 +115,7 @@ export default function AppHeader({ isHelper = false, hasMenu = true }: Props) {
             <hr className="my-1 border-[var(--color-brand)]/20" />
             <LanguageSelect />
             <ThemeSelect />
+            <CurrencySelect />
             {!isHelper && <NotificationPermission />}
             <LogoutButton />
             <BetaSocials variant="menu" />

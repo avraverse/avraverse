@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { BudgetSummary } from '@/lib/types';
 import { formatAmount } from '@/lib/currency';
+import { useCurrency } from '@/lib/useCurrency';
 import { dateLocales } from '@/i18n';
 import { useLocale, useTranslate } from '@/i18n/client';
 
@@ -20,6 +21,7 @@ function getBarColor(percentage: number): string {
 export default function BudgetWidget({ summary, showDetailButton = true }: BudgetWidgetProps) {
   const t = useTranslate();
   const locale = useLocale();
+  const settingCurrency = useCurrency();
 
   if (!summary) {
     return (
@@ -36,7 +38,8 @@ export default function BudgetWidget({ summary, showDetailButton = true }: Budge
     );
   }
 
-  const { spent, budget, percentage, remaining, currency, manual_amount, auto_amount, has_manual } = summary;
+  const { spent, budget, percentage, remaining, manual_amount, auto_amount, has_manual } = summary;
+  const currency = settingCurrency;
   const clampedPercentage = Math.min(100, percentage);
   const barColor = getBarColor(clampedPercentage);
 

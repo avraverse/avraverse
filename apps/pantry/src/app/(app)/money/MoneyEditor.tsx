@@ -4,20 +4,30 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslate } from '@/i18n/client';
 import { saveMoneyAction, closeMonthAction, reopenMonthAction } from './actions';
+import { formatAmount } from '@/lib/currency';
+import { useCurrency } from '@/lib/useCurrency';
+export const parseAmount=(v:string)=>{const n=parseFloat(v.replace(',','.'));return Number.isFinite(n)?n:0;};
+export const sanitizeAmount=(v:string)=>{let x=v.replace(/[^0-9.,]/g,'');const i=x.search(/[.,]/);if(i>=0)x=x.slice(0,i+1)+x.slice(i+1).replace(/[.,]/g,'');return x;};
 export type Row={kind:string;category:string;plan:number;paid:number;section?:string;monthly?:number;count?:number;paidCount?:number;startDate?:string;tae?:number|null;tin?:number|null};
 const BASE=[['income','Ingresos'],['mandatory','Gastos obligatorios'],['debts','Deudas y cuotas'],['cards','Tarjetas de crédito'],['extras','Extras'],['balance','Saldo en cuenta']] as const;
-const SUGGEST=['salary','other-income','rent','utilities','internet','supermarket','transport','subscriptions','savings','children','pets','loan','card','financed','leisure','personal','extras','other'];
-export const slug=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'other';
-const infer=(r:Row)=>r.section??(r.kind==='income'?'income':r.kind==='balance'?'balance':['loan','financed'].includes(r.category)?'debts':r.category==='card'?'cards':['rent','utilities','internet','supermarket','transport'].includes(r.category)?'mandatory':'extras');
+const SUGGEST=['salario','otros ingresos','alquiler','servicios','internet','supermercado','transporte','suscripciones','ahorros','niños','mascotas','préstamo','tarjeta','financiado','ocio','personal','extras','otros'];
+export const slug=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'other';
+const infer=(r:Row)=>r.section??(r.kind==='income'?'income':r.kind==='balance'?'balance':['loan','financed','prestamo','financiado'].includes(r.category)?'debts':['card','tarjeta'].includes(r.category)?'cards':['rent','alquiler','utilities','servicios','internet','supermarket','supermercado','transport','transporte'].includes(r.category)?'mandatory':'extras');
+// Old English sample rows saved before localization duplicate the user's
+// renamed rows (rent+alquiler, supermarket+supermercado). Drop the English
+// sample twin when its localized twin exists; next save removes it from DB.
+const TWINS:Record<string,string[]>={salary:['salario'],rent:['alquiler'],supermarket:['supermercado'],card:['tarjeta'],financed:['financiado'],'account-balance':['saldo-en-cuenta']};
+export const dedupeSampleTwins=(rows:Row[])=>rows.filter((r,i)=>{const twins=TWINS[r.category];if(twins&&rows.some((x,j)=>j!==i&&twins.includes(x.category)))return false;return rows.findIndex(x=>x.section===r.section&&x.category===r.category&&x.plan===r.plan&&x.paid===r.paid)===i;});
 export default function MoneyEditor({initial,sample,month,closed,carry}:{initial:Row[];sample:boolean;month:string;closed:boolean;carry?:number}){
- const t=useTranslate(); const router=useRouter(); const [saving,setSaving]=useState(false); const [rows,setRows]=useState<Row[]>(initial.map(r=>({...r,section:infer(r)})));
+ const t=useTranslate(); const router=useRouter(); const currency=useCurrency(); const [drafts,setDrafts]=useState<Record<string,string>>({}); const [saving,setSaving]=useState(false); const [rows,setRows]=useState<Row[]>(initial.map(r=>({...r,section:infer(r)})));
  const [custom,setCustom]=useState<string[]>([]); const [newSection,setNewSection]=useState(''); const [msg,setMsg]=useState(''); const [pendingDelete,setPendingDelete]=useState<number|null>(null); const [focusRow,setFocusRow]=useState<number|null>(null);
  const sections=useMemo(()=>[...new Set([...BASE.map(b=>b[0]),...custom,...rows.map(r=>r.section!)])],[custom,rows]);
  const label=(id:string)=>{const b=BASE.find(x=>x[0]===id);return b?t(b[1]):id.replace(/-/g,' ')};
- const eur=(n:number)=>`${n.toFixed(2).replace('.',',')} €`;
+ const eur=(n:number)=>formatAmount(n,currency);
  const addMonths=(iso:string,n:number)=>{const d=new Date(iso+'T00:00:00Z');const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);};
  const fmtDate=(iso:string)=>iso.split('-').reverse().join('/');
  const upd=(i:number,p:Partial<Row>)=>setRows(rows.map((x,j)=>j===i?{...x,...p}:x));
+ const amt=(key:string,val:number|null|undefined,set:(n:number|null)=>void,decimals=true,label=key)=>{const shown=drafts[key]??(val==null||val===0?'':String(val).replace('.',','));return <input aria-label={label} inputMode={decimals?'decimal':'numeric'} placeholder={decimals?'0,00':'0'} className="min-w-0 w-full rounded-lg border bg-transparent p-2" value={shown} onChange={e=>{const raw=decimals?sanitizeAmount(e.target.value):e.target.value.replace(/[^0-9]/g,'');setDrafts({...drafts,[key]:raw});set(raw===''?null:parseAmount(raw));}} onBlur={()=>{const d={...drafts};delete d[key];setDrafts(d);}}/>;};
  const add=(section:string)=>setRows([...rows,{kind:section==='income'?'income':section==='balance'?'balance':'expense',section,category:'',plan:0,paid:0,...(section==='debts'?{monthly:0,count:1,paidCount:0,startDate:month+'-01',tae:null,tin:null}:{})}]);
  const total=(section:string,f:'plan'|'paid')=>rows.filter(r=>r.section===section).reduce((a,r)=>a+(+r[f]||0),0);
  const still=rows.filter(r=>r.kind==='expense').reduce((a,r)=>a+Math.max(0,(+r.plan||0)-(+r.paid||0)),0);
@@ -39,15 +49,15 @@ export default function MoneyEditor({initial,sample,month,closed,carry}:{initial
    <div className="mt-1 space-y-2">{rows.map((r,i)=>r.section!==section?null:<div key={i}>
     <div className="grid grid-cols-[minmax(0,1fr)_66px_66px_34px] gap-1.5">
      <input aria-label={t('Categoría')} onFocus={()=>setFocusRow(i)} onBlur={()=>setTimeout(()=>setFocusRow(null),150)} placeholder={t('Categoría genérica')} className="min-w-0 rounded-lg border bg-transparent p-2 text-sm" value={r.category} onChange={e=>upd(i,{category:e.target.value})}/>
-     <input aria-label={t('Planificado')} type="number" step="0.01" className="min-w-0 rounded-lg border bg-transparent p-2" value={r.plan} onChange={e=>upd(i,{plan:+e.target.value})}/>
-     <input aria-label={section==='income'?t('Recibido'):t('Pagado')} type="number" step="0.01" className="min-w-0 rounded-lg border bg-transparent p-2" value={r.paid} onChange={e=>upd(i,{paid:+e.target.value})}/>
+     {amt(`plan-${i}`,r.plan,n=>upd(i,{plan:n??0}),true,t('Planificado'))}
+     {amt(`paid-${i}`,r.paid,n=>upd(i,{paid:n??0}),true,section==='income'?t('Recibido'):t('Pagado'))}
      <button type="button" aria-label={`${t('Eliminar')} ${r.category||t('Categoría')}`} title={t('Eliminar')} className="min-h-10 rounded-lg border border-[var(--color-warn-text)] text-lg font-bold text-[var(--color-warn-text)]" onClick={()=>setPendingDelete(i)}>×</button>
     </div>
-    {focusRow===i&&<div className="mt-1 flex flex-wrap gap-1.5">{SUGGEST.filter(c=>c.includes(r.category.toLowerCase())&&c!==r.category).slice(0,6).map(c=><button key={c} type="button" className="rounded-full border border-[var(--color-foreground)]/50 px-2.5 py-1 text-xs font-semibold" onMouseDown={e=>{e.preventDefault();upd(i,{category:c});setFocusRow(null);}}>{c}</button>)}</div>}
+    {focusRow===i&&<div className="mt-1 flex flex-wrap gap-1.5">{SUGGEST.map(c=>t(c)).filter(c=>c.toLowerCase().includes(r.category.toLowerCase())&&c!==r.category).slice(0,6).map(c=><button key={c} type="button" className="rounded-full border border-[var(--color-foreground)]/50 px-2.5 py-1 text-xs font-semibold" onMouseDown={e=>{e.preventDefault();upd(i,{category:c});setFocusRow(null);}}>{c}</button>)}</div>}
     {(section==='debts'||r.count!==undefined)&&(()=>{const count=Math.max(0,r.count??0),paidC=Math.min(count,Math.max(0,r.paidCount??0)),left=count-paidC,start=r.startDate||month+'-01';return <div className="mt-1 grid grid-cols-3 gap-2 pl-2 text-xs">
      <label className="col-span-3 sm:col-span-1">{t('Fecha de inicio')}<input type="date" className="mt-1 w-full min-w-0 rounded-lg border bg-transparent p-2" value={start} onChange={e=>upd(i,{startDate:e.target.value})}/></label>
-     {([['monthly','Mensual'],['count','Cuotas'],['paidCount','Pagadas']] as const).map(([k,l])=><label key={k}>{t(l)}<input type="number" min="0" step={k==='monthly'?'0.01':'1'} className="mt-1 w-full min-w-0 rounded-lg border bg-transparent p-2" value={r[k]??0} onChange={e=>upd(i,{[k]:+e.target.value})}/></label>)}
-     {([['tin','TIN % (opcional)'],['tae','TAE % (opcional)']] as const).map(([k,l])=><label key={k}>{t(l)}<input type="number" min="0" step="0.01" placeholder="—" className="mt-1 w-full min-w-0 rounded-lg border bg-transparent p-2" value={r[k]??''} onChange={e=>upd(i,{[k]:e.target.value===''?null:+e.target.value})}/></label>)}
+     {([['monthly','Mensual'],['count','Cuotas'],['paidCount','Pagadas']] as const).map(([k,l])=><label key={k}>{t(l)}<span className="mt-1 block">{amt(`${k}-${i}`,r[k]??0,n=>upd(i,{[k]:n??0}),k==='monthly',t(l))}</span></label>)}
+     {([['tin','TIN % (opcional)'],['tae','TAE % (opcional)']] as const).map(([k,l])=><label key={k}>{t(l)}<span className="mt-1 block">{amt(`${k}-${i}`,r[k],n=>upd(i,{[k]:n}),true,t(l))}</span></label>)}/></label>)}
      <p className="col-span-3 opacity-70">{eur(r.monthly??0)} × {count} = {eur((r.monthly??0)*count)} · {t('quedan')} {left} ({eur((r.monthly??0)*left)}){left>0?<> · {t('Próxima cuota')}: {fmtDate(addMonths(start,paidC))} · {t('Última cuota')}: {fmtDate(addMonths(start,Math.max(0,count-1)))}</>:<> · {t('Terminada')}</>}{(r.tin!=null||r.tae!=null)&&<> · {r.tin!=null&&<>TIN {r.tin}%</>}{r.tin!=null&&r.tae!=null&&' · '}{r.tae!=null&&<>TAE {r.tae}%</>}</>}</p>
     </div>;})()}
    </div>)}</div>
