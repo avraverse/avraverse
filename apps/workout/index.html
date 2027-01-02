@@ -641,7 +641,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v33';
+  const APP_VERSION = 'v34';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -984,7 +984,7 @@ function buildRoutines(){
   const armsSegs = makeArmsCircuit(arms.rounds, arms.reps, arms.restEx, arms.restRound, pick(arms.names, ARMS_POOL), CFG.armsPace, CFG.armsMoveSec);
   const circuitParts = c=> ({n: c.rounds, names: c.names.map(n=> tr(n)).join(' → '), reps: c.reps});
   const swingCue = tr('Hip hinge (not a squat): hike the bell high between your thighs, snap your hips, float at chest height, and wait for the drop.');
-  const swings = Array.from({length: CFG.swingSets}, (_,i)=>({secs:CFG.emomSec, big:swingTarget(i+1), cue:swingCue}));
+  const swings = Array.from({length: CFG.swingSets}, (_,i)=>({secs:CFG.emomSec, big:swingTarget(i+1), cue:swingCue, emom:true}));
   const kbDesc = hasCircuit() ? tr(' + {n} rounds of kettlebell circuit ({names} · {reps} reps each).', {n: CFG.kbRounds, names: CFG.swingEx.map(n=> tr(n)).join(', '), reps: CFG.kbReps}) : '.';
 
   ROUTINES = {
@@ -2937,7 +2937,7 @@ function setBig(seg, go){
   $('cue').hidden = !seg.cue;
 }
 
-function updateSkipRestBtn(seg){
+function updateSkipRestBtn(seg, segIdx){
   const btn = $('skipRest');
   if(!btn) return;
   const activeRun = (phase === 'run' || phase === 'paused-run');
@@ -2946,7 +2946,9 @@ function updateSkipRestBtn(seg){
   const isTimedMove = activeRun && seg && seg.k === 'kb' && !seg.manual;
   btn.hidden = !(isRest || isEmomWait || isTimedMove);
   btn.classList.toggle('skip-active', isRest || isTimedMove);
-  btn.textContent = isRest ? tr('Skip rest ⏭') : (isTimedMove ? tr('Skip ⏭') : tr('Next minute ⏭'));
+  const isFinalEmom = isEmomWait && seg.emom && segIdx === R.segs.length - 1;
+  btn.textContent = isRest ? tr('Skip rest ⏭') : (isTimedMove ? tr('Skip ⏭') : (isFinalEmom ? tr('Complete training ✓') : tr('Next minute ⏭')));
+  btn.classList.toggle('skip-active', isRest || isTimedMove || isFinalEmom);
 }
 
 function idleView(){
@@ -3003,7 +3005,7 @@ function tick(){
       if(seg.manual){ t0 = now - starts[i]; }
       const into = seg.manual ? 0 : e - starts[i], dur = seg.secs * 1000, left = (dur - into) / 1000;
       $('done').hidden = !seg.manual;
-      updateSkipRestBtn(seg);
+      updateSkipRestBtn(seg, i);
       if(i !== lastSeg){
         lastSeg = i; lastBeep = -1; if(!cueWasScheduled('seg-' + i)) beep(880, 0.6, 0.25); buzz([300]); histSeg(i);
         if(!isSwingMinute(seg)) stopSpeech();
@@ -3156,7 +3158,7 @@ function jumpTo(i){
     setBig(seg, false);
     $('clock').textContent = seg.manual ? tr('Your pace') : fmt(seg.secs);
     $('bar').style.width = '0%';
-    updateSkipRestBtn(seg);
+    updateSkipRestBtn(seg, i);
     paint(i);
     $('next').textContent = tr('Ready. Tap Resume to continue.');
   }
