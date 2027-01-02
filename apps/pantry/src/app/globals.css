@@ -11,6 +11,22 @@
   --color-warn-border: #e8a08a;
   --color-warn-text: #b3261e;
   --color-foreground: #0a1432;
+  /* Same navy/cream palette everywhere, readable in light theme too:
+     no pale yellow/amber text on cream, neutrals navy-tinted and dark
+     enough for small labels and the footer. Gold stays a fill/border
+     accent on navy, never small text on a light background. */
+  --color-gray-400: #47597f;
+  --color-gray-500: #3f5178;
+  --color-gray-600: #2c3d63;
+  --color-amber-300: #7a4300;
+  --color-amber-400: #8a4b00;
+  --color-amber-500: #8a4b00;
+  --color-amber-600: #7a4300;
+  --color-amber-700: #6b3a00;
+  --color-yellow-500: #8a4b00;
+  --color-yellow-600: #7a4300;
+  --color-red-300: #b3261e;
+  --color-red-400: #b3261e;
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 20px;
   --radius-button: 24px;
@@ -62,7 +78,7 @@ body {
   /* Status colours: pale tints become deep tints, text lightens */
   --color-red-50: #3a1712;
   --color-red-200: #6e2b20;
-  --color-red-300: #8a4636;
+  --color-red-300: #ffb4a2;
   --color-red-400: #ff9d8f;
   --color-red-500: #ff8a75;
   --color-red-600: #ff7a66;
@@ -74,6 +90,9 @@ body {
   --color-amber-50: #33240a;
   --color-amber-100: #40300f;
   --color-amber-200: #6b5316;
+  --color-amber-300: #f6cf72;
+  --color-amber-400: #f2c14e;
+  --color-amber-500: #f2c14e;
   --color-amber-600: #f2c14e;
   --color-amber-700: #f6cf72;
   --color-amber-800: #f9dd97;
