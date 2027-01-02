@@ -244,4 +244,7 @@ window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {},
   "Goblet Squat": "Goblet squat",
   "Bent-over Row": "Rowing penché",
   "Reverse Lunge": "Fente arrière",
+  "Beep volume": "Volume des bips",
+  "Test beep": "Tester le bip",
 } });
+

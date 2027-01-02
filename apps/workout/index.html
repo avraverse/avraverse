@@ -523,6 +523,8 @@ body.has-update-banner{padding-top:max(68px,calc(env(safe-area-inset-top,0px) + 
     <button id="voiceDiagCopy" type="button">Copy voice diagnostic</button>
     <div class="custom-sec">Music</div>
     <label class="ctoggle"><input id="c-musicFriendly" type="checkbox"> Keep music playing (beeps mix over other apps)</label>
+    <label class="cfield">Beep volume<input id="c-beepVolume" type="range" min="0" max="100" step="5" aria-label="Beep volume"><span id="beepVolumeVal"></span></label>
+    <button id="beepTestBtn" type="button">Test beep</button>
     <p class="tips">On: beeps and voice cues mix over music from other apps, and the timer keeps time by the clock. Off: background notification card and cues with the screen off, but starting a workout may pause other apps' music.</p>
     <button id="checkUpdatesBtn" type="button">Check for updates</button>
     <p class="tips" id="updateStatus" role="status"></p>
@@ -639,7 +641,7 @@ I18N.bindSelect(document.getElementById('c-language'));
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(b.deployedAt));
   const el = document.getElementById('appVersion');
   /* Human version: bump together with CACHE_NAME in sw.js on every release. */
-  const APP_VERSION = 'v32';
+  const APP_VERSION = 'v33';
   el.textContent = tr('Avra Workout {appVersion} · Version {version} · Last updated {when} (Spain time)', {appVersion: APP_VERSION, version: b.version, when});
   el.hidden = false;
 })();
@@ -1042,7 +1044,7 @@ let raf = 0, tickTimer = 0, tickWorker = null, tickWorkerUrl = '', ticking = fal
 let lastVoiceSeg = -1, lastSpokenRep = 0, lastMediaKey = '', circuitCueReadyAt = 0;
 let manualSegAt = 0, recog = null, recogWanted = false, lastVoiceCmdAt = 0, recogTimer = 0, recogRestSeg = -1;
 
-const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true, musicFriendly: true };
+const DEFAULT_VOICE = { voiceOn: true, voiceAnnounce: true, voiceCount: true, musicFriendly: true, beepVolume: 50 };
 const SWING_CADENCE_MS = 1500;
 
 function clockNow(){ return Date.now(); }
@@ -1053,7 +1055,8 @@ function voicePrefs(){
     voiceOn: s.voiceOn !== false,
     voiceAnnounce: s.voiceAnnounce !== false,
     voiceCount: s.voiceCount !== false,
-    musicFriendly: s.musicFriendly !== false
+    musicFriendly: s.musicFriendly !== false,
+    beepVolume: Math.max(0, Math.min(100, Number(s.beepVolume == null ? 50 : s.beepVolume) || 0))
   };
 }
 function stopSpeech(){
@@ -1315,6 +1318,8 @@ function syncVoiceInputs(){
   if(a) a.checked = p.voiceAnnounce;
   if(c) c.checked = p.voiceCount;
   if(m) m.checked = p.musicFriendly;
+  const bv = $('c-beepVolume'); if(bv) bv.value = p.beepVolume;
+  const bvv = $('beepVolumeVal'); if(bvv) bvv.textContent = p.beepVolume + '%';
   syncVoiceBtn();
   syncVoiceStatus();
 }
@@ -1498,7 +1503,9 @@ function roundElapsedMs(){
   return Math.max(0, now - manualSegAt);
 }
 
+function beepGain(vol){ return Math.min(0.9, (vol || 0.18) * (voicePrefs().beepVolume / 50)); }
 function beep(freq, dur, vol){
+  vol = beepGain(vol);
   const api = audioApi();
   if(api && api.playBeep){
     api.playBeep(freq, dur, vol, ac);
@@ -1509,7 +1516,7 @@ function beep(freq, dur, vol){
     try{
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
       o.frequency.value = freq;
-      g.gain.setValueAtTime(vol || 0.18, t);
+      g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g).connect(ac.destination);
       o.start(t); o.stop(t + dur);
@@ -1539,6 +1546,7 @@ function cueCountdown(s, withBuzz, segIdx){
    Not a guarantee: if Android suspends the AudioContext itself, cues wait;
    overdue ones are cancelled on return instead of stacking up late. */
 let scheduledCues = {};
+let cueAnchor = null; /* {wall, acTime} to detect audio-clock drift in background */
 function cueKey(name){ return Math.round(t0) + ':' + name; }
 function cueWasScheduled(name){ return !!scheduledCues[cueKey(name)]; }
 function cancelScheduledCues(onlyOverdue){
@@ -1556,11 +1564,29 @@ function scheduleCue(name, atWall, freq, dur, vol){
   if(delay < 0.3) return;
   const api = audioApi();
   if(!api || !api.scheduleBeep || !ac) return;
-  const cancel = api.scheduleBeep(ac, delay, freq, dur, vol);
+  if(!cueAnchor) cueAnchor = {wall: clockNow(), acTime: ac.currentTime};
+  const cancel = api.scheduleBeep(ac, delay, freq, dur, beepGain(vol));
   if(cancel) scheduledCues[key] = { cancel, atWall };
 }
 function scheduleCuesAhead(){
   if(!ac || ac.state !== 'running') return;
+  /* Warning-beep sync (Fabio 2027-01-02): Android can freeze/slow the
+     AudioContext clock while another app is in front, so beeps placed far
+     ahead drift from the wall-clock timer. If the audio clock and wall
+     clock disagree by >250ms, cancel future cues and re-place them from
+     wall time; the tick (worker ticker) keeps running in background. */
+  if(cueAnchor){
+    const driftMs = ((ac.currentTime - cueAnchor.acTime) * 1000) - (clockNow() - cueAnchor.wall);
+    if(Math.abs(driftMs) > 250){
+      Object.keys(scheduledCues).forEach(k=>{
+        if(scheduledCues[k].atWall > clockNow() + 300){
+          try{ scheduledCues[k].cancel(); }catch(e){}
+          delete scheduledCues[k];
+        }
+      });
+      cueAnchor = {wall: clockNow(), acTime: ac.currentTime};
+    }
+  }
   if(phase === 'prep'){
     const endAt = t0 + CFG.prep * 1000;
     [3,2,1].forEach(n=>scheduleCue('cd-prep-' + n, endAt - n * 1000, 660, 0.12));
@@ -1595,6 +1621,7 @@ document.addEventListener('visibilitychange', ()=>{
     if(api) api.resumeKeepAliveIfNeeded();
     if(api && api.holdAudioContext && ac) api.holdAudioContext(ac);
     else if(ac && ac.state === 'suspended') ac.resume();
+    cueAnchor = null; /* re-place cues from wall clock after app switch */
     if(document.visibilityState === 'visible') cancelScheduledCues(true);
     tick();
     syncVoiceCommands();
@@ -4056,6 +4083,8 @@ $('c-timeZone').addEventListener('change', ev=> setTimeZone(ev.target.value));
 $('c-voiceAnnounce').addEventListener('change', ev=> setVoicePref('voiceAnnounce', ev.target.checked));
 $('c-voiceCount').addEventListener('change', ev=> setVoicePref('voiceCount', ev.target.checked));
 $('c-musicFriendly').addEventListener('change', ev=> setVoicePref('musicFriendly', ev.target.checked));
+$('c-beepVolume').addEventListener('input', ev=>{ setSetting('beepVolume', Number(ev.target.value)); syncVoiceInputs(); });
+$('beepTestBtn').addEventListener('click', ()=>{ ensureVoiceReady(); beep(880, 0.35, 0.25); });
 const voiceCmdBtnEl = $('voiceCmdBtn');
 if(voiceCmdBtnEl) voiceCmdBtnEl.addEventListener('click', ()=> startVoiceCommands('ptt'));
 const voiceTestBtnEl = $('voiceTestBtn');

@@ -5,4 +5,7 @@ window.AVRA_WORKOUT_MESSAGES = Object.assign(window.AVRA_WORKOUT_MESSAGES || {},
   "Shoes colour": "Shoes color",
   "Hair colour": "Hair color",
   "Grey": "Gray",
+  "Beep volume": "Beep volume",
+  "Test beep": "Test beep",
 } });
+

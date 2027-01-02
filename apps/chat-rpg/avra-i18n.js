@@ -30,12 +30,15 @@
   }
 
   function startLocale(locales, storage, preferred, source) {
-    var shared = sharedProfileLocale(locales, storage);
-    if (shared) return shared;
+    /* An explicit in-app choice wins over the shared profile (Fabio 2027-01-02:
+       Workout language change reverted on reload). Shared profile is only the
+       starting point until the user picks a language in an app. */
     try {
       var saved = normalize(storage().getItem(STORAGE_KEY));
       if (locales.indexOf(saved) !== -1) return saved;
     } catch (e) { /* Storage can be blocked; the device's language still works. */ }
+    var shared = sharedProfileLocale(locales, storage);
+    if (shared) return shared;
     for (var i = 0; i < preferred.length; i++) {
       var tag = preferred[i].toLowerCase();
       var language = tag === 'en-gb' || tag.indexOf('en-gb-') === 0 ? 'en-GB' : normalize(tag.split('-')[0]);
