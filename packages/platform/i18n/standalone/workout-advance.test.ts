@@ -150,6 +150,15 @@ describe("Arms & Core advance settings", () => {
       armsVoiceCmd: true,
     });
     expect(html).toContain("data: {sessions: STORE.data.sessions, settings: STORE.data.settings, extra: STORE.data.extra, legacy}");
-    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v33"');
+    expect(worker).toContain('const CACHE_NAME = "avraverse-workout-v34"');
+  });
+});
+
+describe("Swings EMOM final round", () => {
+  it("completes training instead of offering one more minute of rest", () => {
+    expect(html).toContain("emom:true");
+    expect(html).toContain("const isFinalEmom = isEmomWait && seg.emom && segIdx === R.segs.length - 1");
+    expect(html).toContain("tr('Complete training ✓')");
+    expect(html).toContain("if(i + 1 >= R.segs.length){ finish(); return; }");
   });
 });
