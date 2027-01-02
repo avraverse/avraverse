@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createBudgetAction } from '../actions';
 import type { Budget } from '@/lib/types';
 import { useTranslate } from '@/i18n/client';
+import { CURRENCY_OPTIONS } from '@/lib/currency';
 
 interface BudgetFormProps {
   initialBudget?: Budget;
@@ -60,9 +61,7 @@ export default function BudgetForm({ initialBudget }: BudgetFormProps) {
           defaultValue={initialBudget?.currency ?? 'EUR'}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
         >
-          <option value="EUR">{t('€ Euro')}</option>
-          <option value="USD">{t('US$ Dólar')}</option>
-          <option value="ARS">{t('$ Peso argentino')}</option>
+          {CURRENCY_OPTIONS.map((o) => <option key={o.code} value={o.code}>{o.label}</option>)}
         </select>
       </div>
 
