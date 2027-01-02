@@ -79,7 +79,7 @@ function App() {
   const amt = (key: string, val: number | null | undefined,
     set: (n: number | null) => void, decimals = true, label = key) => {
     const shown = drafts[key] ?? (val == null || val === 0 ? "" : String(val).replace(".", ","));
-    return <input aria-label={label} inputMode={decimals ? "decimal" : "numeric"}
+    return <input id={key} aria-label={label} inputMode={decimals ? "decimal" : "numeric"}
       placeholder={decimals ? "0,00" : "0"} value={shown}
       onChange={(e) => {
         const raw = decimals ? sanitizeAmount(e.target.value) : e.target.value.replace(/[^0-9]/g, "");
@@ -89,7 +89,7 @@ function App() {
   };
 
   async function save() {
-    if (!ctx || saving) { if (!ctx) setMsg(t.sample); return; }
+    if (!ctx || saving) { if (!ctx) setMsg(t.sample ?? ""); return; }
     setSaving(true); setMsg("");
     try {
       await saveMonth(ctx.s, ctx.fg, month, rows);
@@ -100,7 +100,7 @@ function App() {
     finally { setSaving(false); }
   }
   async function close() {
-    if (!ctx) { setMsg(t.sample); return; }
+    if (!ctx) { setMsg(t.sample ?? ""); return; }
     try { const r = await closeMonth(ctx.s, ctx.fg, month); setMonth(r.next); }
     catch (e) { setMsg(e instanceof Error ? e.message : "error"); }
   }
@@ -136,6 +136,7 @@ function App() {
         </div>
         <div className="cols"><span>{t.category}</span><span>{t.planned}</span>
           <span>{section === "income" ? t.received : t.paid}</span><span aria-hidden="true">×</span></div>
+        {/* biome-ignore lint/suspicious/noArrayIndexKey: rows edited by index, money model has no stable id */}
         {rows.map((r, i) => r.section !== section ? null : <div key={i} className="rowbox">
           <div className="row">
             <input aria-label={t.category} value={r.category}
@@ -148,11 +149,11 @@ function App() {
           {section === "debts" && <div className="cuotas">
             <label>{t.start}<input type="date" value={r.startDate ?? `${month}-01`}
               onChange={(e) => upd(i, { startDate: e.target.value })} /></label>
-            <label>{t.monthly}{amt(`m-${i}`, r.monthly, (n) => upd(i, { monthly: n ?? 0 }), true, t.monthly)}</label>
-            <label>{t.count}{amt(`c-${i}`, r.count, (n) => upd(i, { count: n ?? 0 }), false, t.count)}</label>
-            <label>{t.paidCount}{amt(`pc-${i}`, r.paidCount, (n) => upd(i, { paidCount: n ?? 0 }), false, t.paidCount)}</label>
-            <label>TIN %{amt(`tin-${i}`, r.tin, (n) => upd(i, { tin: n }), true, "TIN")}</label>
-            <label>TAE %{amt(`tae-${i}`, r.tae, (n) => upd(i, { tae: n }), true, "TAE")}</label>
+            <label htmlFor={`m-${i}`}>{t.monthly}{amt(`m-${i}`, r.monthly, (n) => upd(i, { monthly: n ?? 0 }), true, t.monthly)}</label>
+            <label htmlFor={`c-${i}`}>{t.count}{amt(`c-${i}`, r.count, (n) => upd(i, { count: n ?? 0 }), false, t.count)}</label>
+            <label htmlFor={`pc-${i}`}>{t.paidCount}{amt(`pc-${i}`, r.paidCount, (n) => upd(i, { paidCount: n ?? 0 }), false, t.paidCount)}</label>
+            <label htmlFor={`tin-${i}`}>TIN %{amt(`tin-${i}`, r.tin, (n) => upd(i, { tin: n }), true, "TIN")}</label>
+            <label htmlFor={`tae-${i}`}>TAE %{amt(`tae-${i}`, r.tae, (n) => upd(i, { tae: n }), true, "TAE")}</label>
             <p>{(r.count ?? 0) - Math.min(r.count ?? 0, r.paidCount ?? 0) > 0
               ? `${t.next}: ${addMonths(r.startDate ?? `${month}-01`, r.paidCount ?? 0)} · ${t.last}: ${addMonths(r.startDate ?? `${month}-01`, Math.max(0, (r.count ?? 1) - 1))}`
               : t.done}</p>
