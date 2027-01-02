@@ -38,3 +38,8 @@ footer { text-align: center; margin-top: 36px; font-size: 13px; opacity: .8; }
 .avra-update-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: var(--fg);
   color: var(--bg); display: flex; gap: 10px; align-items: center; padding: 10px 14px; }
 .avra-update-banner[hidden] { display: none; }
+
+.monthbtn { flex: 1; min-width: 0; text-transform: capitalize; }
+.months { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.months .chip { margin-top: 0; text-transform: capitalize; }
+a { color: var(--fg); font-weight: 700; }
