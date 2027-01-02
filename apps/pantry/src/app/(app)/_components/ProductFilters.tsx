@@ -38,7 +38,7 @@ export default function ProductFilters({ products, isHelper }: Props) {
 
   return (
     <div className="mt-4">
-      <div className="sticky top-0 z-20 -mx-1 bg-[var(--background,#0b1220)]/95 px-1 pb-2 pt-1 backdrop-blur">
+      <div className="sticky top-0 z-20 -mx-1 bg-[var(--color-app-from)]/95 px-1 pb-2 pt-1 backdrop-blur">
       {/* Search input */}
       <div className="relative mb-3">
         <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
@@ -62,7 +62,7 @@ export default function ProductFilters({ products, isHelper }: Props) {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('Buscar producto...')}
-          className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-9 text-sm shadow-sm focus:border-[var(--color-brand)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
+          className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-9 text-sm text-[var(--color-foreground)] shadow-sm focus:border-[var(--color-brand)] focus:outline-none focus:ring-1 focus:ring-[var(--color-brand)]"
         />
         {searchQuery && (
           <button
@@ -90,9 +90,9 @@ export default function ProductFilters({ products, isHelper }: Props) {
         <button
           type="button"
           onClick={() => setActiveCategory('all')}
-          className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
             activeCategory === 'all'
-              ? 'bg-[var(--color-brand)] text-white'
+              ? 'bg-[var(--color-brand)] text-[var(--color-on-brand)]'
               : 'bg-white text-gray-600 shadow-sm'
           }`}
         >
@@ -103,9 +103,9 @@ export default function ProductFilters({ products, isHelper }: Props) {
             key={cat.key}
             type="button"
             onClick={() => setActiveCategory(cat.key as Category)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeCategory === cat.key
-                ? 'bg-[var(--color-brand)] text-white'
+                ? 'bg-[var(--color-brand)] text-[var(--color-on-brand)]'
                 : 'bg-white text-gray-600 shadow-sm'
             }`}
           >
@@ -116,8 +116,8 @@ export default function ProductFilters({ products, isHelper }: Props) {
 
       <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
         <button type="button" onClick={()=>setLowOnly(v=>!v)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${lowOnly?'bg-orange-500 text-white':'bg-white text-gray-600 shadow-sm'}`}>⚠ {t('stock bajo')} ({lowCount})</button>
-        <button type="button" aria-label="Compact list" onClick={()=>{setView('compact');localStorage.setItem('pantry-view','compact');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='compact'?'bg-[var(--color-brand)] text-white':'bg-white text-gray-600 shadow-sm'}`}>☰</button>
-        <button type="button" aria-label="Grid" onClick={()=>{setView('grid');localStorage.setItem('pantry-view','grid');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='grid'?'bg-[var(--color-brand)] text-white':'bg-white text-gray-600 shadow-sm'}`}>▦</button>
+        <button type="button" aria-label="Compact list" onClick={()=>{setView('compact');localStorage.setItem('pantry-view','compact');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='compact'?'bg-[var(--color-brand)] text-[var(--color-on-brand)]':'bg-white text-gray-600 shadow-sm'}`}>☰</button>
+        <button type="button" aria-label="Grid" onClick={()=>{setView('grid');localStorage.setItem('pantry-view','grid');}} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${view==='grid'?'bg-[var(--color-brand)] text-[var(--color-on-brand)]':'bg-white text-gray-600 shadow-sm'}`}>▦</button>
         <span className="shrink-0 text-xs text-gray-400">{filtered.length}</span>
         {letters.map(l=><button key={l} type="button" onClick={()=>document.getElementById('letter-'+l)?.scrollIntoView({behavior:'smooth',block:'start'})} className="shrink-0 rounded-full bg-white px-2 py-1 text-xs font-bold text-gray-600 shadow-sm">{l}</button>)}
       </div>

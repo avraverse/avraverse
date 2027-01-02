@@ -137,7 +137,7 @@ export default function ProductList({ products, isHelper = false, view = 'compac
                 />
               )}
               <div className="min-w-0">
-                <p className={view==='grid' ? 'break-words text-sm font-medium' : 'truncate text-sm font-medium'}>{product.name}</p>
+                <p className="break-words text-sm font-medium">{product.name}</p>
                 {view==='grid' && product.brand && (
                   <p className="text-xs text-gray-400">{product.brand}</p>
                 )}
@@ -185,10 +185,11 @@ export default function ProductList({ products, isHelper = false, view = 'compac
                 <>
                   <Link
                     href={`/products/${product.id}/edit`}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-brand)] hover:bg-blue-50"
+                    className="flex min-h-[40px] min-w-[36px] items-center justify-center rounded-lg text-base font-medium text-[var(--color-foreground)] hover:bg-blue-50"
                     aria-label={t('Editar {name}', { name: product.name })}
+                    title={t('Editar')}
                   >
-                    {t('Editar')}
+                    \u270e
                   </Link>
                   <DeleteProductButton productId={product.id} productName={product.name} />
                 </>

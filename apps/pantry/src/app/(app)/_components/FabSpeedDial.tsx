@@ -140,7 +140,7 @@ export default function FabSpeedDial() {
           aria-label={dialOpen ? t('Cerrar menú') : t('Abrir menú de acciones')}
           aria-expanded={dialOpen}
           onClick={handleFabClick}
-          className={`flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand)] text-2xl font-bold text-white shadow-lg transition-transform duration-200 ${
+          className={`flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-brand)] text-2xl font-bold text-[var(--color-on-brand)] shadow-lg transition-transform duration-200 ${
             dialOpen ? 'rotate-45' : 'rotate-0'
           }`}
         >

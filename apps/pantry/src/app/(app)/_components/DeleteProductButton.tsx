@@ -40,10 +40,11 @@ export default function DeleteProductButton({ productId, productName }: Props) {
       <button
         type="button"
         onClick={() => { setError(null); setOpen(true); }}
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-        aria-label={t('Eliminar')}
+        className="flex min-h-[40px] min-w-[36px] items-center justify-center rounded-lg text-lg font-bold text-[var(--color-warn-text)] hover:bg-red-50"
+        aria-label={`${t('Eliminar')} ${productName}`}
+        title={t('Eliminar')}
       >
-        {t('Eliminar')}
+        \u00d7
       </button>
 
       {open && (
