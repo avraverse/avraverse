@@ -58,3 +58,19 @@ export const addMonths = (iso: string, n: number): string => {
   d.setUTCDate(Math.min(day, last));
   return d.toISOString().slice(0, 10);
 };
+export const sampleRows = (locale: string): Row[] => {
+  const c = locale.startsWith("es")
+    ? ["salario", "alquiler", "supermercado", "financiado", "tarjeta", "saldo-en-cuenta"]
+    : ["salary", "rent", "supermarket", "financed", "card", "account-balance"];
+  return [
+    { kind: "income", section: "income", category: c[0] as string, plan: 3000, paid: 3000 },
+    { kind: "expense", section: "mandatory", category: c[1] as string, plan: 1300, paid: 1300 },
+    { kind: "expense", section: "mandatory", category: c[2] as string, plan: 485, paid: 62.98 },
+    { kind: "expense", section: "debts", category: c[3] as string, plan: 41.1, paid: 41.1, monthly: 41.1, count: 3, paidCount: 2, startDate: "2026-11-15", tin: null, tae: null },
+    { kind: "expense", section: "cards", category: c[4] as string, plan: 110, paid: 60 },
+    { kind: "balance", section: "balance", category: c[5] as string, plan: 0, paid: 1251.61 },
+  ];
+};
+export const monthLabel = (month: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(`${month}-01T00:00:00Z`));
